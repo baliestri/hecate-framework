@@ -5,11 +5,12 @@ using System.Runtime.InteropServices;
 
 namespace Sylphie.Input;
 
-/// <summary>Key or button of the mouse that triggers an action, with the modifiers that it needs.</summary>
+/// <summary>Key or button that triggers an action, with the modifiers that it needs.</summary>
 [StructLayout(LayoutKind.Auto)]
 public readonly record struct ButtonBinding {
   private const string KEY = "Key.";
   private const string POINTER = "Pointer.";
+  private const string GAMEPAD = "Gamepad.";
 
   /// <summary>Uses a key.</summary>
   public ButtonBinding(Key key, Modifiers modifiers = Modifiers.None)
@@ -19,11 +20,21 @@ public readonly record struct ButtonBinding {
   public ButtonBinding(PointerButton button, Modifiers modifiers = Modifiers.None)
     => (PointerButton, Modifiers) = (button, modifiers);
 
-  /// <summary>Key to press, or null when it is a button of the pointer.</summary>
+  /// <summary>Uses a button of the controller.</summary>
+  public ButtonBinding(GamepadButton button)
+    => GamepadButton = button;
+
+  /// <summary>Key to press, or null when it is a button.</summary>
   public Key? Key { get; }
 
-  /// <summary>Button to press, or null when it is a key.</summary>
+  /// <summary>Button of the mouse to press, or null.</summary>
   public PointerButton? PointerButton { get; }
+
+  /// <summary>Button of the controller to press, or null.</summary>
+  public GamepadButton? GamepadButton { get; }
+
+  /// <summary>Device that has the button.</summary>
+  public InputDevice Device => GamepadButton is null ? InputDevice.KeyboardAndMouse : InputDevice.Gamepad;
 
   /// <summary>What must be down when the button is pressed.</summary>
   public Modifiers Modifiers { get; init; }
@@ -36,6 +47,10 @@ public readonly record struct ButtonBinding {
 
   /// <summary>Uses a button of the pointer without modifiers.</summary>
   public static implicit operator ButtonBinding(PointerButton button)
+    => new(button);
+
+  /// <summary>Uses a button of the controller.</summary>
+  public static implicit operator ButtonBinding(GamepadButton button)
     => new(button);
 
   /// <summary>Reads what <see cref="ToString" /> returned. The names are part of the files of the players.</summary>
@@ -57,6 +72,9 @@ public readonly record struct ButtonBinding {
              TryParseName(button[POINTER.Length..], out PointerButton pointer)) {
       binding = new ButtonBinding(pointer, modifiers);
     }
+    else if (modifiers == Modifiers.None &&
+             button.StartsWith(GAMEPAD, StringComparison.Ordinal) &&
+             TryParseName(button[GAMEPAD.Length..], out GamepadButton gamepad)) { binding = gamepad; }
     else { return false; }
 
     return true;
@@ -64,7 +82,8 @@ public readonly record struct ButtonBinding {
 
   /// <summary>Returns a text such as "Control+Key.C".</summary>
   public override string ToString() {
-    var button = Key is { } key ? $"{KEY}{key}" : $"{POINTER}{PointerButton}";
+    var button = Key is { } key ? $"{KEY}{key}"
+      : PointerButton is { } pointer ? $"{POINTER}{pointer}" : $"{GAMEPAD}{GamepadButton}";
     return Modifiers == Modifiers.None
       ? button
       : $"{Modifiers.ToString().Replace(", ", "+", StringComparison.Ordinal)}+{button}";

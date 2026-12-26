@@ -13,9 +13,12 @@ internal sealed class BindingCapture(ButtonAction action) {
   /// <summary>Returns what the player chose in this frame. Finishing without a choice is a cancellation.</summary>
   internal ButtonBinding? Update(InputState state) {
     var pressed = state.GetPressed().ToArray();
-    if (pressed.Contains(Key.Escape)) { return Finish(null); }
+    if (pressed.Contains(Key.Escape) ||
+        pressed.Contains(GamepadButton.Start)) { return Finish(null); }
 
     foreach (var button in pressed) {
+      if (button.Device == InputDevice.Gamepad) { return Finish(button); }
+
       if (!IsModifier(button)) { return Finish(button with { Modifiers = state.Modifiers }); }
 
       _modifiers.Add(button);

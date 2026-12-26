@@ -9,7 +9,7 @@ public sealed class ButtonBindingTests {
   [Fact]
   public void TextKeepsTheButtonAndTheModifiers() {
     ButtonBinding[] bindings = [
-      Key.Digit1, PointerButton.Back, Key.C.With(Modifiers.Control),
+      Key.Digit1, PointerButton.Back, GamepadButton.LeftPaddle1, Key.C.With(Modifiers.Control),
       PointerButton.Left.With(Modifiers.Control | Modifiers.Shift | Modifiers.Alt)
     ];
     foreach (var binding in bindings) {
@@ -17,7 +17,7 @@ public sealed class ButtonBindingTests {
       Assert.Equal(binding, read);
     }
 
-    Assert.Equal("Control+Key.C", bindings[2].ToString());
+    Assert.Equal("Control+Key.C", bindings[3].ToString());
   }
 
   [Theory]
@@ -30,6 +30,8 @@ public sealed class ButtonBindingTests {
   [InlineData("Pointer.Q")]
   [InlineData("Super+Key.C")]
   [InlineData("+Key.C")]
+  [InlineData("Gamepad.Guide")]
+  [InlineData("Control+Gamepad.South")]
   public void UnknownTextIsRefused(string text)
     => Assert.False(ButtonBinding.TryParse(text, out var _));
 }

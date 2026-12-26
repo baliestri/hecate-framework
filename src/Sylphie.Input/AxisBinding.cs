@@ -12,7 +12,16 @@ public sealed record AxisBinding {
 
   internal ButtonBinding? Negative { get; private init; }
   internal ButtonBinding? Positive { get; private init; }
+  internal GamepadAxis? Axis { get; private init; }
   internal float Speed { get; private init; }
+
+  /// <summary>A stick or a trigger of the controller.</summary>
+  /// <param name="axis">Part of the controller.</param>
+  /// <param name="speed">How much the value changes in a second with the axis at 1.</param>
+  public static AxisBinding Gamepad(GamepadAxis axis, float speed) {
+    ArgumentOutOfRangeException.ThrowIfZero(speed);
+    return new AxisBinding { Axis = axis, Speed = speed };
+  }
 
   /// <summary>Two buttons that decrease and increase the value while they are down.</summary>
   /// <param name="negative">Button that decreases it.</param>

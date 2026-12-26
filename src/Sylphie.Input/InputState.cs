@@ -22,6 +22,7 @@ public sealed class InputState {
   private readonly ButtonSet<Key> _keys = new();
   private readonly ButtonSet<PointerButton> _pointerButtons = new();
   private readonly HashSet<Key> _typed = [];
+  private Vector2 _movement;
   private Vector2? _position;
 
   /// <summary>Pointer position, from (0, 0) at the top left of the window to (1, 1) at the bottom right.</summary>
@@ -59,6 +60,13 @@ public sealed class InputState {
 
   /// <summary>Windows may report AltGr as the left Ctrl together with the right Alt.</summary>
   private bool IsAltGrDown => IsDown(Key.RightAlt) || WasPressed(Key.RightAlt);
+
+  internal bool WasGamepadUsed
+    => _gamepadButtons.Pressed.Count > 0 || LeftStick != Vector2.Zero || RightStick != Vector2.Zero;
+
+  internal bool WereKeyboardOrMouseUsed
+    => _keys.Pressed.Count > 0 || _pointerButtons.Pressed.Count > 0 || Wheel != 0 ||
+       _movement.Length() > DRAG_DISTANCE;
 
   /// <summary>Whether a key is down now.</summary>
   public bool IsDown(Key key)
@@ -117,18 +125,34 @@ public sealed class InputState {
     => (IsDragging(button) || WasDropped(button)) && _drags.TryGetValue(button, out var drag) ? drag.Start : null;
 
   internal bool IsDown(ButtonBinding button)
-    => button.Key is { } key ? IsDown(key) : button.PointerButton is { } pointer && IsDown(pointer);
+    => button.Key is { } key ? IsDown(key)
+      : button.PointerButton is { } pointer ? IsDown(pointer) : button.GamepadButton is { } gamepad && IsDown(gamepad);
 
   internal bool WasPressed(ButtonBinding button)
-    => button.Key is { } key ? WasPressed(key) : button.PointerButton is { } pointer && WasPressed(pointer);
+    => button.Key is { } key ? WasPressed(key)
+      : button.PointerButton is { } pointer ? WasPressed(pointer)
+      : button.GamepadButton is { } gamepad && WasPressed(gamepad);
 
   internal bool WasReleased(ButtonBinding button)
-    => button.Key is { } key ? WasReleased(key) : button.PointerButton is { } pointer && WasReleased(pointer);
+    => button.Key is { } key ? WasReleased(key)
+      : button.PointerButton is { } pointer ? WasReleased(pointer)
+      : button.GamepadButton is { } gamepad && WasReleased(gamepad);
 
   /// <summary>Returns everything that went down in this frame.</summary>
   internal IEnumerable<ButtonBinding> GetPressed()
     => _keys.Pressed.Where(key => key != Key.LeftControl || !IsAltGrDown).Select(key => new ButtonBinding(key))
-      .Concat(_pointerButtons.Pressed.Select(button => new ButtonBinding(button)));
+      .Concat(_pointerButtons.Pressed.Select(button => new ButtonBinding(button)))
+      .Concat(_gamepadButtons.Pressed.Select(button => new ButtonBinding(button)));
+
+  /// <summary>Returns the position of an axis, without the dead zone of the sticks.</summary>
+  internal float Read(GamepadAxis axis)
+    => axis switch {
+      GamepadAxis.LeftX => LeftStick.X,
+      GamepadAxis.LeftY => LeftStick.Y,
+      GamepadAxis.RightX => RightStick.X,
+      GamepadAxis.RightY => RightStick.Y,
+      var _ => _axes[(int)axis]
+    };
 
   /// <summary>Clears what belongs to a single frame. Call before reading platform events.</summary>
   public void BeginFrame() {
@@ -138,7 +162,7 @@ public sealed class InputState {
     _typed.Clear();
     _doubleClicked.Clear();
     _dropped.Clear();
-    PointerDelta = Vector2.Zero;
+    PointerDelta = _movement = Vector2.Zero;
     Wheel = 0;
     Text = "";
   }
@@ -169,7 +193,10 @@ public sealed class InputState {
   public void MovePointer(Vector2 position, Vector2 size) {
     var pointer = position / size;
     // The first position is not a movement.
-    if (_position is not null) { PointerDelta += pointer - Pointer; }
+    if (_position is { } previous) {
+      PointerDelta += pointer - Pointer;
+      _movement += position - previous;
+    }
 
     (_position, Pointer) = (position, pointer);
     foreach (var (button, drag) in _drags)

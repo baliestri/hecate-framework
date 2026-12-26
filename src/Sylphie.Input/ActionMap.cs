@@ -30,6 +30,11 @@ public sealed class ActionMap {
   public AxisAction Axis(string name, params ReadOnlySpan<AxisBinding> bindings)
     => Add(new AxisAction(this, name, bindings.ToArray()));
 
+  /// <summary>Declares an action that any of the given bindings directs.</summary>
+  /// <exception cref="ArgumentException">The name is not valid or is already used in this map.</exception>
+  public StickAction Stick(string name, params ReadOnlySpan<StickBinding> bindings)
+    => Add(new StickAction(this, name, bindings.ToArray()));
+
   private T Add<T>(T action) where T : InputAction {
     Verify(action.Name);
     if (_actions.Exists(other => string.Equals(other.Name, action.Name, StringComparison.Ordinal))) {

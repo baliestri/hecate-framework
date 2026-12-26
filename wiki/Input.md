@@ -111,8 +111,10 @@ Console.WriteLine(player.Bindings.Get(copy)[0]); // Key.F5
 - A **button action** has `IsDown`, `WasPressed`, and `WasReleased`, like a key. `GetHeldSeconds` tells for how long it
   has been down, and still tells it in the frame of the release.
 - An **axis action** has `Read`, which returns how much to change a value in this frame. A step of the wheel is worth
-  1, and buttons are worth a speed per second, so the result does not depend on the frame rate. When several of its
-  bindings act together, the strongest one counts.
+  1. Buttons, sticks, and triggers are worth a speed per second, so the result does not depend on the frame
+  rate. When several of its bindings act together, the strongest one counts.
+- A **stick action** has `Read`, which returns a direction like the one of a stick. Its bindings are a stick,
+  `StickBinding.Stick(GamepadStick.Left)`, or four buttons, `StickBinding.Buttons(Key.W, Key.S, Key.A, Key.D)`.
 - Names of maps and actions go to the files of the players. Changing one loses what they chose for it.
 
 ### Combinations
@@ -127,21 +129,35 @@ Console.WriteLine(player.Bindings.Get(copy)[0]); // Key.F5
 ### Maps
 
 - `Activate` puts a map over the ones already active, and `Deactivate` removes it. When two of them use the same
-  button, with the same modifiers, or the wheel, only the one on top receives it.
+  button, with the same modifiers, the wheel, or the same stick, only the one on top receives it.
 - Changes take effect in the next `Update`, so a whole frame sees the same maps.
 - What was already down needs to go up and down again to reach another map. The `Esc` that closes a menu does not
   close the game too.
 - An action also stops when its map leaves or the window loses focus. Then `WasReleased` stays false, because the
   player did not release anything.
 
+### The current device
+
+An action can have bindings for the keyboard and the mouse and for the controller at the same time:
+
+```csharp
+var wave = room.Button("Wave", Key.Digit1, GamepadButton.DpadUp);
+```
+
+- `Device` is the one that the player used last. A pressed button, the wheel, a stick out of its dead zone, or a
+  movement of more than 4 units of the mouse in a frame changes it.
+- `GetBinding(action)` returns the binding to show for that device, or null when the action has none there.
+
 ### Changing bindings
 
 - `StartCapture` waits for a button, and no action responds meanwhile. `Captured` then has the choice for one frame,
-  with the action that already uses it, if any. `Esc` cancels, so it can only be bound by code.
-- Nothing changes until the game calls `Bindings.Bind`, which replaces the bindings of the action. Other button
-  actions of the same map lose the ones it takes.
+  with the action that already uses it, if any. `Esc` and `Start` cancel, so they can only be bound by
+  code.
+- Nothing changes until the game calls `Bindings.Bind`, which replaces the bindings of the action in the devices
+  of the new ones and keeps the others. Other button actions of the same map lose the ones it takes. `Unbind` leaves
+  an action without bindings in a device.
 - `Bindings.Save` returns JSON with the button actions that differ from the defaults. The game decides where to keep
-  it. Bindings of axes can be changed by code, but are not saved.
+  it. Bindings of axes and sticks can be changed by code, but are not saved.
 - `Bindings.Load` ignores actions and buttons that no longer exist. Invalid text throws `FormatException` and changes
   nothing.
 

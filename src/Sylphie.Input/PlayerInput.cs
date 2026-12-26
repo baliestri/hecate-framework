@@ -12,8 +12,10 @@ public sealed class PlayerInput {
   private readonly Dictionary<ButtonBinding, List<ActionSlot>> _held = [];
   private readonly List<ActionMap> _requested = [];
   private readonly Dictionary<ButtonAction, ActionState> _states = [];
+  private readonly Dictionary<StickAction, Vector2> _sticks = [];
   private ActionMap[] _active = [];
   private BindingCapture? _capture;
+  private InputDevice _device;
 
   /// <summary>Starts with every map inactive.</summary>
   /// <param name="state">Devices of the player.</param>
@@ -30,6 +32,9 @@ public sealed class PlayerInput {
 
   /// <summary>What triggers each action.</summary>
   public ActionBindings Bindings { get; }
+
+  /// <summary>Device that the player used last. Without a controller, it is the keyboard and the mouse.</summary>
+  public InputDevice Device => State.IsGamepadConnected ? _device : InputDevice.KeyboardAndMouse;
 
   /// <summary>Whether it is waiting for the player to choose a button. No action responds meanwhile.</summary>
   public bool IsCapturing => _capture is not null;
@@ -56,7 +61,11 @@ public sealed class PlayerInput {
     ArgumentOutOfRangeException.ThrowIfNegative(seconds);
     _active = [.. _requested];
     _axes.Clear();
+    _sticks.Clear();
     Captured = null;
+    if (State.WasGamepadUsed) { _device = InputDevice.Gamepad; }
+    else if (State.WereKeyboardOrMouseUsed) { _device = InputDevice.KeyboardAndMouse; }
+
     foreach (var state in _states.Values) state.BeginFrame(seconds);
 
     if (_capture is { } capture) {
@@ -74,7 +83,7 @@ public sealed class PlayerInput {
 
     foreach (var button in State.GetPressed()) Begin(button);
 
-    UpdateAxes(seconds);
+    UpdateValues(seconds);
   }
 
   /// <summary>Whether an action is happening now.</summary>
@@ -97,7 +106,19 @@ public sealed class PlayerInput {
   public float Read(AxisAction action)
     => _axes.GetValueOrDefault(action);
 
-  /// <summary>Waits for the next button, which appears in <see cref="Captured" />. Esc cancels.</summary>
+  /// <summary>Returns the direction of an action, with X to the right, Y to the top, and a length of up to 1.</summary>
+  public Vector2 Read(StickAction action)
+    => _sticks.GetValueOrDefault(action);
+
+  /// <summary>Returns the binding to show to the player, for the current <see cref="Device" />, or null.</summary>
+  public ButtonBinding? GetBinding(ButtonAction action) {
+    foreach (var binding in Bindings.Get(action))
+      if (binding.Device == Device) { return binding; }
+
+    return null;
+  }
+
+  /// <summary>Waits for the next button, which appears in <see cref="Captured" />. Esc or Start cancels.</summary>
   public void StartCapture(ButtonAction action) {
     ArgumentNullException.ThrowIfNull(action);
     _capture = new BindingCapture(action);
@@ -175,24 +196,54 @@ public sealed class PlayerInput {
     => binding is { } value && _held.TryGetValue(value.Button, out var slots) &&
        slots.Contains(new ActionSlot(action, value));
 
-  private void UpdateAxes(float seconds) {
-    var isWheelFree = true;
+  /// <summary>Reads axes and sticks. What a map uses does not reach the ones below it.</summary>
+  private void UpdateValues(float seconds) {
+    var isWheelTaken = false;
+    var taken = new HashSet<GamepadAxis>();
     foreach (var map in _active.Reverse()) {
-      var usesWheel = false;
-      foreach (var action in map.Actions.OfType<AxisAction>()) {
-        var strongest = 0f;
-        foreach (var binding in Bindings.Get(action)) {
-          var isWheel = binding == AxisBinding.Wheel;
-          usesWheel |= isWheel;
-          var direction = (IsHeld(action, binding.Positive) ? 1 : 0) - (IsHeld(action, binding.Negative) ? 1 : 0);
-          var value = !isWheel ? direction * binding.Speed * seconds : isWheelFree ? State.Wheel : 0;
-          if (MathF.Abs(value) > MathF.Abs(strongest)) { strongest = value; }
-        }
+      var axes = map.Actions.OfType<AxisAction>().Select(action => (Action: action, Bindings: Bindings.Get(action)))
+        .ToArray();
+      var sticks = map.Actions.OfType<StickAction>().Select(action => (Action: action, Bindings: Bindings.Get(action)))
+        .ToArray();
+      foreach (var (action, bindings) in axes)
+        _axes[action] = bindings.Select(binding => ReadAxis(action, binding, seconds)).MaxBy(MathF.Abs);
 
-        _axes[action] = strongest;
+      foreach (var (action, bindings) in sticks)
+        _sticks[action] = bindings.Select(binding => ReadStick(action, binding)).MaxBy(value => value.LengthSquared());
+
+      isWheelTaken |= Array.Exists(axes, axis => axis.Bindings.Contains(AxisBinding.Wheel));
+      taken.UnionWith(axes.SelectMany(axis => axis.Bindings).Select(binding => binding.Axis).OfType<GamepadAxis>());
+      taken.UnionWith(sticks.SelectMany(stick => stick.Bindings).SelectMany(binding => GetAxes(binding.Source)));
+    }
+
+    float ReadAxis(AxisAction action, AxisBinding binding, float duration) {
+      if (binding == AxisBinding.Wheel) { return isWheelTaken ? 0 : State.Wheel; }
+
+      var position = binding.Axis is { } axis
+        ? taken.Contains(axis) ? 0 : State.Read(axis)
+        : GetDirection(action, binding.Negative, binding.Positive);
+      return position * binding.Speed * duration;
+    }
+
+    Vector2 ReadStick(StickAction action, StickBinding binding) {
+      if (binding.Source is { } stick) {
+        return taken.Overlaps(GetAxes(stick)) ? Vector2.Zero :
+          stick == GamepadStick.Left ? State.LeftStick : State.RightStick;
       }
 
-      isWheelFree &= !usesWheel;
+      var direction = new Vector2(GetDirection(action, binding.Left, binding.Right),
+        GetDirection(action, binding.Down, binding.Up));
+      return direction == Vector2.Zero ? direction : Vector2.Normalize(direction);
     }
   }
+
+  private int GetDirection(InputAction action, ButtonBinding? negative, ButtonBinding? positive)
+    => (IsHeld(action, positive) ? 1 : 0) - (IsHeld(action, negative) ? 1 : 0);
+
+  private static GamepadAxis[] GetAxes(GamepadStick? stick)
+    => stick switch {
+      GamepadStick.Left => [GamepadAxis.LeftX, GamepadAxis.LeftY],
+      GamepadStick.Right => [GamepadAxis.RightX, GamepadAxis.RightY],
+      var _ => []
+    };
 }

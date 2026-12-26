@@ -55,13 +55,30 @@ public sealed class ActionBindingsTests {
   [Fact]
   public void LoadingRestoresTheChoicesAndDiscardsOthers() {
     _bindings.Bind(_wave, Key.G.With(Modifiers.Control), PointerButton.Back);
-    _bindings.Bind(_chat);
+    _bindings.Unbind(_chat, InputDevice.KeyboardAndMouse);
     var other = Create();
     other.Bind(_mark, Key.M);
     other.Load(_bindings.Save());
     Assert.Equal([Key.G.With(Modifiers.Control), PointerButton.Back], other.Get(_wave));
     Assert.Empty(other.Get(_chat));
     Assert.Equal(_mark.Defaults, other.Get(_mark));
+  }
+
+  [Fact]
+  public void EachDeviceKeepsItsOwnBindings() {
+    var keyboard = _bindings.Get(_wave);
+    _bindings.Bind(_wave, GamepadButton.DpadUp);
+    Assert.Equal([.. keyboard, GamepadButton.DpadUp], _bindings.Get(_wave));
+    var text = _bindings.Save();
+    Assert.Contains("\"gamepad\"", text, StringComparison.Ordinal);
+    Assert.DoesNotContain("\"keyboard\"", text, StringComparison.Ordinal);
+    _bindings.Bind(_wave, Key.G);
+    Assert.Equal([GamepadButton.DpadUp, Key.G], _bindings.Get(_wave));
+    var other = Create();
+    other.Load(text);
+    Assert.Equal([.. keyboard, GamepadButton.DpadUp], other.Get(_wave));
+    other.Unbind(_wave, InputDevice.Gamepad);
+    Assert.Equal(keyboard, other.Get(_wave));
   }
 
   [Fact]
