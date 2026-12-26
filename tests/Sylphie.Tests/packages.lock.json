@@ -127,6 +127,13 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "sylphie.animation": {
+        "type": "Project",
+        "dependencies": {
+          "Sylphie.Assets": "[1.0.0, )",
+          "Sylphie.Core": "[1.0.0, )"
+        }
+      },
       "sylphie.assets": {
         "type": "Project",
         "dependencies": {

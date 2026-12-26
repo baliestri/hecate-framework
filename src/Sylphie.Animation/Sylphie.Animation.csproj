@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Sylphie.Assets/Sylphie.Assets.csproj" />
+    <ProjectReference Include="../Sylphie.Core/Sylphie.Core.csproj" />
+  </ItemGroup>
+</Project>
