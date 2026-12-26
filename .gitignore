@@ -532,3 +532,8 @@ tasks/
 ### Development ###
 /assets/
 /refs/
+
+### devenv ###
+.devenv*
+devenv.local.nix
+devenv.local.yaml

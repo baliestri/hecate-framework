@@ -1,0 +1,63 @@
+{ config, lib, pkgs, ... }:
+
+let
+  solution = "Sylphie.slnx";
+  scripts = "docs/brand";
+
+  commands = {
+    build = "dotnet build ${solution}";
+    test = "dotnet test --solution ${solution}";
+    format = ''
+      dotnet tool restore
+      dotnet jb cleanupcode --profile="Built-in: Full Cleanup" ${solution}
+    '';
+    inspect = ''
+      dotnet tool restore
+      dotnet jb inspectcode ${solution} --stdout --format=Text
+    '';
+    lint = ''
+      shellcheck eng/*.sh
+      shfmt --diff --indent 2 eng/*.sh
+      ruff check --no-cache ${scripts}
+      ruff format --no-cache --check --line-length 120 ${scripts}
+    '';
+  };
+
+  task = description: exec: {
+    inherit description;
+    exec = "set -euo pipefail\n${exec}";
+    cwd = config.devenv.root;
+    showOutput = true;
+  };
+in
+{
+  languages.dotnet = {
+    enable = true;
+    # The band that global.json asks for.
+    package = pkgs.dotnetCorePackages.sdk_10_0;
+  };
+
+  packages = [
+    pkgs.directx-shader-compiler
+    pkgs.ruff
+    pkgs.shellcheck
+    pkgs.shfmt
+  ];
+
+  tasks = {
+    "sylphie:build" = task "Build the solution" commands.build;
+    "sylphie:test" = task "Run all tests" commands.test;
+    "sylphie:format" = task "Clean up the code of the solution" commands.format;
+    "sylphie:inspect" = task "Inspect the code of the solution" commands.inspect;
+    "sylphie:lint" = task "Check the shell and Python scripts" commands.lint;
+    "sylphie:validate" = task "Format, inspect, lint, build, and test, in this order" (
+      lib.concatStringsSep "\n" [
+        commands.format
+        commands.inspect
+        commands.lint
+        commands.build
+        commands.test
+      ]
+    );
+  };
+}
