@@ -9,5 +9,14 @@ public enum PointerButton {
   Left,
 
   /// <summary>The right button.</summary>
-  Right
+  Right,
+
+  /// <summary>The middle button, which is usually the wheel.</summary>
+  Middle,
+
+  /// <summary>The side button that browsers use to go back.</summary>
+  Back,
+
+  /// <summary>The side button that browsers use to go forward.</summary>
+  Forward
 }

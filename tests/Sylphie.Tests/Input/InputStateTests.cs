@@ -18,13 +18,17 @@ public sealed class InputStateTests {
   }
 
   [Fact]
-  public void ClickLastsOneFrame() {
+  public void ReleaseLastsOneFrameAndNeedsAPress() {
     var input = new InputState();
-    input.Click(PointerButton.Left);
-    Assert.True(input.WasClicked(PointerButton.Left));
-    Assert.False(input.WasClicked(PointerButton.Right));
+    input.SetKey(Key.Q, false);
+    Assert.False(input.WasReleased(Key.Q));
+    input.SetKey(Key.Q, true);
     input.BeginFrame();
-    Assert.False(input.WasClicked(PointerButton.Left));
+    input.SetKey(Key.Q, false);
+    Assert.True(input.WasReleased(Key.Q));
+    Assert.False(input.IsDown(Key.Q));
+    input.BeginFrame();
+    Assert.False(input.WasReleased(Key.Q));
   }
 
   [Fact]
@@ -54,6 +58,7 @@ public sealed class InputStateTests {
     input.SetKey(Key.E, true);
     input.SetKey(Key.E, false);
     Assert.True(input.WasPressed(Key.E));
+    Assert.True(input.WasReleased(Key.E));
     Assert.False(input.IsDown(Key.E));
   }
 
@@ -68,5 +73,19 @@ public sealed class InputStateTests {
     input.BeginFrame();
     Assert.False(input.IsDown(Key.Q));
     Assert.Equal(0, input.Wheel);
+  }
+
+  [Fact]
+  public void LosingFocusIsNotARelease() {
+    var input = new InputState();
+    input.SetKey(Key.Q, true);
+    input.SetKey(Key.E, true);
+    input.BeginFrame();
+    // The system may report keys as released right before the window loses focus.
+    input.SetKey(Key.Q, false);
+    input.ReleaseAll();
+    input.SetKey(Key.E, false);
+    Assert.False(input.WasReleased(Key.Q));
+    Assert.False(input.WasReleased(Key.E));
   }
 }

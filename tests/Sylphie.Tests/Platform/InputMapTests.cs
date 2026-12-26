@@ -10,4 +10,8 @@ public sealed class InputMapTests {
   [Fact]
   public void EveryKeyHasExactlyOneSource()
     => Assert.Equal(Enum.GetValues<Key>(), KeyMap.Keys.Values.Order());
+
+  [Fact]
+  public void EveryPointerButtonHasExactlyOneSource()
+    => Assert.Equal(Enum.GetValues<PointerButton>(), PointerButtonMap.Buttons.Values.Order());
 }

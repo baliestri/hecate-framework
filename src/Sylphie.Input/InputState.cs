@@ -7,13 +7,22 @@ namespace Sylphie.Input;
 
 /// <summary>Input of one frame. The platform writes it; everything else only reads.</summary>
 public sealed class InputState {
-  private readonly HashSet<PointerButton> _clicked = [];
-  private readonly HashSet<Key> _down = [];
-  private readonly HashSet<Key> _pressed = [];
+  /// <summary>How far the pointer moves with a button down before it is a drag, in units of the window.</summary>
+  public const float DRAG_DISTANCE = 4;
+
+  private readonly HashSet<PointerButton> _doubleClicked = [];
+  private readonly Dictionary<PointerButton, Drag> _drags = [];
+  private readonly HashSet<PointerButton> _dropped = [];
+  private readonly ButtonSet<Key> _keys = new();
+  private readonly ButtonSet<PointerButton> _pointerButtons = new();
   private readonly HashSet<Key> _typed = [];
+  private Vector2? _position;
 
   /// <summary>Pointer position, from (0, 0) at the top left of the window to (1, 1) at the bottom right.</summary>
   public Vector2 Pointer { get; private set; }
+
+  /// <summary>How much <see cref="Pointer" /> moved in this frame.</summary>
+  public Vector2 PointerDelta { get; private set; }
 
   /// <summary>Steps of the wheel in this frame, positive when it turns away from the player.</summary>
   public float Wheel { get; private set; }
@@ -23,47 +32,92 @@ public sealed class InputState {
 
   /// <summary>Whether a key is down now.</summary>
   public bool IsDown(Key key)
-    => _down.Contains(key);
+    => _keys.IsDown(key);
+
+  /// <summary>Whether a button of the pointer is down now.</summary>
+  public bool IsDown(PointerButton button)
+    => _pointerButtons.IsDown(button);
 
   /// <summary>Whether a key went down in this frame.</summary>
   public bool WasPressed(Key key)
-    => _pressed.Contains(key);
+    => _keys.WasPressed(key);
 
-  /// <summary>Like <see cref="WasPressed" />, but also true each time a key that is being held repeats.</summary>
+  /// <summary>Whether a button of the pointer went down in this frame.</summary>
+  public bool WasPressed(PointerButton button)
+    => _pointerButtons.WasPressed(button);
+
+  /// <summary>Whether the player released a key in this frame.</summary>
+  public bool WasReleased(Key key)
+    => _keys.WasReleased(key);
+
+  /// <summary>Whether the player released a button of the pointer in this frame.</summary>
+  public bool WasReleased(PointerButton button)
+    => _pointerButtons.WasReleased(button);
+
+  /// <summary>Like <see cref="WasPressed(Key)" />, but also true each time a key that is being held repeats.</summary>
   public bool WasTyped(Key key)
     => _typed.Contains(key);
 
-  /// <summary>Whether a button of the pointer went down in this frame.</summary>
-  public bool WasClicked(PointerButton button)
-    => _clicked.Contains(button);
+  /// <summary>Whether the second press of a double click happened in this frame.</summary>
+  public bool WasDoubleClicked(PointerButton button)
+    => _doubleClicked.Contains(button);
+
+  /// <summary>Whether the pointer is moving something with a button, beyond <see cref="DRAG_DISTANCE" />.</summary>
+  public bool IsDragging(PointerButton button)
+    => IsDown(button) && _drags.TryGetValue(button, out var drag) && drag.HasMoved;
+
+  /// <summary>Whether the player ended a drag in this frame by releasing the button.</summary>
+  public bool WasDropped(PointerButton button)
+    => _dropped.Contains(button);
+
+  /// <summary>Returns where a drag began, in the units of <see cref="Pointer" />, until the frame of the drop.</summary>
+  public Vector2? GetDragStart(PointerButton button)
+    => (IsDragging(button) || WasDropped(button)) && _drags.TryGetValue(button, out var drag) ? drag.Start : null;
 
   /// <summary>Clears what belongs to a single frame. Call before reading platform events.</summary>
   public void BeginFrame() {
-    _pressed.Clear();
+    _keys.BeginFrame();
+    _pointerButtons.BeginFrame();
     _typed.Clear();
-    _clicked.Clear();
+    _doubleClicked.Clear();
+    _dropped.Clear();
+    PointerDelta = Vector2.Zero;
     Wheel = 0;
     Text = "";
   }
 
   /// <summary>Records that a key went down or up. Going down again without going up is a repetition.</summary>
   public void SetKey(Key key, bool isDown) {
-    if (!isDown) {
-      _down.Remove(key);
-      return;
-    }
-
-    _typed.Add(key);
-    if (_down.Add(key)) { _pressed.Add(key); }
+    _keys.Set(key, isDown);
+    if (isDown) { _typed.Add(key); }
   }
 
-  /// <summary>Records the position of the pointer, in the units of <see cref="Pointer" />.</summary>
-  public void MovePointer(Vector2 position)
-    => Pointer = position;
+  /// <summary>Records that a button of the pointer went down or up, where the pointer is now.</summary>
+  /// <param name="button">Button that changed.</param>
+  /// <param name="isDown">Whether it went down.</param>
+  /// <param name="clicks">How many quick presses in a row this one completes.</param>
+  public void SetButton(PointerButton button, bool isDown, int clicks = 1) {
+    if (isDown) {
+      _drags[button] = new Drag(_position ?? Vector2.Zero, Pointer);
+      if (clicks == 2) { _doubleClicked.Add(button); }
+    }
+    else if (IsDragging(button)) { _dropped.Add(button); }
 
-  /// <summary>Records that a button of the pointer went down.</summary>
-  public void Click(PointerButton button)
-    => _clicked.Add(button);
+    _pointerButtons.Set(button, isDown);
+  }
+
+  /// <summary>Records the position of the pointer.</summary>
+  /// <param name="position">Position from the top left of the window, in its units.</param>
+  /// <param name="size">Size of the window, in the same units.</param>
+  public void MovePointer(Vector2 position, Vector2 size) {
+    var pointer = position / size;
+    // The first position is not a movement.
+    if (_position is not null) { PointerDelta += pointer - Pointer; }
+
+    (_position, Pointer) = (position, pointer);
+    foreach (var (button, drag) in _drags)
+      if (IsDown(button)) { drag.HasMoved |= Vector2.Distance(position, drag.Origin) >= DRAG_DISTANCE; }
+  }
 
   /// <summary>Records typed text, after the text already typed in this frame.</summary>
   public void AddText(string text)
@@ -73,7 +127,18 @@ public sealed class InputState {
   public void AddWheel(float steps)
     => Wheel += steps;
 
-  /// <summary>Releases every key. Call when the window loses focus.</summary>
-  public void ReleaseAll()
-    => _down.Clear();
+  /// <summary>Forgets everything that is down, without reporting it as released. Call when the window loses focus.</summary>
+  public void ReleaseAll() {
+    _keys.ReleaseAll();
+    _pointerButtons.ReleaseAll();
+    _drags.Clear();
+    _dropped.Clear();
+  }
+
+  /// <summary>Press that may become a drag. Origin is in units of the window and Start in the ones of the pointer.</summary>
+  private sealed class Drag(Vector2 origin, Vector2 start) {
+    internal Vector2 Origin { get; } = origin;
+    internal Vector2 Start { get; } = start;
+    internal bool HasMoved { get; set; }
+  }
 }
