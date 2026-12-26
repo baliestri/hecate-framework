@@ -1,0 +1,114 @@
+# Contributing to Sylphie
+
+Thanks for your interest. This document covers how to build, validate, and submit changes. For how each part behaves,
+see the [wiki](wiki/Home.md).
+
+Sylphie grows with the games made on it, so a feature enters when a game or a prototype needs it. Before writing
+something large, open an issue to talk about it.
+
+## Prerequisites
+
+The client runs only on Windows x64, and development happens in WSL. [Getting started](wiki/Getting-Started.md) has the
+complete list. There are three ways to get the tools:
+
+| Way | Provides | You install |
+| --- | --- | --- |
+| [devenv](https://devenv.sh) | The .NET SDK, `dxc`, `shellcheck`, `shfmt`, `ruff`, and the tasks below | Nix and devenv |
+| [mise](https://mise.jdx.dev) | The .NET SDK | mise, `dxc`, and the script tools if you change scripts |
+| By hand | | Everything |
+
+`global.json` pins the SDK to **10.0.405** or a later patch, and `dotnet-tools.json` pins the ReSharper command line
+tools (`dotnet tool restore`).
+
+Clone the repository inside the Linux file system, not in a directory of Windows.
+
+## Repository layout
+
+```text
+src/
+  Sylphie.*                  modules of the framework
+  prototype/
+tests/
+  Sylphie.Tests              one directory per module
+wiki/                        documentation of the framework
+  prototypes/<name>/         documentation of each prototype
+docs/brand/                  logo, icon, social preview, and the script of the head in them
+eng/                         scripts
+```
+
+## Building and testing
+
+With devenv, the usual commands are tasks:
+
+| Task | Does |
+| --- | --- |
+| `devenv tasks run sylphie:build` | Builds the solution |
+| `devenv tasks run sylphie:test` | Runs all tests |
+| `devenv tasks run sylphie:format` | Runs the ReSharper cleanup, which changes files |
+| `devenv tasks run sylphie:inspect` | Runs the ReSharper inspection |
+| `devenv tasks run sylphie:lint` | Checks the shell and Python scripts |
+| `devenv tasks run sylphie:validate` | Does all of the above, in the right order |
+
+The plain commands work everywhere:
+
+```bash
+dotnet build Sylphie.slnx
+dotnet test --solution Sylphie.slnx
+```
+
+Tests run on **Microsoft.Testing.Platform**, not VSTest, with xUnit v3. VSTest filters and options do not apply.
+
+## Before you submit
+
+Run `devenv tasks run sylphie:validate`, or these commands in order:
+
+```bash
+dotnet tool restore
+dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Sylphie.slnx
+dotnet jb inspectcode Sylphie.slnx --stdout --format=Text
+dotnet build Sylphie.slnx
+dotnet test --solution Sylphie.slnx
+```
+
+- **The inspection should bring nothing new.** Its findings do not make the command fail, so read them. Fix real
+  problems. When a finding flags a deliberate choice, suppress it with `[SuppressMessage]` at the smallest scope, with a
+  concrete justification.
+- **Builds have no warnings.** Compiler and analyzer warnings are errors.
+- Review what the cleanup changed.
+
+Tests do not open a window. Depending on what you touched, also look at the result on Windows:
+
+| Change | Check |
+| --- | --- |
+| Network, or the rules of the room | Open the prototype and use both clients |
+
+## Conventions
+
+- **Tests first.** Write the failing test, see it fail for the expected reason, then implement.
+- **Rules stay apart from what shows them.** Whatever can be decided without a window, a GPU, or a connection goes where
+  a test can reach it.
+- **Modules keep their boundaries.** See the [table of dependencies](wiki/Modules.md#dependencies). A type leaves a
+  prototype for a module only when it mentions nothing of the game.
+- **NuGet versions are central.** Put them in `Directory.Packages.props`, never on a `PackageReference`, and commit the
+  `packages.lock.json` changes that belong to your change.
+- **A changed message changes the version.** Increase `RoomProtocol.VERSION` in the social prototype.
+- **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
+  with `using System;` are complete programs and must compile.
+- Code, comments, messages, and documentation are written in English. What players read is in Portuguese.
+
+## Commits and branches
+
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org/), with the affected area as the scope:
+  `feat(network): ...`, `fix(social): ...`, `docs(wiki): ...`.
+- Keep commits atomic: one coherent change that builds and passes on its own.
+- Branches follow git-flow. `main` holds releases and `develop` is the integration branch. Start from `develop` on a
+  `feature/<name>` or `bugfix/<name>` branch and open the pull request against `develop`.
+
+## Reporting issues
+
+Include the SDK version (`dotnet --version`), the version of Windows, the graphics card for anything that is drawn, and
+the smallest steps that reproduce the problem.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the [zlib/libpng License](LICENSE.md).
