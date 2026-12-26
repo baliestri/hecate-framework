@@ -5,8 +5,16 @@
     <File Path=".gitignore" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
+    <File Path="dotnet-tools.json" />
     <File Path="global.json" />
     <File Path="LICENSE.md" />
     <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Sources/">
+    <Project Path="src/Sylphie.Core/Sylphie.Core.csproj" />
+    <Project Path="src/Sylphie.Input/Sylphie.Input.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/Sylphie.Tests/Sylphie.Tests.csproj" />
   </Folder>
 </Solution>

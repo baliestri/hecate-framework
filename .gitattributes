@@ -18,3 +18,5 @@
 *.exe binary
 *.so binary
 *.dylib binary
+*.blend binary
+*.glb binary
