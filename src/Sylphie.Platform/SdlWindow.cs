@@ -105,7 +105,13 @@ public sealed unsafe class SdlWindow : IDisposable {
 
           break;
         case SDL_EventType.SDL_EVENT_MOUSE_MOTION:
-          input.MovePointer(new Vector2(current.motion.x, current.motion.y));
+          MovePointer(input, current.motion.x, current.motion.y);
+          break;
+        case SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN:
+          MovePointer(input, current.button.x, current.button.y);
+          if (current.button.Button == SDLButton.SDL_BUTTON_LEFT) { input.Click(PointerButton.Left); }
+          else if (current.button.Button == SDLButton.SDL_BUTTON_RIGHT) { input.Click(PointerButton.Right); }
+
           break;
         case SDL_EventType.SDL_EVENT_MOUSE_WHEEL:
           input.AddWheel(current.wheel.y);
@@ -116,6 +122,14 @@ public sealed unsafe class SdlWindow : IDisposable {
       }
 
     return isRunning;
+  }
+
+  private void MovePointer(InputState input, float x, float y) {
+    int width, height;
+    if (!SDL3.SDL_GetWindowSize(Handle, &width, &height)) { throw SdlException.FromLastError("SDL_GetWindowSize"); }
+
+    if (width > 0 &&
+        height > 0) { input.MovePointer(new Vector2(x / width, y / height)); }
   }
 
   internal void Verify() {

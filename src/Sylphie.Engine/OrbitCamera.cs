@@ -35,8 +35,7 @@ public sealed class OrbitCamera {
 
   /// <summary>Unit vector from the target to the camera.</summary>
   public Vector3 Direction
-    => new(
-      MathF.Cos(ELEVATION) * MathF.Sin(Yaw), MathF.Sin(ELEVATION), MathF.Cos(ELEVATION) * MathF.Cos(Yaw));
+    => new(MathF.Cos(ELEVATION) * MathF.Sin(Yaw), MathF.Sin(ELEVATION), MathF.Cos(ELEVATION) * MathF.Cos(Yaw));
 
   public Matrix4x4 View => Matrix4x4.CreateLookAt(Target + Direction * DISTANCE, Target, Vector3.UnitY);
 
@@ -50,6 +49,15 @@ public sealed class OrbitCamera {
   public Matrix4x4 GetProjection(float aspect) {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(aspect);
     return Matrix4x4.CreateOrthographic(Height * aspect, Height, 0.1f, DISTANCE * 2);
+  }
+
+  /// <summary>Returns the ray under a point of the screen, from (0, 0) at the top left to (1, 1) at the bottom right.</summary>
+  public Ray GetRay(Vector2 point, float aspect) {
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(aspect);
+    var right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, Direction));
+    var up = Vector3.Cross(Direction, right);
+    var offset = right * ((point.X - 0.5f) * Height * aspect) + up * ((0.5f - point.Y) * Height);
+    return new Ray(Target + Direction * DISTANCE + offset, -Direction);
   }
 
   public void Update(float seconds) {

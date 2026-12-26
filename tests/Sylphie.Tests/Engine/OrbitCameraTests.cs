@@ -58,6 +58,21 @@ public sealed class OrbitCameraTests {
     Assert.Equal(expected, camera.Height, 3);
   }
 
+  [Theory]
+  [InlineData(0.5f, 0.5f)]
+  [InlineData(0.2f, 0.7f)]
+  [InlineData(0.9f, 0.1f)]
+  public void RayPassesThroughThePointOfTheScreen(float x, float y) {
+    var camera = new OrbitCamera { Target = new Vector3(1, 1, 2) };
+    camera.Turn(1);
+    camera.Update(0.1f);
+    var hit = camera.GetRay(new Vector2(x, y), 1.5f).HitPlane(0);
+    Assert.NotNull(hit);
+    var clip = Vector4.Transform(new Vector4(hit.Value, 1), camera.View * camera.GetProjection(1.5f));
+    Assert.Equal(x, clip.X / 2 + 0.5f, 3);
+    Assert.Equal(y, 0.5f - clip.Y / 2, 3);
+  }
+
   [Fact]
   public void TargetProjectsToTheCenterOfTheScreen() {
     var camera = new OrbitCamera { Target = new Vector3(2, 0, -1) };

@@ -18,6 +18,16 @@ public sealed class InputStateTests {
   }
 
   [Fact]
+  public void ClickLastsOneFrame() {
+    var input = new InputState();
+    input.Click(PointerButton.Left);
+    Assert.True(input.WasClicked(PointerButton.Left));
+    Assert.False(input.WasClicked(PointerButton.Right));
+    input.BeginFrame();
+    Assert.False(input.WasClicked(PointerButton.Left));
+  }
+
+  [Fact]
   public void QuickTapIsNotLost() {
     var input = new InputState();
     input.SetKey(Key.E, true);
