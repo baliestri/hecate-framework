@@ -10,9 +10,15 @@ public sealed class InputState {
   /// <summary>How far the pointer moves with a button down before it is a drag, in units of the window.</summary>
   public const float DRAG_DISTANCE = 4;
 
+  private const float DEAD_ZONE = 0.2f;
+  private const float TRIGGER_PRESS = 0.5f;
+  private const float TRIGGER_RELEASE = 0.4f;
+
+  private readonly float[] _axes = new float[Enum.GetValues<GamepadAxis>().Length];
   private readonly HashSet<PointerButton> _doubleClicked = [];
   private readonly Dictionary<PointerButton, Drag> _drags = [];
   private readonly HashSet<PointerButton> _dropped = [];
+  private readonly ButtonSet<GamepadButton> _gamepadButtons = new();
   private readonly ButtonSet<Key> _keys = new();
   private readonly ButtonSet<PointerButton> _pointerButtons = new();
   private readonly HashSet<Key> _typed = [];
@@ -29,6 +35,21 @@ public sealed class InputState {
 
   /// <summary>Text typed in this frame, while the platform has text input enabled.</summary>
   public string Text { get; private set; } = "";
+
+  /// <summary>Whether there is a controller to use.</summary>
+  public bool IsGamepadConnected { get; private set; }
+
+  /// <summary>Tilt of the left stick, with X to the right, Y to the top, and a length of up to 1.</summary>
+  public Vector2 LeftStick => GetStick(GamepadAxis.LeftX, GamepadAxis.LeftY);
+
+  /// <summary>Tilt of the right stick, with X to the right, Y to the top, and a length of up to 1.</summary>
+  public Vector2 RightStick => GetStick(GamepadAxis.RightX, GamepadAxis.RightY);
+
+  /// <summary>How far the left trigger is pressed, from 0 to 1.</summary>
+  public float LeftTrigger => _axes[(int)GamepadAxis.LeftTrigger];
+
+  /// <summary>How far the right trigger is pressed, from 0 to 1.</summary>
+  public float RightTrigger => _axes[(int)GamepadAxis.RightTrigger];
 
   /// <summary>Modifiers that are down now.</summary>
   public Modifiers Modifiers
@@ -47,6 +68,10 @@ public sealed class InputState {
   public bool IsDown(PointerButton button)
     => _pointerButtons.IsDown(button);
 
+  /// <summary>Whether a button of the controller is down now.</summary>
+  public bool IsDown(GamepadButton button)
+    => _gamepadButtons.IsDown(button);
+
   /// <summary>Whether a key went down in this frame.</summary>
   public bool WasPressed(Key key)
     => _keys.WasPressed(key);
@@ -55,6 +80,10 @@ public sealed class InputState {
   public bool WasPressed(PointerButton button)
     => _pointerButtons.WasPressed(button);
 
+  /// <summary>Whether a button of the controller went down in this frame.</summary>
+  public bool WasPressed(GamepadButton button)
+    => _gamepadButtons.WasPressed(button);
+
   /// <summary>Whether the player released a key in this frame.</summary>
   public bool WasReleased(Key key)
     => _keys.WasReleased(key);
@@ -62,6 +91,10 @@ public sealed class InputState {
   /// <summary>Whether the player released a button of the pointer in this frame.</summary>
   public bool WasReleased(PointerButton button)
     => _pointerButtons.WasReleased(button);
+
+  /// <summary>Whether the player released a button of the controller in this frame.</summary>
+  public bool WasReleased(GamepadButton button)
+    => _gamepadButtons.WasReleased(button);
 
   /// <summary>Like <see cref="WasPressed(Key)" />, but also true each time a key that is being held repeats.</summary>
   public bool WasTyped(Key key)
@@ -101,6 +134,7 @@ public sealed class InputState {
   public void BeginFrame() {
     _keys.BeginFrame();
     _pointerButtons.BeginFrame();
+    _gamepadButtons.BeginFrame();
     _typed.Clear();
     _doubleClicked.Clear();
     _dropped.Clear();
@@ -142,6 +176,27 @@ public sealed class InputState {
       if (IsDown(button)) { drag.HasMoved |= Vector2.Distance(position, drag.Origin) >= DRAG_DISTANCE; }
   }
 
+  /// <summary>Records that there is another controller to use, or none. It starts with nothing pressed.</summary>
+  public void SetGamepad(bool isConnected) {
+    IsGamepadConnected = isConnected;
+    ReleaseGamepad();
+  }
+
+  /// <summary>Records that a button of the controller went down or up. The triggers follow their axes instead.</summary>
+  public void SetButton(GamepadButton button, bool isDown)
+    => _gamepadButtons.Set(button, isDown);
+
+  /// <summary>Records the position of an axis, in the units of <see cref="GamepadAxis" />.</summary>
+  public void SetAxis(GamepadAxis axis, float value) {
+    _axes[(int)axis] = value;
+    if (axis is not (GamepadAxis.LeftTrigger or GamepadAxis.RightTrigger)) { return; }
+
+    // The distance between the two values keeps a trigger held halfway from pressing again and again.
+    var button = axis == GamepadAxis.LeftTrigger ? GamepadButton.LeftTrigger : GamepadButton.RightTrigger;
+    if (value >= TRIGGER_PRESS) { SetButton(button, true); }
+    else if (value <= TRIGGER_RELEASE) { SetButton(button, false); }
+  }
+
   /// <summary>Records typed text, after the text already typed in this frame.</summary>
   public void AddText(string text)
     => Text += text;
@@ -156,6 +211,21 @@ public sealed class InputState {
     _pointerButtons.ReleaseAll();
     _drags.Clear();
     _dropped.Clear();
+    ReleaseGamepad();
+  }
+
+  private void ReleaseGamepad() {
+    _gamepadButtons.ReleaseAll();
+    Array.Clear(_axes);
+  }
+
+  /// <summary>Sticks rarely rest at zero. What is left of the way to the edge still goes from 0 to 1.</summary>
+  private Vector2 GetStick(GamepadAxis x, GamepadAxis y) {
+    var tilt = new Vector2(_axes[(int)x], _axes[(int)y]);
+    var length = tilt.Length();
+    return length <= DEAD_ZONE
+      ? Vector2.Zero
+      : tilt / length * MathF.Min((length - DEAD_ZONE) / (1 - DEAD_ZONE), 1);
   }
 
   /// <summary>Press that may become a drag. Origin is in units of the window and Start in the ones of the pointer.</summary>

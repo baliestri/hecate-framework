@@ -2,7 +2,8 @@
 
 `Sylphie.Input` describes what the player did in one frame, in two layers that can be tested without a window:
 
-- `InputState` has the keyboard and the mouse. [Platform](Platform.md) writes it and everything else reads it.
+- `InputState` has the keyboard, the mouse, and the controller. [Platform](Platform.md) writes it and everything
+  else reads it.
 - `PlayerInput` turns them into the [actions](#actions) of a game, which the player can bind to other keys.
 
 ## Example
@@ -39,7 +40,7 @@ Console.WriteLine(input.Pointer);         // <0.5, 0.25>
 
 | Member | Meaning |
 | --- | --- |
-| `IsDown(button)` | The key or the button of the mouse is down now |
+| `IsDown(button)` | The key or the button of the mouse or the controller is down now |
 | `Modifiers` | Which of Ctrl, Shift, and Alt are down now |
 | `WasPressed(button)` | It went down in this frame; for actions |
 | `WasReleased(button)` | The player released it in this frame |
@@ -49,6 +50,9 @@ Console.WriteLine(input.Pointer);         // <0.5, 0.25>
 | `PointerDelta` | How much `Pointer` moved in this frame |
 | `Wheel` | Steps in this frame, positive when the wheel turns away from the player |
 | `Text` | What was typed in this frame, while [text input](Platform.md#text-input) is enabled |
+| `IsGamepadConnected` | There is a controller to use |
+| `LeftStick`, `RightStick` | Tilt of a stick, with X to the right, Y to the top, and a length of up to 1 |
+| `LeftTrigger`, `RightTrigger` | How far a trigger is pressed, from 0 to 1 |
 
 A key or button that goes down and up in the same frame was both pressed and released, so quick taps are not lost.
 
@@ -60,6 +64,14 @@ click.
 - `IsDragging(button)` is true from then until the button goes up.
 - `WasDropped(button)` is true in the frame when the player releases it.
 - `GetDragStart(button)` returns where the press happened, also in the frame of the drop. It is null without a drag.
+
+## Controller
+
+- Sticks have a round dead zone of 0.2, because they rarely rest at the exact center. The rest of the way still goes
+  from 0 to 1.
+- Triggers are also buttons. They go down at 0.5 and up at 0.4, so that a finger held halfway does not press twice.
+- With several controllers, `InputState` follows the one used last. Changing or disconnecting it releases only what
+  was down on it, without counting as a release by the player.
 
 ## Actions
 
@@ -138,9 +150,11 @@ Console.WriteLine(player.Bindings.Get(copy)[0]); // Key.F5
 - `BeginFrame` clears what belongs to a single frame, such as what was pressed, the wheel, and the text. Call it before
   `SdlWindow.PumpEvents`.
 - `MovePointer` receives the position and the size of the window in the same units.
-- `ReleaseAll` forgets every key, button, and drag. The window calls it when it loses focus, because the system does
-  not report what goes up while another window is active. It does not count as a release by the player, so switching
-  windows triggers nothing.
+- `SetGamepad` tells whether there is a controller, and starts it with nothing pressed. `SetAxis` receives positions
+  that already grow to the right and to the top.
+- `ReleaseAll` forgets every key, button, stick, and drag. The window calls it when it loses focus, because the system
+  does not report what goes up while another window is active. It does not count as a release by the player, so
+  switching windows triggers nothing.
 
 ## Keys and buttons
 
@@ -151,3 +165,7 @@ is named after the US keyboard. `IntlBackslash` and `IntlRo` are the two keys th
 The two Enter keys are different: a game that accepts one usually accepts `NumpadEnter` too.
 
 `PointerButton` has `Left`, `Right`, `Middle`, and the side buttons, `Back` and `Forward`.
+
+`GamepadButton` names the four buttons of the right side by position: `South` is A on Xbox and Cross on PlayStation.
+It also has the directional pad, the shoulders, the triggers, the clicks of the sticks, `Start`, `Back`, and four
+paddles. Some controllers do not report the paddles as buttons of their own. The Guide button belongs to the system.

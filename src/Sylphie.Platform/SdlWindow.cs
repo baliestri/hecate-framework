@@ -14,6 +14,7 @@ namespace Sylphie.Platform;
 /// </summary>
 public sealed unsafe class SdlWindow : IDisposable {
   private static int _active;
+  private readonly GamepadSet _gamepads = new();
   private readonly int _thread = Environment.CurrentManagedThreadId;
   private SDL_Window* _handle;
   private bool _hasDevice;
@@ -42,6 +43,11 @@ public sealed unsafe class SdlWindow : IDisposable {
       _isInitialized = true;
       _handle = SDL3.SDL_CreateWindow(title, width, height, SDL_WindowFlags.SDL_WINDOW_RESIZABLE);
       if (_handle is null) { throw SdlException.FromLastError("SDL_CreateWindow"); }
+
+      // Everything else works without controllers.
+      if (!SDL3.SDL_InitSubSystem(SDL_InitFlags.SDL_INIT_GAMEPAD)) {
+        Console.Error.WriteLine($"Controllers are not available: {SDL3.SDL_GetError()}");
+      }
     }
     catch {
       Dispose();
@@ -80,6 +86,7 @@ public sealed unsafe class SdlWindow : IDisposable {
 
     if (_hasDevice) { throw new InvalidOperationException("Dispose the GPU device before its window."); }
 
+    _gamepads.Dispose();
     if (_handle is not null) {
       SDL3.SDL_DestroyWindow(_handle);
       _handle = null;
@@ -99,6 +106,16 @@ public sealed unsafe class SdlWindow : IDisposable {
     if (!(isEnabled ? SDL3.SDL_StartTextInput(Handle) : SDL3.SDL_StopTextInput(Handle))) {
       throw SdlException.FromLastError(isEnabled ? "SDL_StartTextInput" : "SDL_StopTextInput");
     }
+  }
+
+  /// <summary>Vibrates the controller in use, if there is one and it can. A new call replaces the previous one.</summary>
+  /// <param name="strong">Strength of the motor that shakes slowly, from 0 to 1.</param>
+  /// <param name="weak">Strength of the motor that shakes fast, from 0 to 1.</param>
+  /// <param name="seconds">How long it takes.</param>
+  public void Rumble(float strong, float weak, float seconds) {
+    ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+    Verify();
+    _gamepads.Rumble(ToForce(strong), ToForce(weak), (uint)(seconds * 1000));
   }
 
   /// <summary>Writes pending events to <paramref name="input" />. Returns false when the user closes the window.</summary>
@@ -132,6 +149,18 @@ public sealed unsafe class SdlWindow : IDisposable {
         case SDL_EventType.SDL_EVENT_MOUSE_WHEEL:
           input.AddWheel(current.wheel.y);
           break;
+        case SDL_EventType.SDL_EVENT_GAMEPAD_ADDED:
+          _gamepads.Add(current.gdevice.which, input);
+          break;
+        case SDL_EventType.SDL_EVENT_GAMEPAD_REMOVED:
+          _gamepads.Remove(current.gdevice.which, input);
+          break;
+        case SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_DOWN or SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_UP:
+          _gamepads.SetButton(current.gbutton.which, current.gbutton.Button, current.gbutton.down, input);
+          break;
+        case SDL_EventType.SDL_EVENT_GAMEPAD_AXIS_MOTION:
+          _gamepads.SetAxis(current.gaxis.which, current.gaxis.Axis, current.gaxis.value, input);
+          break;
         case SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST:
           input.ReleaseAll();
           break;
@@ -139,6 +168,9 @@ public sealed unsafe class SdlWindow : IDisposable {
 
     return isRunning;
   }
+
+  private static ushort ToForce(float strength)
+    => (ushort)(Math.Clamp(strength, 0, 1) * ushort.MaxValue);
 
   private void MovePointer(InputState input, float x, float y) {
     int width, height;

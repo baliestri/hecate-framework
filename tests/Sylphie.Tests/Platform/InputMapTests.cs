@@ -14,4 +14,22 @@ public sealed class InputMapTests {
   [Fact]
   public void EveryPointerButtonHasExactlyOneSource()
     => Assert.Equal(Enum.GetValues<PointerButton>(), PointerButtonMap.Buttons.Values.Order());
+
+  [Fact]
+  public void EveryGamepadButtonHasExactlyOneSource()
+    => Assert.Equal(Enum.GetValues<GamepadButton>(),
+      GamepadMap.Buttons.Values.Concat([GamepadButton.LeftTrigger, GamepadButton.RightTrigger]).Order());
+
+  [Fact]
+  public void EveryGamepadAxisHasExactlyOneSource()
+    => Assert.Equal(Enum.GetValues<GamepadAxis>(), GamepadMap.Axes.Values.Order());
+
+  [Theory]
+  [InlineData(GamepadAxis.LeftX, short.MinValue, -1)]
+  [InlineData(GamepadAxis.LeftX, short.MaxValue, 1)]
+  [InlineData(GamepadAxis.LeftY, short.MinValue, 1)]
+  [InlineData(GamepadAxis.RightY, short.MaxValue, -1)]
+  [InlineData(GamepadAxis.LeftTrigger, short.MaxValue, 1)]
+  public void AxesGrowToTheRightAndToTheTop(GamepadAxis axis, short value, float expected)
+    => Assert.Equal(expected, GamepadMap.GetValue(axis, value));
 }

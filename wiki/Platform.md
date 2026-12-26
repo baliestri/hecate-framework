@@ -40,6 +40,15 @@ while (true) {
 player's keyboard. Enable it only while something is being written. Keys are reported in both cases, so a game that
 has a field open decides which ones to ignore.
 
+## Controllers
+
+Controllers work without any setup, on the gamepad layer of SDL, which gives the same layout to every brand. They can
+be turned on or off at any time. `PumpEvents` follows the one that the player used last.
+
+- `Rumble(strong, weak, seconds)` vibrates that controller. Without one, or if it cannot vibrate, nothing happens.
+- When SDL cannot start its support for controllers, a message goes to the console and everything else works.
+- Some wireless controllers are off while they charge on their dock, and appear when they leave it.
+
 ## Rules of use
 
 - One window at a time. A second one throws `InvalidOperationException`.
