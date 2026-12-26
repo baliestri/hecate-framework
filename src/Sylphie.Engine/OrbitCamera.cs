@@ -1,0 +1,71 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Numerics;
+using Sylphie.Core;
+
+namespace Sylphie.Engine;
+
+/// <summary>Orthographic camera that orbits a target in animated quarter turns.</summary>
+public sealed class OrbitCamera {
+  public const float TURN_SECONDS = 0.3f;
+  public const float MINIMUM_HEIGHT = 7;
+  public const float MAXIMUM_HEIGHT = 16;
+  private const float DISTANCE = 40;
+  private const float ELEVATION = MathF.PI / 6;
+
+  private float _heightGoal = 13;
+  private int _pending;
+  private int _quarter;
+  private float _remaining;
+  private int _turn;
+
+  public Vector3 Target { get; set; }
+
+  /// <summary>World units visible from the bottom to the top of the screen.</summary>
+  public float Height { get; private set; } = 13;
+
+  public float Yaw {
+    get
+    {
+      var progress = Easing.SmoothStep(0, TURN_SECONDS, TURN_SECONDS - _remaining);
+      return (_quarter - _turn * (1 - progress) + 0.5f) * (MathF.PI / 2);
+    }
+  }
+
+  /// <summary>Unit vector from the target to the camera.</summary>
+  public Vector3 Direction
+    => new(
+      MathF.Cos(ELEVATION) * MathF.Sin(Yaw), MathF.Sin(ELEVATION), MathF.Cos(ELEVATION) * MathF.Cos(Yaw));
+
+  public Matrix4x4 View => Matrix4x4.CreateLookAt(Target + Direction * DISTANCE, Target, Vector3.UnitY);
+
+  /// <summary>Queues quarter turns; each one plays in full, and opposite turns cancel out.</summary>
+  public void Turn(int quarters)
+    => _pending += quarters;
+
+  public void Zoom(float steps)
+    => _heightGoal = Math.Clamp(_heightGoal - steps, MINIMUM_HEIGHT, MAXIMUM_HEIGHT);
+
+  public Matrix4x4 GetProjection(float aspect) {
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(aspect);
+    return Matrix4x4.CreateOrthographic(Height * aspect, Height, 0.1f, DISTANCE * 2);
+  }
+
+  public void Update(float seconds) {
+    ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+    Height = Easing.Damp(Height, _heightGoal, 12, seconds);
+    while (true) {
+      var step = MathF.Min(seconds, _remaining);
+      _remaining -= step;
+      seconds -= step;
+      if (_remaining > 0 ||
+          _pending == 0) { return; }
+
+      _turn = Math.Sign(_pending);
+      _pending -= _turn;
+      _quarter = (_quarter + _turn) % 4;
+      _remaining = TURN_SECONDS;
+    }
+  }
+}

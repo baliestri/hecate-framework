@@ -13,6 +13,8 @@
   <Folder Name="/Sources/">
     <Project Path="src/Sylphie.Assets/Sylphie.Assets.csproj" />
     <Project Path="src/Sylphie.Core/Sylphie.Core.csproj" />
+    <Project Path="src/Sylphie.Engine/Sylphie.Engine.csproj" />
+    <Project Path="src/Sylphie.Graphics/Sylphie.Graphics.csproj" />
     <Project Path="src/Sylphie.Input/Sylphie.Input.csproj" />
   </Folder>
   <Folder Name="/Tests/">
