@@ -48,8 +48,8 @@ public sealed unsafe class SdlWindow : IDisposable {
 
   public bool IsMinimized => SDL3.SDL_GetWindowFlags(Handle).HasFlag(SDL_WindowFlags.SDL_WINDOW_MINIMIZED);
 
-  /// <summary>Width divided by height, or 1 while the window has no area.</summary>
-  public float AspectRatio {
+  /// <summary>Size in pixels, or (1, 1) while the window has no area.</summary>
+  public Vector2 PixelSize {
     get
     {
       int width, height;
@@ -57,7 +57,7 @@ public sealed unsafe class SdlWindow : IDisposable {
         throw SdlException.FromLastError("SDL_GetWindowSizeInPixels");
       }
 
-      return width > 0 && height > 0 ? (float)width / height : 1;
+      return width > 0 && height > 0 ? new Vector2(width, height) : Vector2.One;
     }
   }
 
@@ -89,6 +89,13 @@ public sealed unsafe class SdlWindow : IDisposable {
     Interlocked.Exchange(ref _active, 0);
   }
 
+  /// <summary>Starts or stops turning key presses into text, which also shows or hides on-screen keyboards.</summary>
+  public void SetTextInput(bool isEnabled) {
+    if (!(isEnabled ? SDL3.SDL_StartTextInput(Handle) : SDL3.SDL_StopTextInput(Handle))) {
+      throw SdlException.FromLastError(isEnabled ? "SDL_StartTextInput" : "SDL_StopTextInput");
+    }
+  }
+
   /// <summary>Writes pending events to <paramref name="input" />. Returns false when the user closes the window.</summary>
   public bool PumpEvents(InputState input) {
     ArgumentNullException.ThrowIfNull(input);
@@ -103,6 +110,9 @@ public sealed unsafe class SdlWindow : IDisposable {
         case SDL_EventType.SDL_EVENT_KEY_DOWN or SDL_EventType.SDL_EVENT_KEY_UP:
           if (KeyMap.TryGet(current.key.scancode, out var key)) { input.SetKey(key, current.key.down); }
 
+          break;
+        case SDL_EventType.SDL_EVENT_TEXT_INPUT:
+          input.AddText(current.text.GetText() ?? "");
           break;
         case SDL_EventType.SDL_EVENT_MOUSE_MOTION:
           MovePointer(input, current.motion.x, current.motion.y);
