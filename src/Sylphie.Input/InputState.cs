@@ -30,6 +30,15 @@ public sealed class InputState {
   /// <summary>Text typed in this frame, while the platform has text input enabled.</summary>
   public string Text { get; private set; } = "";
 
+  /// <summary>Modifiers that are down now.</summary>
+  public Modifiers Modifiers
+    => (IsDown(Key.LeftControl) && !IsAltGrDown || IsDown(Key.RightControl) ? Modifiers.Control : Modifiers.None) |
+       (IsDown(Key.LeftShift) || IsDown(Key.RightShift) ? Modifiers.Shift : Modifiers.None) |
+       (IsDown(Key.LeftAlt) ? Modifiers.Alt : Modifiers.None);
+
+  /// <summary>Windows may report AltGr as the left Ctrl together with the right Alt.</summary>
+  private bool IsAltGrDown => IsDown(Key.RightAlt) || WasPressed(Key.RightAlt);
+
   /// <summary>Whether a key is down now.</summary>
   public bool IsDown(Key key)
     => _keys.IsDown(key);
@@ -73,6 +82,20 @@ public sealed class InputState {
   /// <summary>Returns where a drag began, in the units of <see cref="Pointer" />, until the frame of the drop.</summary>
   public Vector2? GetDragStart(PointerButton button)
     => (IsDragging(button) || WasDropped(button)) && _drags.TryGetValue(button, out var drag) ? drag.Start : null;
+
+  internal bool IsDown(ButtonBinding button)
+    => button.Key is { } key ? IsDown(key) : button.PointerButton is { } pointer && IsDown(pointer);
+
+  internal bool WasPressed(ButtonBinding button)
+    => button.Key is { } key ? WasPressed(key) : button.PointerButton is { } pointer && WasPressed(pointer);
+
+  internal bool WasReleased(ButtonBinding button)
+    => button.Key is { } key ? WasReleased(key) : button.PointerButton is { } pointer && WasReleased(pointer);
+
+  /// <summary>Returns everything that went down in this frame.</summary>
+  internal IEnumerable<ButtonBinding> GetPressed()
+    => _keys.Pressed.Where(key => key != Key.LeftControl || !IsAltGrDown).Select(key => new ButtonBinding(key))
+      .Concat(_pointerButtons.Pressed.Select(button => new ButtonBinding(button)));
 
   /// <summary>Clears what belongs to a single frame. Call before reading platform events.</summary>
   public void BeginFrame() {

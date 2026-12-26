@@ -1,7 +1,9 @@
 # Input
 
-`Sylphie.Input` describes what the player did in one frame. [Platform](Platform.md) writes it and everything else
-reads it, so that rules that depend on input can be tested without a window.
+`Sylphie.Input` describes what the player did in one frame, in two layers that can be tested without a window:
+
+- `InputState` has the keyboard and the mouse. [Platform](Platform.md) writes it and everything else reads it.
+- `PlayerInput` turns them into the [actions](#actions) of a game.
 
 ## Example
 
@@ -38,6 +40,7 @@ Console.WriteLine(input.Pointer);         // <0.5, 0.25>
 | Member | Meaning |
 | --- | --- |
 | `IsDown(button)` | The key or the button of the mouse is down now |
+| `Modifiers` | Which of Ctrl, Shift, and Alt are down now |
 | `WasPressed(button)` | It went down in this frame; for actions |
 | `WasReleased(button)` | The player released it in this frame |
 | `WasTyped(key)` | Like `WasPressed`, and again each time a held key repeats; for editing text |
@@ -57,6 +60,58 @@ click.
 - `IsDragging(button)` is true from then until the button goes up.
 - `WasDropped(button)` is true in the frame when the player releases it.
 - `GetDragStart(button)` returns where the press happened, also in the frame of the drop. It is null without a drag.
+
+## Actions
+
+A game declares what the player can do and asks about that, not about keys. This is another complete program:
+
+```csharp
+using System;
+using Sylphie.Input;
+
+var room = new ActionMap("Room");
+var copy = room.Button("Copy", Key.C.With(Modifiers.Control));
+var run = room.Button("Run", Key.LeftShift);
+var zoom = room.Axis("Zoom", AxisBinding.Wheel, AxisBinding.Buttons(Key.PageDown, Key.PageUp, speed: 4));
+
+var player = new PlayerInput(new InputState(), room);
+player.Activate(room);
+
+// Each frame: clear, let the platform write, and update.
+player.State.BeginFrame();
+player.State.SetKey(Key.LeftControl, true);
+player.State.SetKey(Key.C, true);
+player.State.AddWheel(1);
+player.Update(0.016f);
+Console.WriteLine(player.WasPressed(copy)); // True
+Console.WriteLine(player.IsDown(run));      // False
+Console.WriteLine(player.Read(zoom));       // 1
+```
+
+- A **button action** has `IsDown`, `WasPressed`, and `WasReleased`, like a key. `GetHeldSeconds` tells for how long it
+  has been down, and still tells it in the frame of the release.
+- An **axis action** has `Read`, which returns how much to change a value in this frame. A step of the wheel is worth
+  1, and buttons are worth a speed per second, so the result does not depend on the frame rate. When several of its
+  bindings act together, the strongest one counts.
+
+### Combinations
+
+- `With` requires `Control`, `Shift`, or `Alt`, which must be down when the button goes down. The action then lasts
+  until the button goes up.
+- The combination with the most modifiers wins, so Ctrl+C does not trigger the action of `C`. A modifier that no
+  action asks for is ignored: holding Shift does not disable the other keys.
+- The right Alt is AltGr, which types characters, so it is not a modifier. The left Ctrl does not count while it is
+  down, because Windows may report both together.
+
+### Maps
+
+- `Activate` puts a map over the ones already active, and `Deactivate` removes it. When two of them use the same
+  button, with the same modifiers, or the wheel, only the one on top receives it.
+- Changes take effect in the next `Update`, so a whole frame sees the same maps.
+- What was already down needs to go up and down again to reach another map. The `Esc` that closes a menu does not
+  close the game too.
+- An action also stops when its map leaves or the window loses focus. Then `WasReleased` stays false, because the
+  player did not release anything.
 
 ## Writing
 

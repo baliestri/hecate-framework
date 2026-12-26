@@ -9,6 +9,8 @@ internal sealed class ButtonSet<T> where T : struct, Enum {
   private readonly HashSet<T> _pressed = [];
   private readonly HashSet<T> _released = [];
 
+  internal IReadOnlyCollection<T> Pressed => _pressed;
+
   internal bool IsDown(T button)
     => _down.Contains(button);
 
