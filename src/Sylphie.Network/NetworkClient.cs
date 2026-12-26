@@ -17,6 +17,7 @@ public sealed class NetworkClient : IDisposable {
   private readonly CancellationTokenSource _stop = new();
   private bool _isDisposed;
 
+  /// <summary>Starts connecting in the background.</summary>
   public NetworkClient(string host, int port, MessageCatalog catalog, NetworkOptions options) {
     ArgumentException.ThrowIfNullOrWhiteSpace(host);
     ArgumentNullException.ThrowIfNull(catalog);
@@ -29,6 +30,7 @@ public sealed class NetworkClient : IDisposable {
     _running = RunAsync();
   }
 
+  /// <summary>Closes the connection and stops trying to connect.</summary>
   public void Dispose() {
     if (_isDisposed) { return; }
 

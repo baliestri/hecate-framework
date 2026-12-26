@@ -7,11 +7,13 @@ namespace Sylphie.Core;
 public sealed class FixedStepClock {
   private double _fraction;
 
+  /// <summary>Starts at tick zero.</summary>
   public FixedStepClock(int ticksPerSecond) {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ticksPerSecond);
     TicksPerSecond = ticksPerSecond;
   }
 
+  /// <summary>Number of ticks in a second.</summary>
   public int TicksPerSecond { get; }
 
   /// <summary>Last complete tick.</summary>

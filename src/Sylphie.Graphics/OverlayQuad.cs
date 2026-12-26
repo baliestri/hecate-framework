@@ -8,5 +8,9 @@ using System.Runtime.InteropServices;
 namespace Sylphie.Graphics;
 
 /// <summary>Rectangle drawn over the scene. Area is in pixels and Source goes from 0 to 1 in the overlay image.</summary>
+/// <param name="Area">Place on the screen.</param>
+/// <param name="Source">Part of the overlay image to show.</param>
+/// <param name="Color">Color and opacity.</param>
+/// <param name="Radius">Radius of the corners, in pixels.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct OverlayQuad(RectangleF Area, RectangleF Source, Vector4 Color, float Radius);

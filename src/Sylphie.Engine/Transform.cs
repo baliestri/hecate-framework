@@ -6,7 +6,9 @@ using Roxy.Entities;
 
 namespace Sylphie.Engine;
 
+/// <summary>Place of an entity.</summary>
 [Component]
 public struct Transform : IComponent {
+  /// <summary>Matrix that takes points from the entity to the world.</summary>
   public Matrix4x4 World;
 }

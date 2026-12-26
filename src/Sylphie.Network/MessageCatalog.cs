@@ -12,6 +12,7 @@ public sealed class MessageCatalog {
   private readonly Dictionary<Type, byte> _ids = [];
   private readonly Dictionary<byte, MessageReader> _readers = [];
 
+  /// <summary>Gives a number to a type of message. Both sides must use the same one.</summary>
   public MessageCatalog Register<T>(byte id) where T : IReadableMessage<T> {
     _readers.Add(id, static (ref reader) => T.Read(ref reader));
     _ids.Add(typeof(T), id);

@@ -7,6 +7,8 @@ using System.Numerics;
 namespace Sylphie.UI;
 
 /// <summary>Buttons side by side, centered at the bottom of an area and split in rows when they do not fit.</summary>
+/// <param name="font">Font that measures the labels.</param>
+/// <param name="labels">Text of each button.</param>
 public sealed class ButtonBar(Font font, IReadOnlyList<string> labels) {
   private const float GAP = 8;
   private const float HORIZONTAL_PADDING = 14;
@@ -38,6 +40,9 @@ public sealed class ButtonBar(Font font, IReadOnlyList<string> labels) {
     return index < 0 ? null : index;
   }
 
+  /// <summary>
+  ///   Draws the buttons, highlighting the one under the pointer and the selected one, by their indices.
+  /// </summary>
   public void Draw(Canvas canvas, ButtonStyle style, int? hovered, int? selected) {
     ArgumentNullException.ThrowIfNull(canvas);
     ArgumentNullException.ThrowIfNull(style);

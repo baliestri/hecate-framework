@@ -3,10 +3,14 @@
 
 namespace Sylphie.Assets;
 
+/// <summary>A file of the game is missing or cannot be used.</summary>
 public sealed class AssetException : Exception {
+  /// <inheritdoc />
   public AssetException() { }
 
+  /// <inheritdoc />
   public AssetException(string message) : base(message) { }
 
+  /// <inheritdoc />
   public AssetException(string message, Exception innerException) : base(message, innerException) { }
 }

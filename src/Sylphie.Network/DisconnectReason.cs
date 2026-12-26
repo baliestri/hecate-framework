@@ -3,12 +3,20 @@
 
 namespace Sylphie.Network;
 
+/// <summary>Why a <see cref="Connection" /> ended.</summary>
 public enum DisconnectReason {
+  /// <summary>The connection is open.</summary>
   None,
 
   /// <summary>One of the sides closed the connection, or it was lost.</summary>
   Closed,
+
+  /// <summary>The peer was silent for longer than <see cref="NetworkOptions.IdleTimeout" />.</summary>
   TimedOut,
+
+  /// <summary>The peer sent data that does not follow the protocol.</summary>
   InvalidData,
+
+  /// <summary>The peer did not read fast enough and the queue of messages to it was full.</summary>
   SlowPeer
 }

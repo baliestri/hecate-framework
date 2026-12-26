@@ -5,6 +5,7 @@ using System.Numerics;
 
 namespace Sylphie.Core;
 
+/// <summary>Creates colors for the scene, whose lighting is calculated in linear space.</summary>
 public static class LinearColor {
   /// <summary>Converts a 0xRRGGBB color to the linear space used for lighting, with W equal to 1.</summary>
   public static Vector4 FromRgb(uint rgb)

@@ -7,6 +7,7 @@ using StbTrueTypeSharp;
 
 namespace Sylphie.Assets;
 
+/// <summary>Reads TrueType fonts.</summary>
 public static unsafe class FontLoader {
   private const int WIDTH = 512;
   private const int GAP = 1;

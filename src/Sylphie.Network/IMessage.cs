@@ -5,5 +5,6 @@ namespace Sylphie.Network;
 
 /// <summary>Something that can be sent through a <see cref="Connection" />.</summary>
 public interface IMessage {
+  /// <summary>Writes the content of the message, without its size or type.</summary>
   void Write(PacketWriter writer);
 }

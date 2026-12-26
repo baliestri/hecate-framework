@@ -7,11 +7,17 @@ using System.Numerics;
 namespace Sylphie.UI;
 
 /// <summary>Collects the rectangles of one frame, from back to front. Positions are in pixels from the top left.</summary>
+/// <param name="font">Font of all the text.</param>
 public sealed class Canvas(Font font) {
   private readonly List<UiQuad> _quads = [];
 
+  /// <summary>Font of all the text.</summary>
   public Font Font { get; } = font;
+
+  /// <summary>Size of the screen, in pixels.</summary>
   public Vector2 Size { get; private set; }
+
+  /// <summary>Rectangles of this frame, from back to front.</summary>
   public IReadOnlyList<UiQuad> Quads => _quads;
 
   /// <summary>Discards the previous frame.</summary>
@@ -20,6 +26,7 @@ public sealed class Canvas(Font font) {
     _quads.Clear();
   }
 
+  /// <summary>Draws a plain rectangle, with rounded corners when the radius is not zero.</summary>
   public void Fill(RectangleF area, Vector4 color, float radius = 0) {
     var solid = new RectangleF(1.5f / Font.Data.Width, 1.5f / Font.Data.Height, 0, 0);
     _quads.Add(new UiQuad(area, solid, color, radius));

@@ -6,6 +6,9 @@ using System.Runtime.InteropServices;
 
 namespace Sylphie.Core;
 
+/// <summary>Half line that starts at a point.</summary>
+/// <param name="Origin">Where it starts.</param>
+/// <param name="Direction">Where it goes.</param>
 [StructLayout(LayoutKind.Auto)]
 public readonly record struct Ray(Vector3 Origin, Vector3 Direction) {
   /// <summary>Returns where the ray crosses a horizontal plane, or null when it never does.</summary>

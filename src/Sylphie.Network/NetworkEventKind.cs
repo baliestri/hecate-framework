@@ -3,8 +3,14 @@
 
 namespace Sylphie.Network;
 
+/// <summary>Kinds of <see cref="NetworkEvent" />.</summary>
 public enum NetworkEventKind {
+  /// <summary>The connection opened.</summary>
   Connected,
+
+  /// <summary>A message arrived.</summary>
   Message,
+
+  /// <summary>The connection ended, and <see cref="Connection.Reason" /> tells why.</summary>
   Disconnected
 }

@@ -3,6 +3,7 @@
 
 namespace Sylphie.Network;
 
+/// <summary>Limits of a server or a client.</summary>
 public sealed record NetworkOptions {
   /// <summary>Largest frame accepted from a peer, in bytes, without counting its size field.</summary>
   public int MaximumFrame { get; init; } = 16 * 1024;
@@ -13,6 +14,7 @@ public sealed record NetworkOptions {
   /// <summary>Events waiting to be read. When full, connections stop receiving until there is room.</summary>
   public int EventLimit { get; init; } = 1024;
 
+  /// <summary>Connections that a server keeps open at the same time. Others are closed at once.</summary>
   public int MaximumConnections { get; init; } = 32;
 
   /// <summary>Longest time without a complete message from the peer.</summary>

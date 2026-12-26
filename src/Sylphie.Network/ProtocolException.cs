@@ -5,9 +5,12 @@ namespace Sylphie.Network;
 
 /// <summary>The peer sent data that does not follow the protocol.</summary>
 public sealed class ProtocolException : Exception {
+  /// <inheritdoc />
   public ProtocolException() { }
 
+  /// <inheritdoc />
   public ProtocolException(string message) : base(message) { }
 
+  /// <inheritdoc />
   public ProtocolException(string message, Exception innerException) : base(message, innerException) { }
 }

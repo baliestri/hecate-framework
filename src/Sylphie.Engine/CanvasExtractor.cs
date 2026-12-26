@@ -8,6 +8,7 @@ namespace Sylphie.Engine;
 
 /// <summary>Copies the interface to the frame that will be rendered.</summary>
 public static class CanvasExtractor {
+  /// <summary>Adds the rectangles of the canvas to the frame, over the ones already there.</summary>
   public static void Extract(Canvas canvas, RenderFrame frame) {
     ArgumentNullException.ThrowIfNull(canvas);
     ArgumentNullException.ThrowIfNull(frame);

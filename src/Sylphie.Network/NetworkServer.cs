@@ -19,6 +19,8 @@ public sealed class NetworkServer : IDisposable {
   private readonly CancellationTokenSource _stop = new();
   private bool _isDisposed;
 
+  /// <summary>Starts listening. Port zero uses any free port.</summary>
+  /// <exception cref="SocketException">The address is in use or is not of this computer.</exception>
   public NetworkServer(IPEndPoint endPoint, MessageCatalog catalog, NetworkOptions options) {
     ArgumentNullException.ThrowIfNull(endPoint);
     ArgumentNullException.ThrowIfNull(catalog);
@@ -35,6 +37,7 @@ public sealed class NetworkServer : IDisposable {
   /// <summary>Address in use, with the real port when the requested one was zero.</summary>
   public IPEndPoint EndPoint { get; }
 
+  /// <summary>Stops listening and closes every connection.</summary>
   public void Dispose() {
     if (_isDisposed) { return; }
 

@@ -7,8 +7,12 @@ using Sylphie.Assets;
 namespace Sylphie.Animation;
 
 /// <summary>Looping animation that can be sampled at any time.</summary>
+/// <param name="data">Movement read from a model.</param>
 public sealed class AnimationClip(AnimationData data) {
+  /// <summary>Name in the file.</summary>
   public string Name => data.Name;
+
+  /// <summary>How long one repetition lasts.</summary>
   public float Seconds => data.Seconds;
 
   /// <summary>Overwrites the poses of the joints this clip moves.</summary>

@@ -24,6 +24,10 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private SDL_GPUTexture* _shadow;
   private SDL_GPUSampler* _shadowSampler;
 
+  /// <summary>Prepares the renderer of a device.</summary>
+  /// <param name="device">Device to draw with, which accepts one renderer.</param>
+  /// <param name="shaderDirectory">Directory of the compiled shaders.</param>
+  /// <exception cref="AssetException">A shader is missing or is not valid.</exception>
   public SceneRenderer(GpuDevice device, string shaderDirectory) {
     ArgumentNullException.ThrowIfNull(device);
     ArgumentException.ThrowIfNullOrWhiteSpace(shaderDirectory);
@@ -48,6 +52,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     }
   }
 
+  /// <inheritdoc />
   public void Dispose() {
     _device.Verify();
     if (_isDisposed) { return; }

@@ -7,9 +7,13 @@ using Sylphie.Graphics;
 namespace Sylphie.Engine;
 
 /// <summary>Copies the visible entities of a world to a render frame.</summary>
+/// <param name="world">World to read, which must have the <see cref="EngineModule" />.</param>
 public sealed class RenderExtractor(World world) {
   private readonly PreparedQuery _query = world.Query().Read<Transform>().Read<MeshRenderer>().Prepare();
 
+  /// <summary>
+  ///   Adds one instance for each entity with a <see cref="Transform" /> and a <see cref="MeshRenderer" />.
+  /// </summary>
   public void Extract(RenderFrame frame) {
     ArgumentNullException.ThrowIfNull(frame);
     using var scope = _query.Read();

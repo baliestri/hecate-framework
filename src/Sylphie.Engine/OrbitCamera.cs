@@ -8,9 +8,15 @@ namespace Sylphie.Engine;
 
 /// <summary>Orthographic camera that orbits a target in animated quarter turns.</summary>
 public sealed class OrbitCamera {
+  /// <summary>How long a quarter turn takes.</summary>
   public const float TURN_SECONDS = 0.3f;
+
+  /// <summary>Smallest <see cref="Height" />, with the camera zoomed in.</summary>
   public const float MINIMUM_HEIGHT = 7;
+
+  /// <summary>Largest <see cref="Height" />, with the camera zoomed out.</summary>
   public const float MAXIMUM_HEIGHT = 16;
+
   private const float DISTANCE = 40;
   private const float ELEVATION = MathF.PI / 6;
 
@@ -20,11 +26,13 @@ public sealed class OrbitCamera {
   private float _remaining;
   private int _turn;
 
+  /// <summary>Point at the center of the screen.</summary>
   public Vector3 Target { get; set; }
 
   /// <summary>World units visible from the bottom to the top of the screen.</summary>
   public float Height { get; private set; } = 13;
 
+  /// <summary>Angle of the camera around the target, in radians, including the turn in progress.</summary>
   public float Yaw {
     get
     {
@@ -37,15 +45,18 @@ public sealed class OrbitCamera {
   public Vector3 Direction
     => new(MathF.Cos(ELEVATION) * MathF.Sin(Yaw), MathF.Sin(ELEVATION), MathF.Cos(ELEVATION) * MathF.Cos(Yaw));
 
+  /// <summary>Matrix that takes points from the world to the camera.</summary>
   public Matrix4x4 View => Matrix4x4.CreateLookAt(Target + Direction * DISTANCE, Target, Vector3.UnitY);
 
   /// <summary>Queues quarter turns; each one plays in full, and opposite turns cancel out.</summary>
   public void Turn(int quarters)
     => _pending += quarters;
 
+  /// <summary>Zooms in by the given number of world units, or out when it is negative.</summary>
   public void Zoom(float steps)
     => _heightGoal = Math.Clamp(_heightGoal - steps, MINIMUM_HEIGHT, MAXIMUM_HEIGHT);
 
+  /// <summary>Returns the projection for a screen with the given width divided by height.</summary>
   public Matrix4x4 GetProjection(float aspect) {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(aspect);
     return Matrix4x4.CreateOrthographic(Height * aspect, Height, 0.1f, DISTANCE * 2);
@@ -66,6 +77,7 @@ public sealed class OrbitCamera {
     return new Vector2(clip.X * 0.5f + 0.5f, 0.5f - clip.Y * 0.5f);
   }
 
+  /// <summary>Advances the turn and the zoom.</summary>
   public void Update(float seconds) {
     ArgumentOutOfRangeException.ThrowIfNegative(seconds);
     Height = Easing.Damp(Height, _heightGoal, 12, seconds);

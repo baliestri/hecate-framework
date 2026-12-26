@@ -6,7 +6,10 @@ using SharpGLTF.Schema2;
 
 namespace Sylphie.Assets;
 
+/// <summary>Reads models from glTF files.</summary>
 public static class ModelLoader {
+  /// <summary>Loads a model with its animations.</summary>
+  /// <exception cref="AssetException">The file is missing, is not valid, or uses something not supported.</exception>
   public static ModelData Load(string path) {
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
     try {

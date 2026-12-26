@@ -9,15 +9,19 @@ using Sylphie.Input;
 namespace Sylphie.UI;
 
 /// <summary>Single line of text that the player edits.</summary>
+/// <param name="maximumLength">Largest length of <see cref="Text" />.</param>
 public sealed class TextField(int maximumLength) {
+  /// <summary>What was written so far.</summary>
   public string Text { get; private set; } = "";
 
   /// <summary>Index in <see cref="Text" /> where typed characters enter.</summary>
   public int Caret { get; private set; }
 
+  /// <summary>Removes all the text.</summary>
   public void Clear()
     => (Text, Caret) = ("", 0);
 
+  /// <summary>Handles the typed text and the editing keys of a frame.</summary>
   public void Update(InputState input) {
     ArgumentNullException.ThrowIfNull(input);
     Insert(input.Text);

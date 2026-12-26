@@ -3,7 +3,11 @@
 
 namespace Sylphie.Input;
 
+/// <summary>Buttons of the mouse.</summary>
 public enum PointerButton {
+  /// <summary>The left button.</summary>
   Left,
+
+  /// <summary>The right button.</summary>
   Right
 }

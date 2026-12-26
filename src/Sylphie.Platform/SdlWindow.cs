@@ -20,6 +20,9 @@ public sealed unsafe class SdlWindow : IDisposable {
   private bool _isDisposed;
   private bool _isInitialized;
 
+  /// <summary>Opens a window that the player can resize.</summary>
+  /// <exception cref="PlatformNotSupportedException">The system is not Windows x64.</exception>
+  /// <exception cref="SdlException">SDL could not open the window.</exception>
   public SdlWindow(int width, int height, string title) {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
@@ -46,6 +49,7 @@ public sealed unsafe class SdlWindow : IDisposable {
     }
   }
 
+  /// <summary>Whether the window is minimized.</summary>
   public bool IsMinimized => SDL3.SDL_GetWindowFlags(Handle).HasFlag(SDL_WindowFlags.SDL_WINDOW_MINIMIZED);
 
   /// <summary>Size in pixels, or (1, 1) while the window has no area.</summary>
@@ -69,6 +73,7 @@ public sealed unsafe class SdlWindow : IDisposable {
     }
   }
 
+  /// <inheritdoc />
   public void Dispose() {
     VerifyThread();
     if (_isDisposed) { return; }

@@ -7,16 +7,21 @@ using Sylphie.Assets;
 namespace Sylphie.UI;
 
 /// <summary>Measures and breaks text.</summary>
+/// <param name="data">Characters drawn at the size to use.</param>
 public sealed class Font(FontData data) {
   private readonly Glyph _unknown = data.Glyphs[new Rune('?').Value];
 
+  /// <summary>Characters and their image.</summary>
   public FontData Data { get; } = data;
+
+  /// <summary>Distance between two lines, in pixels.</summary>
   public float LineHeight => Data.LineHeight;
 
   /// <summary>Returns a question mark for characters that the font does not have.</summary>
   public Glyph GetGlyph(Rune character)
     => Data.Glyphs.GetValueOrDefault(character.Value, _unknown);
 
+  /// <summary>Returns the width of a line, in pixels.</summary>
   public float Measure(ReadOnlySpan<char> text) {
     var width = 0f;
     foreach (var character in text.EnumerateRunes()) width += GetGlyph(character).Advance;

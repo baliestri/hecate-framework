@@ -20,6 +20,8 @@ public sealed unsafe partial class GpuDevice : IDisposable {
   private bool _hasWindow;
   private bool _isDisposed;
 
+  /// <summary>Creates the device of a window, with VSync on.</summary>
+  /// <exception cref="SdlException">The computer has no suitable graphics card.</exception>
   public GpuDevice(SdlWindow window) {
     ArgumentNullException.ThrowIfNull(window);
     _window = window;
@@ -52,6 +54,7 @@ public sealed unsafe partial class GpuDevice : IDisposable {
   internal SDL_Window* Window => _window.Handle;
   internal bool IsMinimized => _window.IsMinimized;
 
+  /// <inheritdoc />
   public void Dispose() {
     _window.VerifyThread();
     if (_isDisposed) { return; }
@@ -72,6 +75,7 @@ public sealed unsafe partial class GpuDevice : IDisposable {
     _isDisposed = true;
   }
 
+  /// <summary>Chooses between waiting for the screen and drawing as fast as possible.</summary>
   public void SetVerticalSync(bool isEnabled) {
     const SDL_GPUSwapchainComposition COMPOSITION = SDL_GPUSwapchainComposition.SDL_GPU_SWAPCHAINCOMPOSITION_SDR;
     var mode = isEnabled

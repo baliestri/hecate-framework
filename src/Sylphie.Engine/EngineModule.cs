@@ -5,5 +5,6 @@ using Roxy.Entities;
 
 namespace Sylphie.Engine;
 
+/// <summary>Registers the components of the engine.</summary>
 [Module]
 public partial struct EngineModule;

@@ -8,7 +8,9 @@ namespace Sylphie.Animation;
 
 /// <summary>Plays one clip at a time and fades between them.</summary>
 public sealed class Animator {
+  /// <summary>How long it takes to go from one clip to the next.</summary>
   public const float FADE_SECONDS = 0.15f;
+
   private readonly JointPose[] _from;
   private readonly Matrix4x4[] _matrices;
   private readonly JointPose[] _poses;
@@ -17,6 +19,7 @@ public sealed class Animator {
   private float _fade = FADE_SECONDS;
   private float _time;
 
+  /// <summary>Starts with a clip, without fading.</summary>
   public Animator(Skeleton skeleton, AnimationClip clip) {
     ArgumentNullException.ThrowIfNull(skeleton);
     ArgumentNullException.ThrowIfNull(clip);
@@ -42,6 +45,7 @@ public sealed class Animator {
     _fade = 0;
   }
 
+  /// <summary>Advances the clip and the fade, and calculates the matrices.</summary>
   public void Update(float seconds) {
     ArgumentOutOfRangeException.ThrowIfNegative(seconds);
     _time += seconds;

@@ -12,6 +12,8 @@ public sealed class Skeleton {
   private readonly int?[] _parents;
   private readonly JointPose[] _rest;
 
+  /// <summary>Uses every node of a model as a joint.</summary>
+  /// <exception cref="AssetException">A node has a scale.</exception>
   public Skeleton(IReadOnlyList<ModelNode> nodes) {
     ArgumentNullException.ThrowIfNull(nodes);
     _parents = [.. nodes.Select(node => node.Parent)];
@@ -20,7 +22,10 @@ public sealed class Skeleton {
     _order = [.. Enumerable.Range(0, nodes.Count).OrderBy(GetDepth)];
   }
 
+  /// <summary>Number of joints.</summary>
   public int Count => _rest.Length;
+
+  /// <summary>Poses of the file, before any animation.</summary>
   public ReadOnlySpan<JointPose> Rest => _rest;
 
   /// <summary>Converts poses relative to each parent into matrices relative to the model.</summary>

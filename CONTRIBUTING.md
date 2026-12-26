@@ -95,6 +95,7 @@ Tests do not open a window. Depending on what you touched, also look at the resu
 - **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
   with `using System;` are complete programs and must compile.
 - Code, comments, messages, and documentation are written in English. What players read is in Portuguese.
+- Public members need XML documentation, and the build fails without it. Tests are the exception.
 
 ## Commits and branches
 

@@ -3,6 +3,7 @@
 
 namespace Sylphie.Core;
 
+/// <summary>Smooth ways to go from one value to another.</summary>
 public static class Easing {
   /// <summary>Returns 0 before <paramref name="from" />, 1 after <paramref name="to" />, and a smooth curve between.</summary>
   public static float SmoothStep(float from, float to, float value) {
