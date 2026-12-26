@@ -11,6 +11,7 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/Sources/">
+    <Project Path="src/Sylphie.Assets/Sylphie.Assets.csproj" />
     <Project Path="src/Sylphie.Core/Sylphie.Core.csproj" />
     <Project Path="src/Sylphie.Input/Sylphie.Input.csproj" />
   </Folder>

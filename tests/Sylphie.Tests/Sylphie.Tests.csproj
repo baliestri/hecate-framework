@@ -9,6 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../src/Sylphie.Assets/Sylphie.Assets.csproj" />
     <ProjectReference Include="../../src/Sylphie.Core/Sylphie.Core.csproj" />
     <ProjectReference Include="../../src/Sylphie.Input/Sylphie.Input.csproj" />
   </ItemGroup>

@@ -127,6 +127,12 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "sylphie.assets": {
+        "type": "Project",
+        "dependencies": {
+          "SharpGLTF.Core": "[1.0.7, )"
+        }
+      },
       "sylphie.core": {
         "type": "Project"
       },
@@ -135,6 +141,12 @@
         "dependencies": {
           "Sylphie.Core": "[1.0.0, )"
         }
+      },
+      "SharpGLTF.Core": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.7, )",
+        "resolved": "1.0.7",
+        "contentHash": "dZHCUl2jH1ViiLbAwyYbVfZnFqsF1e/9OhZAfLBoggOpqnsbgKQghldK3LnobmtNRp6GNZMyaNkPceqERkqmsQ=="
       }
     }
   }
