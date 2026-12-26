@@ -175,3 +175,12 @@ resharper_suggest_discard_declaration_var_style_highlighting = warning
 resharper_web_config_module_not_resolved_highlighting = warning
 resharper_web_config_type_not_resolved_highlighting = warning
 resharper_web_config_wrong_module_highlighting = warning
+
+[*.hlsl]
+# Same brace style as the C# code.
+resharper_cpp_brace_style = end_of_line
+resharper_type_declaration_braces = end_of_line
+resharper_invocable_declaration_braces = end_of_line
+resharper_other_braces = end_of_line
+resharper_namespace_declaration_braces = end_of_line
+resharper_control_block_braces = end_of_line

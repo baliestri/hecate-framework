@@ -1,0 +1,83 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "Meziantou.Analyzer": {
+        "type": "Direct",
+        "requested": "[3.0.362, )",
+        "resolved": "3.0.362",
+        "contentHash": "/HeB5mHXr5oL0TjU/96jCDMh7KDNrmxJQbSSeActdpv+4wK6NfB+HPwEXPAr5fG44V/3BYm3VdjTJXYPwvyORQ=="
+      },
+      "Roxy.Entities": {
+        "type": "Direct",
+        "requested": "[1.3.0, )",
+        "resolved": "1.3.0",
+        "contentHash": "XTxyV8BE598cu0Smb0VUHAsUbStrhmAo4sVwZ/R2uoPjREZYjDh8w/5bnHLyiCgTlZqjdK7lmWxnohNzayFM0w=="
+      },
+      "sylphie.assets": {
+        "type": "Project",
+        "dependencies": {
+          "SharpGLTF.Core": "[1.0.7, )",
+          "StbTrueTypeSharp": "[1.26.13, )"
+        }
+      },
+      "sylphie.core": {
+        "type": "Project"
+      },
+      "sylphie.graphics": {
+        "type": "Project",
+        "dependencies": {
+          "Sylphie.Assets": "[1.0.0, )",
+          "Sylphie.Platform": "[1.0.0, )",
+          "ppy.SDL3-CS": "[2026.1217.0, )"
+        }
+      },
+      "sylphie.input": {
+        "type": "Project",
+        "dependencies": {
+          "Sylphie.Core": "[1.0.0, )"
+        }
+      },
+      "sylphie.platform": {
+        "type": "Project",
+        "dependencies": {
+          "Sylphie.Input": "[1.0.0, )",
+          "ppy.SDL3-CS": "[2026.1217.0, )"
+        }
+      },
+      "sylphie.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Sylphie.Assets": "[1.0.0, )",
+          "Sylphie.Input": "[1.0.0, )"
+        }
+      },
+      "ppy.SDL3-CS": {
+        "type": "CentralTransitive",
+        "requested": "[2026.1217.0, )",
+        "resolved": "2026.1217.0",
+        "contentHash": "ogZgfnezomG3iKdpsnxAqZIEWON7PHo1/KQiEjjkA0Ko0Y5/xvtUF5T9oW/TbVrQ8iZotsMJfiWWFHUo7R10XA=="
+      },
+      "SharpGLTF.Core": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.7, )",
+        "resolved": "1.0.7",
+        "contentHash": "dZHCUl2jH1ViiLbAwyYbVfZnFqsF1e/9OhZAfLBoggOpqnsbgKQghldK3LnobmtNRp6GNZMyaNkPceqERkqmsQ=="
+      },
+      "StbTrueTypeSharp": {
+        "type": "CentralTransitive",
+        "requested": "[1.26.13, )",
+        "resolved": "1.26.13",
+        "contentHash": "vfl9hIROP2CeDSqPTVxfXrH/ZaFN6o6h0EsoG9aSzErrXUTwp8bZ4NpycVMSKtdmPGBI4eyvTIg1yzGs1jthMw=="
+      }
+    },
+    "net10.0/win-x64": {
+      "ppy.SDL3-CS": {
+        "type": "CentralTransitive",
+        "requested": "[2026.1217.0, )",
+        "resolved": "2026.1217.0",
+        "contentHash": "ogZgfnezomG3iKdpsnxAqZIEWON7PHo1/KQiEjjkA0Ko0Y5/xvtUF5T9oW/TbVrQ8iZotsMJfiWWFHUo7R10XA=="
+      }
+    }
+  }
+}

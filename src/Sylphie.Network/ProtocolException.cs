@@ -1,0 +1,13 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
+// See the LICENSE file in the repository root for full license text.
+
+namespace Sylphie.Network;
+
+/// <summary>The peer sent data that does not follow the protocol.</summary>
+public sealed class ProtocolException : Exception {
+  public ProtocolException() { }
+
+  public ProtocolException(string message) : base(message) { }
+
+  public ProtocolException(string message, Exception innerException) : base(message, innerException) { }
+}
