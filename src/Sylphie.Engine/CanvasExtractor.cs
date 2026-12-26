@@ -1,0 +1,17 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
+// See the LICENSE file in the repository root for full license text.
+
+using Sylphie.Graphics;
+using Sylphie.UI;
+
+namespace Sylphie.Engine;
+
+/// <summary>Copies the interface to the frame that will be rendered.</summary>
+public static class CanvasExtractor {
+  public static void Extract(Canvas canvas, RenderFrame frame) {
+    ArgumentNullException.ThrowIfNull(canvas);
+    ArgumentNullException.ThrowIfNull(frame);
+    foreach (var quad in canvas.Quads)
+      frame.AddOverlay(new OverlayQuad(quad.Area, quad.Source, quad.Color, quad.Radius));
+  }
+}

@@ -60,6 +60,12 @@ public sealed class OrbitCamera {
     return new Ray(Target + Direction * DISTANCE + offset, -Direction);
   }
 
+  /// <summary>Returns where a point of the world appears, in the same units as <see cref="GetRay" />.</summary>
+  public Vector2 Project(Vector3 point, float aspect) {
+    var clip = Vector4.Transform(point, View * GetProjection(aspect));
+    return new Vector2(clip.X * 0.5f + 0.5f, 0.5f - clip.Y * 0.5f);
+  }
+
   public void Update(float seconds) {
     ArgumentOutOfRangeException.ThrowIfNegative(seconds);
     Height = Easing.Damp(Height, _heightGoal, 12, seconds);

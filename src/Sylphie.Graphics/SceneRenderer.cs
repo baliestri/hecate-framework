@@ -15,6 +15,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private readonly GpuDevice _device;
   private readonly InstanceBuffer _instances;
   private readonly MeshStore _meshes;
+  private readonly OverlayPass _overlay;
   private readonly RenderTargets _targets;
   private bool _isDisposed;
   private SDL_GPUSampler* _linear;
@@ -29,6 +30,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _device = device;
     _instances = new InstanceBuffer(device);
     _meshes = new MeshStore(device);
+    _overlay = new OverlayPass(device);
     _targets = new RenderTargets(device);
     _device.AttachRenderer();
     try {
@@ -53,6 +55,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _ = SDL3.SDL_WaitForGPUIdle(_device.Handle);
     _instances.Dispose();
     _meshes.Dispose();
+    _overlay.Dispose();
     _targets.Dispose();
     _pipelines?.Dispose();
     _pipelines = null;
@@ -71,6 +74,15 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     return _meshes.Add(mesh);
   }
 
+  /// <summary>Sets the image used by the overlay of every frame, with one byte of coverage per pixel.</summary>
+  public void SetOverlayImage(int width, int height, ReadOnlySpan<byte> pixels) {
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+    ArgumentOutOfRangeException.ThrowIfNotEqual(pixels.Length, width * height, nameof(pixels));
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    _overlay.SetImage(width, height, pixels);
+  }
+
   /// <summary>Draws and presents a frame. Returns false when the window has nothing to show, such as when minimized.</summary>
   public bool Render(RenderFrame frame) {
     ArgumentNullException.ThrowIfNull(frame);
@@ -85,7 +97,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
         throw SdlException.FromLastError("SDL_WaitAndAcquireGPUSwapchainTexture");
       }
 
-      if (texture is not null) { Record(command, frame, texture, width, height, _pipelines!.Composite); }
+      if (texture is not null) { Record(command, frame, texture, width, height, false); }
     }
     catch {
       // SDL forbids cancelling a command that already owns a swapchain texture. The original error matters more.
@@ -107,7 +119,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     using var capture = new FrameCapture(_device, (uint)width, (uint)height);
     var command = _device.AcquireCommand();
     try {
-      Record(command, frame, capture.Texture, (uint)width, (uint)height, _pipelines!.CaptureComposite);
+      Record(command, frame, capture.Texture, (uint)width, (uint)height, true);
       capture.Download(command);
     }
     catch {

@@ -9,9 +9,10 @@ namespace Sylphie.Graphics;
 
 public sealed unsafe partial class SceneRenderer {
   private void Record(SDL_GPUCommandBuffer* command, RenderFrame frame, SDL_GPUTexture* target, uint width, uint height,
-    SDL_GPUGraphicsPipeline* composite) {
+    bool isCapture) {
     _targets.Resize(width, height);
     _instances.Upload(command, frame);
+    _overlay.Upload(command, frame);
     var light = Matrix4x4.CreateLookAt(frame.SunDirection * 20, Vector3.Zero, Vector3.UnitY) *
                 Matrix4x4.CreateOrthographic(20, 20, 0.1f, 40);
     var camera = new CameraUniforms { ViewProjection = frame.View * frame.Projection, LightViewProjection = light };
@@ -26,7 +27,9 @@ public sealed unsafe partial class SceneRenderer {
     DrawOcclusion(command, post, width, height);
     DrawScene(command, camera, lighting);
     DrawBloom(command, post);
+    var composite = isCapture ? _pipelines!.CaptureComposite : _pipelines!.Composite;
     DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear, _targets.Bloom);
+    _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _nearest, width, height);
   }
 
   /// <summary>Writes only the depth of the scene, seen through the given matrix.</summary>

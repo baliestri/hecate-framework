@@ -11,6 +11,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   internal const SDL_GPUTextureFormat COLOR_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
   internal const SDL_GPUTextureFormat DEPTH_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
   internal const SDL_GPUTextureFormat OCCLUSION_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM;
+  internal const SDL_GPUTextureFormat OVERLAY_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM;
   internal const SDL_GPUSampleCount SAMPLES = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
   private readonly GpuDevice _device;
   private readonly string _directory;
@@ -25,9 +26,11 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       OcclusionBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, OCCLUSION_FORMAT);
       Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
       BloomBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, COLOR_FORMAT);
-      Composite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2,
-        SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window));
+      var windowFormat = SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window);
+      Composite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2, windowFormat);
       CaptureComposite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2, FrameCapture.FORMAT);
+      Overlay = CreateOverlay(windowFormat);
+      CaptureOverlay = CreateOverlay(FrameCapture.FORMAT);
     }
     catch {
       Dispose();
@@ -46,6 +49,11 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   /// <summary>Same as <see cref="Composite" />, in the format of a captured image.</summary>
   internal SDL_GPUGraphicsPipeline* CaptureComposite { get; private set; }
 
+  internal SDL_GPUGraphicsPipeline* Overlay { get; private set; }
+
+  /// <summary>Same as <see cref="Overlay" />, in the format of a captured image.</summary>
+  internal SDL_GPUGraphicsPipeline* CaptureOverlay { get; private set; }
+
   public void Dispose() {
     Release(Depth);
     Release(Scene);
@@ -55,7 +63,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(BloomBlur);
     Release(Composite);
     Release(CaptureComposite);
+    Release(Overlay);
+    Release(CaptureOverlay);
     Depth = Scene = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = null;
+    Overlay = CaptureOverlay = null;
   }
 
   private void Release(SDL_GPUGraphicsPipeline* pipeline) {
@@ -118,6 +129,44 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       }
     };
     return Create(info, "Post.vert", "VSMain\0"u8, 0, fragment, entry, 1, samplers);
+  }
+
+  /// <summary>Pipeline that blends instanced rectangles over the target.</summary>
+  private SDL_GPUGraphicsPipeline* CreateOverlay(SDL_GPUTextureFormat format) {
+    var buffer = new SDL_GPUVertexBufferDescription {
+      slot = 0, pitch = (uint)sizeof(OverlayQuad), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
+    };
+    var attributes = stackalloc SDL_GPUVertexAttribute[4];
+    for (var index = 0u; index < 4; index++)
+      attributes[index] = new SDL_GPUVertexAttribute {
+        location = index, buffer_slot = 0, offset = index * 16,
+        format = index < 3
+          ? SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4
+          : SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT
+      };
+
+    var target = new SDL_GPUColorTargetDescription {
+      format = format,
+      blend_state = new SDL_GPUColorTargetBlendState {
+        enable_blend = true, color_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
+        src_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_SRC_ALPHA,
+        dst_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+        alpha_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
+        src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE,
+        dst_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA
+      }
+    };
+    var info = new SDL_GPUGraphicsPipelineCreateInfo {
+      vertex_input_state = new SDL_GPUVertexInputState {
+        vertex_buffer_descriptions = &buffer, num_vertex_buffers = 1, vertex_attributes = attributes,
+        num_vertex_attributes = 4
+      },
+      rasterizer_state = new SDL_GPURasterizerState { enable_depth_clip = true },
+      target_info = new SDL_GPUGraphicsPipelineTargetInfo {
+        color_target_descriptions = &target, num_color_targets = 1
+      }
+    };
+    return Create(info, "Overlay.vert", "VSMain\0"u8, 1, "Overlay.frag", "PSMain\0"u8, 0, 1);
   }
 
   private SDL_GPUGraphicsPipeline* Create(SDL_GPUGraphicsPipelineCreateInfo info, string vertex,

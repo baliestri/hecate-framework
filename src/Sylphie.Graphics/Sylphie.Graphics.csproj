@@ -24,6 +24,8 @@
     <Shader Include="Bright.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSBright" />
     <Shader Include="Blur.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSBlur" />
     <Shader Include="Composite.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSComposite" />
+    <Shader Include="Overlay.vert" Source="Shaders/Overlay.hlsl" Profile="vs_6_0" Entry="VSMain" />
+    <Shader Include="Overlay.frag" Source="Shaders/Overlay.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <None Include="@(Shader->'$(ShaderOutput)%(Identity).dxil')" Link="Shaders/%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>

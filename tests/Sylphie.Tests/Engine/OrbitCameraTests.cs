@@ -30,6 +30,16 @@ public sealed class OrbitCameraTests {
   }
 
   [Fact]
+  public void ProjectIsTheInverseOfTheRay() {
+    var camera = new OrbitCamera { Target = new Vector3(1, 2, 3) };
+    camera.Turn(1);
+    camera.Update(1);
+    var point = new Vector2(0.2f, 0.7f);
+    var floor = camera.GetRay(point, 1.6f).HitPlane(0)!.Value;
+    Assert.True(Vector2.Distance(point, camera.Project(floor, 1.6f)) < 0.0001f);
+  }
+
+  [Fact]
   public void OppositeTurnsCancelOut() {
     var camera = new OrbitCamera();
     var before = camera.Yaw;
