@@ -60,7 +60,7 @@ void PSDepth() {}
 
 float SampleShadow(float4 position, float3 normal) {
   float2 uv = position.xy * float2(0.5, -0.5) + 0.5;
-  float bias = lerp(0.0015, 0.0005, saturate(dot(normal, SunDirection.xyz)));
+  float bias = lerp(0.0028, 0.0005, saturate(dot(normal, SunDirection.xyz)));
   float light = 0;
   for (int y = -2; y <= 2; y++) {
     for (int x = -2; x <= 2; x++) {

@@ -16,9 +16,23 @@ public sealed unsafe partial class SceneRenderer {
                 Matrix4x4.CreateOrthographic(20, 20, 0.1f, 40);
     var camera = new CameraUniforms { ViewProjection = frame.View * frame.Projection, LightViewProjection = light };
     var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE);
+    DrawDepth(command, _shadow, light);
     DrawScene(command, camera, lighting);
     var post = new PostUniforms { Settings = _settings };
     DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear, _black);
+  }
+
+  /// <summary>Writes only the depth of the scene, seen through the given matrix.</summary>
+  private void DrawDepth(SDL_GPUCommandBuffer* command, SDL_GPUTexture* target, Matrix4x4 viewProjection) {
+    var camera = new CameraUniforms { ViewProjection = viewProjection };
+    var depth = ClearedDepth(target, SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE);
+    SDL3.SDL_PushGPUVertexUniformData(command, 0, (nint)(&camera), (uint)sizeof(CameraUniforms));
+    var pass = BeginPass(command, null, &depth);
+    try {
+      SDL3.SDL_BindGPUGraphicsPipeline(pass, _pipelines!.Depth);
+      DrawInstances(pass);
+    }
+    finally { SDL3.SDL_EndGPURenderPass(pass); }
   }
 
   private void DrawScene(SDL_GPUCommandBuffer* command, CameraUniforms camera, LightingUniforms lighting) {
@@ -89,14 +103,12 @@ public sealed unsafe partial class SceneRenderer {
     return pass is not null ? pass : throw SdlException.FromLastError("SDL_BeginGPURenderPass");
   }
 
-  /// <summary>Stand-ins for passes that do not exist yet: no occlusion, no bloom, and nothing in shadow.</summary>
+  /// <summary>Stand-ins for passes that do not exist yet: no occlusion and no bloom.</summary>
   private void CreatePlaceholders() {
     const SDL_GPUTextureUsageFlags SAMPLED = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
     const SDL_GPUTextureUsageFlags COLOR = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SAMPLED;
-    const SDL_GPUTextureUsageFlags DEPTH = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SAMPLED;
     _white = _device.CreateTexture(1, 1, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM, COLOR);
     _black = _device.CreateTexture(1, 1, GpuPipelines.COLOR_FORMAT, COLOR);
-    _shadow = _device.CreateTexture(1, 1, GpuPipelines.DEPTH_FORMAT, DEPTH);
     var command = _device.AcquireCommand();
     try {
       var white = new SDL_GPUColorTargetInfo {
@@ -104,10 +116,8 @@ public sealed unsafe partial class SceneRenderer {
         load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE
       };
       var black = white with { texture = _black, clear_color = new SDL_FColor { a = 1 } };
-      var shadow = ClearedDepth(_shadow, SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE);
       SDL3.SDL_EndGPURenderPass(BeginPass(command, &white, null));
       SDL3.SDL_EndGPURenderPass(BeginPass(command, &black, null));
-      SDL3.SDL_EndGPURenderPass(BeginPass(command, null, &shadow));
     }
     catch {
       _ = SDL3.SDL_CancelGPUCommandBuffer(command);

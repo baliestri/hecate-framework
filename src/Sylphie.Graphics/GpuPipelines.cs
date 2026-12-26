@@ -22,6 +22,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       Scene = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, true);
       Composite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2,
         SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window));
+      CaptureComposite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2, FrameCapture.FORMAT);
     }
     catch {
       Dispose();
@@ -33,11 +34,15 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   internal SDL_GPUGraphicsPipeline* Scene { get; private set; }
   internal SDL_GPUGraphicsPipeline* Composite { get; private set; }
 
+  /// <summary>Same as <see cref="Composite" />, in the format of a captured image.</summary>
+  internal SDL_GPUGraphicsPipeline* CaptureComposite { get; private set; }
+
   public void Dispose() {
     Release(Depth);
     Release(Scene);
     Release(Composite);
-    Depth = Scene = Composite = null;
+    Release(CaptureComposite);
+    Depth = Scene = Composite = CaptureComposite = null;
   }
 
   private void Release(SDL_GPUGraphicsPipeline* pipeline) {

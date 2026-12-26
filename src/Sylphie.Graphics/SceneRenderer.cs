@@ -36,6 +36,9 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
       _pipelines = new GpuPipelines(device, shaderDirectory);
       _linear = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR);
       _shadowSampler = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, true);
+      _shadow = device.CreateTexture(SHADOW_SIZE, SHADOW_SIZE, GpuPipelines.DEPTH_FORMAT,
+        SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET |
+        SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
       CreatePlaceholders();
     }
     catch {
@@ -94,6 +97,27 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
 
     GpuDevice.Submit(command);
     return texture is not null;
+  }
+
+  /// <summary>Draws a frame outside the window and saves it as a PNG file.</summary>
+  public void Capture(RenderFrame frame, int width, int height, string path) {
+    ArgumentNullException.ThrowIfNull(frame);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+    ArgumentException.ThrowIfNullOrWhiteSpace(path);
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    using var capture = new FrameCapture(_device, (uint)width, (uint)height);
+    var command = _device.AcquireCommand();
+    try {
+      Record(command, frame, capture.Texture, (uint)width, (uint)height, _pipelines!.CaptureComposite);
+      capture.Download(command);
+    }
+    catch {
+      _ = SDL3.SDL_CancelGPUCommandBuffer(command);
+      throw;
+    }
+
+    capture.SubmitAndSave(command, path);
   }
 
   private void ReleaseTexture(ref SDL_GPUTexture* texture) {
