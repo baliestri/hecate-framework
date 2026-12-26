@@ -1,5 +1,3 @@
-# Sylphie Framework
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png">
   <img src="docs/brand/logo-light.png" alt="Sylphie" width="360">
@@ -109,7 +107,7 @@ Prototypes live in `src/prototype` and test the framework in real use. Each one 
 
 ## The name
 
-Sylphie is named after Sylphiette, a character from *Mushoku Tensei*. The logo shows her made of
+Sylphie is named after Sylphiette, a character from _Mushoku Tensei_. The logo shows her made of
 blocks, like the avatars of the social prototype.
 
 ## License
