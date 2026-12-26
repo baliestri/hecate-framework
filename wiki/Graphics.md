@@ -1,0 +1,87 @@
+# Graphics
+
+`Sylphie.Graphics` draws a frame with Direct3D 12, through SDL GPU. A frame is plain data that says what to show, and
+the renderer decides how, so building one needs no GPU.
+
+## Example
+
+This complete `Program.cs` draws one triangle lit by a lamp and saves it as a PNG file:
+
+```csharp
+using System;
+using System.IO;
+using System.Numerics;
+using Sylphie.Assets;
+using Sylphie.Core;
+using Sylphie.Graphics;
+using Sylphie.Platform;
+
+using var window = new SdlWindow(640, 360, "Capture");
+using var device = new GpuDevice(window);
+using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
+
+var white = new Vector4(1, 1, 1, 0); // W is emission, not transparency.
+var triangle = renderer.AddMesh(new MeshData("Triangle", [
+  new MeshVertex(new Vector3(-1, -1, 0), Vector3.UnitZ, white),
+  new MeshVertex(new Vector3(1, -1, 0), Vector3.UnitZ, white),
+  new MeshVertex(new Vector3(0, 1, 0), Vector3.UnitZ, white)
+], [0, 1, 2]));
+
+var frame = new RenderFrame {
+  View = Matrix4x4.CreateLookAt(new Vector3(0, 0, 5), Vector3.Zero, Vector3.UnitY),
+  Projection = Matrix4x4.CreateOrthographic(16f / 9 * 3, 3, 0.1f, 10)
+};
+frame.AddInstance(triangle, new MeshInstance(Matrix4x4.Identity, LinearColor.FromRgb(0x5FD9B4)));
+frame.AddLight(new PointLight(new Vector3(0, 0, 1), 4, new Vector3(3, 2, 1)));
+renderer.Capture(frame, 640, 360, "triangle.png");
+Console.WriteLine(File.Exists("triangle.png")); // True
+```
+
+## Device and renderer
+
+- `GpuDevice` belongs to one window and `SceneRenderer` to one device. See the
+  [order of disposal](Platform.md#rules-of-use).
+- The renderer takes the directory of the compiled shaders. They are built from HLSL by `dxc` together with the project
+  and copied to `Shaders`, next to the executable.
+- `SetVerticalSync(false)` draws as fast as possible, for measurements. VSync is on by default.
+- A debug build of the module turns on the validation of Direct3D 12.
+
+## Meshes
+
+- `AddMesh` sends a mesh to the GPU and returns the `MeshId` used in frames. Meshes stay until the renderer is
+  disposed; there is no way to remove one.
+- Triangles are visible from the side where their vertices run counterclockwise, as in glTF.
+- A mesh without vertices or indices throws `ArgumentException`.
+
+## Frames
+
+`RenderFrame` is made to be reused: `Clear` empties the instances, the lights, and the overlay, and keeps the memory,
+the matrices, and the colors.
+
+| Member | Meaning |
+| --- | --- |
+| `View`, `Projection` | The camera; [`OrbitCamera`](Engine.md#camera) provides both |
+| `AddInstance` | One copy of a mesh, with its matrix and a tint that multiplies its colors |
+| `AddLight` | A point light with a position, a radius, and a color; at most 8 |
+| `SunDirection`, `SunColor` | The sun; the direction is a unit vector from the scene **to** the sun |
+| `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere |
+| `AddOverlay` | A rectangle over the scene; [UI](UI.md) produces them |
+
+- Instances of the same mesh are drawn together, whatever the order in which they were added.
+- A ninth light throws `InvalidOperationException`. Choose which ones matter before adding them.
+- Colors of lights can go above 1.
+- A light has no effect from its radius on. Only the sun casts shadows.
+
+## Rendering
+
+- `Render` draws and presents. It returns false when there was nothing to show, such as with the window minimized.
+  Nothing waits for VSync in that case, so the loop should pause by itself.
+- `Capture` draws outside the window, at any size, waits for the GPU, and writes a PNG file. The window may stay
+  hidden behind others.
+- Each frame goes through the shadow map of the sun, ambient occlusion, the scene with 4× MSAA, bloom, and tone
+  mapping. The overlay comes last and none of them changes its colors.
+
+### The area with shadows
+
+The shadow map covers a square of 20 × 20 meters around the origin, seen from the sun. That fits a room, and a larger
+world will need it to follow the camera.

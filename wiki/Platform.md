@@ -1,0 +1,50 @@
+# Platform
+
+`Sylphie.Platform` owns the window and turns its events into [input](Input.md), on SDL3. It runs only on Windows x64;
+elsewhere, creating a window throws `PlatformNotSupportedException`.
+
+## Example
+
+```csharp
+using System;
+using System.Threading;
+using Sylphie.Input;
+using Sylphie.Platform;
+
+using var window = new SdlWindow(640, 360, "Press Q");
+var input = new InputState();
+while (true) {
+  input.BeginFrame();
+  if (!window.PumpEvents(input)) { break; } // The player closed the window.
+
+  if (input.WasPressed(Key.Q)) { Console.WriteLine("Q"); }
+
+  Thread.Sleep(16); // With a renderer, VSync sets the pace instead.
+}
+```
+
+[Getting started](Getting-Started.md#a-first-window) has a loop that also draws.
+
+## The window
+
+- `PumpEvents` writes what happened since the last call and returns false when the player closes the window. Closing is
+  only a request: the window stays until it is disposed.
+- `PixelSize` is the size for drawing and for the interface. It is (1, 1) while the window has no area, so a division
+  by it is always safe.
+- `IsMinimized` tells whether there is something to show. The [renderer](Graphics.md#rendering) already checks it.
+- The window can be resized. The renderer follows its size.
+
+## Text input
+
+`SetTextInput(true)` starts turning key presses into `InputState.Text`, with the accents and the layout of the
+player's keyboard. Enable it only while something is being written. Keys are reported in both cases, so a game that
+has a field open decides which ones to ignore.
+
+## Rules of use
+
+- One window at a time. A second one throws `InvalidOperationException`.
+- The window, the device, and the renderer belong to the thread that created the window. Using or disposing them on
+  another one throws `InvalidOperationException`.
+- Dispose the renderer first, then the device, then the window. The opposite order throws, and `using` declarations in
+  the order of creation already do the right thing.
+- There are no finalizers. What is not disposed is released only when the process ends.

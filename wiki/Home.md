@@ -1,0 +1,27 @@
+# Sylphie wiki
+
+Reference documentation for the modules of Sylphie. The [README](../README.md) explains what the project is and where
+it is going; these pages describe how each part behaves today.
+
+| Page | Covers |
+| --- | --- |
+| [Getting started](Getting-Started.md) | Requirements, building, referencing the modules, and a first window |
+| [Modules](Modules.md) | What each module may depend on, and the units and axes that all of them share |
+| [Core](Core.md) | Fixed-step clock, easing, linear colors, and rays |
+| [Input](Input.md) | Keys, pointer, wheel, and typed text of one frame |
+| [Assets](Assets.md) | Models and animations from glTF, fonts from TrueType, and what the loaders refuse |
+| [Animation](Animation.md) | Skeletons, clips, and fading from one clip to the next |
+| [Platform](Platform.md) | The window, its events, and the thread that owns them |
+| [Graphics](Graphics.md) | The device, the renderer, frames, lights, and capture to PNG |
+| [UI](UI.md) | Text, text fields, and buttons |
+| [Network](Network.md) | Messages, servers, clients, and their limits |
+| [Engine](Engine.md) | Components, the isometric camera, and extracting a frame from a World |
+
+## Prototypes
+
+Each prototype has a wiki of its own.
+
+| Wiki | About |
+| --- | --- |
+
+To build, test, or change the project itself, see [CONTRIBUTING](../CONTRIBUTING.md).
