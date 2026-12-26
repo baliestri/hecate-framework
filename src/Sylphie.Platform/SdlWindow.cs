@@ -113,7 +113,7 @@ public sealed unsafe class SdlWindow : IDisposable {
           isRunning = false;
           break;
         case SDL_EventType.SDL_EVENT_KEY_DOWN or SDL_EventType.SDL_EVENT_KEY_UP:
-          if (KeyMap.TryGet(current.key.scancode, out var key)) { input.SetKey(key, current.key.down); }
+          if (KeyMap.Keys.TryGetValue(current.key.scancode, out var key)) { input.SetKey(key, current.key.down); }
 
           break;
         case SDL_EventType.SDL_EVENT_TEXT_INPUT:

@@ -54,6 +54,8 @@ Console.WriteLine(input.Pointer);         // <0.5, 0.25>
 
 ## Keys
 
-`Key` has only the keys that a prototype uses: `Q`, `E`, `B`, `R`, `Enter`, `Escape`, `Delete`, `Backspace`, the left
-and right arrows, `Home`, `End`, and the digits from 1 to 4. A new key needs a value in `Key` and a line in the
-`KeyMap` of Platform. Keys are positions of the keyboard, not letters, so `Q` stays in the same place in every layout.
+`Key` has the letters, digits, function keys, arrows, editing keys, punctuation, modifiers, and the numeric keypad.
+Keys are positions of the keyboard, not letters, so `Key.Q` stays in the same place in every layout, and punctuation
+is named after the US keyboard. `IntlBackslash` and `IntlRo` are the two keys that Brazilian keyboards add.
+
+The two Enter keys are different: a game that accepts one usually accepts `NumpadEnter` too.
