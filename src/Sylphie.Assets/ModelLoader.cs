@@ -11,7 +11,9 @@ public static class ModelLoader {
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
     try {
       var root = ModelRoot.Load(path);
-      return new ModelData([.. root.LogicalNodes.Select(ReadNode)], [.. root.LogicalMeshes.Select(ReadMesh)]);
+      return new ModelData(
+        [.. root.LogicalNodes.Select(ReadNode)], [.. root.LogicalMeshes.Select(ReadMesh)],
+        [.. root.LogicalAnimations.Select(ReadAnimation)]);
     }
     catch (Exception error) when (error is not OutOfMemoryException) {
       throw new AssetException($"Cannot load model '{path}': {error.Message}", error);
@@ -19,9 +21,38 @@ public static class ModelLoader {
   }
 
   private static ModelNode ReadNode(Node node)
-    => new(
-      node.Name ?? $"Node{node.LogicalIndex}", node.VisualParent?.LogicalIndex, node.LocalMatrix, node.WorldMatrix,
+    => new(node.Name ?? $"Node{node.LogicalIndex}", node.VisualParent?.LogicalIndex, node.LocalMatrix, node.WorldMatrix,
       node.Mesh?.LogicalIndex);
+
+  private static AnimationData ReadAnimation(Animation animation)
+    => new(animation.Name ?? $"Animation{animation.LogicalIndex}", animation.Duration,
+      [.. animation.Channels.GroupBy(channel => channel.TargetNode.LogicalIndex).Select(ReadTrack)]);
+
+  private static AnimationTrack ReadTrack(IGrouping<int, AnimationChannel> channels) {
+    var translations = channels.Select(channel => channel.GetTranslationSampler()).FirstOrDefault(IsPresent);
+    var rotations = channels.Select(channel => channel.GetRotationSampler()).FirstOrDefault(IsPresent);
+    return new AnimationTrack(channels.Key, ReadKeys(translations), ReadKeys(rotations));
+  }
+
+  private static bool IsPresent<T>(IAnimationSampler<T>? sampler)
+    => sampler is not null;
+
+  /// <summary>Reads linear keys. A stepped curve is accepted only while its value never changes.</summary>
+  private static Keyframe<T>[] ReadKeys<T>(IAnimationSampler<T>? sampler) where T : struct {
+    if (sampler is null) { return []; }
+
+    if (sampler.InterpolationMode == AnimationInterpolationMode.CUBICSPLINE) {
+      throw new InvalidDataException("Cubic animation curves are not supported.");
+    }
+
+    var keys = sampler.GetLinearKeys().Select(key => new Keyframe<T>(key.Key, key.Value)).ToArray();
+    if (sampler.InterpolationMode == AnimationInterpolationMode.STEP &&
+        keys.Any(key => !key.Value.Equals(keys[0].Value))) {
+      throw new InvalidDataException("Stepped animation curves are not supported.");
+    }
+
+    return keys;
+  }
 
   private static MeshData ReadMesh(Mesh mesh) {
     var vertices = new List<MeshVertex>();

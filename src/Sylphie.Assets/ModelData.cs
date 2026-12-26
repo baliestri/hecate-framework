@@ -3,4 +3,7 @@
 
 namespace Sylphie.Assets;
 
-public sealed record ModelData(IReadOnlyList<ModelNode> Nodes, IReadOnlyList<MeshData> Meshes);
+public sealed record ModelData(
+  IReadOnlyList<ModelNode> Nodes,
+  IReadOnlyList<MeshData> Meshes,
+  IReadOnlyList<AnimationData> Animations);
