@@ -14,6 +14,7 @@ namespace Sylphie.Platform;
 /// </summary>
 public sealed unsafe class SdlWindow : IDisposable {
   private static int _active;
+  private readonly GamepadSet _gamepads = new();
   private readonly int _thread = Environment.CurrentManagedThreadId;
   private SDL_Window* _handle;
   private bool _hasDevice;
@@ -42,6 +43,11 @@ public sealed unsafe class SdlWindow : IDisposable {
       _isInitialized = true;
       _handle = SDL3.SDL_CreateWindow(title, width, height, SDL_WindowFlags.SDL_WINDOW_RESIZABLE);
       if (_handle is null) { throw SdlException.FromLastError("SDL_CreateWindow"); }
+
+      // Everything else works without controllers.
+      if (!SDL3.SDL_InitSubSystem(SDL_InitFlags.SDL_INIT_GAMEPAD)) {
+        Console.Error.WriteLine($"Controllers are not available: {SDL3.SDL_GetError()}");
+      }
     }
     catch {
       Dispose();
@@ -80,6 +86,7 @@ public sealed unsafe class SdlWindow : IDisposable {
 
     if (_hasDevice) { throw new InvalidOperationException("Dispose the GPU device before its window."); }
 
+    _gamepads.Dispose();
     if (_handle is not null) {
       SDL3.SDL_DestroyWindow(_handle);
       _handle = null;
@@ -101,6 +108,31 @@ public sealed unsafe class SdlWindow : IDisposable {
     }
   }
 
+  /// <summary>Vibrates the controller in use, if there is one and it can. A new call replaces the previous one.</summary>
+  /// <param name="strong">Strength of the motor that shakes slowly, from 0 to 1.</param>
+  /// <param name="weak">Strength of the motor that shakes fast, from 0 to 1.</param>
+  /// <param name="seconds">How long it takes.</param>
+  public void Rumble(float strong, float weak, float seconds) {
+    ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+    Verify();
+    _gamepads.Rumble(ToForce(strong), ToForce(weak), (uint)(seconds * 1000));
+  }
+
+  /// <summary>Returns the name of a binding in the layout of the keyboard and in the brand of the controller.</summary>
+  /// <remarks>Names are in English. A game replaces the ones that it wants to translate.</remarks>
+  public string GetLabel(ButtonBinding binding) {
+    Verify();
+    var button = binding.Key is { } key ? KeyMap.GetLabel(key)
+      : binding.GamepadButton is { } gamepad ? _gamepads.GetLabel(gamepad)
+      : $"{binding.PointerButton} click";
+    return string.Concat(Name(Modifiers.Control, "Ctrl+"), Name(Modifiers.Shift, "Shift+"),
+      Name(Modifiers.Alt, "Alt+"), button);
+
+    string Name(Modifiers modifier, string name) {
+      return binding.Modifiers.HasFlag(modifier) ? name : "";
+    }
+  }
+
   /// <summary>Writes pending events to <paramref name="input" />. Returns false when the user closes the window.</summary>
   public bool PumpEvents(InputState input) {
     ArgumentNullException.ThrowIfNull(input);
@@ -113,7 +145,7 @@ public sealed unsafe class SdlWindow : IDisposable {
           isRunning = false;
           break;
         case SDL_EventType.SDL_EVENT_KEY_DOWN or SDL_EventType.SDL_EVENT_KEY_UP:
-          if (KeyMap.TryGet(current.key.scancode, out var key)) { input.SetKey(key, current.key.down); }
+          if (KeyMap.Keys.TryGetValue(current.key.scancode, out var key)) { input.SetKey(key, current.key.down); }
 
           break;
         case SDL_EventType.SDL_EVENT_TEXT_INPUT:
@@ -122,14 +154,27 @@ public sealed unsafe class SdlWindow : IDisposable {
         case SDL_EventType.SDL_EVENT_MOUSE_MOTION:
           MovePointer(input, current.motion.x, current.motion.y);
           break;
-        case SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN or SDL_EventType.SDL_EVENT_MOUSE_BUTTON_UP:
           MovePointer(input, current.button.x, current.button.y);
-          if (current.button.Button == SDLButton.SDL_BUTTON_LEFT) { input.Click(PointerButton.Left); }
-          else if (current.button.Button == SDLButton.SDL_BUTTON_RIGHT) { input.Click(PointerButton.Right); }
+          if (PointerButtonMap.Buttons.TryGetValue(current.button.Button, out var button)) {
+            input.SetButton(button, current.button.down, current.button.clicks);
+          }
 
           break;
         case SDL_EventType.SDL_EVENT_MOUSE_WHEEL:
           input.AddWheel(current.wheel.y);
+          break;
+        case SDL_EventType.SDL_EVENT_GAMEPAD_ADDED:
+          _gamepads.Add(current.gdevice.which, input);
+          break;
+        case SDL_EventType.SDL_EVENT_GAMEPAD_REMOVED:
+          _gamepads.Remove(current.gdevice.which, input);
+          break;
+        case SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_DOWN or SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_UP:
+          _gamepads.SetButton(current.gbutton.which, current.gbutton.Button, current.gbutton.down, input);
+          break;
+        case SDL_EventType.SDL_EVENT_GAMEPAD_AXIS_MOTION:
+          _gamepads.SetAxis(current.gaxis.which, current.gaxis.Axis, current.gaxis.value, input);
           break;
         case SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST:
           input.ReleaseAll();
@@ -139,12 +184,15 @@ public sealed unsafe class SdlWindow : IDisposable {
     return isRunning;
   }
 
+  private static ushort ToForce(float strength)
+    => (ushort)(Math.Clamp(strength, 0, 1) * ushort.MaxValue);
+
   private void MovePointer(InputState input, float x, float y) {
     int width, height;
     if (!SDL3.SDL_GetWindowSize(Handle, &width, &height)) { throw SdlException.FromLastError("SDL_GetWindowSize"); }
 
     if (width > 0 &&
-        height > 0) { input.MovePointer(new Vector2(x / width, y / height)); }
+        height > 0) { input.MovePointer(new Vector2(x, y), new Vector2(width, height)); }
   }
 
   internal void Verify() {
