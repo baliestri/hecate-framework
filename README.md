@@ -114,7 +114,9 @@ blocks, like the avatars of the social prototype.
 
 ## License
 
-Sylphie Framework is released under the [zlib/libpng License](LICENSE.md).
+Sylphie Framework is proprietary software, with all rights reserved. See the [license](LICENSE.md).
+
+The libraries that it uses keep their own licenses.
 
 The prototype uses the [Varela Round](https://github.com/google/fonts/tree/main/ofl/varelaround) font, under the
 [SIL Open Font License 1.1](src/prototype/Fonts/VarelaRound-OFL.txt).
