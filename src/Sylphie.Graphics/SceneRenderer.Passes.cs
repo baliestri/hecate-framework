@@ -17,9 +17,16 @@ public sealed unsafe partial class SceneRenderer {
     var camera = new CameraUniforms { ViewProjection = frame.View * frame.Projection, LightViewProjection = light };
     var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE);
     DrawDepth(command, _shadow, light);
+    DrawDepth(command, _targets.SampledDepth, camera.ViewProjection);
+    if (!Matrix4x4.Invert(frame.Projection, out var inverse)) {
+      throw new ArgumentException("The projection cannot be inverted.", nameof(frame));
+    }
+
+    var post = new PostUniforms { Projection = frame.Projection, InverseProjection = inverse, Settings = _settings };
+    DrawOcclusion(command, post, width, height);
     DrawScene(command, camera, lighting);
-    var post = new PostUniforms { Settings = _settings };
-    DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear, _black);
+    DrawBloom(command, post);
+    DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear, _targets.Bloom);
   }
 
   /// <summary>Writes only the depth of the scene, seen through the given matrix.</summary>
@@ -49,11 +56,32 @@ public sealed unsafe partial class SceneRenderer {
       SDL3.SDL_BindGPUGraphicsPipeline(pass, _pipelines!.Scene);
       var samplers = stackalloc SDL_GPUTextureSamplerBinding[2];
       samplers[0] = new SDL_GPUTextureSamplerBinding { texture = _shadow, sampler = _shadowSampler };
-      samplers[1] = new SDL_GPUTextureSamplerBinding { texture = _white, sampler = _linear };
+      samplers[1] = new SDL_GPUTextureSamplerBinding { texture = _targets.Occlusion, sampler = _linear };
       SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, 2);
       DrawInstances(pass);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
+  }
+
+  private void DrawOcclusion(SDL_GPUCommandBuffer* command, PostUniforms post, uint width, uint height) {
+    DrawFullscreen(command, _pipelines!.Occlusion, _targets.Occlusion, post, _targets.SampledDepth, _nearest);
+    Blur(command, _pipelines.OcclusionBlur, _targets.Occlusion, _targets.OcclusionScratch, post, width, height);
+  }
+
+  private void DrawBloom(SDL_GPUCommandBuffer* command, PostUniforms post) {
+    DrawFullscreen(command, _pipelines!.Bright, _targets.Bloom, post, _targets.Resolved, _linear);
+    for (var repeat = 0; repeat < 2; repeat++)
+      Blur(command, _pipelines.BloomBlur, _targets.Bloom, _targets.BloomScratch, post, _targets.BloomWidth,
+        _targets.BloomHeight);
+  }
+
+  /// <summary>Blurs a texture horizontally into the scratch texture, then vertically back into itself.</summary>
+  private void Blur(SDL_GPUCommandBuffer* command, SDL_GPUGraphicsPipeline* pipeline, SDL_GPUTexture* texture,
+    SDL_GPUTexture* scratch, PostUniforms post, uint width, uint height) {
+    post.Texel = new Vector4(1f / width, 1f / height, 1, 0);
+    DrawFullscreen(command, pipeline, scratch, post, texture, _linear);
+    post.Texel = post.Texel with { Z = 0, W = 1 };
+    DrawFullscreen(command, pipeline, texture, post, scratch, _linear);
   }
 
   private void DrawInstances(SDL_GPURenderPass* pass) {
@@ -101,29 +129,5 @@ public sealed unsafe partial class SceneRenderer {
     SDL_GPUDepthStencilTargetInfo* depth) {
     var pass = SDL3.SDL_BeginGPURenderPass(command, color, color is null ? 0u : 1, depth);
     return pass is not null ? pass : throw SdlException.FromLastError("SDL_BeginGPURenderPass");
-  }
-
-  /// <summary>Stand-ins for passes that do not exist yet: no occlusion and no bloom.</summary>
-  private void CreatePlaceholders() {
-    const SDL_GPUTextureUsageFlags SAMPLED = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
-    const SDL_GPUTextureUsageFlags COLOR = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SAMPLED;
-    _white = _device.CreateTexture(1, 1, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM, COLOR);
-    _black = _device.CreateTexture(1, 1, GpuPipelines.COLOR_FORMAT, COLOR);
-    var command = _device.AcquireCommand();
-    try {
-      var white = new SDL_GPUColorTargetInfo {
-        texture = _white, clear_color = new SDL_FColor { r = 1, g = 1, b = 1, a = 1 },
-        load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE
-      };
-      var black = white with { texture = _black, clear_color = new SDL_FColor { a = 1 } };
-      SDL3.SDL_EndGPURenderPass(BeginPass(command, &white, null));
-      SDL3.SDL_EndGPURenderPass(BeginPass(command, &black, null));
-    }
-    catch {
-      _ = SDL3.SDL_CancelGPUCommandBuffer(command);
-      throw;
-    }
-
-    GpuDevice.Submit(command);
   }
 }

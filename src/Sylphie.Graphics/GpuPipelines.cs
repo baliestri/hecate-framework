@@ -10,6 +10,7 @@ namespace Sylphie.Graphics;
 internal sealed unsafe class GpuPipelines : IDisposable {
   internal const SDL_GPUTextureFormat COLOR_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
   internal const SDL_GPUTextureFormat DEPTH_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
+  internal const SDL_GPUTextureFormat OCCLUSION_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM;
   internal const SDL_GPUSampleCount SAMPLES = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
   private readonly GpuDevice _device;
   private readonly string _directory;
@@ -20,6 +21,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     try {
       Depth = CreateGeometry("Depth.vert", "VSDepth\0"u8, "Depth.frag", "PSDepth\0"u8, false);
       Scene = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, true);
+      Occlusion = CreateFullscreen("Occlusion.frag", "PSOcclusion\0"u8, 1, OCCLUSION_FORMAT);
+      OcclusionBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, OCCLUSION_FORMAT);
+      Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
+      BloomBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, COLOR_FORMAT);
       Composite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2,
         SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window));
       CaptureComposite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2, FrameCapture.FORMAT);
@@ -32,6 +37,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   internal SDL_GPUGraphicsPipeline* Depth { get; private set; }
   internal SDL_GPUGraphicsPipeline* Scene { get; private set; }
+  internal SDL_GPUGraphicsPipeline* Occlusion { get; private set; }
+  internal SDL_GPUGraphicsPipeline* OcclusionBlur { get; private set; }
+  internal SDL_GPUGraphicsPipeline* Bright { get; private set; }
+  internal SDL_GPUGraphicsPipeline* BloomBlur { get; private set; }
   internal SDL_GPUGraphicsPipeline* Composite { get; private set; }
 
   /// <summary>Same as <see cref="Composite" />, in the format of a captured image.</summary>
@@ -40,9 +49,13 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   public void Dispose() {
     Release(Depth);
     Release(Scene);
+    Release(Occlusion);
+    Release(OcclusionBlur);
+    Release(Bright);
+    Release(BloomBlur);
     Release(Composite);
     Release(CaptureComposite);
-    Depth = Scene = Composite = CaptureComposite = null;
+    Depth = Scene = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = null;
   }
 
   private void Release(SDL_GPUGraphicsPipeline* pipeline) {

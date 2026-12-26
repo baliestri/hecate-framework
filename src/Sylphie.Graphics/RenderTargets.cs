@@ -19,11 +19,29 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
   internal SDL_GPUTexture* Depth { get; private set; }
   internal SDL_GPUTexture* Resolved { get; private set; }
 
+  /// <summary>Depth with one sample per pixel, read by the occlusion pass.</summary>
+  internal SDL_GPUTexture* SampledDepth { get; private set; }
+
+  internal SDL_GPUTexture* Occlusion { get; private set; }
+  internal SDL_GPUTexture* OcclusionScratch { get; private set; }
+
+  /// <summary>Half-size bright areas, blurred through <see cref="BloomScratch" />.</summary>
+  internal SDL_GPUTexture* Bloom { get; private set; }
+
+  internal SDL_GPUTexture* BloomScratch { get; private set; }
+  internal uint BloomWidth => Math.Max(1, _width / 2);
+  internal uint BloomHeight => Math.Max(1, _height / 2);
+
   public void Dispose() {
     Release(Color);
     Release(Depth);
     Release(Resolved);
-    Color = Depth = Resolved = null;
+    Release(SampledDepth);
+    Release(Occlusion);
+    Release(OcclusionScratch);
+    Release(Bloom);
+    Release(BloomScratch);
+    Color = Depth = Resolved = SampledDepth = Occlusion = OcclusionScratch = Bloom = BloomScratch = null;
     _width = _height = 0;
   }
 
@@ -32,11 +50,16 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
         _height == height) { return; }
 
     Dispose();
+    _width = width;
+    _height = height;
     Color = device.CreateTexture(width, height, GpuPipelines.COLOR_FORMAT, COLOR, GpuPipelines.SAMPLES);
     Depth = device.CreateTexture(width, height, GpuPipelines.DEPTH_FORMAT, DEPTH, GpuPipelines.SAMPLES);
     Resolved = device.CreateTexture(width, height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
-    _width = width;
-    _height = height;
+    SampledDepth = device.CreateTexture(width, height, GpuPipelines.DEPTH_FORMAT, DEPTH | SAMPLED);
+    Occlusion = device.CreateTexture(width, height, GpuPipelines.OCCLUSION_FORMAT, COLOR | SAMPLED);
+    OcclusionScratch = device.CreateTexture(width, height, GpuPipelines.OCCLUSION_FORMAT, COLOR | SAMPLED);
+    Bloom = device.CreateTexture(BloomWidth, BloomHeight, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
+    BloomScratch = device.CreateTexture(BloomWidth, BloomHeight, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
   }
 
   private void Release(SDL_GPUTexture* texture) {

@@ -16,13 +16,12 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private readonly InstanceBuffer _instances;
   private readonly MeshStore _meshes;
   private readonly RenderTargets _targets;
-  private SDL_GPUTexture* _black;
   private bool _isDisposed;
   private SDL_GPUSampler* _linear;
+  private SDL_GPUSampler* _nearest;
   private GpuPipelines? _pipelines;
   private SDL_GPUTexture* _shadow;
   private SDL_GPUSampler* _shadowSampler;
-  private SDL_GPUTexture* _white;
 
   public SceneRenderer(GpuDevice device, string shaderDirectory) {
     ArgumentNullException.ThrowIfNull(device);
@@ -35,11 +34,11 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     try {
       _pipelines = new GpuPipelines(device, shaderDirectory);
       _linear = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR);
+      _nearest = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_NEAREST);
       _shadowSampler = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, true);
       _shadow = device.CreateTexture(SHADOW_SIZE, SHADOW_SIZE, GpuPipelines.DEPTH_FORMAT,
         SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET |
         SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
-      CreatePlaceholders();
     }
     catch {
       Dispose();
@@ -57,10 +56,9 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _targets.Dispose();
     _pipelines?.Dispose();
     _pipelines = null;
-    ReleaseTexture(ref _black);
     ReleaseTexture(ref _shadow);
-    ReleaseTexture(ref _white);
     ReleaseSampler(ref _linear);
+    ReleaseSampler(ref _nearest);
     ReleaseSampler(ref _shadowSampler);
     _device.DetachRenderer();
     _isDisposed = true;

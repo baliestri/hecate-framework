@@ -18,7 +18,7 @@ public sealed class RenderFrame {
   /// <summary>Unit vector from the scene to the sun.</summary>
   public Vector3 SunDirection { get; set; } = Vector3.Normalize(new Vector3(0.35f, 0.85f, 0.4f));
 
-  public Vector3 SunColor { get; set; } = new(2.3f, 1.85f, 1.35f);
+  public Vector3 SunColor { get; set; } = new(1.6f, 1.25f, 0.9f);
   public Vector3 AmbientSky { get; set; } = new(0.42f, 0.44f, 0.58f);
   public Vector3 AmbientGround { get; set; } = new(0.3f, 0.21f, 0.16f);
   public IReadOnlyList<PointLight> Lights => _lights;
