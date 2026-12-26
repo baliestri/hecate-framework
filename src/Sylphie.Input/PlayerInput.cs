@@ -13,6 +13,7 @@ public sealed class PlayerInput {
   private readonly List<ActionMap> _requested = [];
   private readonly Dictionary<ButtonAction, ActionState> _states = [];
   private ActionMap[] _active = [];
+  private BindingCapture? _capture;
 
   /// <summary>Starts with every map inactive.</summary>
   /// <param name="state">Devices of the player.</param>
@@ -29,6 +30,12 @@ public sealed class PlayerInput {
 
   /// <summary>What triggers each action.</summary>
   public ActionBindings Bindings { get; }
+
+  /// <summary>Whether it is waiting for the player to choose a button. No action responds meanwhile.</summary>
+  public bool IsCapturing => _capture is not null;
+
+  /// <summary>What the player chose in this frame, or null.</summary>
+  public CapturedBinding? Captured { get; private set; }
 
   /// <summary>Makes the actions of a map respond, over the ones already active. Does nothing if it is active.</summary>
   public void Activate(ActionMap map) {
@@ -49,7 +56,16 @@ public sealed class PlayerInput {
     ArgumentOutOfRangeException.ThrowIfNegative(seconds);
     _active = [.. _requested];
     _axes.Clear();
+    Captured = null;
     foreach (var state in _states.Values) state.BeginFrame(seconds);
+
+    if (_capture is { } capture) {
+      _held.Clear();
+      foreach (var state in _states.Values) state.Cancel();
+
+      Continue(capture);
+      return;
+    }
 
     DropStale();
     foreach (var button in _held.Keys.ToArray())
@@ -80,6 +96,24 @@ public sealed class PlayerInput {
   /// <summary>Returns how much to change a value in this frame.</summary>
   public float Read(AxisAction action)
     => _axes.GetValueOrDefault(action);
+
+  /// <summary>Waits for the next button, which appears in <see cref="Captured" />. Esc cancels.</summary>
+  public void StartCapture(ButtonAction action) {
+    ArgumentNullException.ThrowIfNull(action);
+    _capture = new BindingCapture(action);
+  }
+
+  /// <summary>Stops waiting for a button.</summary>
+  public void CancelCapture()
+    => _capture = null;
+
+  private void Continue(BindingCapture capture) {
+    if (capture.Update(State) is { } binding) {
+      Captured = new CapturedBinding(capture.Action, binding, Bindings.FindConflict(capture.Action, binding));
+    }
+
+    if (capture.IsFinished) { _capture = null; }
+  }
 
   /// <summary>Ends what no longer has an active map or lost its binding.</summary>
   private void DropStale() {

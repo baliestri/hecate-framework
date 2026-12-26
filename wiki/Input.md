@@ -3,7 +3,7 @@
 `Sylphie.Input` describes what the player did in one frame, in two layers that can be tested without a window:
 
 - `InputState` has the keyboard and the mouse. [Platform](Platform.md) writes it and everything else reads it.
-- `PlayerInput` turns them into the [actions](#actions) of a game.
+- `PlayerInput` turns them into the [actions](#actions) of a game, which the player can bind to other keys.
 
 ## Example
 
@@ -86,6 +86,14 @@ player.Update(0.016f);
 Console.WriteLine(player.WasPressed(copy)); // True
 Console.WriteLine(player.IsDown(run));      // False
 Console.WriteLine(player.Read(zoom));       // 1
+
+// The player prefers another key.
+player.Bindings.Bind(copy, Key.F5);
+Console.WriteLine(player.Bindings.Get(copy)[0]); // Key.F5
+var choices = player.Bindings.Save();
+player.Bindings.ResetAll();
+player.Bindings.Load(choices);
+Console.WriteLine(player.Bindings.Get(copy)[0]); // Key.F5
 ```
 
 - A **button action** has `IsDown`, `WasPressed`, and `WasReleased`, like a key. `GetHeldSeconds` tells for how long it
@@ -93,6 +101,7 @@ Console.WriteLine(player.Read(zoom));       // 1
 - An **axis action** has `Read`, which returns how much to change a value in this frame. A step of the wheel is worth
   1, and buttons are worth a speed per second, so the result does not depend on the frame rate. When several of its
   bindings act together, the strongest one counts.
+- Names of maps and actions go to the files of the players. Changing one loses what they chose for it.
 
 ### Combinations
 
@@ -112,6 +121,17 @@ Console.WriteLine(player.Read(zoom));       // 1
   close the game too.
 - An action also stops when its map leaves or the window loses focus. Then `WasReleased` stays false, because the
   player did not release anything.
+
+### Changing bindings
+
+- `StartCapture` waits for a button, and no action responds meanwhile. `Captured` then has the choice for one frame,
+  with the action that already uses it, if any. `Esc` cancels, so it can only be bound by code.
+- Nothing changes until the game calls `Bindings.Bind`, which replaces the bindings of the action. Other button
+  actions of the same map lose the ones it takes.
+- `Bindings.Save` returns JSON with the button actions that differ from the defaults. The game decides where to keep
+  it. Bindings of axes can be changed by code, but are not saved.
+- `Bindings.Load` ignores actions and buttons that no longer exist. Invalid text throws `FormatException` and changes
+  nothing.
 
 ## Writing
 
