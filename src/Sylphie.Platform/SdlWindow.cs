@@ -1,0 +1,128 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Numerics;
+using System.Runtime.InteropServices;
+using SDL;
+using Sylphie.Input;
+
+namespace Sylphie.Platform;
+
+/// <summary>
+///   Owns SDL video and one window. Everything SDL must be used and disposed on the thread that created it, so there is
+///   no finalizer, and only one window can exist at a time.
+/// </summary>
+public sealed unsafe class SdlWindow : IDisposable {
+  private static int _active;
+  private readonly int _thread = Environment.CurrentManagedThreadId;
+  private SDL_Window* _handle;
+  private bool _hasDevice;
+  private bool _isDisposed;
+  private bool _isInitialized;
+
+  public SdlWindow(int width, int height, string title) {
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+    ArgumentException.ThrowIfNullOrWhiteSpace(title);
+    if (!OperatingSystem.IsWindows() ||
+        RuntimeInformation.ProcessArchitecture != Architecture.X64) {
+      throw new PlatformNotSupportedException("The client requires Windows x64.");
+    }
+
+    if (Interlocked.CompareExchange(ref _active, 1, 0) != 0) {
+      throw new InvalidOperationException("Only one window is supported.");
+    }
+
+    try {
+      if (!SDL3.SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO)) { throw SdlException.FromLastError("SDL_Init"); }
+
+      _isInitialized = true;
+      _handle = SDL3.SDL_CreateWindow(title, width, height, SDL_WindowFlags.SDL_WINDOW_RESIZABLE);
+      if (_handle is null) { throw SdlException.FromLastError("SDL_CreateWindow"); }
+    }
+    catch {
+      Dispose();
+      throw;
+    }
+  }
+
+  public bool IsMinimized => SDL3.SDL_GetWindowFlags(Handle).HasFlag(SDL_WindowFlags.SDL_WINDOW_MINIMIZED);
+
+  internal SDL_Window* Handle {
+    get
+    {
+      Verify();
+      return _handle;
+    }
+  }
+
+  public void Dispose() {
+    VerifyThread();
+    if (_isDisposed) { return; }
+
+    if (_hasDevice) { throw new InvalidOperationException("Dispose the GPU device before its window."); }
+
+    if (_handle is not null) {
+      SDL3.SDL_DestroyWindow(_handle);
+      _handle = null;
+    }
+
+    if (_isInitialized) {
+      SDL3.SDL_Quit();
+      _isInitialized = false;
+    }
+
+    _isDisposed = true;
+    Interlocked.Exchange(ref _active, 0);
+  }
+
+  /// <summary>Writes pending events to <paramref name="input" />. Returns false when the user closes the window.</summary>
+  public bool PumpEvents(InputState input) {
+    ArgumentNullException.ThrowIfNull(input);
+    Verify();
+    var isRunning = true;
+    SDL_Event current;
+    while (SDL3.SDL_PollEvent(&current))
+      switch ((SDL_EventType)current.type) {
+        case SDL_EventType.SDL_EVENT_QUIT:
+          isRunning = false;
+          break;
+        case SDL_EventType.SDL_EVENT_KEY_DOWN or SDL_EventType.SDL_EVENT_KEY_UP:
+          if (KeyMap.TryGet(current.key.scancode, out var key)) { input.SetKey(key, current.key.down); }
+
+          break;
+        case SDL_EventType.SDL_EVENT_MOUSE_MOTION:
+          input.MovePointer(new Vector2(current.motion.x, current.motion.y));
+          break;
+        case SDL_EventType.SDL_EVENT_MOUSE_WHEEL:
+          input.AddWheel(current.wheel.y);
+          break;
+        case SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST:
+          input.ReleaseAll();
+          break;
+      }
+
+    return isRunning;
+  }
+
+  internal void Verify() {
+    VerifyThread();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+  }
+
+  internal void VerifyThread() {
+    if (_thread != Environment.CurrentManagedThreadId) {
+      throw new InvalidOperationException("SDL objects must be used and disposed on the thread that created them.");
+    }
+  }
+
+  internal void AttachDevice() {
+    Verify();
+    if (_hasDevice) { throw new InvalidOperationException("The window already has a GPU device."); }
+
+    _hasDevice = true;
+  }
+
+  internal void DetachDevice()
+    => _hasDevice = false;
+}

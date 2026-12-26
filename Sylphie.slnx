@@ -16,6 +16,9 @@
     <Project Path="src/Sylphie.Engine/Sylphie.Engine.csproj" />
     <Project Path="src/Sylphie.Graphics/Sylphie.Graphics.csproj" />
     <Project Path="src/Sylphie.Input/Sylphie.Input.csproj" />
+    <Project Path="src/Sylphie.Platform/Sylphie.Platform.csproj" />
+  </Folder>
+  <Folder Name="/Sources/Prototypes/">
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/Sylphie.Tests/Sylphie.Tests.csproj" />
