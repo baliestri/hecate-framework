@@ -137,7 +137,8 @@
       "sylphie.assets": {
         "type": "Project",
         "dependencies": {
-          "SharpGLTF.Core": "[1.0.7, )"
+          "SharpGLTF.Core": "[1.0.7, )",
+          "StbTrueTypeSharp": "[1.26.13, )"
         }
       },
       "sylphie.core": {
@@ -175,6 +176,13 @@
           "ppy.SDL3-CS": "[2026.1217.0, )"
         }
       },
+      "sylphie.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Sylphie.Assets": "[1.0.0, )",
+          "Sylphie.Input": "[1.0.0, )"
+        }
+      },
       "ppy.SDL3-CS": {
         "type": "CentralTransitive",
         "requested": "[2026.1217.0, )",
@@ -192,6 +200,12 @@
         "requested": "[1.0.7, )",
         "resolved": "1.0.7",
         "contentHash": "dZHCUl2jH1ViiLbAwyYbVfZnFqsF1e/9OhZAfLBoggOpqnsbgKQghldK3LnobmtNRp6GNZMyaNkPceqERkqmsQ=="
+      },
+      "StbTrueTypeSharp": {
+        "type": "CentralTransitive",
+        "requested": "[1.26.13, )",
+        "resolved": "1.26.13",
+        "contentHash": "vfl9hIROP2CeDSqPTVxfXrH/ZaFN6o6h0EsoG9aSzErrXUTwp8bZ4NpycVMSKtdmPGBI4eyvTIg1yzGs1jthMw=="
       }
     },
     "net10.0/win-x64": {

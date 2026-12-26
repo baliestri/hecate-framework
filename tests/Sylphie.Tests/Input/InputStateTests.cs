@@ -28,6 +28,27 @@ public sealed class InputStateTests {
   }
 
   [Fact]
+  public void HeldKeysAreTypedAgainWhenTheyRepeat() {
+    var input = new InputState();
+    input.SetKey(Key.Backspace, true);
+    Assert.True(input.WasTyped(Key.Backspace));
+    input.BeginFrame();
+    Assert.False(input.WasTyped(Key.Backspace));
+    input.SetKey(Key.Backspace, true);
+    Assert.True(input.WasTyped(Key.Backspace));
+  }
+
+  [Fact]
+  public void TextLastsOneFrame() {
+    var input = new InputState();
+    input.AddText("ol");
+    input.AddText("á");
+    Assert.Equal("olá", input.Text);
+    input.BeginFrame();
+    Assert.Empty(input.Text);
+  }
+
+  [Fact]
   public void QuickTapIsNotLost() {
     var input = new InputState();
     input.SetKey(Key.E, true);
