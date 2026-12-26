@@ -19,11 +19,16 @@ O servidor fecha junto com o último cliente.
 
 | Controle | Ação |
 | --- | --- |
-| Clique esquerdo | Anda até o tile |
+| Clique esquerdo | Anda até o tile ou senta no assento |
 | `Q` / `E` | Gira a câmera 90° |
 | Roda do mouse | Aproxima ou afasta |
+| `1` a `4` | Acena, dança, ri ou aplaude |
 | `Enter` | Abre e envia o chat |
-| `Esc` | Cancela o chat ou fecha |
+| `B` | Abre ou fecha o modo de mobiliar |
+| `Esc` | Cancela o chat, solta a peça, sai do modo de mobiliar ou fecha |
+
+No modo de mobiliar, o clique escolhe uma peça da lista, pega uma da sala ou coloca a que está na mão. `R` gira e
+`Delete` remove. A peça fica verde onde cabe e vermelha onde não cabe.
 
 As opções abaixo são do cliente. Quando vão depois do nome do script, valem para os dois:
 
@@ -45,6 +50,10 @@ As opções abaixo são do cliente. Quando vão depois do nome do script, valem 
 | `--bind 0.0.0.0` | Aceita conexões da rede local; sem ela, só deste computador |
 | `--port 7777` | Porta TCP |
 | `--bots 7` | Avatares que andam sozinhos, até 8 |
+| `--room sala.json` | Arquivo da sala; o padrão é `room.json` ao lado do executável |
+
+Só os móveis são salvos, até 2 segundos depois de cada mudança e ao encerrar com Ctrl+C. Sem o arquivo, a sala começa
+com os móveis iniciais; para voltar a eles, apague-o. Um arquivo inválido impede a abertura e não é alterado.
 
 Não há criptografia nem senha: não exponha o servidor à internet. Para jogar em rede local, o Windows pode pedir para
 liberar o servidor no firewall.
@@ -54,8 +63,8 @@ liberar o servidor no firewall.
 
 ## Modelos
 
-`build_room.py` recria a sala; `build_avatar.py` recria o avatar e o marcador de destino. Os dois usam o Blender 5.3 do
-Windows. Para o avatar, troque o nome do script:
+`build_room.py` recria a sala; `build_furniture.py`, os móveis; `build_avatar.py`, o avatar e o marcador de destino. Os
+três usam o Blender 5.3 do Windows. Troque o nome do script conforme o modelo:
 
 ```bash
 "/mnt/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --python-exit-code 1 \
