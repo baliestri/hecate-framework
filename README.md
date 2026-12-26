@@ -18,6 +18,7 @@ O script publica o cliente para Windows em `artifacts/prototype-social/client` e
 
 | Controle | Ação |
 | --- | --- |
+| Clique esquerdo | Anda até o tile |
 | `Q` / `E` | Gira a câmera 90° |
 | Roda do mouse | Aproxima ou afasta |
 | `Esc` | Fecha |
@@ -28,16 +29,20 @@ As opções abaixo vão depois do nome do script:
 | --- | --- |
 | `--size 1920x1080` | Tamanho da janela ou da captura; o padrão é 1600x900 |
 | `--turns 1` | Quantidade inicial de giros de 90° |
+| `--walk 8,5` | Anda até o tile X,Z ao abrir |
+| `--skin`, `--hair`, `--shirt`, `--pants` | Cores do avatar, em `RRGGBB` |
 | `--capture arquivo.png` | Salva um quadro e encerra; use um caminho do Windows |
+| `--time 700` | Simula os milissegundos informados antes da captura |
 | `--benchmark 15` | Mede o tempo entre quadros, sem VSync, por 15 segundos e encerra |
 
-## Modelo da sala
+## Modelos
 
-O script `build_room.py` recria `room.blend` e `room.glb` com o Blender 5.3 do Windows:
+`build_room.py` recria a sala; `build_avatar.py` recria o avatar e o marcador de destino. Os dois usam o Blender 5.3 do
+Windows. Para o avatar, troque o nome do script:
 
 ```bash
 "/mnt/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --python-exit-code 1 \
-  --python "$room\\build_room.py" -- "$room"
+  --python "$models\\build_room.py" -- "$models"
 ```
 
 ## Verificação
