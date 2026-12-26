@@ -40,7 +40,7 @@ struct VertexOutput {
 VertexOutput VSMain(VertexInput input) {
   float4x4 model = float4x4(input.world0, input.world1, input.world2, input.world3);
   float3 squaredScale = float3(dot(input.world0.xyz, input.world0.xyz), dot(input.world1.xyz, input.world1.xyz),
-    dot(input.world2.xyz, input.world2.xyz));
+                               dot(input.world2.xyz, input.world2.xyz));
   float4 world = mul(float4(input.position, 1), model);
   VertexOutput output;
   output.position = mul(world, ViewProjection);
@@ -56,7 +56,8 @@ float4 VSDepth(VertexInput input) : SV_Position {
   return mul(mul(float4(input.position, 1), model), ViewProjection);
 }
 
-void PSDepth() {}
+void PSDepth() {
+}
 
 float SampleShadow(float4 position, float3 normal) {
   float2 uv = position.xy * float2(0.5, -0.5) + 0.5;

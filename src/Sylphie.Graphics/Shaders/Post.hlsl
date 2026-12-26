@@ -1,7 +1,7 @@
 cbuffer Post : register(b0, space3) {
   row_major float4x4 Projection;
   row_major float4x4 InverseProjection;
-  float4 Texel;    // xy: 1 / source size, zw: blur direction
+  float4 Texel; // xy: 1 / source size, zw: blur direction
   float4 Settings; // x: occlusion radius, y: occlusion strength, z: bloom threshold, w: bloom strength
 };
 
@@ -55,7 +55,7 @@ float4 PSBright(Fullscreen input) : SV_Target0 {
 }
 
 float4 PSBlur(Fullscreen input) : SV_Target0 {
-  static const float WEIGHTS[5] = { 0.227027, 0.194595, 0.121622, 0.054054, 0.016216 };
+  static const float WEIGHTS[5] = {0.227027, 0.194595, 0.121622, 0.054054, 0.016216};
   float4 color = Source.SampleLevel(SourceSampler, input.uv, 0) * WEIGHTS[0];
   for (int index = 1; index < 5; index++) {
     float2 offset = Texel.xy * Texel.zw * index;
