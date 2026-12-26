@@ -1,86 +1,120 @@
 # Sylphie Framework
 
-Framework de jogos em C# com ECS ([Roxy](https://github.com/baliestri/roxy-dots)), visão isométrica e mundo todo em 3D.
-Os módulos ficam em `src/Sylphie.*`. Os protótipos ficam em `src/prototype` e servem para testar o framework em uso.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png">
+  <img src="docs/brand/logo-light.png" alt="Sylphie" width="360">
+</picture>
 
-## Requisitos
+A framework for .NET to make isometric games entirely in 3D, from furniture to characters. Today, the camera looks from
+above and turns in 90° steps.
 
-- WSL com acesso aos executáveis do Windows e uma placa de vídeo compatível com Direct3D 12.
-- SDK do .NET na versão de `global.json`.
-- [`dxc`](https://github.com/microsoft/DirectXShaderCompiler/releases) no `PATH`, para compilar os shaders.
+Sylphie is not a general-purpose engine. It is a set of small modules that grows with the games made on it, where each
+one does a single job and can be used without the ones above it. Entities, components, and systems come from
+[Roxy DOTS](https://github.com/baliestri/roxy-dots).
 
-## Protótipo social
+> [!IMPORTANT]
+> Sylphie is at an early stage. Its API changes without notice, there are no packages to install, and the client runs
+> only on Windows x64.
 
-```bash
+## What it is today
+
+Nine [modules](wiki/Modules.md), from the lowest to the highest:
+
+- **`Sylphie.Core`.** Easing, linear colors, rays, and a fixed-step clock.
+- **`Sylphie.Input`.** Keys, pointer, wheel, and typed text of one frame, independent of the platform.
+- **`Sylphie.Assets`.** Loads models and animations from glTF binary files, and fonts from TrueType files.
+- **`Sylphie.Animation`.** Skeletons, clips, and an animator that fades from one clip to the next.
+- **`Sylphie.Platform`.** The window and its events, on SDL3.
+- **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, a sun with soft shadows, up to 8 point
+  lights, ambient occlusion, bloom, and frame capture to PNG.
+- **`Sylphie.UI`.** Text, text fields, and buttons, as rectangles that any renderer can draw.
+- **`Sylphie.Network`.** Binary messages over TCP, for servers and clients, with limits on size, queue, and silence.
+- **`Sylphie.Engine`.** Joins the others to the ECS: transforms, mesh renderers, the isometric camera, and the
+  extraction of a frame from a World.
+
+Only `Platform` and `Graphics` know SDL, only `Engine` knows Roxy, and `Network` depends on no other module.
+
+## Design principles
+
+Sylphie grows from what a playable prototype needs, and nothing enters before it has a use. Rules live in plain code
+that runs without a window, a GPU, or a connection, so they can be tested. In multiplayer, the server decides and the
+client shows.
+
+## A taste
+
+```csharp
+using System;
+using System.Numerics;
+using Roxy.Entities;
+using Sylphie.Engine;
+using Sylphie.Graphics;
+
+var runtime = new RuntimeBuilder().AddModule<EngineModule>().AddModule<GameModule>().Build();
+using var world = runtime.CreateWorld();
+
+var lantern = world.Create();
+world.Add(lantern, new Transform { World = Matrix4x4.Identity });
+world.Add(lantern, new MeshRenderer { Mesh = new MeshId(0), Tint = Vector4.One });
+world.Add(lantern, new Spin { Speed = MathF.PI });
+
+// The camera is isometric and turns by 90 degrees.
+var camera = new OrbitCamera();
+camera.Turn(1);
+
+const float SECONDS = 1f / 60;
+SpinSystem.Prepare(world).Run(default, SECONDS);
+camera.Update(SECONDS);
+
+// A frame is plain data. In a game, SceneRenderer.Render(frame) draws it on the GPU.
+var frame = new RenderFrame { View = camera.View, Projection = camera.GetProjection(16f / 9) };
+new RenderExtractor(world).Extract(frame);
+Console.WriteLine(frame.GetInstances(new MeshId(0)).Length); // 1
+
+[Module]
+public partial struct GameModule;
+
+[Component]
+public struct Spin : IComponent {
+  public float Speed;
+}
+
+[System]
+public readonly partial struct SpinSystem : ISystem {
+  public void Execute(ref Transform transform, in Spin spin, [Input] in float seconds)
+    => transform.World = Matrix4x4.CreateRotationY(spin.Speed * seconds) * transform.World;
+}
 ```
 
-O script publica o servidor e o cliente para Windows em `artifacts/prototype-social` e abre um servidor e dois clientes.
-O servidor fecha junto com o último cliente.
+## Getting started
 
-| Controle | Ação |
-| --- | --- |
-| Clique esquerdo | Anda até o tile ou senta no assento |
-| `Q` / `E` | Gira a câmera 90° |
-| Roda do mouse | Aproxima ou afasta |
-| `1` a `4` | Acena, dança, ri ou aplaude |
-| `Enter` | Abre e envia o chat |
-| `B` | Abre ou fecha o modo de mobiliar |
-| `Esc` | Cancela o chat, solta a peça, sai do modo de mobiliar ou fecha |
-
-No modo de mobiliar, o clique escolhe uma peça da lista, pega uma da sala ou coloca a que está na mão. `R` gira e
-`Delete` remove. A peça fica verde onde cabe e vermelha onde não cabe.
-
-As opções abaixo são do cliente. Quando vão depois do nome do script, valem para os dois:
-
-| Opção | Efeito |
-| --- | --- |
-| `--size 1920x1080` | Tamanho da janela ou da captura; o padrão é 1600x900 |
-| `--turns 1` | Quantidade inicial de giros de 90° |
-| `--connect 192.168.0.10:7777` | Endereço do servidor; o padrão é `127.0.0.1:7777` |
-| `--name Ana` | Nome do avatar, com até 20 caracteres |
-| `--skin`, `--hair`, `--shirt`, `--pants` | Cores do avatar, em `RRGGBB` |
-| `--capture arquivo.png` | Salva um quadro de uma sala de exemplo, sem servidor, e encerra; use um caminho do Windows |
-| `--time 700` | Simula os milissegundos informados antes da captura |
-| `--benchmark 15` | Mede o tempo entre quadros, sem VSync, por 15 segundos e encerra |
-
-### Servidor
-
-| Opção | Efeito |
-| --- | --- |
-| `--bind 0.0.0.0` | Aceita conexões da rede local; sem ela, só deste computador |
-| `--port 7777` | Porta TCP |
-| `--bots 7` | Avatares que andam sozinhos, até 8 |
-| `--room sala.json` | Arquivo da sala; o padrão é `room.json` ao lado do executável |
-
-Só os móveis são salvos, até 2 segundos depois de cada mudança e ao encerrar com Ctrl+C. Sem o arquivo, a sala começa
-com os móveis iniciais; para voltar a eles, apague-o. Um arquivo inválido impede a abertura e não é alterado.
-
-Não há criptografia nem senha: não exponha o servidor à internet. Para jogar em rede local, o Windows pode pedir para
-liberar o servidor no firewall.
+Sylphie is developed in WSL and runs on Windows. It needs a graphics card that supports Direct3D 12, the .NET SDK
+10.0.405 or a later patch, and [`dxc`](https://github.com/microsoft/DirectXShaderCompiler/releases) in the `PATH`.
+[devenv](https://devenv.sh) provides the last two.
 
 ```bash
-```
-
-## Modelos
-
-`build_room.py` recria a sala; `build_furniture.py`, os móveis; `build_avatar.py`, o avatar e o marcador de destino. Os
-três usam o Blender 5.3 do Windows. Troque o nome do script conforme o modelo:
-
-```bash
-"/mnt/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --python-exit-code 1 \
-  --python "$models\\build_room.py" -- "$models"
-```
-
-## Fonte
-
-A interface usa a [Varela Round](https://github.com/google/fonts/tree/main/ofl/varelaround), com licença OFL 1.1.
-
-## Verificação
-
-```bash
-dotnet tool restore
-dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Sylphie.slnx
-dotnet jb inspectcode Sylphie.slnx --stdout --format=Text
 dotnet build Sylphie.slnx
 dotnet test --solution Sylphie.slnx
 ```
+
+[Getting started](wiki/Getting-Started.md) goes from here to a window with a cube on it.
+
+## Prototypes
+
+Prototypes live in `src/prototype` and test the framework in real use. Each one has a wiki of its own.
+
+## Documentation
+
+- [Wiki](wiki/Home.md): how each module behaves today, with complete examples.
+- [Contributing](CONTRIBUTING.md): building, validating, and submitting changes.
+
+## The name
+
+Sylphie is named after Sylphiette, a character from *Mushoku Tensei*. The logo shows her made of
+blocks, like the avatars of the social prototype.
+
+## License
+
+Sylphie Framework is released under the [zlib/libpng License](LICENSE.md).
+
+The prototype uses the [Varela Round](https://github.com/google/fonts/tree/main/ofl/varelaround) font, under the
+[SIL Open Font License 1.1](src/prototype/Fonts/VarelaRound-OFL.txt).
