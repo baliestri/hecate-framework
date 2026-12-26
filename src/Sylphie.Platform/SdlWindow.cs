@@ -48,6 +48,19 @@ public sealed unsafe class SdlWindow : IDisposable {
 
   public bool IsMinimized => SDL3.SDL_GetWindowFlags(Handle).HasFlag(SDL_WindowFlags.SDL_WINDOW_MINIMIZED);
 
+  /// <summary>Width divided by height, or 1 while the window has no area.</summary>
+  public float AspectRatio {
+    get
+    {
+      int width, height;
+      if (!SDL3.SDL_GetWindowSizeInPixels(Handle, &width, &height)) {
+        throw SdlException.FromLastError("SDL_GetWindowSizeInPixels");
+      }
+
+      return width > 0 && height > 0 ? (float)width / height : 1;
+    }
+  }
+
   internal SDL_Window* Handle {
     get
     {

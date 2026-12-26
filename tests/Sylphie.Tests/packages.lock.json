@@ -145,13 +145,31 @@
         }
       },
       "sylphie.graphics": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Sylphie.Assets": "[1.0.0, )",
+          "Sylphie.Platform": "[1.0.0, )",
+          "ppy.SDL3-CS": "[2026.1217.0, )"
+        }
       },
       "sylphie.input": {
         "type": "Project",
         "dependencies": {
           "Sylphie.Core": "[1.0.0, )"
         }
+      },
+      "sylphie.platform": {
+        "type": "Project",
+        "dependencies": {
+          "Sylphie.Input": "[1.0.0, )",
+          "ppy.SDL3-CS": "[2026.1217.0, )"
+        }
+      },
+      "ppy.SDL3-CS": {
+        "type": "CentralTransitive",
+        "requested": "[2026.1217.0, )",
+        "resolved": "2026.1217.0",
+        "contentHash": "ogZgfnezomG3iKdpsnxAqZIEWON7PHo1/KQiEjjkA0Ko0Y5/xvtUF5T9oW/TbVrQ8iZotsMJfiWWFHUo7R10XA=="
       },
       "Roxy.Entities": {
         "type": "CentralTransitive",
@@ -164,6 +182,24 @@
         "requested": "[1.0.7, )",
         "resolved": "1.0.7",
         "contentHash": "dZHCUl2jH1ViiLbAwyYbVfZnFqsF1e/9OhZAfLBoggOpqnsbgKQghldK3LnobmtNRp6GNZMyaNkPceqERkqmsQ=="
+      }
+    },
+    "net10.0/win-x64": {
+      "Microsoft.Win32.Registry": {
+        "type": "Transitive",
+        "resolved": "5.0.0",
+        "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
+      },
+      "System.Security.AccessControl": {
+        "type": "Transitive",
+        "resolved": "6.0.1",
+        "contentHash": "IQ4NXP/B3Ayzvw0rDQzVTYsCKyy0Jp9KI6aYcK7UnGVlR9+Awz++TIPCQtPYfLJfOpm8ajowMR09V7quD3sEHw=="
+      },
+      "ppy.SDL3-CS": {
+        "type": "CentralTransitive",
+        "requested": "[2026.1217.0, )",
+        "resolved": "2026.1217.0",
+        "contentHash": "ogZgfnezomG3iKdpsnxAqZIEWON7PHo1/KQiEjjkA0Ko0Y5/xvtUF5T9oW/TbVrQ8iZotsMJfiWWFHUo7R10XA=="
       }
     }
   }

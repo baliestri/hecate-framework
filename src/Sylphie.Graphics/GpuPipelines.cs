@@ -1,0 +1,126 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
+// See the LICENSE file in the repository root for full license text.
+
+using SDL;
+using Sylphie.Platform;
+
+namespace Sylphie.Graphics;
+
+/// <summary>Creates every graphics pipeline once and releases them together.</summary>
+internal sealed unsafe class GpuPipelines : IDisposable {
+  internal const SDL_GPUTextureFormat COLOR_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
+  internal const SDL_GPUTextureFormat DEPTH_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
+  internal const SDL_GPUSampleCount SAMPLES = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
+  private readonly GpuDevice _device;
+  private readonly string _directory;
+
+  internal GpuPipelines(GpuDevice device, string directory) {
+    _device = device;
+    _directory = directory;
+    try {
+      Depth = CreateGeometry("Depth.vert", "VSDepth\0"u8, "Depth.frag", "PSDepth\0"u8, false);
+      Scene = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, true);
+      Composite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2,
+        SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window));
+    }
+    catch {
+      Dispose();
+      throw;
+    }
+  }
+
+  internal SDL_GPUGraphicsPipeline* Depth { get; private set; }
+  internal SDL_GPUGraphicsPipeline* Scene { get; private set; }
+  internal SDL_GPUGraphicsPipeline* Composite { get; private set; }
+
+  public void Dispose() {
+    Release(Depth);
+    Release(Scene);
+    Release(Composite);
+    Depth = Scene = Composite = null;
+  }
+
+  private void Release(SDL_GPUGraphicsPipeline* pipeline) {
+    if (pipeline is not null) { SDL3.SDL_ReleaseGPUGraphicsPipeline(_device.Handle, pipeline); }
+  }
+
+  /// <summary>Pipeline for instanced meshes, either lit with multisampling or writing only depth.</summary>
+  private SDL_GPUGraphicsPipeline* CreateGeometry(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
+    ReadOnlySpan<byte> fragmentEntry, bool isLit) {
+    var buffers = stackalloc SDL_GPUVertexBufferDescription[2];
+    buffers[0] = new SDL_GPUVertexBufferDescription {
+      slot = 0, pitch = 40, input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX
+    };
+    buffers[1] = new SDL_GPUVertexBufferDescription {
+      slot = 1, pitch = 80, input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
+    };
+    const SDL_GPUVertexElementFormat FLOAT3 = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
+    const SDL_GPUVertexElementFormat FLOAT4 = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
+    var attributes = stackalloc SDL_GPUVertexAttribute[8];
+    attributes[0] = new SDL_GPUVertexAttribute { location = 0, buffer_slot = 0, format = FLOAT3, offset = 0 };
+    attributes[1] = new SDL_GPUVertexAttribute { location = 1, buffer_slot = 0, format = FLOAT3, offset = 12 };
+    attributes[2] = new SDL_GPUVertexAttribute { location = 2, buffer_slot = 0, format = FLOAT4, offset = 24 };
+    for (var row = 0u; row < 5; row++)
+      attributes[3 + row] = new SDL_GPUVertexAttribute {
+        location = 3 + row, buffer_slot = 1, format = FLOAT4, offset = row * 16
+      };
+
+    var target = new SDL_GPUColorTargetDescription { format = COLOR_FORMAT };
+    var info = new SDL_GPUGraphicsPipelineCreateInfo {
+      vertex_input_state = new SDL_GPUVertexInputState {
+        vertex_buffer_descriptions = buffers, num_vertex_buffers = 2, vertex_attributes = attributes,
+        num_vertex_attributes = 8
+      },
+      rasterizer_state = new SDL_GPURasterizerState {
+        cull_mode = SDL_GPUCullMode.SDL_GPU_CULLMODE_BACK,
+        front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE, enable_depth_clip = true
+      },
+      multisample_state = new SDL_GPUMultisampleState {
+        sample_count = isLit ? SAMPLES : SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1
+      },
+      depth_stencil_state = new SDL_GPUDepthStencilState {
+        enable_depth_test = true, enable_depth_write = true, compare_op = SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS
+      },
+      target_info = new SDL_GPUGraphicsPipelineTargetInfo {
+        color_target_descriptions = &target, num_color_targets = isLit ? 1u : 0, has_depth_stencil_target = true,
+        depth_stencil_format = DEPTH_FORMAT
+      }
+    };
+    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, isLit ? 1u : 0, isLit ? 2u : 0);
+  }
+
+  /// <summary>Pipeline that covers the target with one triangle and reads the given number of textures.</summary>
+  private SDL_GPUGraphicsPipeline* CreateFullscreen(string fragment, ReadOnlySpan<byte> entry, uint samplers,
+    SDL_GPUTextureFormat format) {
+    var target = new SDL_GPUColorTargetDescription { format = format };
+    var info = new SDL_GPUGraphicsPipelineCreateInfo {
+      rasterizer_state = new SDL_GPURasterizerState { enable_depth_clip = true },
+      target_info = new SDL_GPUGraphicsPipelineTargetInfo {
+        color_target_descriptions = &target, num_color_targets = 1
+      }
+    };
+    return Create(info, "Post.vert", "VSMain\0"u8, 0, fragment, entry, 1, samplers);
+  }
+
+  private SDL_GPUGraphicsPipeline* Create(SDL_GPUGraphicsPipelineCreateInfo info, string vertex,
+    ReadOnlySpan<byte> vertexEntry, uint vertexUniforms, string fragment, ReadOnlySpan<byte> fragmentEntry,
+    uint fragmentUniforms, uint samplers) {
+    try {
+      info.vertex_shader = ShaderLoader.Load(_device, Path.Combine(_directory, vertex + ".dxil"),
+        SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, vertexEntry, vertexUniforms, 0);
+      info.fragment_shader = ShaderLoader.Load(_device, Path.Combine(_directory, fragment + ".dxil"),
+        SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, fragmentEntry, fragmentUniforms, samplers);
+      info.primitive_type = SDL_GPUPrimitiveType.SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+      var pipeline = SDL3.SDL_CreateGPUGraphicsPipeline(_device.Handle, &info);
+      return pipeline is not null
+        ? pipeline
+        : throw SdlException.FromLastError($"SDL_CreateGPUGraphicsPipeline ({vertex}, {fragment})");
+    }
+    finally {
+      // Pipelines keep their own copy of the shaders.
+      if (info.vertex_shader is not null) { SDL3.SDL_ReleaseGPUShader(_device.Handle, info.vertex_shader); }
+
+      if (info.fragment_shader is not null) { SDL3.SDL_ReleaseGPUShader(_device.Handle, info.fragment_shader); }
+    }
+  }
+}

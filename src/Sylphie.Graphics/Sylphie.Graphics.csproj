@@ -1,1 +1,36 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ppy.SDL3-CS" />
+    <ProjectReference Include="../Sylphie.Assets/Sylphie.Assets.csproj" />
+    <ProjectReference Include="../Sylphie.Platform/Sylphie.Platform.csproj" />
+    <InternalsVisibleTo Include="Sylphie.Tests" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <ShaderOutput>$(MSBuildProjectDirectory)/obj/shaders/</ShaderOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Shader Include="Scene.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSMain" />
+    <Shader Include="Scene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMain" />
+    <Shader Include="Depth.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSDepth" />
+    <Shader Include="Depth.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSDepth" />
+    <Shader Include="Post.vert" Source="Shaders/Post.hlsl" Profile="vs_6_0" Entry="VSMain" />
+    <Shader Include="Occlusion.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSOcclusion" />
+    <Shader Include="Bright.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSBright" />
+    <Shader Include="Blur.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSBlur" />
+    <Shader Include="Composite.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSComposite" />
+    <None Include="@(Shader->'$(ShaderOutput)%(Identity).dxil')" Link="Shaders/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="CompileShaders" BeforeTargets="PrepareForBuild" Inputs="%(Shader.Source)"
+          Outputs="$(ShaderOutput)%(Shader.Identity).dxil" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MakeDir Directories="$(ShaderOutput)" />
+    <Exec Command="dxc -nologo -WX -T %(Shader.Profile) -E %(Shader.Entry) -Fo &quot;$(ShaderOutput)%(Shader.Identity).dxil&quot; &quot;%(Shader.Source)&quot;" />
+  </Target>
+</Project>

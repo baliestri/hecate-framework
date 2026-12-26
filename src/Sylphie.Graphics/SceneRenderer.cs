@@ -1,0 +1,110 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Numerics;
+using SDL;
+using Sylphie.Assets;
+using Sylphie.Platform;
+
+namespace Sylphie.Graphics;
+
+/// <summary>Draws a <see cref="RenderFrame" /> to the window of a device.</summary>
+public sealed unsafe partial class SceneRenderer : IDisposable {
+  private const uint SHADOW_SIZE = 2048;
+  private readonly static Vector4 _settings = new(0.6f, 1.3f, 1.1f, 0.35f);
+  private readonly GpuDevice _device;
+  private readonly InstanceBuffer _instances;
+  private readonly MeshStore _meshes;
+  private readonly RenderTargets _targets;
+  private SDL_GPUTexture* _black;
+  private bool _isDisposed;
+  private SDL_GPUSampler* _linear;
+  private GpuPipelines? _pipelines;
+  private SDL_GPUTexture* _shadow;
+  private SDL_GPUSampler* _shadowSampler;
+  private SDL_GPUTexture* _white;
+
+  public SceneRenderer(GpuDevice device, string shaderDirectory) {
+    ArgumentNullException.ThrowIfNull(device);
+    ArgumentException.ThrowIfNullOrWhiteSpace(shaderDirectory);
+    _device = device;
+    _instances = new InstanceBuffer(device);
+    _meshes = new MeshStore(device);
+    _targets = new RenderTargets(device);
+    _device.AttachRenderer();
+    try {
+      _pipelines = new GpuPipelines(device, shaderDirectory);
+      _linear = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR);
+      _shadowSampler = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, true);
+      CreatePlaceholders();
+    }
+    catch {
+      Dispose();
+      throw;
+    }
+  }
+
+  public void Dispose() {
+    _device.Verify();
+    if (_isDisposed) { return; }
+
+    _ = SDL3.SDL_WaitForGPUIdle(_device.Handle);
+    _instances.Dispose();
+    _meshes.Dispose();
+    _targets.Dispose();
+    _pipelines?.Dispose();
+    _pipelines = null;
+    ReleaseTexture(ref _black);
+    ReleaseTexture(ref _shadow);
+    ReleaseTexture(ref _white);
+    ReleaseSampler(ref _linear);
+    ReleaseSampler(ref _shadowSampler);
+    _device.DetachRenderer();
+    _isDisposed = true;
+  }
+
+  /// <summary>Sends a mesh to the GPU, where it stays until the renderer is disposed.</summary>
+  public MeshId AddMesh(MeshData mesh) {
+    ArgumentNullException.ThrowIfNull(mesh);
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    return _meshes.Add(mesh);
+  }
+
+  /// <summary>Draws and presents a frame. Returns false when the window has nothing to show, such as when minimized.</summary>
+  public bool Render(RenderFrame frame) {
+    ArgumentNullException.ThrowIfNull(frame);
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    if (_device.IsMinimized) { return false; }
+
+    var command = _device.AcquireCommand();
+    SDL_GPUTexture* texture = null;
+    try {
+      uint width, height;
+      if (!SDL3.SDL_WaitAndAcquireGPUSwapchainTexture(command, _device.Window, &texture, &width, &height)) {
+        throw SdlException.FromLastError("SDL_WaitAndAcquireGPUSwapchainTexture");
+      }
+
+      if (texture is not null) { Record(command, frame, texture, width, height, _pipelines!.Composite); }
+    }
+    catch {
+      // SDL forbids cancelling a command that already owns a swapchain texture. The original error matters more.
+      _ = texture is not null ? SDL3.SDL_SubmitGPUCommandBuffer(command) : SDL3.SDL_CancelGPUCommandBuffer(command);
+      throw;
+    }
+
+    GpuDevice.Submit(command);
+    return texture is not null;
+  }
+
+  private void ReleaseTexture(ref SDL_GPUTexture* texture) {
+    if (texture is not null) { SDL3.SDL_ReleaseGPUTexture(_device.Handle, texture); }
+
+    texture = null;
+  }
+
+  private void ReleaseSampler(ref SDL_GPUSampler* sampler) {
+    if (sampler is not null) { SDL3.SDL_ReleaseGPUSampler(_device.Handle, sampler); }
+
+    sampler = null;
+  }
+}

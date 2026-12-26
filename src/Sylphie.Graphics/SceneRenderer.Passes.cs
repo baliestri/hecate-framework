@@ -1,0 +1,119 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Numerics;
+using SDL;
+using Sylphie.Platform;
+
+namespace Sylphie.Graphics;
+
+public sealed unsafe partial class SceneRenderer {
+  private void Record(SDL_GPUCommandBuffer* command, RenderFrame frame, SDL_GPUTexture* target, uint width, uint height,
+    SDL_GPUGraphicsPipeline* composite) {
+    _targets.Resize(width, height);
+    _instances.Upload(command, frame);
+    var light = Matrix4x4.CreateLookAt(frame.SunDirection * 20, Vector3.Zero, Vector3.UnitY) *
+                Matrix4x4.CreateOrthographic(20, 20, 0.1f, 40);
+    var camera = new CameraUniforms { ViewProjection = frame.View * frame.Projection, LightViewProjection = light };
+    var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE);
+    DrawScene(command, camera, lighting);
+    var post = new PostUniforms { Settings = _settings };
+    DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear, _black);
+  }
+
+  private void DrawScene(SDL_GPUCommandBuffer* command, CameraUniforms camera, LightingUniforms lighting) {
+    var color = new SDL_GPUColorTargetInfo {
+      texture = _targets.Color, resolve_texture = _targets.Resolved,
+      clear_color = new SDL_FColor { r = 0.035f, g = 0.04f, b = 0.06f, a = 1 },
+      load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE
+    };
+    var depth = ClearedDepth(_targets.Depth, SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE);
+    SDL3.SDL_PushGPUVertexUniformData(command, 0, (nint)(&camera), (uint)sizeof(CameraUniforms));
+    SDL3.SDL_PushGPUFragmentUniformData(command, 0, (nint)(&lighting), (uint)sizeof(LightingUniforms));
+    var pass = BeginPass(command, &color, &depth);
+    try {
+      SDL3.SDL_BindGPUGraphicsPipeline(pass, _pipelines!.Scene);
+      var samplers = stackalloc SDL_GPUTextureSamplerBinding[2];
+      samplers[0] = new SDL_GPUTextureSamplerBinding { texture = _shadow, sampler = _shadowSampler };
+      samplers[1] = new SDL_GPUTextureSamplerBinding { texture = _white, sampler = _linear };
+      SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, 2);
+      DrawInstances(pass);
+    }
+    finally { SDL3.SDL_EndGPURenderPass(pass); }
+  }
+
+  private void DrawInstances(SDL_GPURenderPass* pass) {
+    var vertices = stackalloc SDL_GPUBufferBinding[2];
+    foreach (var range in _instances.Ranges) {
+      var mesh = _meshes[range.Mesh];
+      vertices[0] = new SDL_GPUBufferBinding { buffer = mesh.Vertices };
+      vertices[1] = new SDL_GPUBufferBinding { buffer = _instances.Handle };
+      SDL3.SDL_BindGPUVertexBuffers(pass, 0, vertices, 2);
+      var indices = new SDL_GPUBufferBinding { buffer = mesh.Indices };
+      SDL3.SDL_BindGPUIndexBuffer(pass, &indices, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
+      SDL3.SDL_DrawGPUIndexedPrimitives(pass, mesh.IndexCount, range.Count, 0, 0, range.First);
+    }
+  }
+
+  /// <summary>Runs a fragment shader over a whole target. The second texture is optional.</summary>
+  private static void DrawFullscreen(SDL_GPUCommandBuffer* command, SDL_GPUGraphicsPipeline* pipeline,
+    SDL_GPUTexture* target, PostUniforms uniforms, SDL_GPUTexture* source, SDL_GPUSampler* sampler,
+    SDL_GPUTexture* second = null) {
+    var color = new SDL_GPUColorTargetInfo {
+      texture = target, load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_DONT_CARE,
+      store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE
+    };
+    SDL3.SDL_PushGPUFragmentUniformData(command, 0, (nint)(&uniforms), (uint)sizeof(PostUniforms));
+    var pass = BeginPass(command, &color, null);
+    try {
+      SDL3.SDL_BindGPUGraphicsPipeline(pass, pipeline);
+      var samplers = stackalloc SDL_GPUTextureSamplerBinding[2];
+      samplers[0] = new SDL_GPUTextureSamplerBinding { texture = source, sampler = sampler };
+      samplers[1] = new SDL_GPUTextureSamplerBinding { texture = second, sampler = sampler };
+      SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, second is null ? 1u : 2);
+      SDL3.SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    }
+    finally { SDL3.SDL_EndGPURenderPass(pass); }
+  }
+
+  private static SDL_GPUDepthStencilTargetInfo ClearedDepth(SDL_GPUTexture* texture, SDL_GPUStoreOp store)
+    => new() {
+      texture = texture, clear_depth = 1, load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = store,
+      stencil_load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_DONT_CARE,
+      stencil_store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE
+    };
+
+  private static SDL_GPURenderPass* BeginPass(SDL_GPUCommandBuffer* command, SDL_GPUColorTargetInfo* color,
+    SDL_GPUDepthStencilTargetInfo* depth) {
+    var pass = SDL3.SDL_BeginGPURenderPass(command, color, color is null ? 0u : 1, depth);
+    return pass is not null ? pass : throw SdlException.FromLastError("SDL_BeginGPURenderPass");
+  }
+
+  /// <summary>Stand-ins for passes that do not exist yet: no occlusion, no bloom, and nothing in shadow.</summary>
+  private void CreatePlaceholders() {
+    const SDL_GPUTextureUsageFlags SAMPLED = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER;
+    const SDL_GPUTextureUsageFlags COLOR = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SAMPLED;
+    const SDL_GPUTextureUsageFlags DEPTH = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SAMPLED;
+    _white = _device.CreateTexture(1, 1, SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM, COLOR);
+    _black = _device.CreateTexture(1, 1, GpuPipelines.COLOR_FORMAT, COLOR);
+    _shadow = _device.CreateTexture(1, 1, GpuPipelines.DEPTH_FORMAT, DEPTH);
+    var command = _device.AcquireCommand();
+    try {
+      var white = new SDL_GPUColorTargetInfo {
+        texture = _white, clear_color = new SDL_FColor { r = 1, g = 1, b = 1, a = 1 },
+        load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE
+      };
+      var black = white with { texture = _black, clear_color = new SDL_FColor { a = 1 } };
+      var shadow = ClearedDepth(_shadow, SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE);
+      SDL3.SDL_EndGPURenderPass(BeginPass(command, &white, null));
+      SDL3.SDL_EndGPURenderPass(BeginPass(command, &black, null));
+      SDL3.SDL_EndGPURenderPass(BeginPass(command, null, &shadow));
+    }
+    catch {
+      _ = SDL3.SDL_CancelGPUCommandBuffer(command);
+      throw;
+    }
+
+    GpuDevice.Submit(command);
+  }
+}
