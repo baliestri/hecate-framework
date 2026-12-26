@@ -19,7 +19,8 @@ one does a single job and can be used without the ones above it. Entities, compo
 Nine [modules](wiki/Modules.md), from the lowest to the highest:
 
 - **`Sylphie.Core`.** Easing, linear colors, rays, and a fixed-step clock.
-- **`Sylphie.Input`.** Keys, pointer, wheel, and typed text of one frame, independent of the platform.
+- **`Sylphie.Input`.** Keyboard, mouse, and controller, and the actions that players can bind to them,
+  independent of the platform.
 - **`Sylphie.Assets`.** Loads models and animations from glTF binary files, and fonts from TrueType files.
 - **`Sylphie.Animation`.** Skeletons, clips, and an animator that fades from one clip to the next.
 - **`Sylphie.Platform`.** The window and its events, on SDL3.

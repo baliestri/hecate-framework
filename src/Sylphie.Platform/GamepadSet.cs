@@ -69,6 +69,14 @@ internal sealed unsafe class GamepadSet : IDisposable {
     if (_current is not null) { SDL3.SDL_RumbleGamepad(Current, strong, weak, milliseconds); }
   }
 
+  internal string GetLabel(GamepadButton button) {
+    var source = GamepadMap.Buttons.Where(pair => pair.Value == button).Select(pair => pair.Key)
+      .FirstOrDefault(SDL_GamepadButton.SDL_GAMEPAD_BUTTON_INVALID);
+    return _current is null
+      ? GamepadLabels.Get(button, default, default)
+      : GamepadLabels.Get(button, SDL3.SDL_GetGamepadButtonLabel(Current, source), SDL3.SDL_GetGamepadType(Current));
+  }
+
   private void Use(SDL_JoystickID id, InputState input) {
     _current = id;
     input.SetGamepad(true);

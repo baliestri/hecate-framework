@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using SDL;
 using Sylphie.Input;
 using Sylphie.Platform;
 
@@ -32,4 +33,13 @@ public sealed class InputMapTests {
   [InlineData(GamepadAxis.LeftTrigger, short.MaxValue, 1)]
   public void AxesGrowToTheRightAndToTheTop(GamepadAxis axis, short value, float expected)
     => Assert.Equal(expected, GamepadMap.GetValue(axis, value));
+
+  [Fact]
+  public void LabelsFollowTheBrand() {
+    Assert.Equal("LB",
+      GamepadLabels.Get(GamepadButton.LeftShoulder, default, SDL_GamepadType.SDL_GAMEPAD_TYPE_STANDARD));
+    Assert.Equal("L1", GamepadLabels.Get(GamepadButton.LeftShoulder, default, SDL_GamepadType.SDL_GAMEPAD_TYPE_PS5));
+    Assert.Equal("Cross", GamepadLabels.Get(GamepadButton.South,
+      SDL_GamepadButtonLabel.SDL_GAMEPAD_BUTTON_LABEL_CROSS, SDL_GamepadType.SDL_GAMEPAD_TYPE_PS5));
+  }
 }

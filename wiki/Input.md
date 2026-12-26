@@ -147,6 +147,7 @@ var wave = room.Button("Wave", Key.Digit1, GamepadButton.DpadUp);
 - `Device` is the one that the player used last. A pressed button, the wheel, a stick out of its dead zone, or a
   movement of more than 4 units of the mouse in a frame changes it.
 - `GetBinding(action)` returns the binding to show for that device, or null when the action has none there.
+  [`SdlWindow.GetLabel`](Platform.md#labels) turns it into text.
 
 ### Changing bindings
 

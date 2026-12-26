@@ -49,6 +49,18 @@ be turned on or off at any time. `PumpEvents` follows the one that the player us
 - When SDL cannot start its support for controllers, a message goes to the console and everything else works.
 - Some wireless controllers are off while they charge on their dock, and appear when they leave it.
 
+## Labels
+
+`GetLabel` returns the name of a [binding](Input.md#the-current-device) to show to the player:
+
+```csharp
+Console.WriteLine(window.GetLabel(Key.C.With(Modifiers.Control))); // Ctrl+C
+Console.WriteLine(window.GetLabel(GamepadButton.South));           // A, or Cross on PlayStation
+```
+
+Keys follow the layout of the player's keyboard. The names are in English, so a game replaces the ones that it wants to
+translate.
+
 ## Rules of use
 
 - One window at a time. A second one throws `InvalidOperationException`.

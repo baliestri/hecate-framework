@@ -116,4 +116,11 @@ internal static class KeyMap {
     [SDL_Scancode.SDL_SCANCODE_KP_DIVIDE] = Key.NumpadDivide,
     [SDL_Scancode.SDL_SCANCODE_KP_ENTER] = Key.NumpadEnter
   };
+
+  /// <summary>Returns what a key types or does in the layout of the keyboard.</summary>
+  internal static string GetLabel(Key key) {
+    var source = Keys.First(pair => pair.Value == key).Key;
+    var name = SDL3.SDL_GetKeyName(SDL3.SDL_GetKeyFromScancode(source, SDL_Keymod.SDL_KMOD_NONE, false));
+    return string.IsNullOrEmpty(name) ? key.ToString() : name;
+  }
 }

@@ -118,6 +118,21 @@ public sealed unsafe class SdlWindow : IDisposable {
     _gamepads.Rumble(ToForce(strong), ToForce(weak), (uint)(seconds * 1000));
   }
 
+  /// <summary>Returns the name of a binding in the layout of the keyboard and in the brand of the controller.</summary>
+  /// <remarks>Names are in English. A game replaces the ones that it wants to translate.</remarks>
+  public string GetLabel(ButtonBinding binding) {
+    Verify();
+    var button = binding.Key is { } key ? KeyMap.GetLabel(key)
+      : binding.GamepadButton is { } gamepad ? _gamepads.GetLabel(gamepad)
+      : $"{binding.PointerButton} click";
+    return string.Concat(Name(Modifiers.Control, "Ctrl+"), Name(Modifiers.Shift, "Shift+"),
+      Name(Modifiers.Alt, "Alt+"), button);
+
+    string Name(Modifiers modifier, string name) {
+      return binding.Modifiers.HasFlag(modifier) ? name : "";
+    }
+  }
+
   /// <summary>Writes pending events to <paramref name="input" />. Returns false when the user closes the window.</summary>
   public bool PumpEvents(InputState input) {
     ArgumentNullException.ThrowIfNull(input);
