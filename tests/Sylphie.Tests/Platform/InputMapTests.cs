@@ -35,6 +35,37 @@ public sealed class InputMapTests {
     => Assert.Equal(expected, GamepadMap.GetValue(axis, value));
 
   [Fact]
+  public void EveryKeyThatTypesHasItsOwnScanCode() {
+    Key[] typing = [
+      .. Enum.GetValues<Key>().Where(key => key is >= Key.A and <= Key.Digit9 or >= Key.Grave and <= Key.IntlRo)
+    ];
+    Assert.Equal(typing, KeyLabels.ScanCodes.Keys.Order());
+    Assert.Equal(typing.Length, KeyLabels.ScanCodes.Values.Distinct().Count());
+    Assert.Equal(0x13u, KeyLabels.ScanCodes[Key.R]);
+    Assert.Equal(0x35u, KeyLabels.ScanCodes[Key.Slash]);
+  }
+
+  [Theory]
+  [InlineData('R', "\uFFFD", "R")]
+  [InlineData('I', "í", "I")]
+  [InlineData('R', "r", "R")]
+  [InlineData('.', "\uFFFD", ".")]
+  [InlineData('´', "\uFFFD", "´")]
+  public void AnAccentPendingInAnotherProgramDoesNotChangeALabel(char character, string name, string expected)
+    => Assert.Equal(expected, KeyLabels.Get(character, name));
+
+  [Theory]
+  [InlineData('Ç', "Ç", "Ç")]
+  [InlineData('é', "é", "é")]
+  [InlineData('A', "Ф", "Ф")]
+  [InlineData('A', "ф", "Ф")]
+  [InlineData('Ж', "Ж", "Ж")]
+  [InlineData('i', "i", "i")]
+  [InlineData('\0', "Menu", "Menu")]
+  public void LabelsFollowTheLayout(char character, string name, string expected)
+    => Assert.Equal(expected, KeyLabels.Get(character, name));
+
+  [Fact]
   public void LabelsFollowTheBrand() {
     Assert.Equal("LB",
       GamepadLabels.Get(GamepadButton.LeftShoulder, default, SDL_GamepadType.SDL_GAMEPAD_TYPE_STANDARD));
