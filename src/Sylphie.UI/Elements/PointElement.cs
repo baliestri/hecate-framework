@@ -21,6 +21,9 @@ internal sealed class PointElement : ContainerElement {
     if (_point is not null) { base.Draw(canvas); }
   }
 
+  private protected override Element? FindInside(Vector2 point)
+    => _point is null ? null : base.FindInside(point);
+
   private protected override Vector2 MeasureContent(float width) {
     foreach (var item in Items) item.Measure(Screen!.Size.X);
 

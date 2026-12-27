@@ -1,0 +1,19 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
+// See the LICENSE file in the repository root for full license text.
+
+namespace Sylphie.UI;
+
+/// <summary>What changes in a <see cref="Style" /> while an element is in some state. Null keeps the value.</summary>
+public sealed record StyleVariation {
+  /// <summary>What is behind the content.</summary>
+  public Fill? Background { get; init; }
+
+  /// <summary>Space between the edges and the content.</summary>
+  public Padding? Padding { get; init; }
+
+  /// <summary>Font of the text.</summary>
+  public FontFace? Font { get; init; }
+
+  /// <summary>Color of the text, written as 0xRRGGBB.</summary>
+  public uint? TextColor { get; init; }
+}

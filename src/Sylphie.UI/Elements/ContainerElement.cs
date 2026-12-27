@@ -1,6 +1,8 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Numerics;
+
 namespace Sylphie.UI.Elements;
 
 /// <summary>Element with others inside.</summary>
@@ -35,6 +37,19 @@ internal abstract class ContainerElement : Element {
   internal override void InvalidateTree() {
     base.InvalidateTree();
     foreach (var child in Children) child.InvalidateTree();
+  }
+
+  internal override void UpdateEnabled() {
+    base.UpdateEnabled();
+    foreach (var child in Children)
+      if (child.Parent == this) { child.UpdateEnabled(); }
+  }
+
+  private protected override Element? FindInside(Vector2 point) {
+    for (var index = Items.Count - 1; index >= 0; index--)
+      if (Items[index].Find(point) is { } element) { return element; }
+
+    return null;
   }
 
   private protected void Collect(List<Element> items) {

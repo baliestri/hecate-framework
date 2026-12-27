@@ -11,6 +11,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using Sylphie.Core;
+using Sylphie.Input;
 using Sylphie.UI;
 
 var body = new FontFace(Path.GetFullPath("src/prototype/Fonts/VarelaRound-Regular.ttf"), 22);
@@ -25,15 +26,17 @@ Element Hud()
 
 var atlas = new Atlas([body], []);
 var canvas = new Canvas(atlas);
-var screen = new Screen(Hud);
-screen.Open(atlas);
+var player = new PlayerInput(new InputState());
+var screens = new ScreenStack(atlas);
+screens.Open(new Screen(Hud));
 
 int Draw() {
   var size = new Vector2(1920, 1080);
   atlas.Update(size.Y, 0.016f); // True when the renderer needs atlas.Image.
-  screen.Update(size);
+  player.Update(0.016f);
+  screens.Update(player, size);
   canvas.Begin(size);
-  screen.Draw(canvas);
+  screens.Draw(canvas);
   return canvas.Quads.Count;
 }
 
@@ -51,16 +54,17 @@ In each frame, after changing the state:
 ```csharp
 if (atlas.Update(size.Y, seconds)) { renderer.SetOverlayImage(atlas.Image); }
 
-screen.Update(size);
+screens.Update(player, size); // After player.Update.
 canvas.Begin(size);
-screen.Draw(canvas);
+screens.Draw(canvas);
 CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 ```
 
 - The function given to `Screen` runs once, when the screen opens. `Rebuild` runs it again, or another one, and forgets
   the state of the previous elements.
-- `Close` removes the elements and stops following the state. Do it with every screen that will not be used anymore,
-  because the signals keep it in memory until then.
+- `ScreenStack` keeps the open screens of one player, from back to front. `Close` removes the elements of a screen and
+  stops following the state. Until then, the signals keep it in memory.
+- Nothing passes through a screen with `IsModal`: the ones below it are only drawn.
 - A screen that does not change creates no garbage.
 
 ## Elements
@@ -73,6 +77,7 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 | `Spacer` | Empty space that takes what is left in a column or row |
 | `Text` | Text, which uses more lines when it does not fit in one |
 | `Image` | Image, which always keeps its proportion |
+| `Button` | Text, or any other content, that runs an action when the player presses it |
 
 - An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
@@ -123,7 +128,19 @@ white.
 
 - `Fill.Color` is a plain color with rounded corners.
 - `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
+- `Hovered`, `Pressed`, `Selected`, and `Disabled` change parts of the style while the element is in that state. When
+  two of them change the same part, the last one of `Selected`, `Hovered`, `Focused`, `Pressed`, and `Disabled` wins.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
+
+## Controls
+
+- A click counts when the button of the mouse goes down and up over the same control.
+- The action of a button runs inside `ScreenStack.Update`, after the input was handled and before the elements are
+  placed. It may open and close screens, and what it changes appears in the same frame.
+- `Enabled` turns off a control, or every control inside an element. `Selected` marks the current choice.
+- `ScreenStack.IsPointerOver` tells whether the pointer is over a control, over anything with a background, or stopped
+  by a modal screen. Check it before using a click in the game. `IgnorePointer` lets the pointer pass through an
+  element, such as a name over a character.
 
 ## Sizes
 

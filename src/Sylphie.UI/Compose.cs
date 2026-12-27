@@ -55,6 +55,21 @@ public static class Compose {
     return new ImageElement(image);
   }
 
+  /// <summary>Text that the player can press.</summary>
+  /// <param name="text">Text at the center.</param>
+  /// <param name="onClick">Runs when the player presses the button. It may open and close screens.</param>
+  public static Element Button(Binding<string> text, Action onClick)
+    => Button(Text(text).Align(Alignment.Center), onClick);
+
+  /// <summary>Element that the player can press as a whole.</summary>
+  /// <param name="content">What is inside.</param>
+  /// <param name="onClick">Runs when the player presses the button. It may open and close screens.</param>
+  public static Element Button(Element content, Action onClick) {
+    ArgumentNullException.ThrowIfNull(content);
+    ArgumentNullException.ThrowIfNull(onClick);
+    return new ButtonElement(content, onClick);
+  }
+
   /// <summary>Element whose bottom center stays at a point of the window, such as a name over a character.</summary>
   /// <remarks>It never leaves the window and takes no space, so it belongs in a <see cref="Stack" />.</remarks>
   /// <param name="point">Point in pixels of the window, or null to hide the element.</param>

@@ -7,7 +7,7 @@ using System.Numerics;
 namespace Sylphie.UI.Elements;
 
 /// <summary>Places its children over each other, all in the same space.</summary>
-internal sealed class StackElement(IEnumerable<Element?> children) : ContainerElement(children) {
+internal class StackElement(IEnumerable<Element?> children) : ContainerElement(children) {
   private protected override Vector2 MeasureContent(float width) {
     var size = Vector2.Zero;
     foreach (var item in Items) size = Vector2.Max(size, item.Measure(width));

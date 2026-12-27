@@ -11,11 +11,15 @@ namespace Sylphie.UI;
 public abstract class Element {
   private readonly List<Slot> _slots = [];
   private Alignment? _alignment;
+  private bool _ignoresPointer;
   private bool _isArranged;
+  private bool _isEnabled = true;
   private bool _isMeasured;
   private float? _maximumWidth;
   private float _measuredWidth;
   private RectangleF _place;
+  private ElementStates _states;
+  private Style _style = UI.Style.Empty;
   private Slot? _styleSlot;
 
   private protected Element() { }
@@ -30,6 +34,15 @@ public abstract class Element {
 
   internal float GrowWeight { get; private set; }
 
+  /// <summary>Whether the element and the ones outside it respond to the player.</summary>
+  internal bool IsEnabled { get; private set; } = true;
+
+  /// <summary>Whether the player can press or edit this element.</summary>
+  internal virtual bool IsControl => false;
+
+  /// <summary>What a click does.</summary>
+  internal virtual Action? Action => null;
+
   internal Element? Parent { get; private set; }
 
   private protected Screen? Screen { get; private set; }
@@ -39,6 +52,8 @@ public abstract class Element {
   private protected float? FixedWidth { get; private set; }
 
   private protected float? FixedHeight { get; private set; }
+
+  private bool IsSolid => IsControl || CurrentStyle.Background is not null;
 
   private protected float Scale => Screen!.Scale;
 
@@ -91,13 +106,41 @@ public abstract class Element {
     return this;
   }
 
+  /// <summary>Sets whether the player can use the controls here. The ones inside follow it.</summary>
+  public Element Enabled(Binding<bool> isEnabled) {
+    ArgumentNullException.ThrowIfNull(isEnabled);
+    VerifyEditable();
+    AddSlot(isEnabled, value =>
+    {
+      _isEnabled = value;
+      UpdateEnabled();
+    });
+    return this;
+  }
+
+  /// <summary>Sets whether this is the current choice, which only changes its style.</summary>
+  public Element Selected(Binding<bool> isSelected) {
+    ArgumentNullException.ThrowIfNull(isSelected);
+    VerifyEditable();
+    AddSlot(isSelected, value => SetState(ElementStates.Selected, value));
+    return this;
+  }
+
+  /// <summary>Lets the pointer reach what is behind this element and everything inside it.</summary>
+  public Element IgnorePointer() {
+    VerifyEditable();
+    _ignoresPointer = true;
+    return this;
+  }
+
   internal void Attach(Screen screen, Element? parent) {
     if (Screen is not null) {
       throw new InvalidOperationException("An element can only be in one place. Compose another one.");
     }
 
     (Screen, Parent, Depth) = (screen, parent, parent is null ? 0 : parent.Depth + 1);
-    (_isMeasured, _isArranged) = (false, false);
+    (_isMeasured, _isArranged, _states) = (false, false, ElementStates.None);
+    UpdateEnabled();
     foreach (var slot in _slots) slot.Open(screen);
 
     AttachChildren(screen);
@@ -150,6 +193,24 @@ public abstract class Element {
     DrawContent(canvas);
   }
 
+  /// <summary>Returns the front element with a background, or the front control, at a point of the window.</summary>
+  internal Element? Find(Vector2 point)
+    => _ignoresPointer ? null : FindInside(point) ?? (IsSolid && Area.Contains(point.X, point.Y) ? this : null);
+
+  internal void SetState(ElementStates state, bool isActive) {
+    var states = isActive ? _states | state : _states & ~state;
+    if (states == _states) { return; }
+
+    _states = states;
+    RefreshStyle();
+  }
+
+  /// <summary>Follows whether the element outside is enabled.</summary>
+  internal virtual void UpdateEnabled() {
+    IsEnabled = _isEnabled && Parent is not { IsEnabled: false };
+    SetState(ElementStates.Disabled, !IsEnabled);
+  }
+
   /// <summary>Makes this element, and the ones that contain it, calculate their sizes again.</summary>
   internal void InvalidateMeasure() {
     for (var element = this; element is not null; element = element.Parent)
@@ -169,6 +230,9 @@ public abstract class Element {
   private protected virtual void ArrangeContent(RectangleF area) { }
 
   private protected virtual void DrawContent(Canvas canvas) { }
+
+  private protected virtual Element? FindInside(Vector2 point)
+    => null;
 
   private protected virtual void AttachChildren(Screen screen) { }
 
@@ -210,9 +274,14 @@ public abstract class Element {
       MathF.Round(area.Bottom));
 
   private void ApplyStyle(Style style) {
+    _style = style;
+    RefreshStyle();
+  }
+
+  private void RefreshStyle() {
     var previous = CurrentStyle;
-    CurrentStyle = style;
-    if (style.Font != previous.Font) { InvalidateTree(); }
-    else if (style.Padding != previous.Padding) { InvalidateMeasure(); }
+    CurrentStyle = _style.Resolve(_states);
+    if (CurrentStyle.Font != previous.Font) { InvalidateTree(); }
+    else if (CurrentStyle.Padding != previous.Padding) { InvalidateMeasure(); }
   }
 }

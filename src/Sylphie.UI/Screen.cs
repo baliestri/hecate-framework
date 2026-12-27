@@ -7,7 +7,10 @@ using Sylphie.UI.Elements;
 
 namespace Sylphie.UI;
 
-/// <summary>Elements that fill the window. The function that composes them runs once, when the screen opens.</summary>
+/// <summary>
+///   Elements that fill the window, shown by a <see cref="ScreenStack" />. The function that composes them runs once,
+///   when the screen opens.
+/// </summary>
 /// <param name="compose">Creates the elements.</param>
 public sealed class Screen(Func<Element> compose) {
   private readonly List<Slot> _eachFrame = [];
@@ -18,38 +21,26 @@ public sealed class Screen(Func<Element> compose) {
   private float _drawnScale;
   private Element? _root;
 
+  /// <summary>Whether the screens below receive nothing from the player while this one is open.</summary>
+  public bool IsModal { get; init; }
+
+  /// <summary>Whether the screen is in a stack.</summary>
+  public bool IsOpen => _root is not null;
+
   internal Atlas Atlas => _atlas!;
 
   internal float Scale => Atlas.Scale;
 
   internal Vector2 Size { get; private set; }
 
-  /// <summary>Composes the elements and reads their bindings.</summary>
-  /// <param name="atlas">Fonts and images of the elements.</param>
-  /// <exception cref="InvalidOperationException">
-  ///   The screen is already open, an element is in two places, or a OneWay binding read no signal.
-  /// </exception>
-  public void Open(Atlas atlas) {
-    ArgumentNullException.ThrowIfNull(atlas);
-    if (_root is not null) { throw new InvalidOperationException("The screen is already open."); }
-
-    _atlas = atlas;
-    _root = Create(_compose);
-  }
-
-  /// <summary>Removes the elements, which stop following the state. The screen can open again.</summary>
-  public void Close() {
-    _root?.Detach();
-    _root = null;
-    _scheduled.Clear();
-    _eachFrame.Clear();
-  }
-
   /// <summary>Composes the elements again, forgetting the state of the previous ones.</summary>
   public void Rebuild()
     => Rebuild(_compose);
 
   /// <summary>Changes the elements for the ones of another function. After an error, the previous ones stay.</summary>
+  /// <exception cref="InvalidOperationException">
+  ///   The screen is not open, an element is in two places, or a OneWay binding read no signal.
+  /// </exception>
   public void Rebuild(Func<Element> compose) {
     ArgumentNullException.ThrowIfNull(compose);
     var previous = GetRoot();
@@ -58,14 +49,34 @@ public sealed class Screen(Func<Element> compose) {
     previous.Detach();
   }
 
-  /// <summary>Applies what changed since the last call and places the elements. Call after the update of the atlas.</summary>
-  /// <param name="size">Size of the window, in pixels.</param>
-  public void Update(Vector2 size) {
-    var root = GetRoot();
+  /// <summary>Composes the elements and reads their bindings.</summary>
+  internal void Open(Atlas atlas) {
+    if (_root is not null) { throw new InvalidOperationException("The screen is already open."); }
+
+    _atlas = atlas;
+    _root = Create(_compose);
+  }
+
+  /// <summary>Removes the elements, which stop following the state. The screen can open again.</summary>
+  internal void Close() {
+    _root?.Detach();
+    _root = null;
+    _scheduled.Clear();
+    _eachFrame.Clear();
+  }
+
+  /// <summary>Applies what changed since the last call and places the elements.</summary>
+  internal void Update(Vector2 size) {
     Refresh();
+    Place(size);
+  }
+
+  /// <summary>Calculates again the sizes and places that are no longer valid.</summary>
+  internal void Place(Vector2 size) {
     if (size.X <= 0 ||
         size.Y <= 0) { return; }
 
+    var root = GetRoot();
     if (size != Size ||
         !_drawnScale.Equals(Atlas.DrawnScale)) {
       root.InvalidateTree();
@@ -76,11 +87,12 @@ public sealed class Screen(Func<Element> compose) {
     root.Arrange(new RectangleF(0, 0, size.X, size.Y));
   }
 
-  /// <summary>Draws the elements over what the canvas already has.</summary>
-  public void Draw(Canvas canvas) {
-    ArgumentNullException.ThrowIfNull(canvas);
-    GetRoot().Draw(canvas);
-  }
+  internal void Draw(Canvas canvas)
+    => GetRoot().Draw(canvas);
+
+  /// <summary>Returns what is drawn at a point of the window, or null.</summary>
+  internal Element? Find(Vector2 point)
+    => GetRoot().Find(point);
 
   /// <summary>Reads a binding again in the next update.</summary>
   internal void Schedule(Slot slot)
