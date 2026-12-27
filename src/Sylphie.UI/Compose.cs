@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Numerics;
 using Sylphie.UI.Elements;
 
 namespace Sylphie.UI;
@@ -52,5 +53,48 @@ public static class Compose {
   public static Element Image(Binding<ImageFile> image) {
     ArgumentNullException.ThrowIfNull(image);
     return new ImageElement(image);
+  }
+
+  /// <summary>Element whose bottom center stays at a point of the window, such as a name over a character.</summary>
+  /// <remarks>It never leaves the window and takes no space, so it belongs in a <see cref="Stack" />.</remarks>
+  /// <param name="point">Point in pixels of the window, or null to hide the element.</param>
+  /// <param name="child">Element to place.</param>
+  public static Element At(Binding<Vector2?> point, Element child) {
+    ArgumentNullException.ThrowIfNull(point);
+    ArgumentNullException.ThrowIfNull(child);
+    return new PointElement(point, child);
+  }
+
+  /// <summary>Content that exists while a condition, which must read a signal, is true.</summary>
+  /// <param name="condition">Read again when one of its signals changes.</param>
+  /// <param name="content">Composes the content each time that the condition becomes true.</param>
+  public static Element When(Func<bool> condition, Func<Element> content)
+    => When(Bind.OneWay(condition), content);
+
+  /// <summary>Content that exists while a binding is true.</summary>
+  public static Element When(Binding<bool> condition, Func<Element> content) {
+    ArgumentNullException.ThrowIfNull(condition);
+    ArgumentNullException.ThrowIfNull(content);
+    return new WhenElement(condition, content);
+  }
+
+  /// <summary>One element for each item of a list, which must read a signal.</summary>
+  /// <param name="items">Read again when one of its signals changes.</param>
+  /// <param name="key">
+  ///   Tells which item is which. An element stays while there is an equal item with its key, even in another position.
+  /// </param>
+  /// <param name="template">Composes the element of an item.</param>
+  public static Element ForEach<TItem, TKey>(Func<IEnumerable<TItem>> items, Func<TItem, TKey> key,
+    Func<TItem, Element> template) where TKey : notnull
+    => ForEach(Bind.OneWay(items), key, template);
+
+  /// <summary>One element for each item of a binding.</summary>
+  /// <inheritdoc cref="ForEach{TItem,TKey}(Func{IEnumerable{TItem}},Func{TItem,TKey},Func{TItem,Element})" />
+  public static Element ForEach<TItem, TKey>(Binding<IEnumerable<TItem>> items, Func<TItem, TKey> key,
+    Func<TItem, Element> template) where TKey : notnull {
+    ArgumentNullException.ThrowIfNull(items);
+    ArgumentNullException.ThrowIfNull(key);
+    ArgumentNullException.ThrowIfNull(template);
+    return new ForEachElement<TItem, TKey>(items, key, template);
   }
 }

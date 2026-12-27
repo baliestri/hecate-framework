@@ -11,7 +11,7 @@ internal sealed class GridElement(int columns, float spacing, IEnumerable<Elemen
   : ContainerElement(children) {
   private protected override Vector2 MeasureContent(float width) {
     var cell = 0f;
-    foreach (var item in Children) cell = MathF.Max(cell, item.Measure(GetCellWidth(width)).X);
+    foreach (var item in Items) cell = MathF.Max(cell, item.Measure(GetCellWidth(width)).X);
 
     var height = MathF.Max(0, GetRowCount() - 1) * spacing * Scale;
     for (var row = 0; row < GetRowCount(); row++) height += GetRowHeight(row);
@@ -23,8 +23,8 @@ internal sealed class GridElement(int columns, float spacing, IEnumerable<Elemen
     var (width, y) = (GetCellWidth(area.Width), area.Y);
     for (var row = 0; row < GetRowCount(); row++) {
       var height = GetRowHeight(row);
-      for (var index = row * columns; index < Math.Min(Children.Count, (row + 1) * columns); index++)
-        Children[index].Arrange(new RectangleF(area.X + index % columns * (width + spacing * Scale), y, width, height));
+      for (var index = row * columns; index < Math.Min(Items.Count, (row + 1) * columns); index++)
+        Items[index].Arrange(new RectangleF(area.X + index % columns * (width + spacing * Scale), y, width, height));
 
       y += height + spacing * Scale;
     }
@@ -34,12 +34,12 @@ internal sealed class GridElement(int columns, float spacing, IEnumerable<Elemen
     => MathF.Max(0, (width - spacing * Scale * (columns - 1)) / columns);
 
   private int GetRowCount()
-    => (Children.Count + columns - 1) / columns;
+    => (Items.Count + columns - 1) / columns;
 
   private float GetRowHeight(int row) {
     var height = 0f;
-    for (var index = row * columns; index < Math.Min(Children.Count, (row + 1) * columns); index++)
-      height = MathF.Max(height, Children[index].DesiredSize.Y);
+    for (var index = row * columns; index < Math.Min(Items.Count, (row + 1) * columns); index++)
+      height = MathF.Max(height, Items[index].DesiredSize.Y);
 
     return height;
   }

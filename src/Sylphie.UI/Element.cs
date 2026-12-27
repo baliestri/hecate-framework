@@ -160,6 +160,10 @@ public abstract class Element {
   internal virtual void InvalidateTree()
     => InvalidateMeasure();
 
+  /// <summary>The number of elements between columns and rows that this one adds changed.</summary>
+  internal virtual void InvalidateItems()
+    => Parent?.InvalidateItems();
+
   private protected abstract Vector2 MeasureContent(float width);
 
   private protected virtual void ArrangeContent(RectangleF area) { }
@@ -176,6 +180,11 @@ public abstract class Element {
     return slot;
   }
 
+  /// <summary>Makes the elements that contain this one place it again, without calculating sizes.</summary>
+  private protected void InvalidateArrange() {
+    for (var element = this; element is not null; element = element.Parent) element._isArranged = false;
+  }
+
   private protected FontFace FindFont() {
     for (var element = this; element is not null; element = element.Parent)
       if (element.CurrentStyle.Font is { } font) { return font; }
@@ -190,7 +199,7 @@ public abstract class Element {
     return Vector4.One;
   }
 
-  private protected void VerifyEditable() {
+  private protected virtual void VerifyEditable() {
     if (Screen is not null) {
       throw new InvalidOperationException("The screen is already open. Use a binding for what changes.");
     }

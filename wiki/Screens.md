@@ -15,11 +15,13 @@ using Sylphie.UI;
 
 var body = new FontFace(Path.GetFullPath("src/prototype/Fonts/VarelaRound-Regular.ttf"), 22);
 var health = new Signal<int>(100);
+var isPaused = new Signal<bool>(false);
 var panel = new Style { Background = Fill.Color(0x232842, radius: 12, opacity: 0.8f), Padding = 16 };
 
 Element Hud()
   => Compose.Stack(
-    Compose.Text(Bind.OneWay(() => $"Vida: {health.Value}")).Style(panel).Align(Alignment.TopLeft));
+    Compose.Text(Bind.OneWay(() => $"Vida: {health.Value}")).Style(panel).Align(Alignment.TopLeft),
+    Compose.When(() => isPaused.Value, () => Compose.Text("Pausa").Style(panel).Align(Alignment.Center)));
 
 var atlas = new Atlas([body], []);
 var canvas = new Canvas(atlas);
@@ -38,6 +40,8 @@ int Draw() {
 Console.WriteLine(Draw()); // 9
 health.Value -= 95;
 Console.WriteLine(Draw()); // 7
+isPaused.Value = true;
+Console.WriteLine(Draw()); // 13
 ```
 
 ## Drawing
@@ -76,6 +80,27 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 - Null children are ignored, so a condition that never changes fits in one line: `isOnline ? Leave() : null`.
 - An element has one place. Call the function again for another copy.
 - These methods work until the screen opens. After that, bindings make the changes.
+
+## Groups
+
+| Function | Result |
+| --- | --- |
+| `When` | Content that exists while a condition is true, composed again each time that it becomes true |
+| `ForEach` | One element for each item of a list, identified by a key |
+
+- `When` and `ForEach` add their content to the element outside, as if it were written there. They have no place of
+  their own, so set `Align` or `Width` on the content.
+- Their functions are `OneWay` bindings, so they must read a signal. A [`SignalList`](Core.md#signals) is one.
+- `ForEach` composes only what is new. The element of an item that moved goes with it, and an item that is not equal to
+  the previous one with the same key gets another element. Two items with the same key throw.
+
+`Compose.At` keeps the bottom center of its content over a point of the window, such as a name over a character. The
+content never leaves the window, and a null point hides it. It takes no space, so it belongs in a `Stack`:
+
+```csharp
+Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / size.Y) * size),
+  Compose.Text(avatar.Name))
+```
 
 ## Bindings
 

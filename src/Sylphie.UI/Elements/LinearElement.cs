@@ -12,13 +12,13 @@ internal sealed class LinearElement(bool isColumn, float spacing, IEnumerable<El
   private protected override Vector2 MeasureContent(float width) {
     var gaps = GetGaps();
     var size = isColumn ? new Vector2(0, gaps) : new Vector2(gaps, 0);
-    foreach (var item in Children)
+    foreach (var item in Items)
       if (isColumn || item.GrowWeight == 0) { Add(item.Measure(MathF.Max(0, isColumn ? width : width - size.X))); }
 
     // In a row, who grows can only use the width that the others left.
     var (rest, weight) = (MathF.Max(0, width - size.X), GetWeight());
     if (!isColumn) {
-      foreach (var item in Children)
+      foreach (var item in Items)
         if (item.GrowWeight > 0) { Add(item.Measure(rest * item.GrowWeight / weight)); }
     }
 
@@ -33,11 +33,11 @@ internal sealed class LinearElement(bool isColumn, float spacing, IEnumerable<El
 
   private protected override void ArrangeContent(RectangleF area) {
     var rest = (isColumn ? area.Height : area.Width) - GetGaps();
-    foreach (var item in Children) rest -= isColumn ? item.DesiredSize.Y : item.DesiredSize.X;
+    foreach (var item in Items) rest -= isColumn ? item.DesiredSize.Y : item.DesiredSize.X;
 
     var share = MathF.Max(0, rest) / MathF.Max(GetWeight(), float.Epsilon);
     var position = isColumn ? area.Y : area.X;
-    foreach (var item in Children) {
+    foreach (var item in Items) {
       var length = (isColumn ? item.DesiredSize.Y : item.DesiredSize.X) +
                    (item.GrowWeight > 0 ? share * item.GrowWeight : 0);
       item.Arrange(isColumn
@@ -48,11 +48,11 @@ internal sealed class LinearElement(bool isColumn, float spacing, IEnumerable<El
   }
 
   private float GetGaps()
-    => MathF.Max(0, Children.Count - 1) * spacing * Scale;
+    => MathF.Max(0, Items.Count - 1) * spacing * Scale;
 
   private float GetWeight() {
     var weight = 0f;
-    foreach (var item in Children) weight += item.GrowWeight;
+    foreach (var item in Items) weight += item.GrowWeight;
 
     return weight;
   }

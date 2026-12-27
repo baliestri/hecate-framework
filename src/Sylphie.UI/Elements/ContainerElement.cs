@@ -5,6 +5,8 @@ namespace Sylphie.UI.Elements;
 
 /// <summary>Element with others inside.</summary>
 internal abstract class ContainerElement : Element {
+  private bool _hasItems;
+
   private protected ContainerElement(IEnumerable<Element?> children) {
     ArgumentNullException.ThrowIfNull(children);
     Children = [.. children.OfType<Element>()];
@@ -12,16 +14,41 @@ internal abstract class ContainerElement : Element {
 
   private protected List<Element> Children { get; }
 
+  /// <summary>Children to place, with the content of <see cref="FragmentElement" /> instead of the fragment.</summary>
+  private protected List<Element> Items {
+    get
+    {
+      if (_hasItems) { return field; }
+
+      field.Clear();
+      Collect(field);
+      _hasItems = true;
+      return field;
+    }
+  } = [];
+
+  internal override void InvalidateItems() {
+    _hasItems = false;
+    InvalidateMeasure();
+  }
+
   internal override void InvalidateTree() {
     base.InvalidateTree();
     foreach (var child in Children) child.InvalidateTree();
   }
 
+  private protected void Collect(List<Element> items) {
+    foreach (var child in Children)
+      if (child is FragmentElement fragment) { fragment.Collect(items); }
+      else { items.Add(child); }
+  }
+
   private protected override void DrawContent(Canvas canvas) {
-    foreach (var child in Children) child.Draw(canvas);
+    foreach (var item in Items) item.Draw(canvas);
   }
 
   private protected override void AttachChildren(Screen screen) {
+    _hasItems = false;
     foreach (var child in Children) child.Attach(screen, this);
   }
 

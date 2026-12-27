@@ -10,12 +10,12 @@ namespace Sylphie.UI.Elements;
 internal sealed class StackElement(IEnumerable<Element?> children) : ContainerElement(children) {
   private protected override Vector2 MeasureContent(float width) {
     var size = Vector2.Zero;
-    foreach (var item in Children) size = Vector2.Max(size, item.Measure(width));
+    foreach (var item in Items) size = Vector2.Max(size, item.Measure(width));
 
     return size;
   }
 
   private protected override void ArrangeContent(RectangleF area) {
-    foreach (var item in Children) item.Arrange(area);
+    foreach (var item in Items) item.Arrange(area);
   }
 }

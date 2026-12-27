@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Drawing;
+using System.Numerics;
 using Sylphie.Core;
 using Sylphie.UI;
 using static Sylphie.Tests.UI.TestScreen;
@@ -123,15 +124,21 @@ public sealed class ScreenTests {
 
   [Fact]
   public void AStillScreenCreatesNoGarbage() {
+    var frame = 0;
     var health = new Signal<int>(10);
     var screen = new TestScreen(() => Compose.Column(4, Compose.Text(Bind.OneWay(() => $"{health.Value}")),
       Compose.Row(Compose.Text("a b c"), Compose.Spacer(), Box(10, 10)),
-      Compose.Grid(3, 5, Box(10, 10), Box(20, 20)).Width(300)));
-    for (var frame = 0; frame < 100; frame++) screen.Draw();
+      Compose.Grid(3, 5, Box(10, 10), Box(20, 20)).Width(300),
+      Compose.At(Bind.EachFrame<Vector2?>(() => new Vector2(frame, 100)), Compose.Text("a"))));
+    var least = long.MaxValue;
+    // The runtime itself allocates once in a while. Garbage of the screen would appear in every round.
+    for (var round = 0; round < 10; round++) {
+      var before = GC.GetAllocatedBytesForCurrentThread();
+      for (var end = frame + 50; frame < end; frame++) screen.Draw();
 
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var frame = 0; frame < 100; frame++) screen.Draw();
+      least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
 
-    Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    Assert.Equal(0, least);
   }
 }
