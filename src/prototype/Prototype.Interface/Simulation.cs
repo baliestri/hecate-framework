@@ -9,9 +9,10 @@ namespace Prototype.Interface;
 /// <summary>Plays the role of the player in a capture, which must not depend on who is at the keyboard.</summary>
 public static class Simulation {
   /// <summary>Frames until everything stopped moving.</summary>
-  public const int FRAMES = 90;
+  public const int FRAMES = 120;
 
   private const int INTERVAL = 8;
+  private const int TYPING = INTERVAL * 2 - 1;
 
   /// <summary>Changes the devices for a frame. Each step is a button that goes down and up.</summary>
   /// <param name="state">State of the devices, in a new frame.</param>
@@ -21,6 +22,10 @@ public static class Simulation {
   public static void Play(InputState state, Page page, InputDevice device, int frame) {
     ArgumentNullException.ThrowIfNull(state);
     if (device == InputDevice.Gamepad) { state.SetGamepad(true); }
+
+    if (page == Page.Text &&
+        device == InputDevice.KeyboardAndMouse &&
+        frame == TYPING) { state.AddText("Written with the keyboard"); }
 
     var steps = GetSteps(page);
     var (index, moment) = Math.DivRem(frame - INTERVAL, INTERVAL);
@@ -40,6 +45,11 @@ public static class Simulation {
         InterfaceActions.Confirm, InterfaceActions.Right
       ],
       Page.Layout => [InterfaceActions.Right, InterfaceActions.Down, InterfaceActions.Down],
+      Page.Text => [InterfaceActions.Right, InterfaceActions.Confirm],
+      Page.Drag => [
+        InterfaceActions.Right, InterfaceActions.Grab, InterfaceActions.Down, InterfaceActions.Right,
+        InterfaceActions.Right
+      ],
       var _ => throw new ArgumentOutOfRangeException(nameof(page))
     };
 

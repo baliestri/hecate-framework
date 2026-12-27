@@ -33,6 +33,7 @@ try {
     return 0;
   }
 
+  var isEditing = false;
   var previous = Stopwatch.GetTimestamp();
   while (true) {
     player.State.BeginFrame();
@@ -43,6 +44,9 @@ try {
     previous = now;
     PrepareFrame(window.PixelSize, seconds);
     if (stage.IsQuitting) { return 0; }
+
+    // The window only sends typed text while it is asked to.
+    if (stage.IsEditing != isEditing) { window.SetTextInput(isEditing = stage.IsEditing); }
 
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
   }

@@ -9,5 +9,11 @@ public enum Page {
   Controls,
 
   /// <summary>Ways to place elements, and a list that changes.</summary>
-  Layout
+  Layout,
+
+  /// <summary>A field, notes, and a text that appears little by little.</summary>
+  Text,
+
+  /// <summary>Pieces that the player carries from one place to another.</summary>
+  Drag
 }

@@ -11,6 +11,8 @@ keyboard, and the controller.
 | --- | --- |
 | Controls | Buttons in every state, one choice among many, explanations, and a dialog |
 | Layout | Rows, a grid, a stack, and a list that scrolls and changes its order |
+| Text | A field, the keyboard on the screen, notes, and a text that appears little by little |
+| Drag | Two shelves whose pieces change places |
 
 `Motion` in the menu turns off everything that moves little by little, to compare.
 
@@ -25,6 +27,10 @@ keyboard, and the controller.
 | Place elements, and show a list whose rows slide to their new places | `LayoutPage.cs` |
 | Keep a list apart from the screen that shows it | `ShapeList.cs` |
 | Give an element an action of its own, such as removing a row | `ComposeRow` in `LayoutPage.cs` |
+| Write in a field, with a limit and a counter | `TextPage.cs` |
+| Give a keyboard to who uses a controller | `ShowcaseKeyboard.cs` |
+| Ask the window for typed text | The loop in `Program.cs` |
+| Carry something from one place to another | `ComposeSlot` in `DragPage.cs` |
 | Load fonts and pictures | `CreateAtlas` in `ShowcaseTheme.cs` and `ShapePictures.cs` |
 | Test a screen without a window | `TestPlayer.cs` in the tests |
 
@@ -34,7 +40,7 @@ keyboard, and the controller.
 | --- | --- |
 | [UI](../../UI.md) | The [screens](../../Screens.md) and everything in them |
 | [Core](../../Core.md) | The signals that tell the interface what changed |
-| [Input](../../Input.md) | The devices, and the action that removes a row |
+| [Input](../../Input.md) | The devices, the typed text, and the action that removes a row |
 | [Platform](../../Platform.md) | The window and its events |
 | [Graphics](../../Graphics.md) | The renderer and the capture |
 | [Engine](../../Engine.md) | Sending the interface to the renderer |
@@ -52,8 +58,11 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 | --- | --- | --- |
 | Go to another control | Arrows | Directional pad, left stick |
 | Press | `Enter`, click | A |
+| Carry a piece | Drag with the left button | X, directions, X |
 | Remove a row of the list | `Delete` | Y |
 | Go back, or quit | `Escape` | B |
+
+On the screen keyboard, X deletes, Y writes a space, LB and RB move the caret, Start writes the note, and B hides it.
 
 ## Options
 
@@ -63,7 +72,7 @@ program with exit code 1.
 | Option | Default | Effect |
 | --- | --- | --- |
 | `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
-| `--page layout` | `controls` | First page: `controls` or `layout` |
+| `--page layout` | `controls` | First page: `controls`, `layout`, `text`, or `drag` |
 | `--capture file.png` | | Saves one frame and exits |
 | `--device gamepad` | `keyboard` | Device that the capture pretends to use: `keyboard` or `gamepad` |
 

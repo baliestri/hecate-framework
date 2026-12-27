@@ -54,8 +54,18 @@ public static class ShowcaseTheme {
   public static Style Slot { get; } = Button with {
     Padding = 12,
     Hovered = new StyleVariation { Background = Fill.Color(0x5B688E, 10), Scale = 1.06f },
-    Focused = new StyleVariation { Outline = new Outline(0xF0C460, 3), Scale = 1.06f }
+    Focused = new StyleVariation { Outline = new Outline(0xF0C460, 3), Scale = 1.06f },
+    Targeted = new StyleVariation { Background = Fill.Color(0x4E7D5B, 10), Outline = new Outline(0x7FE09A, 3) }
   };
+
+  /// <summary>Field where the player writes.</summary>
+  public static Style Field { get; } = Button with {
+    Background = Fill.Color(0x1B1F2B, 10), Hovered = new StyleVariation { Background = Fill.Color(0x222838, 10) },
+    Pressed = null
+  };
+
+  /// <summary>Key of the keyboard on the screen.</summary>
+  public static Style Key { get; } = Button with { Padding = 0 };
 
   /// <summary>Appears and disappears in its place.</summary>
   public static Transition Fade { get; } = new() { Opacity = 0, Motion = Motion.Smooth(0.15f) };
@@ -63,6 +73,10 @@ public static class ShowcaseTheme {
   /// <summary>Page that comes from the right.</summary>
   public static Transition Slide { get; } =
     new() { Opacity = 0, Offset = new Vector2(48, 0), Motion = Motion.Smooth(0.2f), Leave = Motion.Smooth(0.08f) };
+
+  /// <summary>Keyboard that comes from below.</summary>
+  public static Transition Rise { get; } =
+    new() { Opacity = 0, Offset = new Vector2(0, 60), Motion = Motion.Smooth(0.2f), Leave = Motion.Smooth(0.1f) };
 
   /// <summary>Dialog that grows a little past its size.</summary>
   public static Transition Pop { get; } =

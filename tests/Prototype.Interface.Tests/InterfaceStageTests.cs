@@ -18,6 +18,8 @@ public sealed class InterfaceStageTests {
   [Theory]
   [InlineData(Page.Controls)]
   [InlineData(Page.Layout)]
+  [InlineData(Page.Text)]
+  [InlineData(Page.Drag)]
   public void TheMenuStartsAtThePage(Page page) {
     var player = new TestPlayer(page);
     player.Press(Key.Enter);
@@ -38,7 +40,9 @@ public sealed class InterfaceStageTests {
   [Fact]
   public void TheMenuTurnsTheMotionOnAndOff() {
     var player = new TestPlayer(Page.Controls);
-    player.Press(Key.Down, Key.Down, Key.Enter);
+    for (var page = 0; page < Enum.GetValues<Page>().Length; page++) player.Press(Key.Down);
+
+    player.Press(Key.Enter);
     Assert.True(player.Stage.IsAnimated);
     player.Press(Key.Enter);
     Assert.False(player.Stage.IsAnimated);

@@ -22,8 +22,10 @@ public sealed class InterfaceStage {
   /// <param name="player">Input of the player.</param>
   /// <param name="page">First page.</param>
   public InterfaceStage(Atlas atlas, PlayerInput player, Page page) {
-    (_player, _page, _screens) = (player, new Signal<Page>(page), new ScreenStack(atlas));
+    (_player, _page, _screens) = (player, new Signal<Page>(page),
+      new ScreenStack(atlas) { Keyboard = ShowcaseKeyboard.Create() });
     Controls = new ControlsPage(_screens);
+    Drag = new DragPage(_screens);
     Layout = new LayoutPage(new Random(SEED));
     // There is no game behind this screen, so it always has the focus.
     _screens.Open(new Screen(ComposeScreen) { IsModal = true, OnBack = AskToQuit });
@@ -41,6 +43,15 @@ public sealed class InterfaceStage {
   /// <summary>State of the page with the list.</summary>
   public LayoutPage Layout { get; }
 
+  /// <summary>State of the page with the notes.</summary>
+  public TextPage Text { get; } = new();
+
+  /// <summary>State of the page with the shelves.</summary>
+  public DragPage Drag { get; }
+
+  /// <summary>Whether the player is writing, which is when the window has to send typed text.</summary>
+  public bool IsEditing => _screens.IsEditing;
+
   /// <summary>Whether the player asked to close the program.</summary>
   public bool IsQuitting { get; private set; }
 
@@ -56,8 +67,8 @@ public sealed class InterfaceStage {
 
   private Element ComposeScreen()
     => Compose.Row(24, ComposeMenu(),
-        Compose.Stack(ComposeWhen(Page.Controls, Controls.ComposePage), ComposeWhen(Page.Layout, Layout.ComposePage))
-          .Grow())
+        Compose.Stack(ComposeWhen(Page.Controls, Controls.ComposePage), ComposeWhen(Page.Layout, Layout.ComposePage),
+          ComposeWhen(Page.Text, Text.ComposePage), ComposeWhen(Page.Drag, Drag.ComposePage)).Grow())
       .Style(ShowcaseTheme.Margin);
 
   private Element ComposeMenu()
