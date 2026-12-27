@@ -36,7 +36,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 | The social prototype uses | Showcase |
 | --- | --- |
 | [Models](../Assets.md#models) from `.glb`, with their nodes | [Scene](scene/Home.md) |
-| [Animations](../Assets.md#animations) from `.glb` | |
+| [Animations](../Assets.md#animations) from `.glb` | [Animation](animation/Home.md) |
 | [Fonts](../Assets.md#fonts) from TrueType | |
 | [Images](../Assets.md#images) from PNG | |
 | Meshes as data, sent to the renderer | [Lighting](lighting/Home.md) |
@@ -45,9 +45,9 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 | The social prototype uses | Showcase |
 | --- | --- |
-| [Skeleton](../Animation.md#skeleton) of a model | |
-| [Clips](../Animation.md#clips) found by name and sampled | |
-| [Animator](../Animation.md#animator): playing, fading to the next clip, and the matrices of the joints | |
+| [Skeleton](../Animation.md#skeleton) of a model | [Animation](animation/Home.md) |
+| [Clips](../Animation.md#clips) found by name and sampled | [Animation](animation/Home.md) |
+| [Animator](../Animation.md#animator): playing, fading to the next clip, and the matrices of the joints | [Animation](animation/Home.md) |
 
 ## Platform
 

@@ -61,3 +61,5 @@ Console.WriteLine(animator.Matrices[1].Translation.Y); // 2
   middle of another fade. Playing the clip that is already playing does nothing.
 - `Matrices` changes only in `Update`. To draw a part, multiply the matrix of its joint by the place of the character:
   `animator.Matrices[joint] * world`.
+
+The [animation showcase](prototypes/animation/Home.md) puts an animator beside a sampled clip.
