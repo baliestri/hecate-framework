@@ -48,7 +48,7 @@ Console.WriteLine(bar.Find(new Vector2(20, 20)) is null);   // True
   order of the calls.
 - `Fill` draws a rectangle, with rounded corners when it receives a radius.
 - `Write` draws one line, whose top left is the given position. Characters fall on whole pixels to stay sharp.
-- `Paint` draws a picture of the image that the canvas uses. With a border, its corners keep their size while the rest
+- `Paint` draws a picture of the [atlas](#atlas). With a border, its corners keep their size while the rest
   stretches.
 - `PushClip` hides what is outside an area until `PopClip`. An area inside another one adds to it.
 - `UiColor.FromRgb` takes a color as `0xRRGGBB` and an opacity.
@@ -59,6 +59,15 @@ To reach the screen, the image of the font goes to the renderer once and the rec
 renderer.SetOverlayImage(data.Image);
 CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 ```
+
+## Atlas
+
+- `Atlas` receives every font, in each size, and every PNG image. Using another one throws.
+- It gathers them in an image of 2048 × 2048 pixels, or 4096 × 4096 when they do not fit. More than that throws
+  `AssetException`, like files that cannot be loaded.
+- Fonts are drawn again a quarter of a second after the height of the window stops changing. Until then, the previous
+  ones are stretched.
+- `Update` returns true when `Image` changed and must go to the renderer.
 
 ## Font
 

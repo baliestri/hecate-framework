@@ -9,6 +9,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="../../src/prototype/Fonts/VarelaRound-Regular.ttf" Link="VarelaRound-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/Sylphie.Animation/Sylphie.Animation.csproj" />
     <ProjectReference Include="../../src/Sylphie.Assets/Sylphie.Assets.csproj" />
     <ProjectReference Include="../../src/Sylphie.Core/Sylphie.Core.csproj" />

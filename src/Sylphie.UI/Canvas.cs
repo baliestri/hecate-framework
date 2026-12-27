@@ -7,14 +7,27 @@ using System.Numerics;
 namespace Sylphie.UI;
 
 /// <summary>Collects the rectangles of one frame, from back to front. Positions are in pixels from the top left.</summary>
-/// <param name="font">Font of the text written without another one. Its image is the one that the canvas draws with.</param>
-public sealed class Canvas(Font font) {
+public sealed class Canvas {
+  private readonly Atlas? _atlas;
   private readonly Stack<RectangleF> _clips = [];
+  private readonly Font? _font;
   private readonly List<UiQuad> _quads = [];
   private RectangleF _clip;
 
-  /// <summary>Font of the text written without another one.</summary>
-  public Font Font { get; } = font;
+  /// <summary>Creates a canvas that draws with the image of a font.</summary>
+  public Canvas(Font font) {
+    ArgumentNullException.ThrowIfNull(font);
+    _font = font;
+  }
+
+  /// <summary>Creates a canvas that draws with the image of an atlas.</summary>
+  public Canvas(Atlas atlas) {
+    ArgumentNullException.ThrowIfNull(atlas);
+    _atlas = atlas;
+  }
+
+  /// <summary>Font of the text written without another one: the first one of the atlas, if there is an atlas.</summary>
+  public Font Font => _font ?? _atlas!.DefaultFont;
 
   /// <summary>Size of the screen, in pixels.</summary>
   public Vector2 Size { get; private set; }
