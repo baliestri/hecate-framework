@@ -78,11 +78,14 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 | `Spacer` | Empty space that takes what is left in a column or row |
 | `Text` | Text, which uses more lines when it does not fit in one |
 | `Image` | Image, which always keeps its proportion |
+| `Scroll` | Part of a content that is taller than the space |
 | `Button` | Text, or any other content, that runs an action when the player presses it |
 
 - An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
-- What does not fit stays visible.
+- What does not fit stays visible, except in a `Scroll`. It needs a `Height`, or `Grow` in a column, to be smaller than
+  its content. The wheel moves it, and so does the focus, but a controller does not reach the end of a content without
+  controls.
 - Null children are ignored, so a condition that never changes fits in one line: `isOnline ? Leave() : null`.
 - An element has one place. Call the function again for another copy.
 - These methods work until the screen opens. After that, bindings make the changes.

@@ -3,6 +3,7 @@
 
 using System.Drawing;
 using System.Numerics;
+using Sylphie.UI.Elements;
 
 namespace Sylphie.UI;
 
@@ -11,15 +12,27 @@ internal static class FocusFinder {
   /// <summary>How much worse it is to be beside the way than farther along it.</summary>
   private const float SIDE_COST = 3;
 
-  /// <summary>Returns the best control in a direction, or null.</summary>
+  /// <summary>Returns the best control in a direction, or null. What is in the same scroll comes first.</summary>
   internal static Element? FindNext(List<Element> controls, Element current, Direction direction) {
+    var scope = ScrollElement.FindAround(current);
+    while (true) {
+      var next = FindNext(controls, current, direction, scope);
+      if (next is not null ||
+          scope is null) { return next; }
+
+      scope = ScrollElement.FindAround(scope.Parent);
+    }
+  }
+
+  private static Element? FindNext(List<Element> controls, Element current, Direction direction, ScrollElement? scope) {
     Element? best = null;
     var least = (Cost: float.PositiveInfinity, Offset: float.PositiveInfinity);
     var from = Turn(current.Area, direction);
     foreach (var control in controls) {
-      if (control == current) { continue; }
+      if (control == current ||
+          GetVisibleArea(control, scope) is not { } area) { continue; }
 
-      var to = Turn(control.Area, direction);
+      var to = Turn(area, direction);
       var ahead = to.Left - from.Right;
       // Neighbors may touch, and styles may make them overlap a little.
       if (to.Left < (from.Left + from.Right) / 2 ||
@@ -44,6 +57,23 @@ internal static class FocusFinder {
     }
 
     return best;
+  }
+
+  /// <summary>Returns the part of a control that the scrolls inside a scope show, or null if there is none.</summary>
+  private static RectangleF? GetVisibleArea(Element control, ScrollElement? scope) {
+    var area = control.Area;
+    var scroll = ScrollElement.FindAround(control);
+    while (scroll != scope) {
+      // It is outside the scope.
+      if (scroll is null) { return null; }
+
+      area.Intersect(scroll.Viewport);
+      if (area.IsEmpty) { return null; }
+
+      scroll = ScrollElement.FindAround(scroll.Parent);
+    }
+
+    return area;
   }
 
   private static Vector2 GetCenter(RectangleF area)

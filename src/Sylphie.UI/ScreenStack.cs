@@ -3,12 +3,16 @@
 
 using System.Numerics;
 using Sylphie.Input;
+using Sylphie.UI.Elements;
 
 namespace Sylphie.UI;
 
 /// <summary>Open screens of a player, from back to front.</summary>
 /// <param name="atlas">Fonts and images of the screens.</param>
 public sealed class ScreenStack(Atlas atlas) {
+  /// <summary>How much a step of the wheel moves, in pixels of a screen that is 1080 pixels tall.</summary>
+  private const float WHEEL_STEP = 80;
+
   private readonly List<Action> _actions = [];
   private readonly DirectionReader _directions = new();
   private readonly List<Screen> _focused = [];
@@ -105,6 +109,8 @@ public sealed class ScreenStack(Atlas atlas) {
              state.WasPressed(PointerButton.Left)) { _usesPointer = true; }
 
     var control = Find(state.Pointer * size);
+    if (state.Wheel != 0) { Scroll(control, -state.Wheel * WHEEL_STEP * atlas.Scale); }
+
     while (control is { IsControl: false }) control = control.Parent;
 
     _hovered = control;
@@ -118,6 +124,13 @@ public sealed class ScreenStack(Atlas atlas) {
         control == _pressed) { Click(control); }
 
     if (!state.IsDown(PointerButton.Left)) { _pressed = null; }
+  }
+
+  /// <summary>Moves the closest scroll that still has something to show.</summary>
+  private static void Scroll(Element? element, float distance) {
+    var scroll = ScrollElement.FindAround(element);
+    while (scroll is not null &&
+           !scroll.Move(distance)) scroll = ScrollElement.FindAround(scroll.Parent);
   }
 
   private void UpdateCommands(PlayerInput player, float seconds) {
@@ -139,12 +152,17 @@ public sealed class ScreenStack(Atlas atlas) {
       _usesPointer = false;
     }
 
-    if (player.WasPressed(InterfaceActions.Back)) { _actions.Add(screen.OnBack ?? (() => Leave(screen))); }
+    if (player.WasPressed(InterfaceActions.Back)) { GoBack(screen); }
   }
 
-  private void Leave(Screen screen) {
-    if (screen.IsModal) { Close(screen); }
-    else { _focused.Remove(screen); }
+  private void GoBack(Screen screen) {
+    _actions.Add(screen.OnBack ?? Leave);
+    return;
+
+    void Leave() {
+      if (screen.IsModal) { Close(screen); }
+      else { _focused.Remove(screen); }
+    }
   }
 
   /// <summary>Returns the last screen that received the focus and is not below a modal one.</summary>

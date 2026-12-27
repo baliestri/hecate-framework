@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Drawing;
+using Sylphie.UI.Elements;
 
 namespace Sylphie.UI;
 
@@ -10,6 +11,7 @@ internal sealed class ScreenFocus {
   private readonly List<Element> _controls = [];
   private RectangleF _area;
   private int? _index;
+  private bool _isHidden;
   private int _position;
 
   /// <summary>Control that receives the commands, or null if the screen has none.</summary>
@@ -21,7 +23,10 @@ internal sealed class ScreenFocus {
   /// <summary>Goes to the next control in a direction, if there is one.</summary>
   internal void Move(Direction direction) {
     if (Current is not null &&
-        FocusFinder.FindNext(_controls, Current, direction) is { } next) { Set(next); }
+        FocusFinder.FindNext(_controls, Current, direction) is { } next) {
+      Set(next);
+      _isHidden = true;
+    }
   }
 
   /// <summary>Goes to the control with the same position in the next elements of the screen.</summary>
@@ -39,13 +44,33 @@ internal sealed class ScreenFocus {
     _controls.Clear();
     root.CollectControls(_controls);
     if (Current is null ||
-        !_controls.Contains(Current)) { Current = Choose(); }
+        !_controls.Contains(Current)) { (Current, _isHidden) = (Choose(), true); }
 
     _index = null;
     if (Current is null) { return; }
 
     _area = Current.Area;
     _position = _controls.IndexOf(Current);
+    if (_isHidden) { Reveal(Current); }
+
+    _isHidden = false;
+  }
+
+  /// <summary>Moves the scrolls around a control so that it appears.</summary>
+  private void Reveal(Element control) {
+    var area = control.Area;
+    var scroll = ScrollElement.FindAround(control);
+    while (scroll is not null) {
+      area = scroll.Reveal(area, _controls.Find(IsInside) == control, _controls.FindLast(IsInside) == control);
+      scroll = ScrollElement.FindAround(scroll.Parent);
+    }
+
+    bool IsInside(Element other) {
+      for (var element = other; element is not null; element = element.Parent)
+        if (element == scroll) { return true; }
+
+      return false;
+    }
   }
 
   private Element? Choose() {

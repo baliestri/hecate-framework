@@ -56,7 +56,8 @@ public abstract class Element {
 
   private protected float? FixedHeight { get; private set; }
 
-  private bool IsSolid => IsControl || CurrentStyle.Background is not null;
+  /// <summary>Whether the pointer stops here, instead of reaching what is behind.</summary>
+  private protected virtual bool IsSolid => IsControl || CurrentStyle.Background is not null;
 
   private protected float Scale => Screen!.Scale;
 

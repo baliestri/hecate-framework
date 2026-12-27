@@ -70,6 +70,13 @@ public static class Compose {
     return new ButtonElement(content, onClick);
   }
 
+  /// <summary>Shows a part of a content that is taller than the space. The wheel and the focus move it.</summary>
+  /// <remarks>Without a height or <see cref="Element.Grow" /> in a column, it shows everything.</remarks>
+  public static Element Scroll(Element content) {
+    ArgumentNullException.ThrowIfNull(content);
+    return new ScrollElement(content);
+  }
+
   /// <summary>Element whose bottom center stays at a point of the window, such as a name over a character.</summary>
   /// <remarks>It never leaves the window and takes no space, so it belongs in a <see cref="Stack" />.</remarks>
   /// <param name="point">Point in pixels of the window, or null to hide the element.</param>
