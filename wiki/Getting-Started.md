@@ -132,3 +132,4 @@ The compiled shaders of [Graphics](Graphics.md) follow the reference and end in 
   [Interface](prototypes/interface/Home.md), [Lighting](prototypes/lighting/Home.md),
   [Network](prototypes/network/Home.md), and [Scene](prototypes/scene/Home.md) for small programs that show one
   capability each.
+- [Coverage](prototypes/Coverage.md) to find the showcase that has a capability.

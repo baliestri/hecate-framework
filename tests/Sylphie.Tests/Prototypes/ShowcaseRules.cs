@@ -10,7 +10,6 @@ namespace Sylphie.Tests.Prototypes;
 internal static partial class ShowcaseRules {
   private const string PREFIX = "Prototype.";
   private const string FONTS = "Fonts";
-  private const string GAME_PREFIX = "Prototype.Social.";
 
   private readonly static string[] _gameTerms =
     ["furniture", "inventory", "room", "social", "mobília", "inventário", "sala"];
@@ -25,7 +24,7 @@ internal static partial class ShowcaseRules {
                .Order(StringComparer.Ordinal)) {
       var name = Path.GetFileName(directory);
       if (string.Equals(name, FONTS, StringComparison.Ordinal) ||
-          name.StartsWith(GAME_PREFIX, StringComparison.Ordinal)) { continue; }
+          !HasSource(directory)) { continue; }
 
       if (!name.StartsWith(PREFIX, StringComparison.Ordinal)) {
         problems.Add($"src/prototype/{name} is not named Prototype.<Feature>.");
@@ -103,9 +102,16 @@ internal static partial class ShowcaseRules {
     ];
   }
 
+  /// <summary>Git leaves the output of the build behind when it removes a prototype.</summary>
+  private static bool HasSource(string directory)
+    => Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories).Any(file => IsSource(directory, file));
+
   private static IEnumerable<string> ListTextFiles(string directory)
     => _textFiles.SelectMany(pattern => Directory.EnumerateFiles(directory, pattern, SearchOption.AllDirectories))
-      .Where(file => !file.Replace('\\', '/').Split('/').Any(part => part is "bin" or "obj"));
+      .Where(file => IsSource(directory, file));
+
+  private static bool IsSource(string directory, string file)
+    => !Path.GetRelativePath(directory, file).Replace('\\', '/').Split('/').Any(part => part is "bin" or "obj");
 
   [GeneratedRegex(@"^\|\s*\[(?<module>\w+)\]\(", RegexOptions.ExplicitCapture | RegexOptions.NonBacktracking)]
   private static partial Regex ModuleCell();

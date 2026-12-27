@@ -21,8 +21,7 @@ it is going; these pages describe how each part behaves today.
 ## Prototypes
 
 A showcase demonstrates one capability of the framework by itself: it is an example of how to use it, and its
-`--capture`, or its tour when it has no window, shows whether a change broke it. The social prototype is a complete
-game, and stays until the showcases have everything that it uses.
+`--capture`, or its tour when it has no window, shows whether a change broke it.
 
 | Wiki | About |
 | --- | --- |

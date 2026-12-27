@@ -15,18 +15,18 @@ public sealed class ShowcaseRulesTests {
   }
 
   [Fact]
-  public void LeavesTheGameAlone() {
+  public void LeavesTheFontsAlone() {
     using var tree = Create();
-    tree.Write("src/prototype/Prototype.Social.Client/Prototype.Social.Client.csproj",
-      ShowcaseTree.Project(["../Prototype.Social.Shared/Prototype.Social.Shared.csproj"]));
-    tree.Write("src/prototype/Prototype.Social.Client/Furniture.cs", "// Inventory of the room.");
+    tree.Write("src/prototype/Fonts/License.txt", "Free to use.");
     Assert.Empty(ShowcaseRules.Check(tree.Root));
   }
 
   [Fact]
-  public void LeavesTheFontsAlone() {
+  public void LeavesWhatOnlyTheBuildWroteAlone() {
     using var tree = Create();
-    tree.Write("src/prototype/Fonts/License.txt", "Free to use.");
+    // It stays there when git removes a prototype.
+    tree.Write("src/prototype/Prototype.Old/obj/project.assets.json", "{}");
+    tree.Write("src/prototype/Prototype.Old/bin/Debug/Prototype.Old.dll", "");
     Assert.Empty(ShowcaseRules.Check(tree.Root));
   }
 
@@ -37,14 +37,14 @@ public sealed class ShowcaseRulesTests {
     Assert.Equal(["src/prototype/Lamps is not named Prototype.<Feature>."], ShowcaseRules.Check(tree.Root));
   }
 
-  [Theory]
-  [InlineData("../Prototype.Scene/Prototype.Scene.csproj", "Prototype.Scene")]
-  [InlineData("../Prototype.Social.Shared/Prototype.Social.Shared.csproj", "Prototype.Social.Shared")]
-  public void RefusesAReferenceToAnotherPrototype(string reference, string name) {
+  [Fact]
+  public void RefusesAReferenceToAnotherPrototype() {
     using var tree = Create();
-    tree.Write(PROJECT, ShowcaseTree.Project(["../../Sylphie.Graphics/Sylphie.Graphics.csproj", reference]));
-    Assert.Contains($"Prototype.Lighting references {name}, which is not a module.", ShowcaseRules.Check(tree.Root),
-      StringComparer.Ordinal);
+    tree.Write(PROJECT, ShowcaseTree.Project([
+      "../../Sylphie.Graphics/Sylphie.Graphics.csproj", "../Prototype.Scene/Prototype.Scene.csproj"
+    ]));
+    Assert.Equal(["Prototype.Lighting references Prototype.Scene, which is not a module."],
+      ShowcaseRules.Check(tree.Root));
   }
 
   [Fact]
