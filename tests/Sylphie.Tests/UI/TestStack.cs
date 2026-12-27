@@ -16,7 +16,7 @@ internal sealed class TestStack {
     _atlas.Update(Size.Y, 0);
     _canvas = new Canvas(_atlas);
     Screens = new ScreenStack(_atlas);
-    Player = new PlayerInput(Input);
+    Player = new PlayerInput(Input, InterfaceActions.Map);
     // The first position is not a movement.
     Input.MovePointer(Vector2.Zero, Size);
   }
@@ -41,7 +41,7 @@ internal sealed class TestStack {
     Input.BeginFrame();
     input?.Invoke();
     Player.Update(seconds);
-    Screens.Update(Player, Size);
+    Screens.Update(Player, Size, seconds);
     _canvas.Begin(Size);
     Screens.Draw(_canvas);
     return _canvas.Quads;
@@ -49,6 +49,18 @@ internal sealed class TestStack {
 
   internal IReadOnlyList<UiQuad> MovePointer(float x, float y)
     => Frame(() => Input.MovePointer(new Vector2(x, y), Size));
+
+  /// <summary>Presses and releases a key.</summary>
+  internal void Press(Key key) {
+    Frame(() => Input.SetKey(key, true));
+    Frame(() => Input.SetKey(key, false));
+  }
+
+  /// <summary>Presses and releases a button of the controller.</summary>
+  internal void Press(GamepadButton button) {
+    Frame(() => Input.SetButton(button, true));
+    Frame(() => Input.SetButton(button, false));
+  }
 
   internal void Click(float x, float y) {
     MovePointer(x, y);

@@ -26,7 +26,7 @@ Element Hud()
 
 var atlas = new Atlas([body], []);
 var canvas = new Canvas(atlas);
-var player = new PlayerInput(new InputState());
+var player = new PlayerInput(new InputState(), InterfaceActions.Map);
 var screens = new ScreenStack(atlas);
 screens.Open(new Screen(Hud));
 
@@ -34,7 +34,7 @@ int Draw() {
   var size = new Vector2(1920, 1080);
   atlas.Update(size.Y, 0.016f); // True when the renderer needs atlas.Image.
   player.Update(0.016f);
-  screens.Update(player, size);
+  screens.Update(player, size, 0.016f);
   canvas.Begin(size);
   screens.Draw(canvas);
   return canvas.Quads.Count;
@@ -54,17 +54,18 @@ In each frame, after changing the state:
 ```csharp
 if (atlas.Update(size.Y, seconds)) { renderer.SetOverlayImage(atlas.Image); }
 
-screens.Update(player, size); // After player.Update.
+screens.Update(player, size, seconds); // After player.Update.
 canvas.Begin(size);
 screens.Draw(canvas);
 CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 ```
 
 - The function given to `Screen` runs once, when the screen opens. `Rebuild` runs it again, or another one, and forgets
-  the state of the previous elements.
+  the state of the previous elements, except which control has the focus.
 - `ScreenStack` keeps the open screens of one player, from back to front. `Close` removes the elements of a screen and
   stops following the state. Until then, the signals keep it in memory.
-- Nothing passes through a screen with `IsModal`: the ones below it are only drawn.
+- Nothing passes through a screen with `IsModal`: the ones below it are only drawn. It receives the focus when it opens,
+  and closing it returns the focus to where it was.
 - A screen that does not change creates no garbage.
 
 ## Elements
@@ -128,8 +129,8 @@ white.
 
 - `Fill.Color` is a plain color with rounded corners.
 - `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
-- `Hovered`, `Pressed`, `Selected`, and `Disabled` change parts of the style while the element is in that state. When
-  two of them change the same part, the last one of `Selected`, `Hovered`, `Focused`, `Pressed`, and `Disabled` wins.
+- `Selected`, `Hovered`, `Focused`, `Pressed`, and `Disabled` change parts of the style while the element is in that
+  state. When two of them change the same part, the last one in this order wins.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
 
 ## Controls
@@ -141,6 +142,29 @@ white.
 - `ScreenStack.IsPointerOver` tells whether the pointer is over a control, over anything with a background, or stopped
   by a modal screen. Check it before using a click in the game. `IgnorePointer` lets the pointer pass through an
   element, such as a name over a character.
+
+## Focus
+
+One control of the screen has the focus, which is what the keyboard and the controller use. Give `InterfaceActions.Map`
+to the `PlayerInput`, and the stack activates it, over the other maps, while a screen needs it:
+
+| Action | Keyboard | Controller |
+| --- | --- | --- |
+| Move the focus | Arrows | Directional pad and left stick |
+| Confirm | Both `Enter` keys | A |
+| Go back | `Esc` | B |
+
+- The focus goes to the nearest control in that direction, with preference for the ones that are aligned. Holding a
+  direction repeats it.
+- It starts at the first control, or at the one with `InitialFocus`. When its control is removed or disabled, it goes
+  to the nearest one.
+- A screen that is not modal only responds to the pointer. `ScreenStack.Focus` gives it the keyboard and the controller,
+  and `Blur` gives them back to the game.
+- Going back runs the `OnBack` of the screen. Without one, it closes a modal screen and takes the focus from another.
+- `ScreenStack.HasFocus` tells when to deactivate the maps of the game. The interface only takes the buttons that it
+  uses.
+- The `Focused` style appears with the keyboard and the controller, and `Hovered` with the mouse. Moving the mouse does
+  not change the focus, but a click does. After using the mouse, the first confirmation only shows the focus.
 
 ## Sizes
 

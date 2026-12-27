@@ -39,6 +39,11 @@ internal abstract class ContainerElement : Element {
     foreach (var child in Children) child.InvalidateTree();
   }
 
+  internal override void CollectControls(List<Element> controls) {
+    base.CollectControls(controls);
+    foreach (var item in Items) item.CollectControls(controls);
+  }
+
   internal override void UpdateEnabled() {
     base.UpdateEnabled();
     foreach (var child in Children)

@@ -40,12 +40,15 @@ public abstract class Element {
   /// <summary>Whether the player can press or edit this element.</summary>
   internal virtual bool IsControl => false;
 
+  /// <summary>Whether the screen starts here.</summary>
+  internal bool IsInitialFocus { get; private set; }
+
   /// <summary>What a click does.</summary>
   internal virtual Action? Action => null;
 
   internal Element? Parent { get; private set; }
 
-  private protected Screen? Screen { get; private set; }
+  internal Screen? Screen { get; private set; }
 
   private protected Style CurrentStyle { get; private set; } = UI.Style.Empty;
 
@@ -126,6 +129,13 @@ public abstract class Element {
     return this;
   }
 
+  /// <summary>Makes the screen start at this control, instead of the first one.</summary>
+  public Element InitialFocus() {
+    VerifyEditable();
+    IsInitialFocus = true;
+    return this;
+  }
+
   /// <summary>Lets the pointer reach what is behind this element and everything inside it.</summary>
   public Element IgnorePointer() {
     VerifyEditable();
@@ -196,6 +206,11 @@ public abstract class Element {
   /// <summary>Returns the front element with a background, or the front control, at a point of the window.</summary>
   internal Element? Find(Vector2 point)
     => _ignoresPointer ? null : FindInside(point) ?? (IsSolid && Area.Contains(point.X, point.Y) ? this : null);
+
+  /// <summary>Adds the visible controls that the player can use here, in the order in which they are drawn.</summary>
+  internal virtual void CollectControls(List<Element> controls) {
+    if (IsControl && IsEnabled) { controls.Add(this); }
+  }
 
   internal void SetState(ElementStates state, bool isActive) {
     var states = isActive ? _states | state : _states & ~state;

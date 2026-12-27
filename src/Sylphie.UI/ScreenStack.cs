@@ -10,9 +10,12 @@ namespace Sylphie.UI;
 /// <param name="atlas">Fonts and images of the screens.</param>
 public sealed class ScreenStack(Atlas atlas) {
   private readonly List<Action> _actions = [];
+  private readonly DirectionReader _directions = new();
+  private readonly List<Screen> _focused = [];
   private readonly List<Screen> _screens = [];
   private Element? _hovered;
   private Element? _pressed;
+  private Element? _shownFocused;
   private Element? _shownHovered;
   private Element? _shownPressed;
   private bool _usesPointer;
@@ -20,7 +23,12 @@ public sealed class ScreenStack(Atlas atlas) {
   /// <summary>Whether the pointer is over something of the interface, so that a click is not for the game.</summary>
   public bool IsPointerOver { get; private set; }
 
-  /// <summary>Opens a screen over the others.</summary>
+  /// <summary>
+  ///   Whether a screen receives the keyboard and the controller. Turn off the maps of the game meanwhile.
+  /// </summary>
+  public bool HasFocus => FindFocused() is not null;
+
+  /// <summary>Opens a screen over the others. A modal one receives the focus.</summary>
   /// <exception cref="InvalidOperationException">
   ///   The screen is already open, an element is in two places, or a OneWay binding read no signal.
   /// </exception>
@@ -28,27 +36,57 @@ public sealed class ScreenStack(Atlas atlas) {
     ArgumentNullException.ThrowIfNull(screen);
     screen.Open(atlas);
     _screens.Add(screen);
+    if (screen.IsModal) { _focused.Add(screen); }
+
     return screen;
   }
 
-  /// <summary>Closes a screen, which stops following the state of the game. Does nothing if it is not open.</summary>
+  /// <summary>
+  ///   Closes a screen, which stops following the state of the game. The focus goes back to where it was before. Does
+  ///   nothing if the screen is not open.
+  /// </summary>
   public void Close(Screen screen) {
     ArgumentNullException.ThrowIfNull(screen);
-    if (_screens.Remove(screen)) { screen.Close(); }
+    if (!_screens.Remove(screen)) { return; }
+
+    _focused.Remove(screen);
+    screen.Close();
   }
+
+  /// <summary>Gives the keyboard and the controller to a screen that is not modal.</summary>
+  /// <remarks>Below a modal screen, it waits until that one closes.</remarks>
+  /// <exception cref="ArgumentException">The screen is not open here.</exception>
+  public void Focus(Screen screen) {
+    ArgumentNullException.ThrowIfNull(screen);
+    if (!_screens.Contains(screen)) { throw new ArgumentException("The screen is not open here.", nameof(screen)); }
+
+    _focused.Remove(screen);
+    _focused.Add(screen);
+  }
+
+  /// <summary>Gives the keyboard and the controller back to the game, unless a modal screen is open.</summary>
+  public void Blur()
+    => _focused.RemoveAll(static screen => !screen.IsModal);
 
   /// <summary>Handles the input of a frame, runs the actions of the buttons, and places the elements.</summary>
   /// <remarks>Call after the updates of the atlas and of the player.</remarks>
   /// <param name="player">Input of the player.</param>
   /// <param name="size">Size of the window, in pixels.</param>
-  public void Update(PlayerInput player, Vector2 size) {
+  /// <param name="seconds">Time since the previous call.</param>
+  public void Update(PlayerInput player, Vector2 size, float seconds) {
     ArgumentNullException.ThrowIfNull(player);
     // What the player answers to is what the last frame showed.
-    if (!player.IsCapturing) { UpdatePointer(player, size); }
+    if (player is { IsCapturing: false, Captured: null }) {
+      UpdatePointer(player, size);
+      UpdateCommands(player, seconds);
+    }
+    else { _pressed = null; }
 
     RunActions();
     foreach (var screen in _screens) screen.Update(size);
 
+    FindFocused()?.UpdateFocus();
+    FollowFocus(player);
     ShowStates();
     // Another state may change sizes.
     foreach (var screen in _screens) screen.Place(size);
@@ -70,13 +108,58 @@ public sealed class ScreenStack(Atlas atlas) {
     while (control is { IsControl: false }) control = control.Parent;
 
     _hovered = control;
-    if (state.WasPressed(PointerButton.Left)) { _pressed = control; }
+    if (state.WasPressed(PointerButton.Left)) {
+      _pressed = control;
+      if (control is { IsEnabled: true }) { control.Screen!.Focus.Set(control); }
+    }
 
     if (state.WasReleased(PointerButton.Left) &&
         control is { IsEnabled: true } &&
         control == _pressed) { Click(control); }
 
     if (!state.IsDown(PointerButton.Left)) { _pressed = null; }
+  }
+
+  private void UpdateCommands(PlayerInput player, float seconds) {
+    if (FindFocused() is not { } screen) {
+      _directions.AwaitStick();
+      return;
+    }
+
+    if (_directions.Read(player, seconds) is { } direction) {
+      _usesPointer = false;
+      screen.Focus.Move(direction);
+    }
+
+    if (player.WasPressed(InterfaceActions.Confirm)) {
+      // The first press only shows what the next one will do.
+      if (!_usesPointer &&
+          screen.Focus.Current is { IsEnabled: true } control) { Click(control); }
+
+      _usesPointer = false;
+    }
+
+    if (player.WasPressed(InterfaceActions.Back)) { _actions.Add(screen.OnBack ?? (() => Leave(screen))); }
+  }
+
+  private void Leave(Screen screen) {
+    if (screen.IsModal) { Close(screen); }
+    else { _focused.Remove(screen); }
+  }
+
+  /// <summary>Returns the last screen that received the focus and is not below a modal one.</summary>
+  private Screen? FindFocused() {
+    var modal = _screens.FindLastIndex(static screen => screen.IsModal);
+    for (var index = _focused.Count - 1; index >= 0; index--)
+      if (_screens.IndexOf(_focused[index]) >= modal) { return _focused[index]; }
+
+    return null;
+  }
+
+  /// <summary>Keeps the map over the ones of the game, whatever the order in which they were activated.</summary>
+  private void FollowFocus(PlayerInput player) {
+    player.Deactivate(InterfaceActions.Map);
+    if (HasFocus) { player.Activate(InterfaceActions.Map); }
   }
 
   /// <summary>Returns what is at a point, without passing through a modal screen.</summary>
@@ -104,6 +187,8 @@ public sealed class ScreenStack(Atlas atlas) {
   }
 
   private void ShowStates() {
+    var focused = _usesPointer ? null : FindFocused()?.Focus.Current;
+    Mark(ref _shownFocused, focused, ElementStates.Focused);
     Mark(ref _shownHovered, _usesPointer ? _hovered : null, ElementStates.Hovered);
     Mark(ref _shownPressed, _pressed == _hovered ? _pressed : null, ElementStates.Pressed);
   }

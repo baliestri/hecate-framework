@@ -24,6 +24,12 @@ public sealed class Screen(Func<Element> compose) {
   /// <summary>Whether the screens below receive nothing from the player while this one is open.</summary>
   public bool IsModal { get; init; }
 
+  /// <summary>
+  ///   What Esc and the button at the right of the controller do while the screen has the focus. Without an action,
+  ///   they close a modal screen, and in the others they give the focus back.
+  /// </summary>
+  public Action? OnBack { get; init; }
+
   /// <summary>Whether the screen is in a stack.</summary>
   public bool IsOpen => _root is not null;
 
@@ -33,7 +39,11 @@ public sealed class Screen(Func<Element> compose) {
 
   internal Vector2 Size { get; private set; }
 
-  /// <summary>Composes the elements again, forgetting the state of the previous ones.</summary>
+  internal ScreenFocus Focus { get; } = new();
+
+  /// <summary>
+  ///   Composes the elements again, forgetting the state of the previous ones. The focus stays in the same position.
+  /// </summary>
   public void Rebuild()
     => Rebuild(_compose);
 
@@ -47,6 +57,7 @@ public sealed class Screen(Func<Element> compose) {
     _root = Create(compose);
     _compose = compose;
     previous.Detach();
+    Focus.KeepPosition();
   }
 
   /// <summary>Composes the elements and reads their bindings.</summary>
@@ -61,6 +72,7 @@ public sealed class Screen(Func<Element> compose) {
   internal void Close() {
     _root?.Detach();
     _root = null;
+    Focus.Clear();
     _scheduled.Clear();
     _eachFrame.Clear();
   }
@@ -86,6 +98,10 @@ public sealed class Screen(Func<Element> compose) {
     root.Measure(size.X);
     root.Arrange(new RectangleF(0, 0, size.X, size.Y));
   }
+
+  /// <summary>Leaves a control that is gone. Call after <see cref="Update" />, while the screen is in focus.</summary>
+  internal void UpdateFocus()
+    => Focus.Update(GetRoot());
 
   internal void Draw(Canvas canvas)
     => GetRoot().Draw(canvas);

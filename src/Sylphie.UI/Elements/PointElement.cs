@@ -17,6 +17,10 @@ internal sealed class PointElement : ContainerElement {
       InvalidateArrange();
     });
 
+  internal override void CollectControls(List<Element> controls) {
+    if (_point is not null) { base.CollectControls(controls); }
+  }
+
   internal override void Draw(Canvas canvas) {
     if (_point is not null) { base.Draw(canvas); }
   }
