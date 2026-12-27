@@ -65,6 +65,7 @@ Console.WriteLine(frame.GetInstances(new MeshId(0)).Length); // 1
   `MINIMUM_HEIGHT` (7) and `MAXIMUM_HEIGHT` (16). It starts at 13 and moves smoothly.
 - `Update` advances both. Nothing moves without it.
 - `Direction` is the unit vector from the target to the camera, for effects that depend on the side being seen.
+- `Right` is the unit vector that points to the right of the screen, along the ground. During a turn, it turns too.
 - The camera sits 40 meters from the target and sees up to 80, which leaves room for scenes of the size of a room.
 
 ## Picking

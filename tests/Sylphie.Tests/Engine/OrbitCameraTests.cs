@@ -39,6 +39,21 @@ public sealed class OrbitCameraTests {
     Assert.True(Vector2.Distance(point, camera.Project(floor, 1.6f)) < 0.0001f);
   }
 
+  /// <summary>Also in the middle of a turn, when nothing is aligned with the axes.</summary>
+  [Theory]
+  [InlineData(0)]
+  [InlineData(0.1f)]
+  [InlineData(1)]
+  public void RightIsTheRightOfTheScreen(float seconds) {
+    var camera = new OrbitCamera { Target = new Vector3(1, 2, 3) };
+    camera.Turn(1);
+    camera.Update(seconds);
+    Assert.Equal(1, camera.Right.Length(), 5);
+    var point = camera.Project(camera.Target + camera.Right, 1.6f);
+    Assert.Equal(0.5f + 1 / (camera.Height * 1.6f), point.X, 4);
+    Assert.Equal(0.5f, point.Y, 4);
+  }
+
   [Fact]
   public void OppositeTurnsCancelOut() {
     var camera = new OrbitCamera();
