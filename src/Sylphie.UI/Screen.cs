@@ -41,6 +41,9 @@ public sealed class Screen(Func<Element> compose) {
   /// <summary>Whether what enters and leaves now moves.</summary>
   internal bool IsAnimated => Clock.IsAnimated && !_isRebuilding;
 
+  /// <summary>Whether the elements are being placed in a window with another size.</summary>
+  internal bool IsResizing { get; private set; }
+
   internal float Scale => Atlas.Scale;
 
   internal Vector2 Size { get; private set; }
@@ -108,14 +111,15 @@ public sealed class Screen(Func<Element> compose) {
         size.Y <= 0) { return; }
 
     var root = GetRoot();
-    if (size != Size ||
-        !_drawnScale.Equals(Atlas.DrawnScale)) {
+    IsResizing = size != Size || !_drawnScale.Equals(Atlas.DrawnScale);
+    if (IsResizing) {
       root.InvalidateTree();
       (Size, _drawnScale) = (size, Atlas.DrawnScale);
     }
 
     root.Measure(size.X);
     root.Arrange(new RectangleF(0, 0, size.X, size.Y));
+    IsResizing = false;
   }
 
   /// <summary>Leaves a control that is gone. Call after <see cref="Update" />, while the screen is in focus.</summary>

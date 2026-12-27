@@ -21,6 +21,7 @@ public abstract class Element {
   private float _measuredWidth;
   private ElementMotion? _motion;
   private RectangleF _place;
+  private PlaceMotion? _placeMotion;
   private ElementStates _states;
   private Style _style = UI.Style.Empty;
   private StyleMotion? _styleMotion;
@@ -68,6 +69,9 @@ public abstract class Element {
   private protected float? FixedWidth { get; private set; }
 
   private protected float? FixedHeight { get; private set; }
+
+  /// <summary>Where the content begins, which is what the places inside are compared with.</summary>
+  private protected virtual Vector2 Origin => new(_place.X, _place.Y);
 
   /// <summary>Whether the pointer stops here, instead of reaching what is behind.</summary>
   private protected virtual bool IsSolid => IsControl || CurrentStyle.Background is not null;
@@ -170,6 +174,15 @@ public abstract class Element {
     return this;
   }
 
+  /// <summary>Makes the element slide when its place inside the one around it changes, as in a list in a new order.</summary>
+  /// <remarks>Appearing, a scroll, and a new size of the window do not count.</remarks>
+  public Element Move(Motion motion) {
+    ArgumentNullException.ThrowIfNull(motion);
+    VerifyEditable();
+    _placeMotion = new PlaceMotion(motion);
+    return this;
+  }
+
   /// <summary>Shows the characters of a text one after another. The text takes its whole space from the start.</summary>
   /// <param name="speed">Characters per second.</param>
   /// <exception cref="InvalidOperationException">The element is not a text.</exception>
@@ -205,6 +218,7 @@ public abstract class Element {
     IsLeaving = false;
     _motion?.Stop();
     _styleMotion?.Stop();
+    _placeMotion?.Stop();
     foreach (var slot in _slots) slot.Close();
 
     DetachChildren();
@@ -273,6 +287,7 @@ public abstract class Element {
     var (row, column) = Math.DivRem((int)(_alignment ?? Alignment.TopLeft), 3);
     var place = new RectangleF(space.X + (space.Width - size.X) * column / 2,
       space.Y + (space.Height - size.Y) * row / 2, size.X, size.Y);
+    FollowPlace(new Vector2(place.X, place.Y));
     if (_isArranged && place == _place) { return; }
 
     // Only what is drawn is rounded, so that the errors do not add up inside other elements.
@@ -284,6 +299,10 @@ public abstract class Element {
   }
 
   internal virtual void Draw(Canvas canvas) {
+    var shift = _placeMotion?.Shift ?? Vector2.Zero;
+    var isShifted = shift != Vector2.Zero;
+    if (isShifted) { canvas.PushTransform(Vector2.Zero, 1, shift); }
+
     var isMoving = _motion is { Presence: not 1 };
     if (isMoving) { _motion!.Transition.Push(canvas, Area, _motion.Presence, Scale); }
 
@@ -299,6 +318,8 @@ public abstract class Element {
     if (isScaled) { canvas.PopTransform(); }
 
     if (isMoving) { canvas.PopTransform(); }
+
+    if (isShifted) { canvas.PopTransform(); }
 
     IsDrawn = true;
   }
@@ -346,7 +367,8 @@ public abstract class Element {
   /// <summary>Moves everything that belongs to this element, and returns whether there is still something to move.</summary>
   private protected virtual bool AdvanceMotion(float seconds) {
     var isChanging = _styleMotion?.Advance(seconds) ?? false;
-    return (_motion?.Advance(seconds) ?? false) || isChanging;
+    var isSliding = _placeMotion?.Advance(seconds) ?? false;
+    return (_motion?.Advance(seconds) ?? false) || isChanging || isSliding;
   }
 
   private protected abstract Vector2 MeasureContent(float width);
@@ -413,6 +435,20 @@ public abstract class Element {
     MoveStyle(previous);
     if (CurrentStyle.Font != previous.Font) { InvalidateTree(); }
     else if (CurrentStyle.Padding != previous.Padding) { InvalidateMeasure(); }
+  }
+
+  /// <summary>Slides to a new place inside the element around, if the player already saw the previous one.</summary>
+  private void FollowPlace(Vector2 place) {
+    if (_placeMotion is null) { return; }
+
+    // Groups have no place.
+    var outer = Parent;
+    while (outer is FragmentElement) outer = outer.Parent;
+
+    var inside = place - (outer?.Origin ?? Vector2.Zero);
+    if (!IsDrawn ||
+        Screen is not { IsAnimated: true, IsResizing: false }) { _placeMotion.Set(inside); }
+    else if (_placeMotion.Go(inside)) { Screen.Clock.Move(this); }
   }
 
   /// <summary>Goes to the current style little by little, if what the player already saw changes.</summary>

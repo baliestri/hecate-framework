@@ -174,6 +174,8 @@ Compose.When(() => isPaused.Value, () => Compose.Text("Pausa").Style(panel).Tran
 - What is leaving disappears when the size of the window changes.
 - `Reveal` shows the characters of a `Text` one after another, such as `Compose.Text(speech).Reveal(80)` for 80 per
   second. The text takes its whole space from the start, and a different one starts again.
+- `Move` makes an element slide when its place inside the one around it changes, such as the rows of a list in a new
+  order: `row.Move(Motion.Bounce(0.2f))`. Appearing, a scroll, and a new size of the window do not count.
 - With `ScreenStack.IsAnimated` false, everything goes at once to where it would end.
 
 ## Controls
