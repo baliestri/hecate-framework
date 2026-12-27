@@ -7,7 +7,7 @@ it is going; these pages describe how each part behaves today.
 | --- | --- |
 | [Getting started](Getting-Started.md) | Requirements, building, referencing the modules, and a first window |
 | [Modules](Modules.md) | What each module may depend on, and the units and axes that all of them share |
-| [Core](Core.md) | Fixed-step clock, easing, linear colors, and rays |
+| [Core](Core.md) | Fixed-step clock, easing, linear colors, signals, and rays |
 | [Input](Input.md) | Keyboard, mouse, and controller, and the actions that players can bind to them |
 | [Assets](Assets.md) | Models and animations from glTF, fonts from TrueType, and what the loaders refuse |
 | [Animation](Animation.md) | Skeletons, clips, and fading from one clip to the next |
