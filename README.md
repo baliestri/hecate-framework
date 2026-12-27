@@ -24,7 +24,8 @@ Ten [modules](wiki/Modules.md), from the lowest to the highest:
 - **`Sylphie.Assets`.** Loads models and animations from glTF binary files, fonts from TrueType files, images from
   PNG files, sounds from WAV files, and music from OGG files.
 - **`Sylphie.Animation`.** Skeletons, clips, and an animator that fades from one clip to the next.
-- **`Sylphie.Audio`.** Plays sounds in groups with volumes of their own, places them in the scene, and mixes them.
+- **`Sylphie.Audio`.** Plays sounds in groups with volumes of their own, places them in the scene, fades from one music
+  to the next, and mixes everything.
 - **`Sylphie.Platform`.** The window, its events, and the output of the sound, on SDL3.
 - **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, a sun with soft shadows, up to 8 point
   lights, ambient occlusion, bloom, and frame capture to PNG.

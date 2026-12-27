@@ -39,6 +39,9 @@ public sealed class AudioMixer {
     }
   }
 
+  /// <summary>The music, which follows the volume of the mixer and is not one of the sounds that fit in it.</summary>
+  public Music Music { get; } = new();
+
   /// <summary>Adds a group with a volume of its own.</summary>
   public AudioGroup AddGroup()
     => new(this);
@@ -91,6 +94,7 @@ public sealed class AudioMixer {
     }
 
     _voices.RemoveRange(kept, _voices.Count - kept);
+    Music.Mix(block, volume);
     foreach (ref var sample in block) sample = Limit(sample);
   }
 

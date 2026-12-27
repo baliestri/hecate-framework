@@ -1,7 +1,7 @@
 # Audio
 
-`Sylphie.Audio` plays sounds and mixes them into one stereo stream. It does not know who reads the mix, which can be
-the [output](Platform.md#sound) of the window, a test, or a recording.
+`Sylphie.Audio` plays sounds and music, and mixes them into one stereo stream. It does not know who reads the mix, which
+can be the [output](Platform.md#sound) of the window, a test, or a recording.
 
 ## Example
 
@@ -27,7 +27,7 @@ Console.WriteLine(string.Join(" ", block)); // 0.25 0.125 0.25 0.125 0.125 0.125
 Console.WriteLine(voice.IsPlaying);         // False
 ```
 
-[`SoundLoader`](Assets.md#sounds) reads sounds from files.
+[`SoundLoader`](Assets.md#sounds) and [`MusicLoader`](Assets.md#music) read files.
 
 ## Playing
 
@@ -64,6 +64,25 @@ fire.Position = other;
 - A move takes up to 10 ms, like a change of volume.
 - A loop that is too far goes on in silence, and comes back at the point where it would be.
 
+## Music
+
+A mixer plays one music at a time, which repeats until another one takes its place:
+
+```csharp
+mixer.Music.Volume = 0.5f;
+mixer.Music.Play(MusicLoader.Load("theme.ogg"), fade: 1.5f);
+mixer.Music.Stop(fade: 3);
+```
+
+- `Play` fades from one music to the other, and the strength of the sound stays almost the same on the way. Asking for
+  the music that already plays changes nothing, so a game can ask for it every time that a scene opens.
+- Another change can start before the end of the last one, from what is heard at that moment. A music that is still
+  leaving comes back from where it is. Any other one starts from its beginning.
+- `Stop` works as in a sound. `Current` is the music that was asked for last, or null after `Stop`.
+- The music has a volume of its own, follows the one of the mixer, and does not count in the [limit](#limit).
+- `Read` decodes the music, so its file stays compressed in [memory](Assets.md#music). `Play` prepares the decoder,
+  which can take some milliseconds.
+
 ## Limit
 
 At most 64 sounds play at the same time. Another one takes the place of the weakest, by its volume, the one of its
@@ -80,3 +99,4 @@ The [audio showcase](prototypes/audio/Home.md) has a button that asks for more s
 
 - The game uses the mixer in one thread. `Read` can run in another one, but never in two at once.
 - `Read` allocates no memory, so the garbage collector has nothing to do because of it.
+- Keep one mixer for the whole game. Music that still plays keeps the memory of its decoder, which is not managed.

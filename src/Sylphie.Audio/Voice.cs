@@ -13,9 +13,6 @@ namespace Sylphie.Audio;
 ///   belongs to the thread that mixes.
 /// </remarks>
 public sealed class Voice {
-  /// <summary>Frames that a change of volume takes, at most, so that it does not click.</summary>
-  private const int RAMP = SoundData.SAMPLE_RATE / 100;
-
   private readonly AudioGroup _group;
   private readonly bool _isLooping;
 
@@ -85,10 +82,7 @@ public sealed class Voice {
   /// <summary>Ends the sound. When it is already stopping, the shortest fade counts.</summary>
   /// <param name="fade">Seconds until the silence. Even zero takes a moment, so that it does not click.</param>
   public void Stop(float fade = 0) {
-    if (!float.IsFinite(fade)) { throw new ArgumentOutOfRangeException(nameof(fade), fade, "It must be a number."); }
-
-    ArgumentOutOfRangeException.ThrowIfNegative(fade);
-    var frames = (int)Math.Clamp((double)fade * SoundData.SAMPLE_RATE, RAMP, int.MaxValue);
+    var frames = Ramp.GetFrames(fade);
     _fadeFrames = IsStopping ? Math.Min(_fadeFrames, frames) : frames;
   }
 
@@ -119,7 +113,7 @@ public sealed class Voice {
     if (!WasHeard) { (_left, _right) = goal; }
 
     WasHeard = true;
-    var fadeFrames = IsLeaving ? RAMP : _fadeFrames;
+    var fadeFrames = IsLeaving ? Ramp.FRAMES : _fadeFrames;
     var fadeStep = fadeFrames > 0 ? 1.0 / fadeFrames : 0;
     var frames = block.Length / 2;
     // The tolerance keeps the last frame of a fade from depending on how it was divided in blocks.
@@ -150,8 +144,8 @@ public sealed class Voice {
     var channels = _sound.Channels;
     var samples = _sound.Samples.AsSpan(_position * channels);
     for (var frame = 0; frame < frames; frame++) {
-      _left = Approach(_left, goal.Left);
-      _right = Approach(_right, goal.Right);
+      _left = Ramp.Approach(_left, goal.Left);
+      _right = Ramp.Approach(_right, goal.Right);
       var level = (float)(fade - fadeStep * frame);
       var (left, right) = (samples[frame * channels], samples[frame * channels + channels - 1]);
       if (isMono) { left = right = (left + right) / 2; }
@@ -159,10 +153,5 @@ public sealed class Voice {
       block[frame * 2] += left * (_left * level);
       block[frame * 2 + 1] += right * (_right * level);
     }
-  }
-
-  private static float Approach(float volume, float goal) {
-    const float STEP = 1f / RAMP;
-    return volume < goal ? MathF.Min(volume + STEP, goal) : MathF.Max(volume - STEP, goal);
   }
 }

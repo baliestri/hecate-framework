@@ -1,7 +1,8 @@
 # Assets
 
 `Sylphie.Assets` reads files into plain data: models and animations from binary glTF, fonts from TrueType, images
-from PNG, sounds from WAV, and music from OGG. It does not know the GPU or the sound card, so the same files can be checked by tests.
+from PNG, sounds from WAV, and music from OGG. It does not know the GPU or the sound card, so the same files can be
+checked by tests.
 
 ## Example
 
@@ -77,8 +78,8 @@ ffmpeg -i original.wav -ar 48000 -c:a pcm_s16le converted.wav
 ## Music
 
 `MusicLoader.Load` returns a `MusicData`, which stays compressed in memory: three minutes would take 69 MB as samples,
-and take about 3 MB like this. `Open` returns a `MusicReader`, which decodes a block at a time, always in stereo.
-Dispose of it at the end.
+and take about 3 MB like this. `Open` returns a `MusicReader`, which decodes a block at a time, always in stereo. The
+[mixer](Audio.md#music) opens and disposes of its readers by itself.
 
 - An OGG file must have Vorbis inside, in mono or stereo, with 48000 samples per second.
 - The loader checks the whole file, and refuses one that is damaged or not complete.
