@@ -8,28 +8,35 @@ using Sylphie.UI.Elements;
 namespace Sylphie.UI;
 
 /// <summary>Open screens of a player, from back to front.</summary>
-/// <param name="atlas">Fonts and images of the screens.</param>
-public sealed class ScreenStack(Atlas atlas) {
+public sealed class ScreenStack {
   /// <summary>How much a step of the wheel moves, in pixels of a screen that is 1080 pixels tall.</summary>
   private const float WHEEL_STEP = 80;
 
   private readonly List<Action> _actions = [];
+  private readonly Atlas _atlas;
   private readonly MotionClock _clock = new();
   private readonly DirectionReader _directions = new();
   private readonly List<Screen> _focused = [];
   private readonly List<LeavingScreen> _leaving = [];
   private readonly List<Screen> _screens = [];
+  private readonly TooltipView _tooltip;
   private readonly Repeater<TextCommand> _writing = new();
   private TextFieldElement? _dismissed;
   private float _drawnScale;
   private Element? _hovered;
   private KeyboardView? _keyboard;
+  private Element? _pointed;
   private Element? _pressed;
   private Element? _shownFocused;
   private Element? _shownHovered;
   private Element? _shownPressed;
   private Vector2 _size;
   private bool _usesPointer;
+
+  /// <summary>Creates an empty stack.</summary>
+  /// <param name="atlas">Fonts and images of the screens.</param>
+  public ScreenStack(Atlas atlas)
+    => (_atlas, _tooltip) = (atlas, new TooltipView(atlas, _clock));
 
   /// <summary>Appears when a text field gets the focus while the player uses a controller.</summary>
   /// <remarks>The player needs <see cref="InterfaceActions.TextMap" />.</remarks>
@@ -63,7 +70,7 @@ public sealed class ScreenStack(Atlas atlas) {
   /// </exception>
   public Screen Open(Screen screen) {
     ArgumentNullException.ThrowIfNull(screen);
-    screen.Open(atlas, _clock);
+    screen.Open(_atlas, _clock);
     _screens.Add(screen);
     if (screen.IsModal) { _focused.Add(screen); }
 
@@ -133,6 +140,7 @@ public sealed class ScreenStack(Atlas atlas) {
     foreach (var screen in _screens) screen.Place(size);
 
     _keyboard?.Screen.Place(size);
+    _tooltip.Update(_usesPointer ? _pointed : FindFocusedControl(), IsActing(player), size, seconds);
   }
 
   /// <summary>Draws the screens over what the canvas already has.</summary>
@@ -145,14 +153,15 @@ public sealed class ScreenStack(Atlas atlas) {
     }
 
     _keyboard?.Screen.Draw(canvas);
+    _tooltip.Draw(canvas);
   }
 
   private void Move(Vector2 size, float seconds) {
     // Who leaves has no place in the new size, and its characters are no longer in the image.
     if (size != _size ||
-        !_drawnScale.Equals(atlas.DrawnScale)) { _clock.DropLeaving(); }
+        !_drawnScale.Equals(_atlas.DrawnScale)) { _clock.DropLeaving(); }
 
-    (_size, _drawnScale) = (size, atlas.DrawnScale);
+    (_size, _drawnScale) = (size, _atlas.DrawnScale);
     _clock.Advance(seconds);
     _leaving.RemoveAll(static item => !item.Root.IsLeaving);
   }
@@ -169,7 +178,8 @@ public sealed class ScreenStack(Atlas atlas) {
              state.WasPressed(PointerButton.Left)) { _usesPointer = true; }
 
     var control = Find(state.Pointer * size);
-    if (state.Wheel != 0) { Scroll(control, -state.Wheel * WHEEL_STEP * atlas.Scale); }
+    _pointed = control;
+    if (state.Wheel != 0) { Scroll(control, -state.Wheel * WHEEL_STEP * _atlas.Scale); }
 
     while (control is { IsControl: false }) control = control.Parent;
 
@@ -274,7 +284,7 @@ public sealed class ScreenStack(Atlas atlas) {
 
     if (_keyboard is null) {
       _keyboard = new KeyboardView(Keyboard, wanted);
-      _keyboard.Screen.Open(atlas, _clock);
+      _keyboard.Screen.Open(_atlas, _clock);
       _directions.AwaitStick();
     }
 
@@ -308,6 +318,15 @@ public sealed class ScreenStack(Atlas atlas) {
 
     return null;
   }
+
+  /// <summary>Returns the control that the keyboard and the controller use, or null.</summary>
+  private Element? FindFocusedControl()
+    => (_keyboard?.Screen ?? FindFocused())?.Focus.Current;
+
+  /// <summary>Whether the player is doing something for which a tooltip would be in the way.</summary>
+  private static bool IsActing(PlayerInput player)
+    => player.IsCapturing || player.State.Wheel != 0 || player.State.IsDown(PointerButton.Left) ||
+       player.WasPressed(InterfaceActions.Confirm);
 
   /// <summary>Returns the text field that has the focus, or null.</summary>
   private TextFieldElement? FindField()
@@ -347,7 +366,7 @@ public sealed class ScreenStack(Atlas atlas) {
   }
 
   private void ShowStates() {
-    var focused = _usesPointer ? FindField() : (_keyboard?.Screen ?? FindFocused())?.Focus.Current;
+    var focused = _usesPointer ? FindField() : FindFocusedControl();
     Mark(ref _shownFocused, focused, ElementStates.Focused);
     Mark(ref _shownHovered, _usesPointer ? _hovered : null, ElementStates.Hovered);
     Mark(ref _shownPressed, _pressed == _hovered ? _pressed : null, ElementStates.Pressed);

@@ -180,6 +180,23 @@ Compose.When(() => isPaused.Value, () => Compose.Text("Pausa").Style(panel).Tran
   order: `row.Move(Motion.Bounce(0.2f))`. Appearing, a scroll, and a new size of the window do not count.
 - With `ScreenStack.IsAnimated` false, everything goes at once to where it would end.
 
+## Tooltips
+
+`Tooltip` explains an element when the player stays at it for a moment, with the pointer or with the focus:
+
+```csharp
+Compose.Button("Sofá", TakeSofa).Tooltip(() => Compose.Text("2 × 1 ladrilhos").Style(note).Transition(fade));
+```
+
+- The function composes any content, each time that the tooltip appears. Its bindings work as in any other screen, and
+  its `Transition` moves it.
+- It appears after 0.4 seconds, or at once when the player comes from another one. There is one at a time, over every
+  screen.
+- It stays above the element, or below where there is no space, and never leaves the window.
+- Pressing the element or using the wheel hides it until the player goes to another one.
+- The pointer passes through it, but not through an element that has one. Plain elements and disabled controls may have
+  one too.
+
 ## Controls
 
 - A click counts when the button of the mouse goes down and up over the same control.

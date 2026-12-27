@@ -48,6 +48,9 @@ public abstract class Element {
   /// <summary>Whether the screen starts here.</summary>
   internal bool IsInitialFocus { get; private set; }
 
+  /// <summary>Composes what explains the element, or null.</summary>
+  internal Func<Element>? TooltipContent { get; private set; }
+
   /// <summary>What a click does.</summary>
   internal virtual Action? Action => null;
 
@@ -74,7 +77,8 @@ public abstract class Element {
   private protected virtual Vector2 Origin => new(_place.X, _place.Y);
 
   /// <summary>Whether the pointer stops here, instead of reaching what is behind.</summary>
-  private protected virtual bool IsSolid => IsControl || CurrentStyle.Background is not null;
+  private protected virtual bool IsSolid
+    => IsControl || TooltipContent is not null || CurrentStyle.Background is not null;
 
   private protected float Scale => Screen!.Scale;
 
@@ -163,6 +167,17 @@ public abstract class Element {
   public Element IgnorePointer() {
     VerifyEditable();
     _ignoresPointer = true;
+    return this;
+  }
+
+  /// <summary>
+  ///   Shows something over the element after the player stays at it for a moment, with the pointer or with the focus.
+  /// </summary>
+  /// <param name="compose">Creates what to show, each time that it appears. The pointer passes through it.</param>
+  public Element Tooltip(Func<Element> compose) {
+    ArgumentNullException.ThrowIfNull(compose);
+    VerifyEditable();
+    TooltipContent = compose;
     return this;
   }
 
@@ -326,7 +341,7 @@ public abstract class Element {
     IsDrawn = true;
   }
 
-  /// <summary>Returns the front element with a background, or the front control, at a point of the window.</summary>
+  /// <summary>Returns the front element that stops the pointer at a point of the window.</summary>
   internal Element? Find(Vector2 point)
     => _ignoresPointer ? null : FindInside(point) ?? (IsSolid && Area.Contains(point.X, point.Y) ? this : null);
 
