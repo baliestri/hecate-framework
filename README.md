@@ -108,6 +108,7 @@ A showcase demonstrates one capability by itself, with neutral content, and is t
 | Showcase | Shows |
 | --- | --- |
 | [Animation](wiki/prototypes/animation/Home.md) | Clips, a skeleton, and fading from one clip to the next |
+| [Input](wiki/prototypes/input/Home.md) | Actions, controllers, and changing the bindings |
 | [Lighting](wiki/prototypes/lighting/Home.md) | The sun, point lights, shadows, and glow |
 | [Scene](wiki/prototypes/scene/Home.md) | Models, entities, the isometric camera, and picking |
 

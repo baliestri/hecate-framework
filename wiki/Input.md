@@ -162,6 +162,8 @@ var wave = room.Button("Wave", Key.Digit1, GamepadButton.DpadUp);
 - `Bindings.Load` ignores actions and buttons that no longer exist. Invalid text throws `FormatException` and changes
   nothing.
 
+The [input showcase](prototypes/input/Home.md) has a list where the player changes the bindings.
+
 ## Writing
 
 - `BeginFrame` clears what belongs to a single frame, such as what was pressed, the wheel, and the text. Call it before

@@ -23,12 +23,12 @@ A row is filled in the same change that makes a showcase use what it describes.
 | --- | --- |
 | [Reading](../Input.md#reading) keys and the wheel from `InputState` | [Lighting](lighting/Home.md) |
 | Reading the pointer and its buttons | [Scene](scene/Home.md) |
-| Reading the sticks and the triggers | |
-| [Actions](../Input.md#actions) with buttons, axes, and sticks, and their defaults | |
-| [Combinations](../Input.md#combinations) with modifiers | |
-| [Maps](../Input.md#maps) that are turned on and off | |
-| [The current device](../Input.md#the-current-device) | |
-| [Changing bindings](../Input.md#changing-bindings): capture, conflicts, reset, saving, and loading | |
+| Reading the sticks and the triggers | [Input](input/Home.md) |
+| [Actions](../Input.md#actions) with buttons, axes, and sticks, and their defaults | [Input](input/Home.md) |
+| [Combinations](../Input.md#combinations) with modifiers | [Input](input/Home.md) |
+| [Maps](../Input.md#maps) that are turned on and off | [Input](input/Home.md) |
+| [The current device](../Input.md#the-current-device) | [Input](input/Home.md) |
+| [Changing bindings](../Input.md#changing-bindings): capture, conflicts, reset, saving, and loading | [Input](input/Home.md) |
 | [Writing](../Input.md#writing) text | |
 
 ## Assets
@@ -55,8 +55,8 @@ A row is filled in the same change that makes a showcase use what it describes.
 | --- | --- |
 | [The window](../Platform.md#the-window), its events, and its size in pixels | [Lighting](lighting/Home.md) |
 | [Text input](../Platform.md#text-input) turned on while a field is edited | |
-| [Controllers](../Platform.md#controllers) that connect and disconnect | |
-| [Labels](../Platform.md#labels) of keys and buttons | |
+| [Controllers](../Platform.md#controllers) that connect and disconnect | [Input](input/Home.md) |
+| [Labels](../Platform.md#labels) of keys and buttons | [Input](input/Home.md) |
 
 ## Graphics
 
