@@ -28,7 +28,7 @@ internal sealed class MotionClock {
     if (!IsAnimated) { seconds = float.PositiveInfinity; }
 
     for (var index = _moving.Count - 1; index >= 0; index--)
-      if (!_moving[index].AdvanceMotion(seconds)) { _moving.RemoveAt(index); }
+      if (!_moving[index].Advance(seconds)) { _moving.RemoveAt(index); }
 
     foreach (var element in _leaving) element.LeavingSeconds -= seconds;
 

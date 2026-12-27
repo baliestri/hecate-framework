@@ -172,6 +172,8 @@ Compose.When(() => isPaused.Value, () => Compose.Text("Pausa").Style(panel).Tran
 - What closes or is removed is gone at once: it takes no space, does not respond, and stops following the state. Its
   last look stays on the screen until every transition in it ends. Without any, it disappears at once.
 - What is leaving disappears when the size of the window changes.
+- `Reveal` shows the characters of a `Text` one after another, such as `Compose.Text(speech).Reveal(80)` for 80 per
+  second. The text takes its whole space from the start, and a different one starts again.
 - With `ScreenStack.IsAnimated` false, everything goes at once to where it would end.
 
 ## Controls

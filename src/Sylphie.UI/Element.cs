@@ -170,6 +170,16 @@ public abstract class Element {
     return this;
   }
 
+  /// <summary>Shows the characters of a text one after another. The text takes its whole space from the start.</summary>
+  /// <param name="speed">Characters per second.</param>
+  /// <exception cref="InvalidOperationException">The element is not a text.</exception>
+  public Element Reveal(float speed) {
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(speed);
+    VerifyEditable();
+    SetRevealSpeed(speed);
+    return this;
+  }
+
   internal void Attach(Screen screen, Element? parent) {
     if (Screen is not null) {
       throw new InvalidOperationException("An element can only be in one place. Compose another one.");
@@ -235,13 +245,8 @@ public abstract class Element {
   }
 
   /// <summary>Returns whether there is still something to move. What was never placed waits.</summary>
-  internal virtual bool AdvanceMotion(float seconds) {
-    if (!_isPlaced &&
-        float.IsFinite(seconds)) { return true; }
-
-    var isChanging = _styleMotion?.Advance(seconds) ?? false;
-    return (_motion?.Advance(seconds) ?? false) || isChanging;
-  }
+  internal bool Advance(float seconds)
+    => !_isPlaced && float.IsFinite(seconds) || AdvanceMotion(seconds);
 
   /// <summary>Calculates the wanted size inside a width, both in pixels of the window.</summary>
   internal Vector2 Measure(float width) {
@@ -338,6 +343,12 @@ public abstract class Element {
   internal virtual void InvalidateItems()
     => Parent?.InvalidateItems();
 
+  /// <summary>Moves everything that belongs to this element, and returns whether there is still something to move.</summary>
+  private protected virtual bool AdvanceMotion(float seconds) {
+    var isChanging = _styleMotion?.Advance(seconds) ?? false;
+    return (_motion?.Advance(seconds) ?? false) || isChanging;
+  }
+
   private protected abstract Vector2 MeasureContent(float width);
 
   private protected virtual void ArrangeContent(RectangleF area) { }
@@ -374,6 +385,9 @@ public abstract class Element {
 
     return CurrentStyle.TextColor is { } color ? UiColor.FromRgb(color) : FindOuterTextColor();
   }
+
+  private protected virtual void SetRevealSpeed(float speed)
+    => throw new InvalidOperationException("Only a text shows its characters one after another.");
 
   private protected virtual void VerifyEditable() {
     if (Screen is not null) {

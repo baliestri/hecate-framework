@@ -52,12 +52,6 @@ internal sealed class ScrollElement(Element content, Motion? motion) : Container
     return true;
   }
 
-  internal override bool AdvanceMotion(float seconds) {
-    _elapsed += seconds;
-    _isSliding = _isSliding && _elapsed < motion!.Seconds;
-    return base.AdvanceMotion(seconds) || _isSliding;
-  }
-
   /// <summary>Moves the content only as much as needed to show an area, and returns where the area goes.</summary>
   /// <param name="area">Area on the window.</param>
   /// <param name="isFirst">Whether to show what comes before the area too, as long as the area stays visible.</param>
@@ -69,6 +63,12 @@ internal sealed class ScrollElement(Element content, Motion? motion) : Container
     wanted = MathF.Min(MathF.Max(Limit(wanted), bottom - Viewport.Height), top);
     Move(wanted - previous);
     return area with { Y = area.Y + previous - _offset };
+  }
+
+  private protected override bool AdvanceMotion(float seconds) {
+    _elapsed += seconds;
+    _isSliding = _isSliding && _elapsed < motion!.Seconds;
+    return base.AdvanceMotion(seconds) || _isSliding;
   }
 
   private protected override Vector2 MeasureContent(float width) {
