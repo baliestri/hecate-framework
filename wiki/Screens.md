@@ -3,6 +3,8 @@
 `Sylphie.UI` builds screens from C# functions that return an `Element`. There are no classes to inherit from: composing
 is calling functions, and what changes later is connected to the state of the game by bindings.
 
+The [interface showcase](prototypes/interface/Home.md) shows most of this page working.
+
 ## Example
 
 This complete `Program.cs` uses the font of the prototypes, from the root of the repository:

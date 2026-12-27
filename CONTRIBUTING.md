@@ -53,6 +53,7 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run sylphie:validate` | Does all of the above, in the right order |
 | `devenv tasks run prototype:animation` | Opens the animation showcase on Windows |
 | `devenv tasks run prototype:input` | Opens the input showcase on Windows |
+| `devenv tasks run prototype:interface` | Opens the interface showcase on Windows |
 | `devenv tasks run prototype:lighting` | Opens the lighting showcase on Windows |
 | `devenv tasks run prototype:scene` | Opens the scene showcase on Windows |
 

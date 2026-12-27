@@ -28,6 +28,7 @@ have everything that it uses.
 | --- | --- |
 | [Animation](prototypes/animation/Home.md) | Showcase of clips, a skeleton, and fading from one clip to the next |
 | [Input](prototypes/input/Home.md) | Showcase of actions, controllers, and changing the bindings |
+| [Interface](prototypes/interface/Home.md) | Showcase of controls, layout, text, dragging, and a HUD |
 | [Lighting](prototypes/lighting/Home.md) | Showcase of the sun, point lights, shadows, and glow |
 | [Scene](prototypes/scene/Home.md) | Showcase of models, entities, the isometric camera, and picking |
 | [Coverage](prototypes/Coverage.md) | What the social prototype uses of each module, and the showcase that has it |

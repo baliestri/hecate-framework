@@ -14,7 +14,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 | [Fixed-step clock](../Core.md#fixed-step-clock), for the ticks of the server | |
 | [Easing](../Core.md#easing): `SmoothStep` and `Damp` | [Scene](scene/Home.md) |
 | [Linear colors](../Core.md#colors) from `0xRRGGBB` | [Lighting](lighting/Home.md) |
-| [Signals](../Core.md#signals): values and lists that the interface follows | |
+| [Signals](../Core.md#signals): values and lists that the interface follows | [Interface](interface/Home.md) |
 | [Rays](../Core.md#rays): where one meets the ground | [Scene](scene/Home.md) |
 
 ## Input
@@ -29,7 +29,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 | [Maps](../Input.md#maps) that are turned on and off | [Input](input/Home.md) |
 | [The current device](../Input.md#the-current-device) | [Input](input/Home.md) |
 | [Changing bindings](../Input.md#changing-bindings): capture, conflicts, reset, saving, and loading | [Input](input/Home.md) |
-| [Writing](../Input.md#writing) text | |
+| [Writing](../Input.md#writing) text | [Interface](interface/Home.md) |
 
 ## Assets
 
@@ -37,8 +37,8 @@ A row is filled in the same change that makes a showcase use what it describes.
 | --- | --- |
 | [Models](../Assets.md#models) from `.glb`, with their nodes | [Scene](scene/Home.md) |
 | [Animations](../Assets.md#animations) from `.glb` | [Animation](animation/Home.md) |
-| [Fonts](../Assets.md#fonts) from TrueType | |
-| [Images](../Assets.md#images) from PNG | |
+| [Fonts](../Assets.md#fonts) from TrueType | [Interface](interface/Home.md) |
+| [Images](../Assets.md#images) from PNG | [Interface](interface/Home.md) |
 | Meshes as data, sent to the renderer | [Lighting](lighting/Home.md) |
 
 ## Animation
@@ -54,7 +54,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 | The social prototype uses | Showcase |
 | --- | --- |
 | [The window](../Platform.md#the-window), its events, and its size in pixels | [Lighting](lighting/Home.md) |
-| [Text input](../Platform.md#text-input) turned on while a field is edited | |
+| [Text input](../Platform.md#text-input) turned on while a field is edited | [Interface](interface/Home.md) |
 | [Controllers](../Platform.md#controllers) that connect and disconnect | [Input](input/Home.md) |
 | [Labels](../Platform.md#labels) of keys and buttons | [Input](input/Home.md) |
 
@@ -67,7 +67,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 | Point lights, up to the limit of a [frame](../Graphics.md#frames) | [Lighting](lighting/Home.md) |
 | The sun, its shadows, and the ambient colors | [Lighting](lighting/Home.md) |
 | Emission, bloom, ambient occlusion, and tone mapping | [Lighting](lighting/Home.md) |
-| The overlay and its image | |
+| The overlay and its image | [Interface](interface/Home.md) |
 | [Capture](../Graphics.md#rendering) to PNG | [Lighting](lighting/Home.md) |
 | VSync turned off for measurements | [Scene](scene/Home.md) |
 
@@ -75,17 +75,17 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 | The social prototype uses | Showcase |
 | --- | --- |
-| [Canvas](../UI.md#canvas), [atlas](../UI.md#atlas), and [font](../UI.md#font) | |
-| [Elements](../Screens.md#elements): text, buttons, images, and spacers | |
-| [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists | |
-| [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition | |
-| [Styles](../Screens.md#styles) and how they change when hovered, pressed, focused, and selected | |
-| [Motion](../Screens.md#motion): transitions, moves, and reveals | |
-| [Tooltips](../Screens.md#tooltips) | |
-| [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller | |
-| [Controls](../Screens.md#controls) of the interface, and the stack of screens | |
-| [Focus](../Screens.md#focus) with the keyboard and the controller | |
-| [Text fields](../Screens.md#text-fields) and the [virtual keyboard](../Screens.md#virtual-keyboard) | |
+| [Canvas](../UI.md#canvas), [atlas](../UI.md#atlas), and [font](../UI.md#font) | [Interface](interface/Home.md) |
+| [Elements](../Screens.md#elements): text, buttons, images, and spacers | [Interface](interface/Home.md) |
+| [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists | [Interface](interface/Home.md) |
+| [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition | [Interface](interface/Home.md) |
+| [Styles](../Screens.md#styles) and how they change when hovered, pressed, focused, and selected | [Interface](interface/Home.md) |
+| [Motion](../Screens.md#motion): transitions, moves, and reveals | [Interface](interface/Home.md) |
+| [Tooltips](../Screens.md#tooltips) | [Interface](interface/Home.md) |
+| [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller | [Interface](interface/Home.md) |
+| [Controls](../Screens.md#controls) of the interface, and the stack of screens | [Interface](interface/Home.md) |
+| [Focus](../Screens.md#focus) with the keyboard and the controller | [Interface](interface/Home.md) |
+| [Text fields](../Screens.md#text-fields) and the [virtual keyboard](../Screens.md#virtual-keyboard) | [Interface](interface/Home.md) |
 
 ## Network
 
@@ -104,6 +104,6 @@ A row is filled in the same change that makes a showcase use what it describes.
 | --- | --- |
 | [Components](../Engine.md#components) on entities of a Roxy World | [Scene](scene/Home.md) |
 | [Extraction](../Engine.md#extraction) of the World to a frame | [Scene](scene/Home.md) |
-| [Extraction](../Engine.md#extraction) of the canvas to a frame | |
+| [Extraction](../Engine.md#extraction) of the canvas to a frame | [Interface](interface/Home.md) |
 | [Camera](../Engine.md#camera): the view, turns, and zoom | [Lighting](lighting/Home.md) |
 | [Picking](../Engine.md#picking): from the screen to the ground, and back | [Scene](scene/Home.md) |
