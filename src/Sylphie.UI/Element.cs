@@ -314,6 +314,8 @@ public abstract class Element {
 
     var background = _styleMotion is null ? CurrentStyle.Background?.Look : _styleMotion.GetFill(CurrentStyle);
     background?.Draw(canvas, Screen!, Area);
+    var outline = _styleMotion is null ? CurrentStyle.Outline?.Look : _styleMotion.GetOutline(CurrentStyle);
+    outline?.Draw(canvas, Scale, Area, background?.Radius ?? 0);
     DrawContent(canvas);
     if (isScaled) { canvas.PopTransform(); }
 
@@ -461,6 +463,7 @@ public abstract class Element {
     }
 
     if (CurrentStyle.Background == previous.Background &&
+        CurrentStyle.Outline == previous.Outline &&
         CurrentStyle.TextColor == previous.TextColor &&
         CurrentStyle.Scale.Equals(previous.Scale)) { return; }
 

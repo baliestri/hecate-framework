@@ -130,14 +130,16 @@ Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / s
 
 ## Styles
 
-A `Style` has a background, padding, a font, and the color of the text. Text without a font or a color uses the ones of
-the nearest element outside that has them; in the end, the first font of the [atlas](UI.md#atlas) and
+A `Style` has a background, an outline, padding, a font, and the color of the text. Text without a font or a color uses
+the ones of the nearest element outside that has them; in the end, the first font of the [atlas](UI.md#atlas) and
 white.
 
 - `Fill.Color` is a plain color with rounded corners.
 - `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
 - `Selected`, `Hovered`, `Focused`, `Pressed`, and `Disabled` change parts of the style while the element is in that
   state. When two of them change the same part, the last one in this order wins.
+- `Outline` is a line inside the edges, such as `new Outline(0xF0C460, 3)`. It follows the corners of a plain
+  background, stays below the content, and takes no space.
 - `Scale` changes the size of what is drawn, around the center. The elements around stay where they are.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
 
@@ -151,8 +153,8 @@ var button = new Style {
 };
 ```
 
-- The color, the opacity, and the corners of the background, the color of the text, and the scale change this way. A
-  change in the middle of another starts from what is on the screen.
+- The color, the opacity, and the corners of the background, the outline, the color of the text, and the scale change
+  this way. A change in the middle of another starts from what is on the screen.
 - Fonts and padding change at once, because they change sizes. So does a background that goes from a color to an image,
   or to another image.
 

@@ -78,7 +78,16 @@ public sealed class Canvas {
 
   /// <summary>Draws a plain rectangle, with rounded corners when the radius is not zero.</summary>
   public void Fill(RectangleF area, Vector4 color, float radius = 0)
-    => Add(area, Font.GetSource(new RectangleF(1.5f, 1.5f, 0, 0)), color, radius);
+    => Add(area, GetPlainSource(), color, radius);
+
+  /// <summary>Draws only the outline of a rectangle, inside its edges.</summary>
+  /// <param name="area">Rectangle around which the outline goes.</param>
+  /// <param name="color">Color and opacity.</param>
+  /// <param name="thickness">Thickness, in pixels. Without one, nothing is drawn.</param>
+  /// <param name="radius">Radius of the corners outside, in pixels.</param>
+  public void Outline(RectangleF area, Vector4 color, float thickness, float radius = 0) {
+    if (thickness > 0) { Add(area, GetPlainSource(), color, radius, thickness); }
+  }
 
   /// <summary>Draws a picture stretched over an area.</summary>
   public void Paint(UiImage image, RectangleF area, Vector4 color)
@@ -138,14 +147,18 @@ public sealed class Canvas {
     }
   }
 
-  private void Add(RectangleF area, RectangleF source, Vector4 color, float radius) {
+  /// <summary>Returns a white part of the image.</summary>
+  private RectangleF GetPlainSource()
+    => Font.GetSource(new RectangleF(1.5f, 1.5f, 0, 0));
+
+  private void Add(RectangleF area, RectangleF source, Vector4 color, float radius, float thickness = 0) {
     area = _transform.Apply(area);
     if (area.Width > 0 &&
         area.Height > 0 &&
         _transform.Opacity > 0 &&
         _clip.IntersectsWith(area)) {
       _quads.Add(new UiQuad(area, source, color with { W = color.W * _transform.Opacity }, _clip,
-        radius * _transform.Scale));
+        radius * _transform.Scale, thickness * _transform.Scale));
     }
   }
 }

@@ -11,6 +11,9 @@ public sealed record Style {
   /// <summary>What is behind the content, or null for nothing.</summary>
   public Fill? Background { get; init; }
 
+  /// <summary>Line around the element, over the background, or null for none.</summary>
+  public Outline? Outline { get; init; }
+
   /// <summary>Space between the edges and the content.</summary>
   public Padding Padding { get; init; }
 
@@ -59,6 +62,7 @@ public sealed record Style {
 
       style = style with {
         Background = variation.Background ?? style.Background,
+        Outline = variation.Outline ?? style.Outline,
         Padding = variation.Padding ?? style.Padding,
         Font = variation.Font ?? style.Font,
         TextColor = variation.TextColor ?? style.TextColor,

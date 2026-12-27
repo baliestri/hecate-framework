@@ -16,7 +16,7 @@ public static class CanvasExtractor {
     // An index, unlike an enumerator of the interface, creates no garbage in each frame.
     for (var index = 0; index < quads.Count; index++) {
       var quad = quads[index];
-      frame.AddOverlay(new OverlayQuad(quad.Area, quad.Source, quad.Color, quad.Clip, quad.Radius));
+      frame.AddOverlay(new OverlayQuad(quad.Area, quad.Source, quad.Color, quad.Clip, quad.Radius, quad.Thickness));
     }
   }
 }

@@ -13,10 +13,12 @@ namespace Sylphie.Graphics;
 /// <param name="Color">Color and opacity, which multiply the ones of the image.</param>
 /// <param name="Clip">Part of the screen outside which nothing is drawn.</param>
 /// <param name="Radius">Radius of the corners, in pixels.</param>
+/// <param name="Thickness">Thickness of the outline, in pixels, or 0 to fill the rectangle.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct OverlayQuad(
   RectangleF Area,
   RectangleF Source,
   Vector4 Color,
   RectangleF Clip,
-  float Radius);
+  float Radius,
+  float Thickness = 0);

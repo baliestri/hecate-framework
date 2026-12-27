@@ -33,6 +33,7 @@ foreach (var line in font.Wrap("A lareira está ótima hoje", 140)) Console.Writ
 - `Begin` discards the previous frame and sets the size, in pixels. Everything is drawn from back to front, in the
   order of the calls.
 - `Fill` draws a rectangle, with rounded corners when it receives a radius.
+- `Outline` draws only the line around a rectangle, inside its edges, with a thickness.
 - `Write` draws one line, whose top left is the given position. Characters fall on whole pixels to stay sharp.
 - `Paint` draws a picture of the [atlas](#atlas). With a border, its corners keep their size while the rest
   stretches.

@@ -49,6 +49,17 @@ public sealed class CanvasTests {
   }
 
   [Fact]
+  public void AnOutlineIsARectangleWithAThickness() {
+    _canvas.Begin(new Vector2(200, 200));
+    _canvas.Outline(new RectangleF(10, 10, 40, 40), Vector4.One, 0);
+    _canvas.Fill(new RectangleF(10, 10, 40, 40), Vector4.One, 8);
+    _canvas.PushTransform(Vector2.Zero, 0.5f, Vector2.Zero);
+    _canvas.Outline(new RectangleF(10, 10, 40, 40), Vector4.One, 4, 8);
+    Assert.Equal([(new RectangleF(10, 10, 40, 40), 8, 0), (new RectangleF(5, 5, 20, 20), 4, 2)],
+      _canvas.Quads.Select(quad => (quad.Area, quad.Radius, quad.Thickness)));
+  }
+
+  [Fact]
   public void TransformsChangeEverythingAndAddUp() {
     _canvas.Begin(new Vector2(200, 200));
     _canvas.PushTransform(new Vector2(100, 100), 0.5f, new Vector2(0, 10), 0.5f);

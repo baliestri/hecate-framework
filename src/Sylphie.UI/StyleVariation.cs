@@ -8,6 +8,9 @@ public sealed record StyleVariation {
   /// <summary>What is behind the content.</summary>
   public Fill? Background { get; init; }
 
+  /// <summary>Line around the element.</summary>
+  public Outline? Outline { get; init; }
+
   /// <summary>Space between the edges and the content.</summary>
   public Padding? Padding { get; init; }
 
