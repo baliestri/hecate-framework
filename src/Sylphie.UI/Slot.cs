@@ -17,5 +17,8 @@ internal abstract class Slot(Element owner) {
   /// <summary>Reads the value again and applies it if it is another one.</summary>
   internal abstract void Refresh();
 
+  /// <summary>Makes the next refresh apply the value even if it is the same, because the element changed it.</summary>
+  internal abstract void Forget();
+
   internal abstract void Close();
 }

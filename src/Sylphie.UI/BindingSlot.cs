@@ -6,6 +6,7 @@ using Sylphie.Core;
 namespace Sylphie.UI;
 
 internal sealed class BindingSlot<T>(Element owner, Binding<T> binding, Action<T> apply) : Slot(owner) {
+  private bool _isStale;
   private T? _value;
   private SignalWatcher? _watcher;
 
@@ -18,7 +19,7 @@ internal sealed class BindingSlot<T>(Element owner, Binding<T> binding, Action<T
     _value = Read();
     if (_watcher is { HasSources: false }) {
       throw new InvalidOperationException(
-        "A OneWay binding read no signal, so it would never change. Use Bind.EachFrame or a plain value.");
+        "A OneWay or TwoWay binding read no signal, so it would never change. Use Bind.EachFrame or a plain value.");
     }
 
     if (IsEachFrame) { screen.AddEachFrame(this); }
@@ -28,11 +29,15 @@ internal sealed class BindingSlot<T>(Element owner, Binding<T> binding, Action<T
 
   internal override void Refresh() {
     var value = Read();
-    if (EqualityComparer<T>.Default.Equals(value, _value)) { return; }
+    if (!_isStale &&
+        EqualityComparer<T>.Default.Equals(value, _value)) { return; }
 
-    _value = value;
+    (_value, _isStale) = (value, false);
     apply(value);
   }
+
+  internal override void Forget()
+    => _isStale = true;
 
   internal override void Close() {
     IsOpen = false;

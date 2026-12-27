@@ -18,8 +18,19 @@ internal sealed class DirectionReader {
     => _awaitsStick = true;
 
   /// <summary>Returns where to go in this frame, or null.</summary>
-  internal Direction? Read(PlayerInput player, float seconds) {
+  /// <param name="player">Input of the player.</param>
+  /// <param name="seconds">Time since the previous call.</param>
+  /// <param name="isWriting">Whether the left and right arrows belong to a text.</param>
+  internal Direction? Read(PlayerInput player, float seconds, bool isWriting) {
     var (pressed, held) = (GetPressed(player), GetHeld(player));
+    if (isWriting &&
+        player.Device == InputDevice.KeyboardAndMouse) {
+      // These keys move the caret.
+      if (pressed is Direction.Left or Direction.Right) { pressed = null; }
+
+      if (held is Direction.Left or Direction.Right) { held = null; }
+    }
+
     return _repeater.Update(pressed, held, seconds);
   }
 

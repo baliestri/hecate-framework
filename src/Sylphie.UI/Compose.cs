@@ -70,6 +70,16 @@ public static class Compose {
     return new ButtonElement(content, onClick);
   }
 
+  /// <summary>Single line of text that the player edits while it has the focus. It fills the width.</summary>
+  /// <param name="text">Text, from <see cref="Bind.TwoWay{T}(Sylphie.Core.Signal{T})" />.</param>
+  /// <param name="maximumLength">Largest length that the player can write.</param>
+  /// <param name="onSubmit">Runs when the player presses Enter. It may open and close screens.</param>
+  public static Element TextField(TwoWayBinding<string> text, int maximumLength, Action? onSubmit = null) {
+    ArgumentNullException.ThrowIfNull(text);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumLength);
+    return new TextFieldElement(text, maximumLength, onSubmit);
+  }
+
   /// <summary>Shows a part of a content that is taller than the space. The wheel and the focus move it.</summary>
   /// <remarks>Without a height or <see cref="Element.Grow" /> in a column, it shows everything.</remarks>
   public static Element Scroll(Element content) {

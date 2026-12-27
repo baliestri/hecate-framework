@@ -32,6 +32,12 @@ public sealed class ScreenStack(Atlas atlas) {
   /// </summary>
   public bool HasFocus => FindFocused() is not null;
 
+  /// <summary>
+  ///   Whether the player is writing in a text field. Give it to the window, so that it sends the typed text, and turn
+  ///   off the maps of the game meanwhile, so that the keys only write.
+  /// </summary>
+  public bool IsEditing => FindField() is not null;
+
   /// <summary>Opens a screen over the others. A modal one receives the focus.</summary>
   /// <exception cref="InvalidOperationException">
   ///   The screen is already open, an element is in two places, or a OneWay binding read no signal.
@@ -116,7 +122,11 @@ public sealed class ScreenStack(Atlas atlas) {
     _hovered = control;
     if (state.WasPressed(PointerButton.Left)) {
       _pressed = control;
-      if (control is { IsEnabled: true }) { control.Screen!.Focus.Set(control); }
+      if (control is { IsEnabled: true }) {
+        control.Screen!.Focus.Set(control);
+        // Writing needs the keyboard, even on a screen that did not ask for it.
+        if (control is TextFieldElement) { Focus(control.Screen!); }
+      }
     }
 
     if (state.WasReleased(PointerButton.Left) &&
@@ -139,15 +149,18 @@ public sealed class ScreenStack(Atlas atlas) {
       return;
     }
 
-    if (_directions.Read(player, seconds) is { } direction) {
+    var field = FindField();
+    field?.Edit(player.State);
+    if (_directions.Read(player, seconds, field is not null) is { } direction) {
       _usesPointer = false;
       screen.Focus.Move(direction);
     }
 
     if (player.WasPressed(InterfaceActions.Confirm)) {
+      if (field?.OnSubmit is { } submit) { _actions.Add(submit); }
       // The first press only shows what the next one will do.
-      if (!_usesPointer &&
-          screen.Focus.Current is { IsEnabled: true } control) { Click(control); }
+      else if (!_usesPointer &&
+               screen.Focus.Current is { IsEnabled: true } control) { Click(control); }
 
       _usesPointer = false;
     }
@@ -173,6 +186,10 @@ public sealed class ScreenStack(Atlas atlas) {
 
     return null;
   }
+
+  /// <summary>Returns the text field that has the focus, or null.</summary>
+  private TextFieldElement? FindField()
+    => FindFocused()?.Focus.Current is TextFieldElement { IsEnabled: true } field ? field : null;
 
   /// <summary>Keeps the map over the ones of the game, whatever the order in which they were activated.</summary>
   private void FollowFocus(PlayerInput player) {
@@ -205,7 +222,7 @@ public sealed class ScreenStack(Atlas atlas) {
   }
 
   private void ShowStates() {
-    var focused = _usesPointer ? null : FindFocused()?.Focus.Current;
+    var focused = _usesPointer ? FindField() : FindFocused()?.Focus.Current;
     Mark(ref _shownFocused, focused, ElementStates.Focused);
     Mark(ref _shownHovered, _usesPointer ? _hovered : null, ElementStates.Hovered);
     Mark(ref _shownPressed, _pressed == _hovered ? _pressed : null, ElementStates.Pressed);

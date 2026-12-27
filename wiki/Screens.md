@@ -80,6 +80,7 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 | `Image` | Image, which always keeps its proportion |
 | `Scroll` | Part of a content that is taller than the space |
 | `Button` | Text, or any other content, that runs an action when the player presses it |
+| `TextField` | Single line of text that the player edits |
 
 - An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
@@ -118,10 +119,12 @@ Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / s
 | A plain value | Once |
 | `Bind.OneWay` | Again when one of the [signals](Core.md#signals) that it read changes |
 | `Bind.EachFrame` | In every update, for state without signals |
+| `Bind.TwoWay` | Like `OneWay`, for an element that also changes the value |
 
 - Changes appear in the next `Update`, all together.
 - A `OneWay` binding that reads no signal would never change, so opening the screen throws and suggests `EachFrame`.
-- Bindings only read. Changing a signal inside one throws.
+- Bindings only read, and changing a signal inside one throws. The exception is the second function of `TwoWay`, which
+  keeps what the player changed.
 - An error inside a binding reaches who called `Update`.
 
 ## Styles
@@ -168,6 +171,27 @@ to the `PlayerInput`, and the stack activates it, over the other maps, while a s
   uses.
 - The `Focused` style appears with the keyboard and the controller, and `Hovered` with the mouse. Moving the mouse does
   not change the focus, but a click does. After using the mouse, the first confirmation only shows the focus.
+
+## Text fields
+
+```csharp
+Compose.TextField(Bind.TwoWay(message), 120, onSubmit: Send).Width(400)
+```
+
+- A field edits its text while it has the focus. The left and right arrows, `Home`, `End`, `Backspace`, and `Delete`
+  work as usual, the other arrows move the focus, and `Enter` runs `onSubmit`.
+- Clicking a field gives the focus to its screen, even if it is not modal.
+- `ScreenStack.IsEditing` tells whether the player is writing. The window only sends typed text while it is asked to,
+  and the maps of the game would still respond to the letters:
+
+```csharp
+window.SetTextInput(screens.IsEditing); // When it changes.
+if (screens.IsEditing) { player.Deactivate(GameActions.Map); }
+else { player.Activate(GameActions.Map); }
+```
+
+- With a function to write, the field shows what the game kept:
+  `Bind.TwoWay(() => name.Value, value => name.Value = value.ToUpperInvariant())`.
 
 ## Sizes
 

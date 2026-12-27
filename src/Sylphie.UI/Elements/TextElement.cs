@@ -20,9 +20,6 @@ internal sealed class TextElement : Element {
       InvalidateMeasure();
     });
 
-  /// <summary>How much the characters stretch while the fonts are not drawn for the new size of the window.</summary>
-  private float Stretch => Scale / Screen!.Atlas.DrawnScale;
-
   private protected override Vector2 MeasureContent(float width) {
     _font = Screen!.Atlas.GetFont(FindFont());
     _lines.Clear();

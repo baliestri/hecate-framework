@@ -19,6 +19,20 @@ public static class Bind {
     return new Binding<T>(BindingKind.OneWay, () => signal.Value);
   }
 
+  /// <summary>Follows a signal and changes it when the player changes the element.</summary>
+  public static TwoWayBinding<T> TwoWay<T>(Signal<T> signal) {
+    ArgumentNullException.ThrowIfNull(signal);
+    return new TwoWayBinding<T>(OneWay(signal), value => signal.Value = value);
+  }
+
+  /// <summary>Follows what a function reads from signals, and gives another one what the player changes.</summary>
+  /// <param name="read">Returns the value to show. It must read at least one signal.</param>
+  /// <param name="write">Keeps the new value, or something else. The element shows what is read after it.</param>
+  public static TwoWayBinding<T> TwoWay<T>(Func<T> read, Action<T> write) {
+    ArgumentNullException.ThrowIfNull(write);
+    return new TwoWayBinding<T>(OneWay(read), write);
+  }
+
   /// <summary>Reads in every update, for state that has no signals.</summary>
   public static Binding<T> EachFrame<T>(Func<T> read) {
     ArgumentNullException.ThrowIfNull(read);

@@ -61,6 +61,11 @@ public abstract class Element {
 
   private protected float Scale => Screen!.Scale;
 
+  /// <summary>How much the characters stretch while the fonts are not drawn for the new size of the window.</summary>
+  private protected float Stretch => Scale / Screen!.Atlas.DrawnScale;
+
+  private protected bool IsFocused => _states.HasFlag(ElementStates.Focused);
+
   /// <summary>Sets the look.</summary>
   public Element Style(Binding<Style> style) {
     ArgumentNullException.ThrowIfNull(style);
