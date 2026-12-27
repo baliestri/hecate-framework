@@ -62,7 +62,7 @@ Console.WriteLine(window.GetLabel(GamepadButton.South));           // A, or Cros
 ```
 
 Keys follow the layout of the player's keyboard. The names are in English, so a game replaces the ones that it wants to
-translate.
+translate. Unlike the key names of SDL, they do not change while an accent is pending in another program.
 
 ## Rules of use
 
