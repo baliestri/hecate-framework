@@ -35,7 +35,7 @@ tests/
   Prototype.<Feature>.Tests  what a showcase decides without a window
 wiki/                        documentation of the framework
   prototypes/<name>/         documentation of each prototype
-docs/brand/                  logo, icon, social preview, and the script of the head in them
+docs/brand/                  logo, icon, social preview, and the scripts of the head in them
 eng/                         scripts
 ```
 

@@ -1,4 +1,4 @@
-"""Shared helpers to model with boxes. Coordinates are in game space: X right, Y up, Z toward the south wall."""
+"""Helpers to model with boxes. Coordinates are the ones of the framework: X right, Y up, Z toward the viewer."""
 
 import bpy
 
@@ -19,7 +19,7 @@ def material(name, code, emission=0.0):
 
 
 def model(name, boxes, bevel=0.025):
-    """Creates one object from (minimum, maximum, material) boxes, all in game space."""
+    """Creates one object from (minimum, maximum, material) boxes."""
     vertices, faces, slots, materials = [], [], [], []
     for low, high, surface in boxes:
         if surface not in materials:
@@ -44,15 +44,3 @@ def model(name, boxes, bevel=0.025):
     modifier.width = bevel
     modifier.segments = 1
     return result
-
-
-def save(directory, name):
-    bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(directory / f"{name}.blend"))
-    bpy.ops.export_scene.gltf(
-        filepath=str(directory / f"{name}.glb"),
-        export_format="GLB",
-        export_apply=True,
-        export_yup=True,
-        export_animation_mode="ACTIONS",
-    )

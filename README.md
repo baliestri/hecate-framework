@@ -126,7 +126,7 @@ A showcase demonstrates one capability by itself, with neutral content, and is t
 ## The name
 
 Sylphie is named after Sylphiette, a character from _Mushoku Tensei_. The logo shows her made of
-blocks, like the avatars of the social prototype.
+blocks.
 
 ## License
 

@@ -1,4 +1,4 @@
-"""Builds the head used in the logo, out of boxes like the avatars, and renders it on a transparent background."""
+"""Builds the head used in the logo, out of boxes, and renders it on a transparent background."""
 
 import math
 import sys
@@ -7,9 +7,7 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Vector
 
-ROOT = Path(__file__).resolve().parents[2]
-
-# Blender does not add other directories to the path.
+# Blender does not add the directory of the script to the path.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
