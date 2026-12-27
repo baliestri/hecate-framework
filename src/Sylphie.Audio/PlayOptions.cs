@@ -9,4 +9,7 @@ public sealed record PlayOptions {
 
   /// <summary>Volume at the start, from 0 to 1. <see cref="Voice.Volume" /> changes it later.</summary>
   public float Volume { get; init => field = Audio.Volume.Check(value); } = 1;
+
+  /// <summary>Whether it starts again when it ends, until <see cref="Voice.Stop" />.</summary>
+  public bool IsLooping { get; init; }
 }

@@ -34,6 +34,7 @@ Console.WriteLine(voice.IsPlaying);         // False
 - `Play` starts a sound and returns a `Voice`, which changes its volume, stops it, and tells whether it still plays. The
   same sound can play many times at once.
 - `Stop` can fade for some seconds. When the sound is already stopping, the shortest fade counts.
+- With `IsLooping`, the sound starts again when it ends, without a gap, until `Stop`.
 - What is asked of a voice that already ended has no effect.
 - What the game asks for is heard from the next block of the mix on.
 

@@ -49,7 +49,7 @@ public sealed class AudioMixer {
       throw new ArgumentException("A sound needs one or two channels, with complete samples.", nameof(sound));
     }
 
-    var voice = new Voice(sound, group, (options ?? PlayOptions.Default).Volume, _waiting.Count < MAXIMUM_WAITING);
+    var voice = new Voice(sound, group, options ?? PlayOptions.Default, _waiting.Count < MAXIMUM_WAITING);
     if (voice.IsPlaying) { _waiting.Enqueue(voice); }
 
     return voice;

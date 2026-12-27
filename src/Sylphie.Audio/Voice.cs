@@ -15,6 +15,11 @@ public sealed class Voice {
   private const int RAMP = SoundData.SAMPLE_RATE / 100;
 
   private readonly AudioGroup _group;
+  private readonly bool _isLooping;
+
+  /// <summary>Frames of the sound.</summary>
+  private readonly int _length;
+
   private readonly SoundData _sound;
 
   /// <summary>How much is left of the sound while it stops, from 1 to 0.</summary>
@@ -30,8 +35,11 @@ public sealed class Voice {
   private int _position;
   private volatile float _volume;
 
-  internal Voice(SoundData sound, AudioGroup group, float volume, bool isPlaying)
-    => (_sound, _group, _volume, _isPlaying) = (sound, group, volume, isPlaying);
+  internal Voice(SoundData sound, AudioGroup group, PlayOptions options, bool isPlaying) {
+    (_sound, _group, _isPlaying) = (sound, group, isPlaying);
+    (_volume, _isLooping) = (options.Volume, options.IsLooping);
+    _length = sound.Samples.Length / sound.Channels;
+  }
 
   /// <summary>Whether the sound did not end yet. It may be waiting for the next block of the mix.</summary>
   public bool IsPlaying => _isPlaying;
@@ -43,7 +51,7 @@ public sealed class Voice {
   internal bool IsLeaving { get; private set; }
 
   /// <summary>Whether a part of it was already mixed.</summary>
-  internal bool WasHeard => _position > 0;
+  internal bool WasHeard { get; private set; }
 
   internal bool IsStopping => _fadeFrames > 0;
 
@@ -72,14 +80,31 @@ public sealed class Voice {
     var goal = _volume * _group.Volume * mixerVolume;
     if (!WasHeard) { _gain = goal; }
 
+    WasHeard = true;
     var fadeFrames = IsLeaving ? RAMP : _fadeFrames;
     var fadeStep = fadeFrames > 0 ? 1.0 / fadeFrames : 0;
-    var channels = _sound.Channels;
-    var samples = _sound.Samples.AsSpan(_position * channels);
-    var frames = Math.Min(block.Length / 2, samples.Length / channels);
+    var frames = block.Length / 2;
     // The tolerance keeps the last frame of a fade from depending on how it was divided in blocks.
     if (fadeFrames > 0) { frames = (int)Math.Min(frames, Math.Ceiling(_fade / fadeStep - 1e-6)); }
 
+    var done = 0;
+    while (done < frames &&
+           _position < _length) {
+      var count = Math.Min(frames - done, _length - _position);
+      Add(block.Slice(done * 2, count * 2), goal, fadeStep);
+      done += count;
+      _position += count;
+      if (_isLooping && _position == _length) { _position = 0; }
+    }
+
+    return done == block.Length / 2 && _position < _length && _fade > 1e-6;
+  }
+
+  /// <summary>Adds frames that follow each other in the sound.</summary>
+  private void Add(Span<float> block, float goal, double fadeStep) {
+    var channels = _sound.Channels;
+    var samples = _sound.Samples.AsSpan(_position * channels);
+    var frames = block.Length / 2;
     for (var frame = 0; frame < frames; frame++) {
       const float STEP = 1f / RAMP;
       _gain = _gain < goal ? MathF.Min(_gain + STEP, goal) : MathF.Max(_gain - STEP, goal);
@@ -89,7 +114,5 @@ public sealed class Voice {
     }
 
     _fade -= fadeStep * frames;
-    _position += frames;
-    return frames == block.Length / 2 && _position * channels < _sound.Samples.Length && _fade > 1e-6;
   }
 }
