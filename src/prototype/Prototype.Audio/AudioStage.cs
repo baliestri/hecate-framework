@@ -10,7 +10,7 @@ using Sylphie.UI;
 
 namespace Prototype.Audio;
 
-/// <summary>What the window shows: a button for each sound, the volumes, and the floor.</summary>
+/// <summary>What the window shows: a button for each sound and music, the volumes, and the floor.</summary>
 public sealed class AudioStage {
   /// <summary>Width of the space for the panel, in pixels of a window that is 1080 pixels tall.</summary>
   public const float PANEL_WIDTH = 780;
@@ -121,11 +121,19 @@ public sealed class AudioStage {
           ComposeButton(Bind.EachFrame(() => _board.IsHumming ? "Hum: on" : "Hum: off"), _board.ToggleHum),
           ComposeButton(Bind.EachFrame(() => _board.IsPlaced ? "Sounds: from the disc" : "Sounds: everywhere"),
             () => _board.IsPlaced = !_board.IsPlaced)),
+        Compose.Text("Music").Style(ShowcaseTheme.Title),
+        Compose.Row(12, [
+          .. Enum.GetValues<Tune>().Select(tune => ComposeButton(tune.ToString(), () => _board.PlayMusic(tune))),
+          ComposeButton("Silence", _board.StopMusic),
+          Compose.Text(Bind.EachFrame(() => $"Playing: {_board.Tune?.ToString() ?? "nothing"}"))
+            .Style(ShowcaseTheme.Cell)
+        ]),
         Compose.Text("Volumes").Style(ShowcaseTheme.Title),
         ComposeVolume("Everything", () => mixer.Volume, volume => mixer.Volume = volume),
+        ComposeVolume("Music", () => mixer.Music.Volume, volume => mixer.Music.Volume = volume),
         ComposeVolume("Effects", () => effects.Volume, volume => effects.Volume = volume),
         ComposeVolume("Interface", () => clicks.Volume, volume => clicks.Volume = volume),
-        Compose.Text("The clicks of the buttons belong to the interface, and everything else is an effect.")
+        Compose.Text("The clicks of the buttons belong to the interface, and the other sounds are effects.")
           .Style(ShowcaseTheme.Caption),
         Compose.Text("Move the disc with W, A, S, D, the right stick, or the pointer.").Style(ShowcaseTheme.Caption),
         Compose.Text("Turn the camera with Q and E, or LB and RB. The disc is not heard outside the lighter area.")

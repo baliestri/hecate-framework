@@ -38,6 +38,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Fonts](../Assets.md#fonts) from TrueType | [Interface](interface/Home.md) |
 | [Images](../Assets.md#images) from PNG | [Interface](interface/Home.md) |
 | [Sounds](../Assets.md#sounds) from WAV | [Audio](audio/Home.md) |
+| [Music](../Assets.md#music) from OGG | [Audio](audio/Home.md) |
 | Meshes as data, sent to the renderer | [Lighting](lighting/Home.md) |
 
 ## Animation
@@ -53,7 +54,8 @@ A row is added in the same change that makes a showcase use what it describes.
 | Capability | Showcase |
 | --- | --- |
 | [Playing](../Audio.md#playing) sounds, stopping them, and fading them | [Audio](audio/Home.md) |
-| [Volumes](../Audio.md#volumes) of everything, of a group, and of a sound | [Audio](audio/Home.md) |
+| [Music](../Audio.md#music) that repeats, and the change from one to another | [Audio](audio/Home.md) |
+| [Volumes](../Audio.md#volumes) of everything, of the music, of a group, and of a sound | [Audio](audio/Home.md) |
 | Sounds that [repeat](../Audio.md#playing) | [Audio](audio/Home.md) |
 | [Positions](../Audio.md#position): distance, sides, and the listener | [Audio](audio/Home.md) |
 | The [limit](../Audio.md#limit) of sounds at the same time | [Audio](audio/Home.md) |

@@ -7,7 +7,7 @@ using Sylphie.Audio;
 
 namespace Prototype.Audio;
 
-/// <summary>The sounds of the showcase, and everything that it does with them.</summary>
+/// <summary>The sounds and the music of the showcase, and everything that it does with them.</summary>
 public sealed class SoundBoard {
   /// <summary>How many sounds <see cref="PlayMany" /> asks for, which are more than fit.</summary>
   public const int MANY = 100;
@@ -17,20 +17,27 @@ public sealed class SoundBoard {
 
   private const float FADE_SECONDS = 0.5f;
 
+  /// <summary>Seconds from one music to the other.</summary>
+  private const float CHANGE_SECONDS = 1.5f;
+
   /// <summary>Volume of each one of many sounds, which are only as loud as a single one when they are together.</summary>
   private const float MANY_VOLUME = 0.015f;
 
   private readonly SoundData _click;
   private readonly SoundData _humSound;
+  private readonly Dictionary<Tune, MusicData> _music = [];
   private readonly Dictionary<Sample, SoundData> _sounds = [];
   private readonly List<Voice> _voices = [];
   private Voice? _hum;
 
-  /// <summary>Loads the sounds.</summary>
-  /// <exception cref="AssetException">A sound is missing or is not usable.</exception>
+  /// <summary>Loads the sounds and the music.</summary>
+  /// <exception cref="AssetException">A file is missing or is not usable.</exception>
   public SoundBoard() {
     (Effects, Interface) = (Mixer.AddGroup(), Mixer.AddGroup());
     foreach (var sample in Enum.GetValues<Sample>()) _sounds.Add(sample, Load(sample.ToString()));
+
+    foreach (var tune in Enum.GetValues<Tune>())
+      _music.Add(tune, MusicLoader.Load(GetPath("music", $"{tune}.ogg")));
 
     (_click, _humSound) = (Load("click"), Load("hum"));
   }
@@ -76,6 +83,21 @@ public sealed class SoundBoard {
   /// <summary>Whether the disc hums.</summary>
   public bool IsHumming => _hum is { IsPlaying: true };
 
+  /// <summary>The music that was asked for, or null when there is none.</summary>
+  public Tune? Tune { get; private set; }
+
+  /// <summary>Changes to another music.</summary>
+  public void PlayMusic(Tune tune) {
+    Mixer.Music.Play(_music[tune], CHANGE_SECONDS);
+    Tune = tune;
+  }
+
+  /// <summary>Fades the music.</summary>
+  public void StopMusic() {
+    Mixer.Music.Stop(CHANGE_SECONDS);
+    Tune = null;
+  }
+
   /// <summary>Starts the hum, or fades it.</summary>
   public void ToggleHum() {
     if (_hum is { IsPlaying: true } hum) {
@@ -102,7 +124,7 @@ public sealed class SoundBoard {
   public void Click()
     => Mixer.Play(_click, Interface);
 
-  /// <summary>Fades all the effects.</summary>
+  /// <summary>Fades all the effects. The music goes on.</summary>
   public void Stop() {
     foreach (var voice in _voices) voice.Stop(FADE_SECONDS);
 
@@ -118,5 +140,8 @@ public sealed class SoundBoard {
   }
 
   private static SoundData Load(string name)
-    => SoundLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", "sounds", $"{name.ToLowerInvariant()}.wav"));
+    => SoundLoader.Load(GetPath("sounds", $"{name}.wav"));
+
+  private static string GetPath(string directory, string name)
+    => Path.Combine(AppContext.BaseDirectory, "Assets", directory, name.ToLowerInvariant());
 }

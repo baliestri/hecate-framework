@@ -27,7 +27,7 @@ A showcase demonstrates one capability of the framework by itself: it is an exam
 | Wiki | About |
 | --- | --- |
 | [Animation](prototypes/animation/Home.md) | Showcase of clips, a skeleton, and fading from one clip to the next |
-| [Audio](prototypes/audio/Home.md) | Showcase of sounds, their volumes and positions, and a recording of the mix |
+| [Audio](prototypes/audio/Home.md) | Showcase of sounds and music, their volumes and positions, and a recording of the mix |
 | [Input](prototypes/input/Home.md) | Showcase of actions, controllers, and changing the bindings |
 | [Interface](prototypes/interface/Home.md) | Showcase of controls, layout, text, dragging, and a HUD |
 | [Lighting](prototypes/lighting/Home.md) | Showcase of the sun, point lights, shadows, and glow |

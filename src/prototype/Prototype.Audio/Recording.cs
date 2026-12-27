@@ -11,7 +11,7 @@ namespace Prototype.Audio;
 /// <summary>Plays a fixed sequence without a sound card, to compare the result before and after a change.</summary>
 public static class Recording {
   /// <summary>Length of the sequence.</summary>
-  public const int SECONDS = 14;
+  public const int SECONDS = 23;
 
   private const int CHANNELS = 2;
   private const float ORBIT_START = 7;
@@ -39,7 +39,15 @@ public static class Recording {
     (11.5f, board => board.Disc = new Vector3(SoundBoard.REACH, 0, 0)),
     (12, board => (board.Disc, board.IsPlaced) = (new Vector3(2, 0, 0), true)),
     (12.25f, board => board.Play(Sample.Knock)),
-    (12.5f, board => board.Stop())
+    (12.5f, board => board.Stop()),
+    (14, board => board.PlayMusic(Tune.Calm)),
+    (16, board => board.PlayMusic(Tune.Lively)),
+    // The first one was still leaving, so it comes back from what is heard.
+    (16.75f, board => board.PlayMusic(Tune.Calm)),
+    (18.5f, board => board.Play(Sample.Pluck)),
+    (19, board => board.Mixer.Music.Volume = 0.25f),
+    (19.5f, board => board.Mixer.Music.Volume = 1),
+    (20.25f, board => board.StopMusic())
   ];
 
   /// <summary>Returns the samples of the left and of the right, which take turns.</summary>

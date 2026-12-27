@@ -24,6 +24,14 @@ public sealed class RecordingTests : IDisposable {
   }
 
   [Fact]
+  public void HasMusicInItsLastPart() {
+    var samples = Recording.Play(new SoundBoard());
+    foreach (var second in new[] { 15, 17, 19, 21 })
+      Assert.InRange(samples.AsSpan(second * SoundData.SAMPLE_RATE * 2, SoundData.SAMPLE_RATE).ToArray().Max(), 0.02f,
+        0.8f);
+  }
+
+  [Fact]
   public void SavesAFileThatTheLoaderReads() {
     Recording.Save(_path, [0, 0.5f, -1, 1]);
     var sound = SoundLoader.Load(_path);

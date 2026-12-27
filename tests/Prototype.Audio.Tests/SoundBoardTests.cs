@@ -131,6 +131,72 @@ public sealed class SoundBoardTests {
     Assert.InRange(ReadPeak(0.1f), 0.1f, 1);
   }
 
+  [Theory]
+  [InlineData(Tune.Calm)]
+  [InlineData(Tune.Lively)]
+  public void EachMusicRepeatsWithoutAClick(Tune tune) {
+    _board.PlayMusic(tune);
+    Assert.Equal(tune, _board.Tune);
+    Read(1);
+    var once = Read(14);
+    Assert.InRange(once.Max(MathF.Abs), 0.3f, 0.5f);
+    // It has 16 seconds, so it turns here.
+    var turn = Read(2);
+    Assert.InRange(turn.Max(MathF.Abs), 0.1f, 0.5f);
+    Assert.InRange(GetLargestStep(turn), 0, GetLargestStep(once) * 1.05f);
+  }
+
+  [Fact]
+  public void TheMusicChangesInAMoment() {
+    var other = new SoundBoard();
+    _board.PlayMusic(Tune.Calm);
+    other.PlayMusic(Tune.Lively);
+    Read(2);
+    _board.PlayMusic(Tune.Lively);
+    Assert.Equal(Tune.Lively, _board.Tune);
+    // Neither the change nor its end is silent.
+    for (var step = 0; step < 8; step++) Assert.InRange(ReadPeak(0.25f), 0.05f, 0.7f);
+
+    // It started from its beginning.
+    other.Mixer.Read(new float[2 * SoundData.SAMPLE_RATE * 2]);
+    var expected = new float[SoundData.SAMPLE_RATE];
+    other.Mixer.Read(expected);
+    Assert.Equal(expected, Read(0.5f));
+  }
+
+  [Fact]
+  public void StopLeavesTheMusicAlone() {
+    _board.PlayMusic(Tune.Calm);
+    Read(2);
+    _board.Stop();
+    Read(1);
+    Assert.InRange(ReadPeak(0.5f), 0.05f, 0.5f);
+    Assert.Equal(Tune.Calm, _board.Tune);
+    Assert.Equal(0, _board.Playing);
+  }
+
+  [Fact]
+  public void TheMusicFadesWhenItStops() {
+    _board.PlayMusic(Tune.Calm);
+    Read(2);
+    _board.StopMusic();
+    Assert.Null(_board.Tune);
+    Assert.InRange(ReadPeak(0.5f), 0.05f, 0.5f);
+    Read(1.1f);
+    Assert.Equal(0, ReadPeak(0.5f));
+  }
+
+  [Fact]
+  public void TheMusicHasAVolumeOfItsOwn() {
+    (_board.Effects.Volume, _board.Interface.Volume) = (0, 0);
+    _board.PlayMusic(Tune.Lively);
+    Read(2);
+    Assert.InRange(ReadPeak(0.5f), 0.1f, 0.5f);
+    _board.Mixer.Music.Volume = 0;
+    Read(0.1f);
+    Assert.Equal(0, ReadPeak(0.5f));
+  }
+
   private float[] Read(float seconds) {
     var samples = new float[(int)(seconds * SoundData.SAMPLE_RATE) * 2];
     _board.Mixer.Read(samples);

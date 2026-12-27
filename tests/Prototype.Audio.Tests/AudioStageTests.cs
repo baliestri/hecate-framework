@@ -46,6 +46,24 @@ public sealed class AudioStageTests {
   }
 
   [Fact]
+  public void TheButtonsOfTheMusicChangeItAndStopIt() {
+    _player.Press(Key.Down, Key.Down, Key.Down, Key.Enter);
+    Assert.Equal(Tune.Calm, _player.Board.Tune);
+    _player.Press(Key.Right, Key.Enter);
+    Assert.Equal(Tune.Lively, _player.Board.Tune);
+    _player.Press(Key.Right, Key.Enter);
+    Assert.Null(_player.Board.Tune);
+  }
+
+  [Fact]
+  public void ShowsTheMusicThatPlays() {
+    var before = _player.Draw();
+    _player.Board.PlayMusic(Tune.Lively);
+    _player.Run();
+    Assert.NotEqual(before, _player.Draw());
+  }
+
+  [Fact]
   public void TheSoundsFollowTheFloor() {
     var before = _player.Board.Mixer.Listener.Right;
     _player.Press(Key.D, Key.E);
@@ -92,18 +110,20 @@ public sealed class AudioStageTests {
 
   [Fact]
   public void TheVolumesChangeInSteps() {
-    Key[] toTheFirstVolume = [Key.Down, Key.Down, Key.Down];
+    Key[] toTheFirstVolume = [Key.Down, Key.Down, Key.Down, Key.Down];
     _player.Press([.. toTheFirstVolume, Key.Enter, Key.Enter]);
-    Assert.Equal((0.8f, 1, 1), GetVolumes());
+    Assert.Equal((0.8f, 1, 1, 1), GetVolumes());
+    _player.Press(Key.Down, Key.Enter, Key.Enter, Key.Enter, Key.Enter);
+    Assert.Equal((0.8f, 0.6f, 1, 1), GetVolumes());
     _player.Press(Key.Down, Key.Enter, Key.Down, Key.Enter, Key.Enter, Key.Enter);
-    Assert.Equal((0.8f, 0.9f, 0.7f), GetVolumes());
+    Assert.Equal((0.8f, 0.6f, 0.9f, 0.7f), GetVolumes());
     _player.Press(Key.Right, Key.Enter);
-    Assert.Equal((0.8f, 0.9f, 0.8f), GetVolumes());
+    Assert.Equal((0.8f, 0.6f, 0.9f, 0.8f), GetVolumes());
   }
 
   [Fact]
   public void TheVolumesStayBetweenZeroAndOne() {
-    _player.Press([Key.Down, Key.Down, Key.Down, .. Enumerable.Repeat(Key.Enter, 12)]);
+    _player.Press([Key.Down, Key.Down, Key.Down, Key.Down, .. Enumerable.Repeat(Key.Enter, 12)]);
     Assert.Equal(0, _player.Board.Mixer.Volume);
     _player.Press([Key.Right, .. Enumerable.Repeat(Key.Enter, 12)]);
     Assert.Equal(1, _player.Board.Mixer.Volume);
@@ -123,6 +143,7 @@ public sealed class AudioStageTests {
     Assert.True(Vector2.Distance(expected, floor.GetPlace(floor.Disc)) < 0.01f);
   }
 
-  private (float Mixer, float Effects, float Interface) GetVolumes()
-    => (_player.Board.Mixer.Volume, _player.Board.Effects.Volume, _player.Board.Interface.Volume);
+  private (float Mixer, float Music, float Effects, float Interface) GetVolumes()
+    => (_player.Board.Mixer.Volume, _player.Board.Mixer.Music.Volume, _player.Board.Effects.Volume,
+      _player.Board.Interface.Volume);
 }
