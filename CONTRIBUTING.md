@@ -55,6 +55,7 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run prototype:input` | Opens the input showcase on Windows |
 | `devenv tasks run prototype:interface` | Opens the interface showcase on Windows |
 | `devenv tasks run prototype:lighting` | Opens the lighting showcase on Windows |
+| `devenv tasks run prototype:network` | Runs the tour of the network showcase in the terminal |
 | `devenv tasks run prototype:scene` | Opens the scene showcase on Windows |
 
 The plain commands work everywhere:
@@ -101,8 +102,9 @@ Tests do not open a window. Depending on what you touched, also look at the resu
   `packages.lock.json` changes that belong to your change.
 - **A showcase shows one capability.** It is one executable in `src/prototype/Prototype.<Feature>` with a page in
   `wiki/prototypes/<feature>`, whose `Modules` table lists exactly the modules that it references. It references no
-  other prototype, mentions nothing of a game, and accepts `--capture`. `ShowcaseRulesTests` checks what it can of
-  this. The social prototype receives no new features, only what keeps it building.
+  other prototype, mentions nothing of a game, and accepts `--capture`. One without a window has a tour instead, which
+  checks what it shows. `ShowcaseRulesTests` checks what it can of this. The social prototype receives no new features,
+  only what keeps it building.
 - **A changed message changes the version.** Increase `RoomProtocol.VERSION` in the social prototype.
 - **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
   with `using System;` are complete programs and must compile.

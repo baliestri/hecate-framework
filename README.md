@@ -111,6 +111,7 @@ A showcase demonstrates one capability by itself, with neutral content, and is t
 | [Input](wiki/prototypes/input/Home.md) | Actions, controllers, and changing the bindings |
 | [Interface](wiki/prototypes/interface/Home.md) | Controls, layout, text, dragging, and what a game shows over itself |
 | [Lighting](wiki/prototypes/lighting/Home.md) | The sun, point lights, shadows, and glow |
+| [Network](wiki/prototypes/network/Home.md) | A server, its clients, and why connections end |
 | [Scene](wiki/prototypes/scene/Home.md) | Models, entities, the isometric camera, and picking |
 
 ```bash

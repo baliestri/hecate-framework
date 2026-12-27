@@ -129,5 +129,6 @@ The compiled shaders of [Graphics](Graphics.md) follow the reference and end in 
 - [Engine](Engine.md) to keep the scene in a World instead of adding instances by hand.
 - [Assets](Assets.md) to load models made in Blender.
 - [Animation](prototypes/animation/Home.md), [Input](prototypes/input/Home.md),
-  [Interface](prototypes/interface/Home.md), [Lighting](prototypes/lighting/Home.md), and
-  [Scene](prototypes/scene/Home.md) for small programs that show one capability each.
+  [Interface](prototypes/interface/Home.md), [Lighting](prototypes/lighting/Home.md),
+  [Network](prototypes/network/Home.md), and [Scene](prototypes/scene/Home.md) for small programs that show one
+  capability each.

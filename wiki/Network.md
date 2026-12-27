@@ -3,6 +3,8 @@
 `Sylphie.Network` exchanges binary messages over TCP. It knows nothing about games: a protocol registers its own
 messages, and the module takes care of connections, framing, queues, and limits. It depends on no other module.
 
+The [network showcase](prototypes/network/Home.md) shows this page working, with a server that decides.
+
 ## Example
 
 This complete `Program.cs` runs a server and a client in the same process. The server answers in capitals:

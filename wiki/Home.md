@@ -21,8 +21,8 @@ it is going; these pages describe how each part behaves today.
 ## Prototypes
 
 A showcase demonstrates one capability of the framework by itself: it is an example of how to use it, and its
-`--capture` shows whether a change broke it. The social prototype is a complete game, and stays until the showcases
-have everything that it uses.
+`--capture`, or its tour when it has no window, shows whether a change broke it. The social prototype is a complete
+game, and stays until the showcases have everything that it uses.
 
 | Wiki | About |
 | --- | --- |
@@ -30,6 +30,7 @@ have everything that it uses.
 | [Input](prototypes/input/Home.md) | Showcase of actions, controllers, and changing the bindings |
 | [Interface](prototypes/interface/Home.md) | Showcase of controls, layout, text, dragging, and a HUD |
 | [Lighting](prototypes/lighting/Home.md) | Showcase of the sun, point lights, shadows, and glow |
+| [Network](prototypes/network/Home.md) | Showcase of a server, its clients, and why connections end |
 | [Scene](prototypes/scene/Home.md) | Showcase of models, entities, the isometric camera, and picking |
 | [Coverage](prototypes/Coverage.md) | What the social prototype uses of each module, and the showcase that has it |
 

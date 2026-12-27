@@ -11,7 +11,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 | The social prototype uses | Showcase |
 | --- | --- |
-| [Fixed-step clock](../Core.md#fixed-step-clock), for the ticks of the server | |
+| [Fixed-step clock](../Core.md#fixed-step-clock), for the ticks of the server | [Network](network/Home.md) |
 | [Easing](../Core.md#easing): `SmoothStep` and `Damp` | [Scene](scene/Home.md) |
 | [Linear colors](../Core.md#colors) from `0xRRGGBB` | [Lighting](lighting/Home.md) |
 | [Signals](../Core.md#signals): values and lists that the interface follows | [Interface](interface/Home.md) |
@@ -91,12 +91,12 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 | The social prototype uses | Showcase |
 | --- | --- |
-| [Messages](../Network.md#messages) that are written, read, and listed in a catalog | |
-| [Events](../Network.md#events) read by one thread | |
-| [Connections](../Network.md#connections): sending, closing, and the reason why one ended | |
-| [Client](../Network.md#client) that connects and comes back after a fall | |
-| [Server](../Network.md#server) on a chosen address and port | |
-| [Limits](../Network.md#limits) set by `NetworkOptions` | |
+| [Messages](../Network.md#messages) that are written, read, and listed in a catalog | [Network](network/Home.md) |
+| [Events](../Network.md#events) read by one thread | [Network](network/Home.md) |
+| [Connections](../Network.md#connections): sending, closing, and the reason why one ended | [Network](network/Home.md) |
+| [Client](../Network.md#client) that connects and comes back after a fall | [Network](network/Home.md) |
+| [Server](../Network.md#server) on a chosen address and port | [Network](network/Home.md) |
+| [Limits](../Network.md#limits) set by `NetworkOptions` | [Network](network/Home.md) |
 
 ## Engine
 
