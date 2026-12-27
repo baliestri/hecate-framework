@@ -1,6 +1,8 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Numerics;
+using System.Runtime.CompilerServices;
 using Sylphie.Assets;
 
 namespace Sylphie.Audio;
@@ -20,6 +22,8 @@ public sealed class Voice {
   /// <summary>Frames of the sound.</summary>
   private readonly int _length;
 
+  private readonly float _radius;
+
   private readonly SoundData _sound;
 
   /// <summary>How much is left of the sound while it stops, from 1 to 0.</summary>
@@ -28,16 +32,25 @@ public sealed class Voice {
   /// <summary>Frames that stopping takes, or 0 while nobody asked for it.</summary>
   private volatile int _fadeFrames;
 
-  /// <summary>Volume in the last sample, which follows the one that was asked for.</summary>
-  private float _gain;
-
   private volatile bool _isPlaying;
+
+  /// <summary>Volume of the left in the last sample, which follows the one that was asked for.</summary>
+  private float _left;
+
+  /// <summary>A box, because the two threads could not share a value of this size.</summary>
+  private volatile StrongBox<Vector3>? _place;
+
   private int _position;
+
+  /// <summary>Volume of the right in the last sample.</summary>
+  private float _right;
+
   private volatile float _volume;
 
   internal Voice(SoundData sound, AudioGroup group, PlayOptions options, bool isPlaying) {
     (_sound, _group, _isPlaying) = (sound, group, isPlaying);
-    (_volume, _isLooping) = (options.Volume, options.IsLooping);
+    (_volume, _isLooping, _radius) = (options.Volume, options.IsLooping, options.Radius);
+    Position = options.Position;
     _length = sound.Samples.Length / sound.Channels;
   }
 
@@ -47,6 +60,20 @@ public sealed class Voice {
   /// <summary>Volume of this sound, from 0 to 1.</summary>
   public float Volume { get => _volume; set => _volume = Audio.Volume.Check(value); }
 
+  /// <summary>
+  ///   Where this sound is, in meters, or null to play the same everywhere. A sound in stereo that has a position plays
+  ///   in mono.
+  /// </summary>
+  public Vector3? Position {
+    get => _place?.Value;
+    set
+    {
+      if (value != Position) {
+        _place = value is { } place ? new StrongBox<Vector3>(Place.Check(place, nameof(value))) : null;
+      }
+    }
+  }
+
   /// <summary>Whether it gave its place to another sound, and is only fading.</summary>
   internal bool IsLeaving { get; private set; }
 
@@ -54,9 +81,6 @@ public sealed class Voice {
   internal bool WasHeard { get; private set; }
 
   internal bool IsStopping => _fadeFrames > 0;
-
-  /// <summary>How strong it is next to the others.</summary>
-  internal float Strength => _volume * _group.Volume * (float)_fade;
 
   /// <summary>Ends the sound. When it is already stopping, the shortest fade counts.</summary>
   /// <param name="fade">Seconds until the silence. Even zero takes a moment, so that it does not click.</param>
@@ -68,6 +92,12 @@ public sealed class Voice {
     _fadeFrames = IsStopping ? Math.Min(_fadeFrames, frames) : frames;
   }
 
+  /// <summary>Returns how strong it is next to the others.</summary>
+  internal float GetStrength(AudioListener listener) {
+    var volume = _volume * _group.Volume * (float)_fade;
+    return _place is { } place ? volume * listener.GetVolume(place.Value, _radius) : volume;
+  }
+
   internal void End()
     => _isPlaying = false;
 
@@ -76,9 +106,17 @@ public sealed class Voice {
     => IsLeaving = true;
 
   /// <summary>Adds the next frames to a block, and returns whether there is more for the next one.</summary>
-  internal bool Mix(Span<float> block, float mixerVolume) {
-    var goal = _volume * _group.Volume * mixerVolume;
-    if (!WasHeard) { _gain = goal; }
+  internal bool Mix(Span<float> block, float mixerVolume, AudioListener listener) {
+    var volume = _volume * _group.Volume * mixerVolume;
+    var goal = (Left: volume, Right: volume);
+    var place = _place;
+    if (place is not null) {
+      var (left, right) = listener.GetSides(place.Value, _radius);
+      volume *= listener.GetVolume(place.Value, _radius);
+      goal = (volume * left, volume * right);
+    }
+
+    if (!WasHeard) { (_left, _right) = goal; }
 
     WasHeard = true;
     var fadeFrames = IsLeaving ? RAMP : _fadeFrames;
@@ -91,7 +129,7 @@ public sealed class Voice {
     while (done < frames &&
            _position < _length) {
       var count = Math.Min(frames - done, _length - _position);
-      Add(block.Slice(done * 2, count * 2), goal, fadeStep);
+      Add(block.Slice(done * 2, count * 2), goal, fadeStep, place is not null);
       done += count;
       _position += count;
       if (_isLooping && _position == _length) { _position = 0; }
@@ -101,18 +139,30 @@ public sealed class Voice {
   }
 
   /// <summary>Adds frames that follow each other in the sound.</summary>
-  private void Add(Span<float> block, float goal, double fadeStep) {
+  private void Add(Span<float> block, (float Left, float Right) goal, double fadeStep, bool isMono) {
+    var frames = block.Length / 2;
+    var fade = _fade;
+    _fade -= fadeStep * frames;
+    // A sound that is too far only counts the time.
+    if (goal is (0, 0) &&
+        (_left, _right) is (0, 0)) { return; }
+
     var channels = _sound.Channels;
     var samples = _sound.Samples.AsSpan(_position * channels);
-    var frames = block.Length / 2;
     for (var frame = 0; frame < frames; frame++) {
-      const float STEP = 1f / RAMP;
-      _gain = _gain < goal ? MathF.Min(_gain + STEP, goal) : MathF.Max(_gain - STEP, goal);
-      var level = _gain * (float)(_fade - fadeStep * frame);
-      block[frame * 2] += samples[frame * channels] * level;
-      block[frame * 2 + 1] += samples[frame * channels + channels - 1] * level;
-    }
+      _left = Approach(_left, goal.Left);
+      _right = Approach(_right, goal.Right);
+      var level = (float)(fade - fadeStep * frame);
+      var (left, right) = (samples[frame * channels], samples[frame * channels + channels - 1]);
+      if (isMono) { left = right = (left + right) / 2; }
 
-    _fade -= fadeStep * frames;
+      block[frame * 2] += left * (_left * level);
+      block[frame * 2 + 1] += right * (_right * level);
+    }
+  }
+
+  private static float Approach(float volume, float goal) {
+    const float STEP = 1f / RAMP;
+    return volume < goal ? MathF.Min(volume + STEP, goal) : MathF.Max(volume - STEP, goal);
   }
 }

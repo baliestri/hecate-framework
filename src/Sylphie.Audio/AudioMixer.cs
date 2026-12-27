@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Collections.Concurrent;
+using System.Numerics;
 using Sylphie.Assets;
 
 namespace Sylphie.Audio;
@@ -22,10 +23,21 @@ public sealed class AudioMixer {
   private readonly List<Voice> _voices = new(MAXIMUM_WAITING);
 
   private readonly ConcurrentQueue<Voice> _waiting = new();
+  private volatile AudioListener _listener = new(Vector3.Zero, Vector3.UnitX);
   private volatile float _volume = 1;
 
   /// <summary>Volume of everything, from 0 to 1.</summary>
   public float Volume { get => _volume; set => _volume = Audio.Volume.Check(value); }
+
+  /// <summary>Who hears the sounds that have a position. At first, it is in the origin, with X to the right.</summary>
+  public AudioListener Listener {
+    get => _listener;
+    set
+    {
+      ArgumentNullException.ThrowIfNull(value);
+      _listener = value;
+    }
+  }
 
   /// <summary>Adds a group with a volume of its own.</summary>
   public AudioGroup AddGroup()
@@ -67,13 +79,14 @@ public sealed class AudioMixer {
     block.Clear();
     if (block.IsEmpty) { return; }
 
-    while (_waiting.TryDequeue(out var voice)) Start(voice);
+    var listener = _listener;
+    while (_waiting.TryDequeue(out var voice)) Start(voice, listener);
 
     var volume = _volume;
     var kept = 0;
     for (var index = 0; index < _voices.Count; index++) {
       var voice = _voices[index];
-      if (voice.Mix(block, volume)) { _voices[kept++] = voice; }
+      if (voice.Mix(block, volume, listener)) { _voices[kept++] = voice; }
       else { voice.End(); }
     }
 
@@ -81,7 +94,7 @@ public sealed class AudioMixer {
     foreach (ref var sample in block) sample = Limit(sample);
   }
 
-  private void Start(Voice voice) {
+  private void Start(Voice voice, AudioListener listener) {
     if (voice.IsStopping) {
       voice.End();
       return;
@@ -89,21 +102,22 @@ public sealed class AudioMixer {
 
     var count = 0;
     Voice? weakest = null;
+    var least = float.PositiveInfinity;
     foreach (var other in _voices) {
       if (other.IsLeaving) { continue; }
 
       count++;
-      if (weakest is null ||
-          other.Strength < weakest.Strength) { weakest = other; }
+      var strength = other.GetStrength(listener);
+      if (strength < least) { (weakest, least) = (other, strength); }
     }
 
     if (count == MAXIMUM_VOICES) {
-      if (voice.Strength < weakest!.Strength) {
+      if (voice.GetStrength(listener) < least) {
         voice.End();
         return;
       }
 
-      if (weakest.WasHeard) { weakest.Leave(); }
+      if (weakest!.WasHeard) { weakest.Leave(); }
       else {
         weakest.End();
         _voices.Remove(weakest);
