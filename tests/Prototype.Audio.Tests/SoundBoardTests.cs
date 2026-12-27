@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Numerics;
 using Sylphie.Assets;
 using Sylphie.Audio;
 
@@ -63,6 +64,73 @@ public sealed class SoundBoardTests {
     Assert.Equal(0, ReadPeak(0.1f));
   }
 
+  [Fact]
+  public void TheHumGoesOnUntilItIsTurnedOff() {
+    _board.ToggleHum();
+    Assert.True(_board.IsHumming);
+    Assert.InRange(ReadPeak(5), 0.6f, 0.8f);
+    Assert.Equal(1, _board.Playing);
+    _board.ToggleHum();
+    Assert.False(_board.IsHumming);
+    Read(0.6f);
+    Assert.Equal(0, _board.Playing);
+  }
+
+  [Fact]
+  public void TheHumRepeatsWithoutAClick() {
+    _board.ToggleHum();
+    var once = GetLargestStep(Read(1.9f));
+    Assert.InRange(GetLargestStep(Read(2.2f)), 0, once * 1.05f);
+  }
+
+  [Fact]
+  public void StopEndsTheHumToo() {
+    _board.ToggleHum();
+    Read(0.1f);
+    _board.Stop();
+    Assert.False(_board.IsHumming);
+    Read(0.6f);
+    Assert.Equal(0, _board.Playing);
+    _board.ToggleHum();
+    Assert.True(_board.IsHumming);
+  }
+
+  [Fact]
+  public void TheHumComesFromTheDisc() {
+    _board.Disc = new Vector3(6, 0, 0);
+    _board.ToggleHum();
+    var right = Read(0.5f);
+    Assert.True(GetEnergy(right, 1) > GetEnergy(right, 0) * 2);
+    _board.Disc = new Vector3(-6, 0, 0);
+    Read(0.1f);
+    var left = Read(0.5f);
+    Assert.True(GetEnergy(left, 0) > GetEnergy(left, 1) * 2);
+    _board.Disc = new Vector3(Floor.LIMIT, 0, 0);
+    Read(0.1f);
+    Assert.Equal(0, ReadPeak(0.1f));
+  }
+
+  [Fact]
+  public void TheEffectsComeFromTheDiscOnlyWhenAskedTo() {
+    _board.Disc = new Vector3(Floor.LIMIT, 0, 0);
+    _board.Play(Sample.Bell);
+    Assert.InRange(ReadPeak(0.1f), 0.6f, 0.8f);
+    // What is playing goes along.
+    _board.IsPlaced = true;
+    Read(0.1f);
+    Assert.Equal(0, ReadPeak(0.1f));
+    _board.Play(Sample.Bell);
+    Assert.Equal(0, ReadPeak(0.1f));
+    _board.Disc = Vector3.Zero;
+    // By now, the bells are weaker.
+    Read(0.1f);
+    Assert.InRange(ReadPeak(0.1f), 0.1f, 1);
+    _board.IsPlaced = false;
+    _board.Disc = new Vector3(Floor.LIMIT, 0, 0);
+    Read(0.1f);
+    Assert.InRange(ReadPeak(0.1f), 0.1f, 1);
+  }
+
   private float[] Read(float seconds) {
     var samples = new float[(int)(seconds * SoundData.SAMPLE_RATE) * 2];
     _board.Mixer.Read(samples);
@@ -71,6 +139,11 @@ public sealed class SoundBoardTests {
 
   private float ReadPeak(float seconds)
     => Read(seconds).Max(MathF.Abs);
+
+  /// <summary>Returns the largest difference between a sample of the left and the next one.</summary>
+  private static float GetLargestStep(float[] samples)
+    => Enumerable.Range(0, samples.Length / 2 - 1)
+      .Max(frame => MathF.Abs(samples[frame * 2 + 2] - samples[frame * 2]));
 
   private static float GetEnergy(float[] samples, int side)
     => samples.Where((_, index) => index % 2 == side).Sum(sample => sample * sample);

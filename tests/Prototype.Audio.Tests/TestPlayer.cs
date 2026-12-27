@@ -10,7 +10,6 @@ namespace Prototype.Audio.Tests;
 /// <summary>Plays the showcase without a window and without a sound card.</summary>
 internal sealed class TestPlayer {
   private const float STEP = 0.05f;
-  private readonly static Vector2 _size = new(1920, 1080);
   private readonly static Atlas _atlas = CreateAtlas();
   private readonly Canvas _canvas = new(_atlas);
   private readonly PlayerInput _input = ShowcaseActions.CreatePlayer(new InputState());
@@ -19,6 +18,9 @@ internal sealed class TestPlayer {
     Stage = new AudioStage(_atlas, _input, Board) { IsAnimated = false };
     Run();
   }
+
+  /// <summary>Size of the window that does not exist.</summary>
+  public static Vector2 Size { get; } = new(1920, 1080);
 
   public SoundBoard Board { get; } = new();
 
@@ -29,7 +31,7 @@ internal sealed class TestPlayer {
     _input.State.BeginFrame();
     change?.Invoke(_input.State);
     _input.Update(STEP);
-    Stage.Update(_size, STEP);
+    Stage.Update(Size, STEP);
   }
 
   /// <summary>Presses and releases keys, one after the other.</summary>
@@ -40,19 +42,27 @@ internal sealed class TestPlayer {
     }
   }
 
+  /// <summary>Moves the pointer, with its button held or not.</summary>
+  public void Point(Vector2 position, bool isDown)
+    => Run(state =>
+    {
+      state.MovePointer(position, Size);
+      if (state.IsDown(PointerButton.Left) != isDown) { state.SetButton(PointerButton.Left, isDown); }
+    });
+
   /// <summary>Lets the sounds go on for 0.6 s.</summary>
   public void Read()
     => Board.Mixer.Read(new float[57600]);
 
   public IReadOnlyList<UiQuad> Draw() {
-    _canvas.Begin(_size);
+    _canvas.Begin(Size);
     Stage.Draw(_canvas);
     return [.. _canvas.Quads];
   }
 
   private static Atlas CreateAtlas() {
     var atlas = ShowcaseTheme.CreateAtlas();
-    atlas.Update(_size.Y, 0);
+    atlas.Update(Size.Y, 0);
     return atlas;
   }
 }

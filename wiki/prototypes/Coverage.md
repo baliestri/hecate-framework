@@ -54,6 +54,8 @@ A row is added in the same change that makes a showcase use what it describes.
 | --- | --- |
 | [Playing](../Audio.md#playing) sounds, stopping them, and fading them | [Audio](audio/Home.md) |
 | [Volumes](../Audio.md#volumes) of everything, of a group, and of a sound | [Audio](audio/Home.md) |
+| Sounds that [repeat](../Audio.md#playing) | [Audio](audio/Home.md) |
+| [Positions](../Audio.md#position): distance, sides, and the listener | [Audio](audio/Home.md) |
 | The [limit](../Audio.md#limit) of sounds at the same time | [Audio](audio/Home.md) |
 | Mixing to a file, without a sound card | [Audio](audio/Home.md) |
 
@@ -115,4 +117,5 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Extraction](../Engine.md#extraction) of the World to a frame | [Scene](scene/Home.md) |
 | [Extraction](../Engine.md#extraction) of the canvas to a frame | [Interface](interface/Home.md) |
 | [Camera](../Engine.md#camera): the view, turns, and zoom | [Lighting](lighting/Home.md) |
+| The right of the camera, for sounds | [Audio](audio/Home.md) |
 | [Picking](../Engine.md#picking): from the screen to the ground, and back | [Scene](scene/Home.md) |

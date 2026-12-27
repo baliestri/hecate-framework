@@ -48,6 +48,11 @@ def sweep(time, noise):
     return volume * math.cos(side), volume * math.sin(side)
 
 
+def hum(time, _noise):
+    """A hum that swells. Everything in it fits a whole number of times in 2 seconds, so that it can repeat."""
+    return sum(tone(time, 165 * part) / part for part in range(1, 7)) * (0.6 + 0.4 * tone(time, 1.5))
+
+
 def soft_noise(count):
     """Noise without its highest tones, always the same."""
     source = random.Random(7)
@@ -57,21 +62,22 @@ def soft_noise(count):
         yield level * 3
 
 
-def save(name, seconds, sound):
+def save(name, seconds, sound, repeats=False):
     """Writes a file whose loudest sample is 0.7."""
     count = round(seconds * RATE)
     frames = [sound(index / RATE, noise) for index, noise in enumerate(soft_noise(count))]
     channels = 2 if isinstance(frames[0], tuple) else 1
     samples = [sample for frame in frames for sample in frame] if channels == 2 else frames
     peak = max(abs(sample) for sample in samples)
-    # The last 10 ms fade, so that nothing is cut.
+    # The last 10 ms fade, so that nothing is cut. A sound that repeats goes on from its beginning.
     last = RATE // 100
-    levels = [min((count - 1 - index // channels) / last, 1) * 0.7 * 32767 / peak for index in range(len(samples))]
+    ends = [1 if repeats else min((count - 1 - index // channels) / last, 1) for index in range(len(samples))]
     with wave.open(str(TARGET / f"{name}.wav"), "wb") as file:
         file.setnchannels(channels)
         file.setsampwidth(2)
         file.setframerate(RATE)
-        file.writeframes(b"".join(struct.pack("<h", round(s * v)) for s, v in zip(samples, levels, strict=True)))
+        levels = (sample * end * 0.7 * 32767 / peak for sample, end in zip(samples, ends, strict=True))
+        file.writeframes(b"".join(struct.pack("<h", round(level)) for level in levels))
 
 
 TARGET.mkdir(exist_ok=True)
@@ -80,3 +86,4 @@ save("knock", 0.3, knock)
 save("bell", 2.5, bell)
 save("sweep", 1.5, sweep)
 save("click", 0.05, click)
+save("hum", 2.0, hum, repeats=True)

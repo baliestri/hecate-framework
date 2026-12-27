@@ -12,6 +12,7 @@
     <ProjectReference Include="../../src/prototype/Prototype.Audio/Prototype.Audio.csproj" />
     <ProjectReference Include="../../src/Sylphie.Assets/Sylphie.Assets.csproj" />
     <ProjectReference Include="../../src/Sylphie.Audio/Sylphie.Audio.csproj" />
+    <ProjectReference Include="../../src/Sylphie.Engine/Sylphie.Engine.csproj" />
     <ProjectReference Include="../../src/Sylphie.Input/Sylphie.Input.csproj" />
     <ProjectReference Include="../../src/Sylphie.UI/Sylphie.UI.csproj" />
   </ItemGroup>

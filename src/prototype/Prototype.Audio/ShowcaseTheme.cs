@@ -11,6 +11,9 @@ public static class ShowcaseTheme {
   private readonly static FontFace _body = new(_font, 24);
   private readonly static FontFace _title = new(_font, 32);
 
+  /// <summary>Space between the panel and the edges of the window.</summary>
+  public static Style Margin { get; } = new() { Padding = 24 };
+
   /// <summary>Area behind the controls.</summary>
   public static Style Panel { get; } =
     new() { Background = Fill.Color(0x262B3A, 16), Padding = 28, TextColor = 0xF2F4F8 };

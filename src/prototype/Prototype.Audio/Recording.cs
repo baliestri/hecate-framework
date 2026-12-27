@@ -1,17 +1,21 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Numerics;
 using System.Text;
 using Sylphie.Assets;
+using Sylphie.Audio;
 
 namespace Prototype.Audio;
 
 /// <summary>Plays a fixed sequence without a sound card, to compare the result before and after a change.</summary>
 public static class Recording {
   /// <summary>Length of the sequence.</summary>
-  public const int SECONDS = 8;
+  public const int SECONDS = 14;
 
   private const int CHANNELS = 2;
+  private const float ORBIT_START = 7;
+  private const float ORBIT_END = 11;
 
   /// <summary>Samples in each block, which are 10 ms, as when a sound card asks for them.</summary>
   private const int BLOCK = SoundData.SAMPLE_RATE / 100 * CHANNELS;
@@ -28,7 +32,14 @@ public static class Recording {
     (3.5f, board => board.Effects.Volume = 1),
     (4.5f, board => board.PlayMany()),
     (5.5f, board => board.Stop()),
-    (6.25f, board => board.Click())
+    (6.25f, board => board.Click()),
+    (ORBIT_START, board => board.ToggleHum()),
+    // The camera sees the other side, so the left and the right change places.
+    (ORBIT_END, board => board.Mixer.Listener = new AudioListener(Vector3.Zero, -Vector3.UnitX)),
+    (11.5f, board => board.Disc = new Vector3(SoundBoard.REACH, 0, 0)),
+    (12, board => (board.Disc, board.IsPlaced) = (new Vector3(2, 0, 0), true)),
+    (12.25f, board => board.Play(Sample.Knock)),
+    (12.5f, board => board.Stop())
   ];
 
   /// <summary>Returns the samples of the left and of the right, which take turns.</summary>
@@ -40,6 +51,12 @@ public static class Recording {
       var time = (float)start / CHANNELS / SoundData.SAMPLE_RATE;
       while (next < _steps.Length &&
              _steps[next].Time <= time) _steps[next++].Run(board);
+
+      // One turn around who listens.
+      if (time is >= ORBIT_START and < ORBIT_END) {
+        var (sine, cosine) = MathF.SinCos((time - ORBIT_START) / (ORBIT_END - ORBIT_START) * MathF.Tau);
+        board.Disc = new Vector3(cosine, 0, sine) * (SoundBoard.REACH / 2);
+      }
 
       board.Mixer.Read(samples.AsSpan(start, BLOCK));
     }
