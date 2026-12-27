@@ -136,8 +136,8 @@ white.
 
 - `Fill.Color` is a plain color with rounded corners.
 - `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
-- `Selected`, `Hovered`, `Focused`, `Pressed`, and `Disabled` change parts of the style while the element is in that
-  state. When two of them change the same part, the last one in this order wins.
+- `Selected`, `Hovered`, `Focused`, `Pressed`, `Disabled`, and `Targeted` change parts of the style while the element is
+  in that state. When two of them change the same part, the last one in this order wins.
 - `Outline` is a line inside the edges, such as `new Outline(0xF0C460, 3)`. It follows the corners of a plain
   background, stays below the content, and takes no space.
 - `Scale` changes the size of what is drawn, around the center. The elements around stay where they are.
@@ -196,6 +196,25 @@ Compose.Button("Sofá", TakeSofa).Tooltip(() => Compose.Text("2 × 1 ladrilhos")
 - Pressing the element or using the wheel hides it until the player goes to another one.
 - The pointer passes through it, but not through an element that has one. Plain elements and disabled controls may have
   one too.
+
+## Drag and drop
+
+`Drag` lets the player take a value of the game from an element, and `Drop` lets another element receive it:
+
+```csharp
+slot.Drag(() => GetItem(index), item => Compose.Image(item.Picture).Width(72))
+  .Drop<Item>(item => item.Slot != index, item => Swap(item.Slot, index));
+```
+
+- Dragging starts when the pointer moves a little with the button down. Until then it is a click, and after that it is
+  not one anymore. A null value means that there is nothing to take.
+- The second function of `Drag` composes what follows the pointer, over every screen.
+- `Drop` only receives values of its type that the first function accepts. Meanwhile the element is `Targeted`, which
+  wins over the other states of its style. The second function runs with the actions of the buttons, so it may open and
+  close screens.
+- `ScreenStack.Dragged` is the value being dragged, and `ScreenStack.DroppedOutside` is, for one frame, the one that the
+  player dropped where there is no interface. Dropping it over the rest of the interface does nothing.
+- `Esc`, a new modal screen, the end of the element that gave the value, and a window that loses the focus cancel it.
 
 ## Controls
 

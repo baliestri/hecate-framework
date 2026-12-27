@@ -16,6 +16,7 @@ public sealed class ScreenStack {
   private readonly Atlas _atlas;
   private readonly MotionClock _clock = new();
   private readonly DirectionReader _directions = new();
+  private readonly DragView _drag;
   private readonly List<Screen> _focused = [];
   private readonly List<LeavingScreen> _leaving = [];
   private readonly List<Screen> _screens = [];
@@ -23,6 +24,7 @@ public sealed class ScreenStack {
   private readonly Repeater<TextCommand> _writing = new();
   private TextFieldElement? _dismissed;
   private float _drawnScale;
+  private Element? _grabbed;
   private Element? _hovered;
   private KeyboardView? _keyboard;
   private Element? _pointed;
@@ -30,13 +32,14 @@ public sealed class ScreenStack {
   private Element? _shownFocused;
   private Element? _shownHovered;
   private Element? _shownPressed;
+  private Element? _shownTargeted;
   private Vector2 _size;
   private bool _usesPointer;
 
   /// <summary>Creates an empty stack.</summary>
   /// <param name="atlas">Fonts and images of the screens.</param>
   public ScreenStack(Atlas atlas)
-    => (_atlas, _tooltip) = (atlas, new TooltipView(atlas, _clock));
+    => (_atlas, _drag, _tooltip) = (atlas, new DragView(atlas, _clock), new TooltipView(atlas, _clock));
 
   /// <summary>Appears when a text field gets the focus while the player uses a controller.</summary>
   /// <remarks>The player needs <see cref="InterfaceActions.TextMap" />.</remarks>
@@ -52,6 +55,12 @@ public sealed class ScreenStack {
 
   /// <summary>Whether the pointer is over something of the interface, so that a click is not for the game.</summary>
   public bool IsPointerOver { get; private set; }
+
+  /// <summary>What the player is dragging, from <see cref="Element.Drag" />, or null.</summary>
+  public object? Dragged => _drag.Value;
+
+  /// <summary>What the player dropped out of the interface in this frame, or null.</summary>
+  public object? DroppedOutside { get; private set; }
 
   /// <summary>
   ///   Whether a screen receives the keyboard and the controller. Turn off the maps of the game meanwhile.
@@ -122,15 +131,21 @@ public sealed class ScreenStack {
   public void Update(PlayerInput player, Vector2 size, float seconds) {
     ArgumentNullException.ThrowIfNull(player);
     Move(size, seconds);
+    DroppedOutside = null;
     // What the player answers to is what the last frame showed.
     if (player is { IsCapturing: false, Captured: null }) {
       UpdatePointer(player, size);
       UpdateCommands(player, seconds);
     }
-    else { _pressed = null; }
+    else {
+      (_pressed, _grabbed) = (null, null);
+      _drag.Cancel();
+    }
 
     RunActions();
     foreach (var screen in _screens) screen.Update(size);
+
+    if (IsDragLost()) { _drag.Cancel(); }
 
     FindFocused()?.UpdateFocus();
     UpdateKeyboard(player, size);
@@ -140,6 +155,7 @@ public sealed class ScreenStack {
     foreach (var screen in _screens) screen.Place(size);
 
     _keyboard?.Screen.Place(size);
+    _drag.Update(player.State.Pointer * size, size);
     _tooltip.Update(_usesPointer ? _pointed : FindFocusedControl(), IsActing(player), size, seconds);
   }
 
@@ -153,6 +169,7 @@ public sealed class ScreenStack {
     }
 
     _keyboard?.Screen.Draw(canvas);
+    _drag.Draw(canvas);
     _tooltip.Draw(canvas);
   }
 
@@ -185,7 +202,7 @@ public sealed class ScreenStack {
 
     _hovered = control;
     if (state.WasPressed(PointerButton.Left)) {
-      _pressed = control;
+      (_pressed, _grabbed) = (control, DragView.FindSource(_pointed));
       if (control is { IsEnabled: true }) {
         control.Screen!.Focus.Set(control);
         // Writing needs the keyboard, even on a screen that did not ask for it.
@@ -193,12 +210,52 @@ public sealed class ScreenStack {
       }
     }
 
+    if (_grabbed is not null &&
+        (state.IsDragging(PointerButton.Left) || state.WasDropped(PointerButton.Left))) {
+      // From here on, letting go is not a click.
+      if (_drag.TryStart(_grabbed)) { _pressed = null; }
+
+      _grabbed = null;
+    }
+
+    if (Dragged is not null) { UpdateDrag(player); }
+
     if (state.WasReleased(PointerButton.Left) &&
         control is { IsEnabled: true } &&
         control == _pressed) { Click(control); }
 
-    if (!state.IsDown(PointerButton.Left)) { _pressed = null; }
+    if (!state.IsDown(PointerButton.Left)) { (_pressed, _grabbed) = (null, null); }
   }
+
+  private void UpdateDrag(PlayerInput player) {
+    var isDropped = player.State.WasReleased(PointerButton.Left);
+    // Without any of the two, the window lost the focus.
+    if (player.Device == InputDevice.Gamepad ||
+        !isDropped && !player.State.IsDown(PointerButton.Left)) {
+      _drag.Cancel();
+      return;
+    }
+
+    _drag.Aim(_pointed);
+    if (!isDropped) { return; }
+
+    if (!IsPointerOver) { DroppedOutside = Dragged; }
+
+    Drop();
+  }
+
+  /// <summary>Gives the value to the target, if there is one.</summary>
+  private void Drop() {
+    if (_drag is { Target.DropTarget: { } target, Value: { } value }) { _actions.Add(() => target.Drop(value)); }
+
+    _drag.Cancel();
+  }
+
+  /// <summary>Whether the element that gave the value is gone, disabled, or below a new modal screen.</summary>
+  private bool IsDragLost()
+    => _drag.Source is { } source &&
+       (source is not { Screen: not null, IsLeaving: false, IsEnabled: true } ||
+        _screens.IndexOf(source.Screen) < _screens.FindLastIndex(static screen => screen.IsModal));
 
   /// <summary>Moves the closest scroll that still has something to show.</summary>
   private static void Scroll(Element? element, float distance) {
@@ -208,6 +265,12 @@ public sealed class ScreenStack {
   }
 
   private void UpdateCommands(PlayerInput player, float seconds) {
+    if (Dragged is not null) {
+      if (player.WasPressed(InterfaceActions.Back)) { _drag.Cancel(); }
+
+      return;
+    }
+
     if (FindFocused() is not { } screen) {
       _directions.AwaitStick();
       return;
@@ -335,7 +398,7 @@ public sealed class ScreenStack {
   /// <summary>Keeps the map over the ones of the game, whatever the order in which they were activated.</summary>
   private void FollowFocus(PlayerInput player) {
     player.Deactivate(InterfaceActions.Map);
-    if (HasFocus) { player.Activate(InterfaceActions.Map); }
+    if (HasFocus || Dragged is not null) { player.Activate(InterfaceActions.Map); }
 
     if (_keyboard is not null) { player.Activate(InterfaceActions.TextMap); }
     else { player.Deactivate(InterfaceActions.TextMap); }
@@ -368,8 +431,9 @@ public sealed class ScreenStack {
   private void ShowStates() {
     var focused = _usesPointer ? FindField() : FindFocusedControl();
     Mark(ref _shownFocused, focused, ElementStates.Focused);
-    Mark(ref _shownHovered, _usesPointer ? _hovered : null, ElementStates.Hovered);
+    Mark(ref _shownHovered, _usesPointer && Dragged is null ? _hovered : null, ElementStates.Hovered);
     Mark(ref _shownPressed, _pressed == _hovered ? _pressed : null, ElementStates.Pressed);
+    Mark(ref _shownTargeted, _drag.Target, ElementStates.Targeted);
   }
 
   private static void Mark(ref Element? shown, Element? element, ElementStates state) {

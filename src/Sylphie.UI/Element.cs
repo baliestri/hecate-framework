@@ -51,6 +51,12 @@ public abstract class Element {
   /// <summary>Composes what explains the element, or null.</summary>
   internal Func<Element>? TooltipContent { get; private set; }
 
+  /// <summary>What the player takes by dragging the element, or null.</summary>
+  internal DragSource? DragSource { get; private set; }
+
+  /// <summary>What the player may drop on the element, or null.</summary>
+  internal DropTarget? DropTarget { get; private set; }
+
   /// <summary>What a click does.</summary>
   internal virtual Action? Action => null;
 
@@ -78,7 +84,8 @@ public abstract class Element {
 
   /// <summary>Whether the pointer stops here, instead of reaching what is behind.</summary>
   private protected virtual bool IsSolid
-    => IsControl || TooltipContent is not null || CurrentStyle.Background is not null;
+    => IsControl || TooltipContent is not null || DragSource is not null || DropTarget is not null ||
+       CurrentStyle.Background is not null;
 
   private protected float Scale => Screen!.Scale;
 
@@ -178,6 +185,28 @@ public abstract class Element {
     ArgumentNullException.ThrowIfNull(compose);
     VerifyEditable();
     TooltipContent = compose;
+    return this;
+  }
+
+  /// <summary>Lets the player drag a value from the element. Until the pointer moves, pressing is still a click.</summary>
+  /// <param name="read">Returns the value when the player starts to drag, or null when there is nothing to take.</param>
+  /// <param name="compose">Creates what follows the player, over every screen. The pointer passes through it.</param>
+  public Element Drag<T>(Func<T?> read, Func<T, Element> compose) where T : class {
+    ArgumentNullException.ThrowIfNull(read);
+    ArgumentNullException.ThrowIfNull(compose);
+    VerifyEditable();
+    DragSource = new DragSource(read, value => compose((T)value));
+    return this;
+  }
+
+  /// <summary>Lets the player drop values of a type on the element, which is then <see cref="Style.Targeted" />.</summary>
+  /// <param name="accepts">Whether a value may be dropped here. It runs in every frame in which the player is here.</param>
+  /// <param name="drop">Receives the value. It may open and close screens.</param>
+  public Element Drop<T>(Predicate<T> accepts, Action<T> drop) where T : class {
+    ArgumentNullException.ThrowIfNull(accepts);
+    ArgumentNullException.ThrowIfNull(drop);
+    VerifyEditable();
+    DropTarget = new DropTarget(value => value is T item && accepts(item), value => drop((T)value));
     return this;
   }
 
