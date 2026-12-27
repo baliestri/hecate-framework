@@ -1,8 +1,8 @@
 # UI
 
-`Sylphie.UI` lays out text, text fields, and buttons as a list of rectangles. It does not draw and does not know the
+`Sylphie.UI` lays out text, pictures, and controls as a list of rectangles. It does not draw and does not know the
 renderer, so tests can read what would be on the screen. This page has the parts that draw; [Screens](Screens.md) has
-the system that places and updates them.
+the system that places and updates them, with buttons and text fields.
 
 ## Example
 
@@ -12,7 +12,6 @@ using System;
 using System.Drawing;
 using System.Numerics;
 using Sylphie.Assets;
-using Sylphie.Input;
 using Sylphie.UI;
 
 var font = new Font(FontLoader.Load("src/prototype/Fonts/VarelaRound-Regular.ttf", 22));
@@ -27,20 +26,6 @@ Console.WriteLine(canvas.Quads.Count); // 5
 foreach (var line in font.Wrap("A lareira está ótima hoje", 140)) Console.WriteLine(line);
 // A lareira está
 // ótima hoje
-
-// A field that receives what was typed in a frame.
-var input = new InputState();
-var field = new TextField(10);
-input.AddText("Sylphi");
-input.SetKey(Key.Backspace, true);
-field.Update(input);
-Console.WriteLine($"{field.Text} {field.Caret}"); // Sylph 5
-
-// Buttons centered at the bottom of an area.
-var bar = new ButtonBar(font, ["Chair", "Sofa"]);
-bar.Arrange(new RectangleF(16, 16, 1248, 688));
-Console.WriteLine(bar.Find(new Vector2(610, bar.Top + 5))); // 0
-Console.WriteLine(bar.Find(new Vector2(20, 20)) is null);   // True
 ```
 
 ## Canvas
@@ -76,21 +61,3 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 - `Wrap` breaks text at spaces, and inside words that do not fit in a line. It removes the spaces at the edges, and
   empty text gives no lines.
 - A character that the font does not have appears as a question mark.
-
-## Text field
-
-- `TextField` edits a single line, with the arrows, `Home`, `End`, `Backspace`, and `Delete`. Held keys repeat.
-- The limit of length counts the `char` values of the text. What does not fit is ignored, and so are control characters.
-- Emoji and other characters made of two `char` values are inserted, crossed, and removed as one.
-- `Draw` shows the part of the text around the caret that fits in the area.
-- There is no selection, copy, or paste.
-
-The field handles neither `Enter` nor `Esc`, which mean different things in each screen.
-
-## Buttons
-
-- `ButtonBar` places buttons side by side, centered at the bottom of an area, and splits them in rows when they do not
-  fit. Call `Arrange` whenever the area changes.
-- `Find` returns the index of the button at a point in pixels. The pointer of [Input](Input.md) goes from 0 to 1, so
-  multiply it by the size first.
-- The bar has no state: `Draw` receives which button is under the pointer and which one is selected.

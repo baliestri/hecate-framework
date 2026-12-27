@@ -180,6 +180,9 @@ Compose.TextField(Bind.TwoWay(message), 120, onSubmit: Send).Width(400)
 
 - A field edits its text while it has the focus. The left and right arrows, `Home`, `End`, `Backspace`, and `Delete`
   work as usual, the other arrows move the focus, and `Enter` runs `onSubmit`.
+- The limit of length counts the `char` values of the text. What does not fit is ignored, and so are control characters.
+  Emoji and other characters made of two `char` values are inserted, crossed, and removed as one.
+- There is no selection, copy, or paste.
 - Clicking a field gives the focus to its screen, even if it is not modal.
 - `ScreenStack.IsEditing` tells whether the player is writing. The window only sends typed text while it is asked to,
   and the maps of the game would still respond to the letters:
