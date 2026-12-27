@@ -36,4 +36,21 @@ internal sealed class TestMixer {
   /// <summary>Returns the left of the frame that comes after some others.</summary>
   public float ReadAfter(int frames)
     => Read(frames + 1)[^2];
+
+  /// <summary>
+  ///   Returns the bytes that this thread allocates to read 20 blocks. A garbage collection that other tests cause can
+  ///   add some to the count, but not every time, and what the mixer allocates is always there.
+  /// </summary>
+  public long MeasureAllocations() {
+    var block = new float[RAMP * 2];
+    var least = long.MaxValue;
+    for (var attempt = 0; attempt < 5; attempt++) {
+      var before = GC.GetAllocatedBytesForCurrentThread();
+      for (var index = 0; index < 20; index++) Mixer.Read(block);
+
+      least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    return least;
+  }
 }

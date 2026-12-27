@@ -112,14 +112,10 @@ public sealed class VoiceLimitTests {
     // The first reads compile the code and make room for the sounds.
     Fill(0.5f);
     _test.Play(TestMixer.Constant(0.1f));
-    var block = new float[960];
-    for (var index = 0; index < 50; index++) _test.Mixer.Read(block);
-
+    _test.Read(TestMixer.RAMP * 10);
+    // It takes the place of another one, fades, and leaves.
     _test.Play(TestMixer.Constant(0.1f)).Stop(0.01f);
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var index = 0; index < 20; index++) _test.Mixer.Read(block);
-
-    Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    Assert.Equal(0, _test.MeasureAllocations());
   }
 
   private Voice[] Fill(float volume, int count = LIMIT) {
