@@ -29,7 +29,7 @@ internal readonly record struct FillLook(ImageFile? Image, Vector4 Color, float 
     return first.Image != second.Image
       ? second
       : second with {
-        Color = Mix(first.Color, second.Color, amount), Radius = float.Lerp(first.Radius, second.Radius, amount)
+        Color = UiColor.Mix(first.Color, second.Color, amount), Radius = float.Lerp(first.Radius, second.Radius, amount)
       };
   }
 
@@ -39,13 +39,5 @@ internal readonly record struct FillLook(ImageFile? Image, Vector4 Color, float 
     if (Image is null) { canvas.Fill(area, Color, Radius * screen.Scale); }
     else if (Border > 0) { canvas.Paint(screen.Atlas.GetImage(Image), area, Color, Border, screen.Scale); }
     else { canvas.Paint(screen.Atlas.GetImage(Image), area, Color); }
-  }
-
-  /// <summary>The most visible color weighs more, so that a faint one does not tint the way.</summary>
-  private static Vector4 Mix(Vector4 from, Vector4 to, float amount) {
-    var opacity = float.Lerp(from.W, to.W, amount);
-    return opacity <= 0
-      ? to with { W = 0 }
-      : (Vector4.Lerp(from * from.W, to * to.W, amount) / opacity) with { W = opacity };
   }
 }

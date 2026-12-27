@@ -130,14 +130,16 @@ Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / s
 
 ## Styles
 
-A `Style` has a background, padding, a font, and the color of the text. Text without a font or a color uses the ones of
-the nearest element outside that has them; in the end, the first font of the [atlas](UI.md#atlas) and
+A `Style` has a background, an outline, padding, a font, and the color of the text. Text without a font or a color uses
+the ones of the nearest element outside that has them; in the end, the first font of the [atlas](UI.md#atlas) and
 white.
 
 - `Fill.Color` is a plain color with rounded corners.
 - `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
-- `Selected`, `Hovered`, `Focused`, `Pressed`, and `Disabled` change parts of the style while the element is in that
-  state. When two of them change the same part, the last one in this order wins.
+- `Selected`, `Hovered`, `Focused`, `Pressed`, `Disabled`, and `Targeted` change parts of the style while the element is
+  in that state. When two of them change the same part, the last one in this order wins.
+- `Outline` is a line inside the edges, such as `new Outline(0xF0C460, 3)`. It follows the corners of a plain
+  background, stays below the content, and takes no space.
 - `Scale` changes the size of what is drawn, around the center. The elements around stay where they are.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
 
@@ -151,8 +153,8 @@ var button = new Style {
 };
 ```
 
-- The color, the opacity, and the corners of the background, the color of the text, and the scale change this way. A
-  change in the middle of another starts from what is on the screen.
+- The color, the opacity, and the corners of the background, the outline, the color of the text, and the scale change
+  this way. A change in the middle of another starts from what is on the screen.
 - Fonts and padding change at once, because they change sizes. So does a background that goes from a color to an image,
   or to another image.
 
@@ -178,12 +180,54 @@ Compose.When(() => isPaused.Value, () => Compose.Text("Pausa").Style(panel).Tran
   order: `row.Move(Motion.Bounce(0.2f))`. Appearing, a scroll, and a new size of the window do not count.
 - With `ScreenStack.IsAnimated` false, everything goes at once to where it would end.
 
+## Tooltips
+
+`Tooltip` explains an element when the player stays at it for a moment, with the pointer or with the focus:
+
+```csharp
+Compose.Button("Sofá", TakeSofa).Tooltip(() => Compose.Text("2 × 1 ladrilhos").Style(note).Transition(fade));
+```
+
+- The function composes any content, each time that the tooltip appears. Its bindings work as in any other screen, and
+  its `Transition` moves it.
+- It appears after 0.4 seconds, or at once when the player comes from another one. There is one at a time, over every
+  screen.
+- It stays above the element, or below where there is no space, and never leaves the window.
+- Pressing the element or using the wheel hides it until the player goes to another one.
+- The pointer passes through it, but not through an element that has one. Plain elements and disabled controls may have
+  one too.
+
+## Drag and drop
+
+`Drag` lets the player take a value of the game from an element, and `Drop` lets another element receive it:
+
+```csharp
+slot.Drag(() => GetItem(index), item => Compose.Image(item.Picture).Width(72))
+  .Drop<Item>(item => item.Slot != index, item => Swap(item.Slot, index));
+```
+
+- Dragging starts when the pointer moves a little with the button down. Until then it is a click, and after that it is
+  not one anymore. A null value means that there is nothing to take.
+- The second function of `Drag` composes what follows the pointer, over every screen.
+- `Drop` only receives values of its type that the first function accepts. Meanwhile the element is `Targeted`, which
+  wins over the other states of its style. The second function runs with the actions of the buttons, so it may open and
+  close screens.
+- `ScreenStack.Dragged` is the value being dragged, and `ScreenStack.DroppedOutside` is, for one frame, the one that the
+  player dropped where there is no interface. Dropping it over the rest of the interface does nothing.
+- `Esc`, a new modal screen, the end of the element that gave the value, and a window that loses the focus cancel it.
+- With a controller, the `PlayerInput` also needs `InterfaceActions.DragMap`. X takes the value of the control that has
+  the focus, the directions carry it, X or A drop it, and B gives up without leaving the screen. Only controls can
+  receive it. Changing the device in the middle cancels it.
+
 ## Controls
 
 - A click counts when the button of the mouse goes down and up over the same control.
 - The action of a button runs inside `ScreenStack.Update`, after the input was handled and before the elements are
   placed. It may open and close screens, and what it changes appears in the same frame.
 - `Enabled` turns off a control, or every control inside an element. `Selected` marks the current choice.
+- `On` runs something when the player presses a button of the game while the pointer or the focus is at an element, such
+  as `slot.On(GameActions.Discard, Discard)`. The closest element with that action responds. The map of the action has
+  to be active, and nothing runs while the player drags something.
 - `ScreenStack.IsPointerOver` tells whether the pointer is over a control, over anything with a background, or stopped
   by a modal screen. Check it before using a click in the game. `IgnorePointer` lets the pointer pass through an
   element, such as a name over a character.

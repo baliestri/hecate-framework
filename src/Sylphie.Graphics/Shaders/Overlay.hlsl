@@ -11,6 +11,7 @@ struct QuadInput {
   float4 color : TEXCOORD2;
   float4 clip : TEXCOORD3; // xy: top left, zw: size, in pixels
   float radius : TEXCOORD4;
+  float thickness : TEXCOORD5; // Of the outline, or 0 to fill the rectangle.
   uint corner : SV_VertexID;
 };
 
@@ -21,6 +22,7 @@ struct QuadOutput {
   nointerpolation float2 extent : TEXCOORD2;
   nointerpolation float4 color : TEXCOORD3;
   nointerpolation float radius : TEXCOORD4;
+  nointerpolation float thickness : TEXCOORD5;
 };
 
 QuadOutput VSMain(QuadInput input) {
@@ -37,6 +39,7 @@ QuadOutput VSMain(QuadInput input) {
   output.extent = input.area.zw * 0.5;
   output.color = input.color;
   output.radius = input.radius;
+  output.thickness = input.thickness;
   return output;
 }
 
@@ -45,5 +48,10 @@ float4 PSMain(QuadOutput input) : SV_Target0 {
   float distance = length(max(outside, 0)) + min(max(outside.x, outside.y), 0) - input.radius;
   // The colors of the image are already multiplied by its alpha.
   float4 color = Image.Sample(ImageSampler, input.uv) * float4(input.color.rgb * input.color.a, input.color.a);
-  return color * saturate(0.5 - distance);
+  float coverage = saturate(0.5 - distance);
+  if (input.thickness > 0) {
+    coverage *= saturate(0.5 + distance + input.thickness);
+  }
+
+  return color * coverage;
 }

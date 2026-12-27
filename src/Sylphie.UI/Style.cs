@@ -11,6 +11,9 @@ public sealed record Style {
   /// <summary>What is behind the content, or null for nothing.</summary>
   public Fill? Background { get; init; }
 
+  /// <summary>Line around the element, over the background, or null for none.</summary>
+  public Outline? Outline { get; init; }
+
   /// <summary>Space between the edges and the content.</summary>
   public Padding Padding { get; init; }
 
@@ -43,6 +46,9 @@ public sealed record Style {
   /// <summary>Changes while <see cref="Element.Enabled" /> is false for the element or for one outside it.</summary>
   public StyleVariation? Disabled { get; init; }
 
+  /// <summary>Changes while the player holds over the element something that it accepts.</summary>
+  public StyleVariation? Targeted { get; init; }
+
   /// <summary>Returns the style with the changes of every current state, the last one over the others.</summary>
   internal Style Resolve(ElementStates states) {
     var style = this;
@@ -51,6 +57,7 @@ public sealed record Style {
     Apply(ElementStates.Focused, Focused);
     Apply(ElementStates.Pressed, Pressed);
     Apply(ElementStates.Disabled, Disabled);
+    Apply(ElementStates.Targeted, Targeted);
     return style;
 
     void Apply(ElementStates state, StyleVariation? variation) {
@@ -59,6 +66,7 @@ public sealed record Style {
 
       style = style with {
         Background = variation.Background ?? style.Background,
+        Outline = variation.Outline ?? style.Outline,
         Padding = variation.Padding ?? style.Padding,
         Font = variation.Font ?? style.Font,
         TextColor = variation.TextColor ?? style.TextColor,

@@ -20,6 +20,9 @@ internal sealed class ScreenFocus {
   /// <summary>Whether the player can go to another control.</summary>
   internal bool HasOthers => _controls.Count > 1;
 
+  /// <summary>Whether the player can take a value from some control.</summary>
+  internal bool HasSources => _controls.Exists(static control => DragView.FindSource(control) is not null);
+
   internal void Set(Element control)
     => (Current, _area) = (control, control.Area);
 

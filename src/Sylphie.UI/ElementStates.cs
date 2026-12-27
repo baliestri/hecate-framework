@@ -11,5 +11,6 @@ internal enum ElementStates {
   Hovered = 2,
   Focused = 4,
   Pressed = 8,
-  Disabled = 16
+  Disabled = 16,
+  Targeted = 32
 }

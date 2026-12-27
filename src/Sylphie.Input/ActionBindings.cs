@@ -140,7 +140,8 @@ public sealed class ActionBindings {
       var _ => []
     };
 
-  internal bool Contains(ActionMap map)
+  /// <summary>Whether the player was created with a map.</summary>
+  public bool Contains(ActionMap map)
     => _maps.Contains(map);
 
   private void Verify(InputAction action) {

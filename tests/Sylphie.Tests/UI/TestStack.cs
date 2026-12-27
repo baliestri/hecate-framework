@@ -16,7 +16,7 @@ internal sealed class TestStack {
     _atlas.Update(Size.Y, 0);
     _canvas = new Canvas(_atlas);
     Screens = new ScreenStack(_atlas) { Keyboard = keyboard };
-    Player = new PlayerInput(Input, InterfaceActions.Map, InterfaceActions.TextMap);
+    Player = new PlayerInput(Input, InterfaceActions.Map, InterfaceActions.DragMap, InterfaceActions.TextMap);
     // The first position is not a movement.
     Input.MovePointer(Vector2.Zero, Size);
   }
