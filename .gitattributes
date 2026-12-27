@@ -20,3 +20,4 @@
 *.dylib binary
 *.blend binary
 *.glb binary
+*.wav binary

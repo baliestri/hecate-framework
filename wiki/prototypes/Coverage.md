@@ -37,6 +37,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Animations](../Assets.md#animations) from `.glb` | [Animation](animation/Home.md) |
 | [Fonts](../Assets.md#fonts) from TrueType | [Interface](interface/Home.md) |
 | [Images](../Assets.md#images) from PNG | [Interface](interface/Home.md) |
+| [Sounds](../Assets.md#sounds) from WAV | [Audio](audio/Home.md) |
 | Meshes as data, sent to the renderer | [Lighting](lighting/Home.md) |
 
 ## Animation
@@ -47,6 +48,15 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Clips](../Animation.md#clips) found by name and sampled | [Animation](animation/Home.md) |
 | [Animator](../Animation.md#animator): playing, fading to the next clip, and the matrices of the joints | [Animation](animation/Home.md) |
 
+## Audio
+
+| Capability | Showcase |
+| --- | --- |
+| [Playing](../Audio.md#playing) sounds, stopping them, and fading them | [Audio](audio/Home.md) |
+| [Volumes](../Audio.md#volumes) of everything, of a group, and of a sound | [Audio](audio/Home.md) |
+| The [limit](../Audio.md#limit) of sounds at the same time | [Audio](audio/Home.md) |
+| Mixing to a file, without a sound card | [Audio](audio/Home.md) |
+
 ## Platform
 
 | Capability | Showcase |
@@ -55,6 +65,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Text input](../Platform.md#text-input) turned on while a field is edited | [Interface](interface/Home.md) |
 | [Controllers](../Platform.md#controllers) that connect and disconnect | [Input](input/Home.md) |
 | [Labels](../Platform.md#labels) of keys and buttons | [Input](input/Home.md) |
+| [Sound](../Platform.md#sound) sent to the sound card | [Audio](audio/Home.md) |
 
 ## Graphics
 

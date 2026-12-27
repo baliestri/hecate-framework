@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../Fonts/VarelaRound-*" LinkBase="Assets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Assets/sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Sylphie.Assets/Sylphie.Assets.csproj" />
+    <ProjectReference Include="../../Sylphie.Audio/Sylphie.Audio.csproj" />
+    <ProjectReference Include="../../Sylphie.Engine/Sylphie.Engine.csproj" />
+    <ProjectReference Include="../../Sylphie.Graphics/Sylphie.Graphics.csproj" />
+    <ProjectReference Include="../../Sylphie.Input/Sylphie.Input.csproj" />
+    <ProjectReference Include="../../Sylphie.Platform/Sylphie.Platform.csproj" />
+    <ProjectReference Include="../../Sylphie.UI/Sylphie.UI.csproj" />
+  </ItemGroup>
+</Project>

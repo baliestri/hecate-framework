@@ -24,6 +24,7 @@
   </Folder>
   <Folder Name="/Sources/Prototypes/">
     <Project Path="src/prototype/Prototype.Animation/Prototype.Animation.csproj" />
+    <Project Path="src/prototype/Prototype.Audio/Prototype.Audio.csproj" />
     <Project Path="src/prototype/Prototype.Input/Prototype.Input.csproj" />
     <Project Path="src/prototype/Prototype.Interface/Prototype.Interface.csproj" />
     <Project Path="src/prototype/Prototype.Lighting/Prototype.Lighting.csproj" />
@@ -32,6 +33,7 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/Prototype.Animation.Tests/Prototype.Animation.Tests.csproj" />
+    <Project Path="tests/Prototype.Audio.Tests/Prototype.Audio.Tests.csproj" />
     <Project Path="tests/Prototype.Input.Tests/Prototype.Input.Tests.csproj" />
     <Project Path="tests/Prototype.Interface.Tests/Prototype.Interface.Tests.csproj" />
     <Project Path="tests/Prototype.Lighting.Tests/Prototype.Lighting.Tests.csproj" />

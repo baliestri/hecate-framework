@@ -107,6 +107,7 @@ content, and is the place to learn an API.
 | Showcase | Shows |
 | --- | --- |
 | [Animation](wiki/prototypes/animation/Home.md) | Clips, a skeleton, and fading from one clip to the next |
+| [Audio](wiki/prototypes/audio/Home.md) | Sounds, groups with volumes, and a recording of the mix |
 | [Input](wiki/prototypes/input/Home.md) | Actions, controllers, and changing the bindings |
 | [Interface](wiki/prototypes/interface/Home.md) | Controls, layout, text, dragging, and what a game shows over itself |
 | [Lighting](wiki/prototypes/lighting/Home.md) | The sun, point lights, shadows, and glow |

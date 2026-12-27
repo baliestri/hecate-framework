@@ -52,6 +52,8 @@ not play.
 
 While nothing reads the mix, up to 256 sounds wait for it. The ones after them do not play.
 
+The [audio showcase](prototypes/audio/Home.md) has a button that asks for more sounds than fit.
+
 ## Rules of use
 
 - The game uses the mixer in one thread. `Read` can run in another one, but never in two at once.
