@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using Sylphie.Network;
 
 namespace Prototype.Network.Tests;
@@ -12,8 +13,14 @@ internal sealed class Loopback : IDisposable {
   private readonly static TimeSpan _patience = TimeSpan.FromSeconds(10);
   private readonly List<CounterClient> _clients = [];
 
-  public Loopback(NetworkOptions? options = null)
-    => Server = new CounterServer(new IPEndPoint(IPAddress.Loopback, 0), options ?? new NetworkOptions(), Lines.Add);
+  // Has the port from beginning to end and never listens. Without it, the system may give the port to someone else while
+  // there is no server. Linux lets the server share it.
+  private readonly Socket _port = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+
+  public Loopback(NetworkOptions? options = null) {
+    _port.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+    Server = new CounterServer((IPEndPoint)_port.LocalEndPoint!, options ?? new NetworkOptions(), Lines.Add);
+  }
 
   public CounterServer Server { get; private set; }
 
@@ -27,6 +34,7 @@ internal sealed class Loopback : IDisposable {
     foreach (var client in _clients) client.Dispose();
 
     Server.Dispose();
+    _port.Dispose();
   }
 
   /// <summary>Opens a client that comes back quickly.</summary>
