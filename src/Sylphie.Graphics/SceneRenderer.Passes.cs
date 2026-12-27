@@ -29,7 +29,7 @@ public sealed unsafe partial class SceneRenderer {
     DrawBloom(command, post);
     var composite = isCapture ? _pipelines!.CaptureComposite : _pipelines!.Composite;
     DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear, _targets.Bloom);
-    _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _nearest, width, height);
+    _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _linear, width, height);
   }
 
   /// <summary>Writes only the depth of the scene, seen through the given matrix.</summary>

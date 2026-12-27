@@ -24,6 +24,14 @@ Console.WriteLine(down.HitPlane(0));                                            
 Console.WriteLine((down with { Direction = Vector3.UnitY }).HitPlane(0) is null); // True
 
 Console.WriteLine(LinearColor.FromRgb(0xFF0000)); // <1, 0, 0, 1>
+
+// A function that is called again when what it read changes.
+var health = new Signal<int>(100);
+var isOld = false;
+using var watcher = new SignalWatcher(() => isOld = true);
+Console.WriteLine(watcher.Watch(() => health.Value * 2)); // 200
+health.Value -= 10;
+Console.WriteLine(isOld); // True
 ```
 
 ## Fixed-step clock
@@ -46,6 +54,19 @@ Console.WriteLine(LinearColor.FromRgb(0xFF0000)); // <1, 0, 0, 1>
 
 `LinearColor.FromRgb` converts a color written as `0xRRGGBB` to the linear space used for lighting, with W equal to 1.
 It suits the tint of an instance and the color of a light. The interface uses [`UiColor`](UI.md#canvas) instead.
+
+## Signals
+
+`Signal<T>` holds a value and `SignalList<T>` a list. Both tell who reads them when they change, so a
+[screen](Screens.md) follows the state of the game without asking in each frame.
+
+- A property can hide the signal: `get => _health.Value; set => _health.Value = value;`.
+- Setting an equal value is not a change. Neither is changing something inside the value.
+- `SignalWatcher.Watch` calls a function and notes every signal that it reads. When one of them changes, the watcher
+  calls its action once, until the next `Watch`.
+- A function that is being watched cannot change signals.
+- Signals have no locks. Changing one that is watched by another thread throws.
+- Signals keep their watchers in memory until `Dispose`.
 
 ## Rays
 

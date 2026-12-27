@@ -1,0 +1,222 @@
+# Screens
+
+`Sylphie.UI` builds screens from C# functions that return an `Element`. There are no classes to inherit from: composing
+is calling functions, and what changes later is connected to the state of the game by bindings.
+
+## Example
+
+
+```csharp
+using System;
+using System.IO;
+using System.Numerics;
+using Sylphie.Core;
+using Sylphie.Input;
+using Sylphie.UI;
+
+var body = new FontFace(Path.GetFullPath("src/prototype/Fonts/VarelaRound-Regular.ttf"), 22);
+var health = new Signal<int>(100);
+var isPaused = new Signal<bool>(false);
+var panel = new Style { Background = Fill.Color(0x232842, radius: 12, opacity: 0.8f), Padding = 16 };
+
+Element Hud()
+  => Compose.Stack(
+    Compose.Text(Bind.OneWay(() => $"Vida: {health.Value}")).Style(panel).Align(Alignment.TopLeft),
+    Compose.When(() => isPaused.Value, () => Compose.Text("Pausa").Style(panel).Align(Alignment.Center)));
+
+var atlas = new Atlas([body], []);
+var canvas = new Canvas(atlas);
+var player = new PlayerInput(new InputState(), InterfaceActions.Map);
+var screens = new ScreenStack(atlas);
+screens.Open(new Screen(Hud));
+
+int Draw() {
+  var size = new Vector2(1920, 1080);
+  atlas.Update(size.Y, 0.016f); // True when the renderer needs atlas.Image.
+  player.Update(0.016f);
+  screens.Update(player, size, 0.016f);
+  canvas.Begin(size);
+  screens.Draw(canvas);
+  return canvas.Quads.Count;
+}
+
+Console.WriteLine(Draw()); // 9
+health.Value -= 95;
+Console.WriteLine(Draw()); // 7
+isPaused.Value = true;
+Console.WriteLine(Draw()); // 13
+```
+
+## Drawing
+
+In each frame, after changing the state:
+
+```csharp
+if (atlas.Update(size.Y, seconds)) { renderer.SetOverlayImage(atlas.Image); }
+
+screens.Update(player, size, seconds); // After player.Update.
+canvas.Begin(size);
+screens.Draw(canvas);
+CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
+```
+
+- The function given to `Screen` runs once, when the screen opens. `Rebuild` runs it again, or another one, and forgets
+  the state of the previous elements, except which control has the focus.
+- `ScreenStack` keeps the open screens of one player, from back to front. `Close` removes the elements of a screen and
+  stops following the state. Until then, the signals keep it in memory.
+- Nothing passes through a screen with `IsModal`: the ones below it are only drawn. It receives the focus when it opens,
+  and closing it returns the focus to where it was.
+- A screen that does not change creates no garbage.
+
+## Elements
+
+| Function | Result |
+| --- | --- |
+| `Column`, `Row` | Children in sequence, with optional space between them |
+| `Grid` | Children in a number of columns of the same width |
+| `Stack` | Children over each other |
+| `Spacer` | Empty space that takes what is left in a column or row |
+| `Text` | Text, which uses more lines when it does not fit in one |
+| `Image` | Image, which always keeps its proportion |
+| `Scroll` | Part of a content that is taller than the space |
+| `Button` | Text, or any other content, that runs an action when the player presses it |
+| `TextField` | Single line of text that the player edits |
+
+- An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
+- `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
+- What does not fit stays visible, except in a `Scroll`. It needs a `Height`, or `Grow` in a column, to be smaller than
+  its content. The wheel moves it, and so does the focus, but a controller does not reach the end of a content without
+  controls.
+- Null children are ignored, so a condition that never changes fits in one line: `isOnline ? Leave() : null`.
+- An element has one place. Call the function again for another copy.
+- These methods work until the screen opens. After that, bindings make the changes.
+
+## Groups
+
+| Function | Result |
+| --- | --- |
+| `When` | Content that exists while a condition is true, composed again each time that it becomes true |
+| `ForEach` | One element for each item of a list, identified by a key |
+
+- `When` and `ForEach` add their content to the element outside, as if it were written there. They have no place of
+  their own, so set `Align` or `Width` on the content.
+- Their functions are `OneWay` bindings, so they must read a signal. A [`SignalList`](Core.md#signals) is one.
+- `ForEach` composes only what is new. The element of an item that moved goes with it, and an item that is not equal to
+  the previous one with the same key gets another element. Two items with the same key throw.
+
+`Compose.At` keeps the bottom center of its content over a point of the window, such as a name over a character. The
+content never leaves the window, and a null point hides it. It takes no space, so it belongs in a `Stack`:
+
+```csharp
+Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / size.Y) * size),
+  Compose.Text(avatar.Name))
+```
+
+## Bindings
+
+| Value | When it is read |
+| --- | --- |
+| A plain value | Once |
+| `Bind.OneWay` | Again when one of the [signals](Core.md#signals) that it read changes |
+| `Bind.EachFrame` | In every update, for state without signals |
+| `Bind.TwoWay` | Like `OneWay`, for an element that also changes the value |
+
+- Changes appear in the next `Update`, all together.
+- A `OneWay` binding that reads no signal would never change, so opening the screen throws and suggests `EachFrame`.
+- Bindings only read, and changing a signal inside one throws. The exception is the second function of `TwoWay`, which
+  keeps what the player changed.
+- An error inside a binding reaches who called `Update`.
+
+## Styles
+
+A `Style` has a background, padding, a font, and the color of the text. Text without a font or a color uses the ones of
+the nearest element outside that has them; in the end, the first font of the [atlas](UI.md#atlas) and
+white.
+
+- `Fill.Color` is a plain color with rounded corners.
+- `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
+- `Selected`, `Hovered`, `Focused`, `Pressed`, and `Disabled` change parts of the style while the element is in that
+  state. When two of them change the same part, the last one in this order wins.
+- `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
+
+## Controls
+
+- A click counts when the button of the mouse goes down and up over the same control.
+- The action of a button runs inside `ScreenStack.Update`, after the input was handled and before the elements are
+  placed. It may open and close screens, and what it changes appears in the same frame.
+- `Enabled` turns off a control, or every control inside an element. `Selected` marks the current choice.
+- `ScreenStack.IsPointerOver` tells whether the pointer is over a control, over anything with a background, or stopped
+  by a modal screen. Check it before using a click in the game. `IgnorePointer` lets the pointer pass through an
+  element, such as a name over a character.
+
+## Focus
+
+One control of the screen has the focus, which is what the keyboard and the controller use. Give `InterfaceActions.Map`
+to the `PlayerInput`, and the stack activates it, over the other maps, while a screen needs it:
+
+| Action | Keyboard | Controller |
+| --- | --- | --- |
+| Move the focus | Arrows | Directional pad and left stick |
+| Confirm | Both `Enter` keys | A |
+| Go back | `Esc` | B |
+
+- The focus goes to the nearest control in that direction, with preference for the ones that are aligned. Holding a
+  direction repeats it.
+- It starts at the first control, or at the one with `InitialFocus`. When its control is removed or disabled, it goes
+  to the nearest one.
+- A screen that is not modal only responds to the pointer. `ScreenStack.Focus` gives it the keyboard and the controller,
+  and `Blur` gives them back to the game.
+- Going back runs the `OnBack` of the screen. Without one, it closes a modal screen and takes the focus from another.
+- `ScreenStack.HasFocus` tells when to deactivate the maps of the game. The interface only takes the buttons that it
+  uses.
+- The `Focused` style appears with the keyboard and the controller, and `Hovered` with the mouse. Moving the mouse does
+  not change the focus, but a click does. After using the mouse, the first confirmation only shows the focus.
+
+## Text fields
+
+```csharp
+Compose.TextField(Bind.TwoWay(message), 120, onSubmit: Send).Width(400)
+```
+
+- A field edits its text while it has the focus. The left and right arrows, `Home`, `End`, `Backspace`, and `Delete`
+  work as usual, the other arrows move the focus, and `Enter` runs `onSubmit`.
+- The limit of length counts the `char` values of the text. What does not fit is ignored, and so are control characters.
+  Emoji and other characters made of two `char` values are inserted, crossed, and removed as one.
+- There is no selection, copy, or paste.
+- Clicking a field gives the focus to its screen, even if it is not modal.
+- `ScreenStack.IsEditing` tells whether the player is writing. The window only sends typed text while it is asked to,
+  and the maps of the game would still respond to the letters:
+
+```csharp
+window.SetTextInput(screens.IsEditing); // When it changes.
+if (screens.IsEditing) { player.Deactivate(GameActions.Map); }
+else { player.Activate(GameActions.Map); }
+```
+
+- With a function to write, the field shows what the game kept:
+  `Bind.TwoWay(() => name.Value, value => name.Value = value.ToUpperInvariant())`.
+
+### Virtual keyboard
+
+Who writes with a controller needs keys on the screen. The game gives the characters and the look, and the
+`PlayerInput` also needs `InterfaceActions.TextMap`:
+
+```csharp
+var screens = new ScreenStack(atlas) {
+  Keyboard = new VirtualKeyboard {
+    Pages = [new KeyboardPage("abc", "qwertyuiop", "asdfghjklç", "zxcvbnm,."), new KeyboardPage("áé", "áàâãéêíóôõú")],
+    Panel = panel, Key = key, Help = "X apaga   Y espaço   LB/RB cursor   Start envia   B volta"
+  }
+};
+```
+
+- It appears when a field has the focus and the controller was the last device used, and disappears when the player
+  uses the keyboard or the mouse. It shows the text being written, because it may cover the field.
+- X deletes, Y writes a space, the shoulder buttons move the caret, and Start runs `onSubmit` and hides it. Holding X,
+  Y, or a shoulder button repeats it.
+- B hides it, or goes back from the screen when the field is its only control. A on the field shows it again.
+
+## Sizes
+
+Sizes are in pixels of a screen that is 1080 pixels tall, and follow the height of the window down to half of that.
+Everything is drawn on whole pixels.

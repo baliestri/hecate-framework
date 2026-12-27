@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Drawing;
 using System.Text;
 using Sylphie.Assets;
 
@@ -9,7 +10,13 @@ namespace Sylphie.UI;
 /// <summary>Measures and breaks text.</summary>
 /// <param name="data">Characters drawn at the size to use.</param>
 public sealed class Font(FontData data) {
+  private readonly Size _imageSize = new(data.Image.Width, data.Image.Height);
+  private readonly Point _origin;
   private readonly Glyph _unknown = data.Glyphs[new Rune('?').Value];
+
+  /// <summary>Font whose characters were copied to a larger image.</summary>
+  internal Font(FontData data, Point origin, Size imageSize) : this(data)
+    => (_origin, _imageSize) = (origin, imageSize);
 
   /// <summary>Characters and their image.</summary>
   public FontData Data { get; } = data;
@@ -20,6 +27,11 @@ public sealed class Font(FontData data) {
   /// <summary>Returns a question mark for characters that the font does not have.</summary>
   public Glyph GetGlyph(Rune character)
     => Data.Glyphs.GetValueOrDefault(character.Value, _unknown);
+
+  /// <summary>Converts an area of the image of the font to fractions of the image that the canvas draws with.</summary>
+  internal RectangleF GetSource(RectangleF area)
+    => new((_origin.X + area.X) / _imageSize.Width, (_origin.Y + area.Y) / _imageSize.Height,
+      area.Width / _imageSize.Width, area.Height / _imageSize.Height);
 
   /// <summary>Returns the width of a line, in pixels.</summary>
   public float Measure(ReadOnlySpan<char> text) {

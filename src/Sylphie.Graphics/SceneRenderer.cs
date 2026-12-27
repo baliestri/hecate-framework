@@ -79,13 +79,12 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     return _meshes.Add(mesh);
   }
 
-  /// <summary>Sets the image used by the overlay of every frame, with one byte of coverage per pixel.</summary>
-  public void SetOverlayImage(int width, int height, ReadOnlySpan<byte> pixels) {
-    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
-    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
-    ArgumentOutOfRangeException.ThrowIfNotEqual(pixels.Length, width * height, nameof(pixels));
+  /// <summary>Sets the image used by the overlay of every frame, in place of the previous one.</summary>
+  public void SetOverlayImage(ImageData image) {
+    ArgumentNullException.ThrowIfNull(image);
+    ArgumentOutOfRangeException.ThrowIfNotEqual(image.Pixels.Length, image.Width * image.Height * 4, nameof(image));
     ObjectDisposedException.ThrowIf(_isDisposed, this);
-    _overlay.SetImage(width, height, pixels);
+    _overlay.SetImage(image);
   }
 
   /// <summary>Draws and presents a frame. Returns false when the window has nothing to show, such as when minimized.</summary>

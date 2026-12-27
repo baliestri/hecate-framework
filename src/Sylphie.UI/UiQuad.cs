@@ -7,10 +7,16 @@ using System.Runtime.InteropServices;
 
 namespace Sylphie.UI;
 
-/// <summary>Rectangle to draw. Area is in screen pixels, Source goes from 0 to 1 in the font image.</summary>
+/// <summary>Rectangle to draw. Area is in screen pixels, Source goes from 0 to 1 in the canvas image.</summary>
 /// <param name="Area">Place on the screen.</param>
-/// <param name="Source">Part of the font image to show.</param>
-/// <param name="Color">Color and opacity.</param>
+/// <param name="Source">Part of the canvas image to show.</param>
+/// <param name="Color">Color and opacity, which multiply the ones of the image.</param>
+/// <param name="Clip">Part of the screen outside which nothing is drawn.</param>
 /// <param name="Radius">Radius of the corners, in pixels.</param>
 [StructLayout(LayoutKind.Auto)]
-public readonly record struct UiQuad(RectangleF Area, RectangleF Source, Vector4 Color, float Radius);
+public readonly record struct UiQuad(
+  RectangleF Area,
+  RectangleF Source,
+  Vector4 Color,
+  RectangleF Clip,
+  float Radius);

@@ -1,0 +1,308 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Drawing;
+using System.Numerics;
+
+namespace Sylphie.UI;
+
+/// <summary>Part of a screen, made by <see cref="Compose" />. It has one place on one screen.</summary>
+/// <remarks>Its methods only work before the screen opens. After that, bindings make the changes.</remarks>
+public abstract class Element {
+  private readonly List<Slot> _slots = [];
+  private Alignment? _alignment;
+  private bool _ignoresPointer;
+  private bool _isArranged;
+  private bool _isEnabled = true;
+  private bool _isMeasured;
+  private float? _maximumWidth;
+  private float _measuredWidth;
+  private RectangleF _place;
+  private ElementStates _states;
+  private Style _style = UI.Style.Empty;
+  private Slot? _styleSlot;
+
+  private protected Element() { }
+
+  internal int Depth { get; private set; }
+
+  /// <summary>Size wanted by the element, in pixels of the window.</summary>
+  internal Vector2 DesiredSize { get; private set; }
+
+  /// <summary>Place on the window, in whole pixels.</summary>
+  internal RectangleF Area { get; private set; }
+
+  internal float GrowWeight { get; private set; }
+
+  /// <summary>Whether the element and the ones outside it respond to the player.</summary>
+  internal bool IsEnabled { get; private set; } = true;
+
+  /// <summary>Whether the player can press or edit this element.</summary>
+  internal virtual bool IsControl => false;
+
+  /// <summary>Whether the screen starts here.</summary>
+  internal bool IsInitialFocus { get; private set; }
+
+  /// <summary>What a click does.</summary>
+  internal virtual Action? Action => null;
+
+  internal Element? Parent { get; private set; }
+
+  internal Screen? Screen { get; private set; }
+
+  private protected Style CurrentStyle { get; private set; } = UI.Style.Empty;
+
+  private protected float? FixedWidth { get; private set; }
+
+  private protected float? FixedHeight { get; private set; }
+
+  /// <summary>Whether the pointer stops here, instead of reaching what is behind.</summary>
+  private protected virtual bool IsSolid => IsControl || CurrentStyle.Background is not null;
+
+  private protected float Scale => Screen!.Scale;
+
+  /// <summary>How much the characters stretch while the fonts are not drawn for the new size of the window.</summary>
+  private protected float Stretch => Scale / Screen!.Atlas.DrawnScale;
+
+  private protected bool IsFocused => _states.HasFlag(ElementStates.Focused);
+
+  /// <summary>Sets the look.</summary>
+  public Element Style(Binding<Style> style) {
+    ArgumentNullException.ThrowIfNull(style);
+    VerifyEditable();
+    if (_styleSlot is not null) { _slots.Remove(_styleSlot); }
+
+    _styleSlot = AddSlot(style, ApplyStyle);
+    return this;
+  }
+
+  /// <summary>Sets the width, whatever the content.</summary>
+  public Element Width(float width) {
+    ArgumentOutOfRangeException.ThrowIfNegative(width);
+    VerifyEditable();
+    FixedWidth = width;
+    return this;
+  }
+
+  /// <summary>Sets the height, whatever the content.</summary>
+  public Element Height(float height) {
+    ArgumentOutOfRangeException.ThrowIfNegative(height);
+    VerifyEditable();
+    FixedHeight = height;
+    return this;
+  }
+
+  /// <summary>Limits the width, which makes long text use more lines.</summary>
+  public Element MaximumWidth(float width) {
+    ArgumentOutOfRangeException.ThrowIfNegative(width);
+    VerifyEditable();
+    _maximumWidth = width;
+    return this;
+  }
+
+  /// <summary>Takes the space that is left in a column or row. Several elements share it by their weights.</summary>
+  public Element Grow(float weight = 1) {
+    ArgumentOutOfRangeException.ThrowIfNegative(weight);
+    VerifyEditable();
+    GrowWeight = weight;
+    return this;
+  }
+
+  /// <summary>Keeps the size of the content and sets where it stays. Without this, the element fills the space.</summary>
+  public Element Align(Alignment alignment) {
+    VerifyEditable();
+    _alignment = alignment;
+    return this;
+  }
+
+  /// <summary>Sets whether the player can use the controls here. The ones inside follow it.</summary>
+  public Element Enabled(Binding<bool> isEnabled) {
+    ArgumentNullException.ThrowIfNull(isEnabled);
+    VerifyEditable();
+    AddSlot(isEnabled, value =>
+    {
+      _isEnabled = value;
+      UpdateEnabled();
+    });
+    return this;
+  }
+
+  /// <summary>Sets whether this is the current choice, which only changes its style.</summary>
+  public Element Selected(Binding<bool> isSelected) {
+    ArgumentNullException.ThrowIfNull(isSelected);
+    VerifyEditable();
+    AddSlot(isSelected, value => SetState(ElementStates.Selected, value));
+    return this;
+  }
+
+  /// <summary>Makes the screen start at this control, instead of the first one.</summary>
+  public Element InitialFocus() {
+    VerifyEditable();
+    IsInitialFocus = true;
+    return this;
+  }
+
+  /// <summary>Lets the pointer reach what is behind this element and everything inside it.</summary>
+  public Element IgnorePointer() {
+    VerifyEditable();
+    _ignoresPointer = true;
+    return this;
+  }
+
+  internal void Attach(Screen screen, Element? parent) {
+    if (Screen is not null) {
+      throw new InvalidOperationException("An element can only be in one place. Compose another one.");
+    }
+
+    (Screen, Parent, Depth) = (screen, parent, parent is null ? 0 : parent.Depth + 1);
+    (_isMeasured, _isArranged, _states) = (false, false, ElementStates.None);
+    UpdateEnabled();
+    foreach (var slot in _slots) slot.Open(screen);
+
+    AttachChildren(screen);
+  }
+
+  internal void Detach() {
+    foreach (var slot in _slots) slot.Close();
+
+    DetachChildren();
+    (Screen, Parent) = (null, null);
+  }
+
+  /// <summary>Calculates the wanted size inside a width, both in pixels of the window.</summary>
+  internal Vector2 Measure(float width) {
+    if (_isMeasured && width.Equals(_measuredWidth)) { return DesiredSize; }
+
+    var padding = CurrentStyle.Padding;
+    var outer = FixedWidth * Scale ?? MathF.Min(width, _maximumWidth * Scale ?? float.PositiveInfinity);
+    var size = MeasureContent(MathF.Max(0, outer - padding.Horizontal * Scale)) +
+               new Vector2(padding.Horizontal, padding.Vertical) * Scale;
+    DesiredSize = new Vector2(FixedWidth * Scale ?? size.X, FixedHeight * Scale ?? size.Y);
+    (_measuredWidth, _isMeasured, _isArranged) = (width, true, false);
+    return DesiredSize;
+  }
+
+  /// <summary>Takes a place inside a space, according to the alignment. Call after <see cref="Measure" />.</summary>
+  internal void Arrange(RectangleF space) {
+    var size = DesiredSize;
+    if (_alignment is null) {
+      if (FixedWidth is null) { size.X = MathF.Min(space.Width, _maximumWidth * Scale ?? float.PositiveInfinity); }
+
+      if (FixedHeight is null) { size.Y = space.Height; }
+    }
+
+    var (row, column) = Math.DivRem((int)(_alignment ?? Alignment.TopLeft), 3);
+    var place = new RectangleF(space.X + (space.Width - size.X) * column / 2,
+      space.Y + (space.Height - size.Y) * row / 2, size.X, size.Y);
+    if (_isArranged && place == _place) { return; }
+
+    // Only what is drawn is rounded, so that the errors do not add up inside other elements.
+    (_place, _isArranged) = (place, true);
+    Area = Snap(place);
+    var padding = CurrentStyle.Padding;
+    ArrangeContent(new RectangleF(place.X + padding.Left * Scale, place.Y + padding.Top * Scale,
+      MathF.Max(0, place.Width - padding.Horizontal * Scale), MathF.Max(0, place.Height - padding.Vertical * Scale)));
+  }
+
+  internal virtual void Draw(Canvas canvas) {
+    CurrentStyle.Background?.Draw(canvas, Screen!, Area);
+    DrawContent(canvas);
+  }
+
+  /// <summary>Returns the front element with a background, or the front control, at a point of the window.</summary>
+  internal Element? Find(Vector2 point)
+    => _ignoresPointer ? null : FindInside(point) ?? (IsSolid && Area.Contains(point.X, point.Y) ? this : null);
+
+  /// <summary>Adds the visible controls that the player can use here, in the order in which they are drawn.</summary>
+  internal virtual void CollectControls(List<Element> controls) {
+    if (IsControl && IsEnabled) { controls.Add(this); }
+  }
+
+  internal void SetState(ElementStates state, bool isActive) {
+    var states = isActive ? _states | state : _states & ~state;
+    if (states == _states) { return; }
+
+    _states = states;
+    RefreshStyle();
+  }
+
+  /// <summary>Follows whether the element outside is enabled.</summary>
+  internal virtual void UpdateEnabled() {
+    IsEnabled = _isEnabled && Parent is not { IsEnabled: false };
+    SetState(ElementStates.Disabled, !IsEnabled);
+  }
+
+  /// <summary>Makes this element, and the ones that contain it, calculate their sizes again.</summary>
+  internal void InvalidateMeasure() {
+    for (var element = this; element is not null; element = element.Parent)
+      (element._isMeasured, element._isArranged) = (false, false);
+  }
+
+  /// <summary>Makes everything inside calculate its size again.</summary>
+  internal virtual void InvalidateTree()
+    => InvalidateMeasure();
+
+  /// <summary>The number of elements between columns and rows that this one adds changed.</summary>
+  internal virtual void InvalidateItems()
+    => Parent?.InvalidateItems();
+
+  private protected abstract Vector2 MeasureContent(float width);
+
+  private protected virtual void ArrangeContent(RectangleF area) { }
+
+  private protected virtual void DrawContent(Canvas canvas) { }
+
+  private protected virtual Element? FindInside(Vector2 point)
+    => null;
+
+  private protected virtual void AttachChildren(Screen screen) { }
+
+  private protected virtual void DetachChildren() { }
+
+  private protected Slot AddSlot<T>(Binding<T> binding, Action<T> apply) {
+    var slot = new BindingSlot<T>(this, binding, apply);
+    _slots.Add(slot);
+    return slot;
+  }
+
+  /// <summary>Makes the elements that contain this one place it again, without calculating sizes.</summary>
+  private protected void InvalidateArrange() {
+    for (var element = this; element is not null; element = element.Parent) element._isArranged = false;
+  }
+
+  private protected FontFace FindFont() {
+    for (var element = this; element is not null; element = element.Parent)
+      if (element.CurrentStyle.Font is { } font) { return font; }
+
+    return Screen!.Atlas.DefaultFace;
+  }
+
+  private protected Vector4 FindTextColor() {
+    for (var element = this; element is not null; element = element.Parent)
+      if (element.CurrentStyle.TextColor is { } color) { return UiColor.FromRgb(color); }
+
+    return Vector4.One;
+  }
+
+  private protected virtual void VerifyEditable() {
+    if (Screen is not null) {
+      throw new InvalidOperationException("The screen is already open. Use a binding for what changes.");
+    }
+  }
+
+  private static RectangleF Snap(RectangleF area)
+    => RectangleF.FromLTRB(MathF.Round(area.Left), MathF.Round(area.Top), MathF.Round(area.Right),
+      MathF.Round(area.Bottom));
+
+  private void ApplyStyle(Style style) {
+    _style = style;
+    RefreshStyle();
+  }
+
+  private void RefreshStyle() {
+    var previous = CurrentStyle;
+    CurrentStyle = _style.Resolve(_states);
+    if (CurrentStyle.Font != previous.Font) { InvalidateTree(); }
+    else if (CurrentStyle.Padding != previous.Padding) { InvalidateMeasure(); }
+  }
+}

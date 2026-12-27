@@ -48,6 +48,9 @@ be turned on or off at any time. `PumpEvents` follows the one that the player us
 - `Rumble(strong, weak, seconds)` vibrates that controller. Without one, or if it cannot vibrate, nothing happens.
 - When SDL cannot start its support for controllers, a message goes to the console and everything else works.
 - Some wireless controllers are off while they charge on their dock, and appear when they leave it.
+- In the X-input mode, controllers appear as an Xbox 360 one, which has no paddles. The 8BitDo Ultimate 2 reports its
+  four extra buttons in the D-input mode, which starts when it is turned on with B held: `L4` and `R4` are
+  `LeftPaddle1` and `RightPaddle1`, and `PL` and `PR` are `LeftPaddle2` and `RightPaddle2`.
 
 ## Labels
 

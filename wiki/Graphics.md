@@ -67,6 +67,9 @@ the matrices, and the colors.
 | `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere |
 | `AddOverlay` | A rectangle over the scene; [UI](UI.md) produces them |
 
+Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
+[`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
+
 - Instances of the same mesh are drawn together, whatever the order in which they were added.
 - A ninth light throws `InvalidOperationException`. Choose which ones matter before adding them.
 - Colors of lights can go above 1.

@@ -1,0 +1,60 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
+// See the LICENSE file in the repository root for full license text.
+
+namespace Sylphie.UI;
+
+/// <summary>Look of an element. Sizes are in pixels of a screen that is 1080 pixels tall.</summary>
+/// <remarks>When several states change the same part, the last one in the order of the properties wins.</remarks>
+public sealed record Style {
+  internal static Style Empty { get; } = new();
+
+  /// <summary>What is behind the content, or null for nothing.</summary>
+  public Fill? Background { get; init; }
+
+  /// <summary>Space between the edges and the content.</summary>
+  public Padding Padding { get; init; }
+
+  /// <summary>Font of the text, or null for the one of the element outside.</summary>
+  public FontFace? Font { get; init; }
+
+  /// <summary>Color of the text, written as 0xRRGGBB, or null for the one of the element outside.</summary>
+  public uint? TextColor { get; init; }
+
+  /// <summary>Changes while <see cref="Element.Selected" /> is true.</summary>
+  public StyleVariation? Selected { get; init; }
+
+  /// <summary>Changes while the pointer is over a control.</summary>
+  public StyleVariation? Hovered { get; init; }
+
+  /// <summary>Changes while the keyboard or the controller is on a control.</summary>
+  public StyleVariation? Focused { get; init; }
+
+  /// <summary>Changes while a control is held down.</summary>
+  public StyleVariation? Pressed { get; init; }
+
+  /// <summary>Changes while <see cref="Element.Enabled" /> is false for the element or for one outside it.</summary>
+  public StyleVariation? Disabled { get; init; }
+
+  /// <summary>Returns the style with the changes of every current state, the last one over the others.</summary>
+  internal Style Resolve(ElementStates states) {
+    var style = this;
+    Apply(ElementStates.Selected, Selected);
+    Apply(ElementStates.Hovered, Hovered);
+    Apply(ElementStates.Focused, Focused);
+    Apply(ElementStates.Pressed, Pressed);
+    Apply(ElementStates.Disabled, Disabled);
+    return style;
+
+    void Apply(ElementStates state, StyleVariation? variation) {
+      if (variation is null ||
+          !states.HasFlag(state)) { return; }
+
+      style = style with {
+        Background = variation.Background ?? style.Background,
+        Padding = variation.Padding ?? style.Padding,
+        Font = variation.Font ?? style.Font,
+        TextColor = variation.TextColor ?? style.TextColor
+      };
+    }
+  }
+}

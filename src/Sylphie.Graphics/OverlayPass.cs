@@ -4,6 +4,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using SDL;
+using Sylphie.Assets;
 using Sylphie.Platform;
 
 namespace Sylphie.Graphics;
@@ -19,8 +20,9 @@ internal sealed unsafe class OverlayPass(GpuDevice device) : IDisposable {
     ReleaseImage();
   }
 
-  internal void SetImage(int width, int height, ReadOnlySpan<byte> pixels) {
-    var image = device.CreateTexture((uint)width, (uint)height, GpuPipelines.OVERLAY_FORMAT,
+  internal void SetImage(ImageData data) {
+    var (width, height, pixels) = ((uint)data.Width, (uint)data.Height, data.Pixels);
+    var image = device.CreateTexture(width, height, GpuPipelines.OVERLAY_FORMAT,
       SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
     SDL_GPUTransferBuffer* transfer = null;
     try {
@@ -34,7 +36,7 @@ internal sealed unsafe class OverlayPass(GpuDevice device) : IDisposable {
       var command = device.AcquireCommand();
       var pass = SDL3.SDL_BeginGPUCopyPass(command);
       var source = new SDL_GPUTextureTransferInfo { transfer_buffer = transfer };
-      var destination = new SDL_GPUTextureRegion { texture = image, w = (uint)width, h = (uint)height, d = 1 };
+      var destination = new SDL_GPUTextureRegion { texture = image, w = width, h = height, d = 1 };
       SDL3.SDL_UploadToGPUTexture(pass, &source, &destination, false);
       SDL3.SDL_EndGPUCopyPass(pass);
       GpuDevice.Submit(command);
