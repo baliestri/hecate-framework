@@ -10,6 +10,7 @@
     <PackageVersion Include="SharpGLTF.Core" Version="1.0.7" />
     <PackageVersion Include="StbImageSharp" Version="2.30.16" />
     <PackageVersion Include="StbTrueTypeSharp" Version="1.26.13" />
+    <PackageVersion Include="StbVorbisSharp" Version="1.22.4" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 </Project>

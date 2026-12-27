@@ -22,7 +22,7 @@ Ten [modules](wiki/Modules.md), from the lowest to the highest:
 - **`Sylphie.Input`.** Keyboard, mouse, and controller, and the actions that players can bind to them,
   independent of the platform.
 - **`Sylphie.Assets`.** Loads models and animations from glTF binary files, fonts from TrueType files, images from
-  PNG files, and sounds from WAV files.
+  PNG files, sounds from WAV files, and music from OGG files.
 - **`Sylphie.Animation`.** Skeletons, clips, and an animator that fades from one clip to the next.
 - **`Sylphie.Audio`.** Plays sounds in groups with volumes of their own, places them in the scene, and mixes them.
 - **`Sylphie.Platform`.** The window, its events, and the output of the sound, on SDL3.

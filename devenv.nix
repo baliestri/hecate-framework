@@ -2,7 +2,7 @@
 
 let
   solution = "Sylphie.slnx";
-  scripts = "docs/brand src/prototype/Prototype.Animation/Assets src/prototype/Prototype.Audio/Assets src/prototype/Prototype.Interface/Assets src/prototype/Prototype.Scene/Assets";
+  scripts = "docs/brand src/prototype/Prototype.Animation/Assets src/prototype/Prototype.Audio/Assets src/prototype/Prototype.Interface/Assets src/prototype/Prototype.Scene/Assets tests/Sylphie.Tests/Assets/Music";
 
   commands = {
     build = "dotnet build ${solution}";

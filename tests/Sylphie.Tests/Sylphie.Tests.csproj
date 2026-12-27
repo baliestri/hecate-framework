@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <Content Include="../../src/prototype/Fonts/VarelaRound-Regular.ttf" Link="VarelaRound-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Assets/Music/*.ogg" Link="Music/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

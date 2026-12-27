@@ -45,15 +45,7 @@ public static class SoundLoader {
     if (encoding == EXTENSIBLE &&
         format.Length >= 40) { encoding = BinaryPrimitives.ReadUInt16LittleEndian(format[24..]); }
 
-    if (rate != SoundData.SAMPLE_RATE) {
-      throw new InvalidDataException(
-        $"It has {rate} samples per second, and only {SoundData.SAMPLE_RATE} are supported.");
-    }
-
-    if (channels is not (1 or 2)) {
-      throw new InvalidDataException($"It has {channels} channels, and only 1 or 2 are supported.");
-    }
-
+    SoundFormat.Check(rate, channels);
     if ((encoding, bits) is not ((PCM, 16) or (PCM, 24) or (FLOAT, 32))) {
       throw new InvalidDataException(
         $"Format {encoding} with {bits} bits is not supported. Use 16 or 24 bits, or floating point with 32.");
