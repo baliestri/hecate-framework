@@ -101,6 +101,18 @@ dotnet test --solution Sylphie.slnx
 
 Prototypes live in `src/prototype` and test the framework in real use. Each one has a wiki of its own.
 
+### Showcases
+
+A showcase demonstrates one capability by itself, with neutral content, and is the place to learn an API.
+
+| Showcase | Shows |
+| --- | --- |
+| [Lighting](wiki/prototypes/lighting/Home.md) | The sun, point lights, shadows, and glow |
+
+```bash
+./eng/run-showcase.sh lighting --preset night
+```
+
 ## Documentation
 
 - [Wiki](wiki/Home.md): how each module behaves today, with complete examples.

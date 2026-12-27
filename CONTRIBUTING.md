@@ -28,8 +28,10 @@ Clone the repository inside the Linux file system, not in a directory of Windows
 src/
   Sylphie.*                  modules of the framework
   prototype/
+    Prototype.<Feature>      showcase of one capability, such as Prototype.Lighting
 tests/
-  Sylphie.Tests              one directory per module
+  Sylphie.Tests              one directory per module, and the rules of the showcases
+  Prototype.<Feature>.Tests  what a showcase decides without a window
 wiki/                        documentation of the framework
   prototypes/<name>/         documentation of each prototype
 docs/brand/                  logo, icon, social preview, and the script of the head in them
@@ -48,6 +50,7 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run sylphie:inspect` | Runs the ReSharper inspection |
 | `devenv tasks run sylphie:lint` | Checks the shell and Python scripts |
 | `devenv tasks run sylphie:validate` | Does all of the above, in the right order |
+| `devenv tasks run prototype:lighting` | Opens the lighting showcase on Windows |
 
 The plain commands work everywhere:
 
@@ -91,6 +94,10 @@ Tests do not open a window. Depending on what you touched, also look at the resu
   prototype for a module only when it mentions nothing of the game.
 - **NuGet versions are central.** Put them in `Directory.Packages.props`, never on a `PackageReference`, and commit the
   `packages.lock.json` changes that belong to your change.
+- **A showcase shows one capability.** It is one executable in `src/prototype/Prototype.<Feature>` with a page in
+  `wiki/prototypes/<feature>`, whose `Modules` table lists exactly the modules that it references. It references no
+  other prototype, mentions nothing of a game, and accepts `--capture`. `ShowcaseRulesTests` checks what it can of
+  this. The social prototype receives no new features, only what keeps it building.
 - **A changed message changes the version.** Increase `RoomProtocol.VERSION` in the social prototype.
 - **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
   with `using System;` are complete programs and must compile.

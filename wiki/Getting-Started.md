@@ -128,3 +128,4 @@ The compiled shaders of [Graphics](Graphics.md) follow the reference and end in 
 - [Modules](Modules.md) for how the parts fit together.
 - [Engine](Engine.md) to keep the scene in a World instead of adding instances by hand.
 - [Assets](Assets.md) to load models made in Blender.
+- [Lighting](prototypes/lighting/Home.md) for a small program that shows one capability by itself.

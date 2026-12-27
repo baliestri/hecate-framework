@@ -20,9 +20,13 @@ it is going; these pages describe how each part behaves today.
 
 ## Prototypes
 
-Each prototype has a wiki of its own.
+A showcase demonstrates one capability of the framework by itself: it is an example of how to use it, and its
+`--capture` shows whether a change broke it. The social prototype is a complete game, and stays until the showcases
+have everything that it uses.
 
 | Wiki | About |
 | --- | --- |
+| [Lighting](prototypes/lighting/Home.md) | Showcase of the sun, point lights, shadows, and glow |
+| [Coverage](prototypes/Coverage.md) | What the social prototype uses of each module, and the showcase that has it |
 
 To build, test, or change the project itself, see [CONTRIBUTING](../CONTRIBUTING.md).

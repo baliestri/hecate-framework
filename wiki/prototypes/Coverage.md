@@ -1,0 +1,107 @@
+# Coverage
+
+The [social prototype](social/Home.md) is the only program that uses every module, and its tests also check the
+framework. It stays until the showcases exercise everything that it does. Each row below is something that the social
+prototype uses of a module, with the showcase that has it. A row without a showcase is not covered yet, and the social
+prototype is removed only when no row is empty.
+
+A row is filled in the same change that makes a showcase use what it describes.
+
+## Core
+
+| The social prototype uses | Showcase |
+| --- | --- |
+| [Fixed-step clock](../Core.md#fixed-step-clock), for the ticks of the server | |
+| [Easing](../Core.md#easing): `SmoothStep` and `Damp` | |
+| [Linear colors](../Core.md#colors) from `0xRRGGBB` | [Lighting](lighting/Home.md) |
+| [Signals](../Core.md#signals): values and lists that the interface follows | |
+| [Rays](../Core.md#rays): where one meets the ground | |
+
+## Input
+
+| The social prototype uses | Showcase |
+| --- | --- |
+| [Reading](../Input.md#reading) keys and the wheel from `InputState` | [Lighting](lighting/Home.md) |
+| Reading the pointer, the sticks, and the triggers | |
+| [Actions](../Input.md#actions) with buttons, axes, and sticks, and their defaults | |
+| [Combinations](../Input.md#combinations) with modifiers | |
+| [Maps](../Input.md#maps) that are turned on and off | |
+| [The current device](../Input.md#the-current-device) | |
+| [Changing bindings](../Input.md#changing-bindings): capture, conflicts, reset, saving, and loading | |
+| [Writing](../Input.md#writing) text | |
+
+## Assets
+
+| The social prototype uses | Showcase |
+| --- | --- |
+| [Models](../Assets.md#models) from `.glb`, with their nodes | |
+| [Animations](../Assets.md#animations) from `.glb` | |
+| [Fonts](../Assets.md#fonts) from TrueType | |
+| [Images](../Assets.md#images) from PNG | |
+| Meshes as data, sent to the renderer | [Lighting](lighting/Home.md) |
+
+## Animation
+
+| The social prototype uses | Showcase |
+| --- | --- |
+| [Skeleton](../Animation.md#skeleton) of a model | |
+| [Clips](../Animation.md#clips) found by name and sampled | |
+| [Animator](../Animation.md#animator): playing, fading to the next clip, and the matrices of the joints | |
+
+## Platform
+
+| The social prototype uses | Showcase |
+| --- | --- |
+| [The window](../Platform.md#the-window), its events, and its size in pixels | [Lighting](lighting/Home.md) |
+| [Text input](../Platform.md#text-input) turned on while a field is edited | |
+| [Controllers](../Platform.md#controllers) that connect and disconnect | |
+| [Labels](../Platform.md#labels) of keys and buttons | |
+
+## Graphics
+
+| The social prototype uses | Showcase |
+| --- | --- |
+| [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window | [Lighting](lighting/Home.md) |
+| [Meshes](../Graphics.md#meshes) and their instances with a tint | [Lighting](lighting/Home.md) |
+| Point lights, up to the limit of a [frame](../Graphics.md#frames) | [Lighting](lighting/Home.md) |
+| The sun, its shadows, and the ambient colors | [Lighting](lighting/Home.md) |
+| Emission, bloom, ambient occlusion, and tone mapping | [Lighting](lighting/Home.md) |
+| The overlay and its image | |
+| [Capture](../Graphics.md#rendering) to PNG | [Lighting](lighting/Home.md) |
+| VSync turned off for measurements | |
+
+## UI
+
+| The social prototype uses | Showcase |
+| --- | --- |
+| [Canvas](../UI.md#canvas), [atlas](../UI.md#atlas), and [font](../UI.md#font) | |
+| [Elements](../Screens.md#elements): text, buttons, images, and spacers | |
+| [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists | |
+| [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition | |
+| [Styles](../Screens.md#styles) and how they change when hovered, pressed, focused, and selected | |
+| [Motion](../Screens.md#motion): transitions, moves, and reveals | |
+| [Tooltips](../Screens.md#tooltips) | |
+| [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller | |
+| [Controls](../Screens.md#controls) of the interface, and the stack of screens | |
+| [Focus](../Screens.md#focus) with the keyboard and the controller | |
+| [Text fields](../Screens.md#text-fields) and the [virtual keyboard](../Screens.md#virtual-keyboard) | |
+
+## Network
+
+| The social prototype uses | Showcase |
+| --- | --- |
+| [Messages](../Network.md#messages) that are written, read, and listed in a catalog | |
+| [Events](../Network.md#events) read by one thread | |
+| [Connections](../Network.md#connections): sending, closing, and the reason why one ended | |
+| [Client](../Network.md#client) that connects and comes back after a fall | |
+| [Server](../Network.md#server) on a chosen address and port | |
+| [Limits](../Network.md#limits) set by `NetworkOptions` | |
+
+## Engine
+
+| The social prototype uses | Showcase |
+| --- | --- |
+| [Components](../Engine.md#components) on entities of a Roxy World | |
+| [Extraction](../Engine.md#extraction) of the World and of the canvas to a frame | |
+| [Camera](../Engine.md#camera): the view, turns, and zoom | [Lighting](lighting/Home.md) |
+| [Picking](../Engine.md#picking): from the screen to the ground, and back | |
