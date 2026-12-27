@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Roxy.Entities" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <Using Include="Xunit" />
+    <None Include="../../src/prototype/Prototype.Scene/Assets/*.glb" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/prototype/Prototype.Scene/Prototype.Scene.csproj" />
+    <ProjectReference Include="../../src/Sylphie.Assets/Sylphie.Assets.csproj" />
+    <ProjectReference Include="../../src/Sylphie.Engine/Sylphie.Engine.csproj" />
+    <ProjectReference Include="../../src/Sylphie.Graphics/Sylphie.Graphics.csproj" />
+  </ItemGroup>
+</Project>

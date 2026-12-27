@@ -1,0 +1,50 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Globalization;
+using System.Runtime.InteropServices;
+
+namespace Prototype.Scene;
+
+/// <summary>What was asked for on the command line.</summary>
+/// <param name="Width">Width of the window or of the capture, in pixels.</param>
+/// <param name="Height">Height of the window or of the capture, in pixels.</param>
+/// <param name="Turns">Quarter turns that the camera starts with.</param>
+/// <param name="Capture">File to save a frame to instead of opening the window, or null.</param>
+[StructLayout(LayoutKind.Auto)]
+public readonly record struct SceneOptions(int Width, int Height, int Turns, string? Capture) {
+  /// <summary>Reads the arguments, which are names followed by values.</summary>
+  /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
+  public static SceneOptions Parse(ReadOnlySpan<string> arguments) {
+    var options = new SceneOptions(1600, 900, 0, null);
+    for (var index = 0; index < arguments.Length; index += 2) {
+      var name = arguments[index];
+      if (index + 1 == arguments.Length) { throw Invalid(name, "a known option followed by a value"); }
+
+      var value = arguments[index + 1];
+      options = name switch {
+        "--size" => ParseSize(options, value),
+        "--turns" => options with { Turns = ParseNumber(name, value, 0) },
+        "--capture" => options with { Capture = value },
+        var _ => throw Invalid(name, "a known option")
+      };
+    }
+
+    return options;
+  }
+
+  private static SceneOptions ParseSize(SceneOptions options, string value) {
+    var parts = value.Split('x');
+    if (parts.Length != 2) { throw Invalid("--size", "WIDTHxHEIGHT"); }
+
+    return options with { Width = ParseNumber("--size", parts[0], 1), Height = ParseNumber("--size", parts[1], 1) };
+  }
+
+  private static int ParseNumber(string name, string value, int minimum)
+    => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= minimum
+      ? number
+      : throw Invalid(name, $"an integer of at least {minimum}");
+
+  private static FormatException Invalid(string name, string expected)
+    => new($"{name}: expected {expected}.");
+}

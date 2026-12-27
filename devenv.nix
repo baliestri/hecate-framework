@@ -2,7 +2,7 @@
 
 let
   solution = "Sylphie.slnx";
-  scripts = "docs/brand";
+  scripts = "docs/brand src/prototype/Prototype.Scene/Assets";
 
   commands = {
     build = "dotnet build ${solution}";
@@ -60,5 +60,6 @@ in
       ]
     );
     "prototype:lighting" = task "Open the lighting showcase on Windows, from WSL" "./eng/run-showcase.sh lighting";
+    "prototype:scene" = task "Open the scene showcase on Windows, from WSL" "./eng/run-showcase.sh scene";
   };
 }
