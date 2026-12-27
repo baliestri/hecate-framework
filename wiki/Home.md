@@ -32,6 +32,6 @@ game, and stays until the showcases have everything that it uses.
 | [Lighting](prototypes/lighting/Home.md) | Showcase of the sun, point lights, shadows, and glow |
 | [Network](prototypes/network/Home.md) | Showcase of a server, its clients, and why connections end |
 | [Scene](prototypes/scene/Home.md) | Showcase of models, entities, the isometric camera, and picking |
-| [Coverage](prototypes/Coverage.md) | What the social prototype uses of each module, and the showcase that has it |
+| [Coverage](prototypes/Coverage.md) | Each capability of the modules, and the showcase that has it |
 
 To build, test, or change the project itself, see [CONTRIBUTING](../CONTRIBUTING.md).

@@ -1,15 +1,13 @@
 # Coverage
 
-The [social prototype](social/Home.md) is the only program that uses every module, and its tests also check the
-framework. It stays until the showcases exercise everything that it does. Each row below is something that the social
-prototype uses of a module, with the showcase that has it. A row without a showcase is not covered yet, and the social
-prototype is removed only when no row is empty.
+Where to see each capability of the framework in use. Each row is something that a module does, with the showcase that
+has it. The page of a showcase says in which file to look.
 
-A row is filled in the same change that makes a showcase use what it describes.
+A row is added in the same change that makes a showcase use what it describes.
 
 ## Core
 
-| The social prototype uses | Showcase |
+| Capability | Showcase |
 | --- | --- |
 | [Fixed-step clock](../Core.md#fixed-step-clock), for the ticks of the server | [Network](network/Home.md) |
 | [Easing](../Core.md#easing): `SmoothStep` and `Damp` | [Scene](scene/Home.md) |
@@ -19,7 +17,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 ## Input
 
-| The social prototype uses | Showcase |
+| Capability | Showcase |
 | --- | --- |
 | [Reading](../Input.md#reading) keys and the wheel from `InputState` | [Lighting](lighting/Home.md) |
 | Reading the pointer and its buttons | [Scene](scene/Home.md) |
@@ -33,7 +31,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 ## Assets
 
-| The social prototype uses | Showcase |
+| Capability | Showcase |
 | --- | --- |
 | [Models](../Assets.md#models) from `.glb`, with their nodes | [Scene](scene/Home.md) |
 | [Animations](../Assets.md#animations) from `.glb` | [Animation](animation/Home.md) |
@@ -43,7 +41,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 ## Animation
 
-| The social prototype uses | Showcase |
+| Capability | Showcase |
 | --- | --- |
 | [Skeleton](../Animation.md#skeleton) of a model | [Animation](animation/Home.md) |
 | [Clips](../Animation.md#clips) found by name and sampled | [Animation](animation/Home.md) |
@@ -51,7 +49,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 ## Platform
 
-| The social prototype uses | Showcase |
+| Capability | Showcase |
 | --- | --- |
 | [The window](../Platform.md#the-window), its events, and its size in pixels | [Lighting](lighting/Home.md) |
 | [Text input](../Platform.md#text-input) turned on while a field is edited | [Interface](interface/Home.md) |
@@ -60,7 +58,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 ## Graphics
 
-| The social prototype uses | Showcase |
+| Capability | Showcase |
 | --- | --- |
 | [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window | [Lighting](lighting/Home.md) |
 | [Meshes](../Graphics.md#meshes) and their instances with a tint | [Lighting](lighting/Home.md) |
@@ -73,7 +71,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 ## UI
 
-| The social prototype uses | Showcase |
+| Capability | Showcase |
 | --- | --- |
 | [Canvas](../UI.md#canvas), [atlas](../UI.md#atlas), and [font](../UI.md#font) | [Interface](interface/Home.md) |
 | [Elements](../Screens.md#elements): text, buttons, images, and spacers | [Interface](interface/Home.md) |
@@ -89,7 +87,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 ## Network
 
-| The social prototype uses | Showcase |
+| Capability | Showcase |
 | --- | --- |
 | [Messages](../Network.md#messages) that are written, read, and listed in a catalog | [Network](network/Home.md) |
 | [Events](../Network.md#events) read by one thread | [Network](network/Home.md) |
@@ -100,7 +98,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 ## Engine
 
-| The social prototype uses | Showcase |
+| Capability | Showcase |
 | --- | --- |
 | [Components](../Engine.md#components) on entities of a Roxy World | [Scene](scene/Home.md) |
 | [Extraction](../Engine.md#extraction) of the World to a frame | [Scene](scene/Home.md) |
