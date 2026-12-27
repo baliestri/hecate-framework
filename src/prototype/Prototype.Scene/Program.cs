@@ -11,6 +11,8 @@ using Sylphie.Graphics;
 using Sylphie.Input;
 using Sylphie.Platform;
 
+const double WARMUP_SECONDS = 2;
+
 try {
   var options = SceneOptions.Parse(args);
   var data = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", "shapes.glb"));
@@ -37,13 +39,28 @@ try {
 
   Console.WriteLine("Click: paint a block. Q, E: turn. Wheel: zoom. Escape: close.");
   var input = new InputState();
-  var previous = Stopwatch.GetTimestamp();
+  var statistics = new FrameStatistics();
+  if (options.BenchmarkSeconds is not null) { device.SetVerticalSync(false); }
+
+  var start = Stopwatch.GetTimestamp();
+  var previous = start;
   while (true) {
     input.BeginFrame();
     if (!window.PumpEvents(input) ||
         input.WasPressed(Key.Escape)) { return 0; }
 
     var now = Stopwatch.GetTimestamp();
+    var total = Stopwatch.GetElapsedTime(start, now).TotalSeconds;
+    if (options.BenchmarkSeconds is { } duration) {
+      var measured = total - WARMUP_SECONDS;
+      if (measured > 0) { statistics.Add(Stopwatch.GetElapsedTime(previous, now)); }
+
+      if (measured >= duration) {
+        Console.WriteLine(statistics);
+        return 0;
+      }
+    }
+
     var seconds = MathF.Min((float)Stopwatch.GetElapsedTime(previous, now).TotalSeconds, 0.1f);
     previous = now;
     if (input.WasPressed(Key.Q)) { camera.Turn(-1); }
@@ -53,7 +70,7 @@ try {
     camera.Zoom(input.Wheel);
     camera.Update(seconds);
     var size = window.PixelSize;
-    PrepareFrame(input.Pointer, size.X / size.Y, seconds);
+    PrepareFrame(options.BenchmarkSeconds is null ? input.Pointer : Circle(total), size.X / size.Y, seconds);
     if (input.WasPressed(PointerButton.Left)) { stage.Click(); }
 
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
@@ -65,6 +82,12 @@ try {
     frame.View = camera.View;
     frame.Projection = camera.GetProjection(aspect);
     extractor.Extract(frame);
+  }
+
+  // The same path in every measurement, whatever the real pointer does.
+  static Vector2 Circle(double time) {
+    var (sine, cosine) = MathF.SinCos((float)time);
+    return new Vector2(0.5f + 0.15f * cosine, 0.5f + 0.15f * sine);
   }
 }
 catch (Exception error) when (error is FormatException or AssetException or SdlException) {

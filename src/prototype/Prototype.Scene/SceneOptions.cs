@@ -14,6 +14,9 @@ namespace Prototype.Scene;
 /// <param name="Capture">File to save a frame to instead of opening the window, or null.</param>
 [StructLayout(LayoutKind.Auto)]
 public readonly record struct SceneOptions(int Width, int Height, int Turns, string? Capture) {
+  /// <summary>How long to measure before closing, or null to stay open.</summary>
+  public int? BenchmarkSeconds { get; private init; }
+
   /// <summary>Simulated time before a capture.</summary>
   public int CaptureMilliseconds { get; private init; }
 
@@ -34,6 +37,7 @@ public readonly record struct SceneOptions(int Width, int Height, int Turns, str
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--capture" => options with { Capture = value },
         "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
+        "--benchmark" => options with { BenchmarkSeconds = ParseNumber(name, value, 1) },
         "--pointer" => options with { Pointer = ParsePointer(value) },
         var _ => throw Invalid(name, "a known option")
       };

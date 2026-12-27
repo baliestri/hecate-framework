@@ -27,6 +27,7 @@ have everything that it uses.
 | Wiki | About |
 | --- | --- |
 | [Lighting](prototypes/lighting/Home.md) | Showcase of the sun, point lights, shadows, and glow |
+| [Scene](prototypes/scene/Home.md) | Showcase of models, entities, the isometric camera, and picking |
 | [Coverage](prototypes/Coverage.md) | What the social prototype uses of each module, and the showcase that has it |
 
 To build, test, or change the project itself, see [CONTRIBUTING](../CONTRIBUTING.md).

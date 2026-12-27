@@ -51,6 +51,7 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run sylphie:lint` | Checks the shell and Python scripts |
 | `devenv tasks run sylphie:validate` | Does all of the above, in the right order |
 | `devenv tasks run prototype:lighting` | Opens the lighting showcase on Windows |
+| `devenv tasks run prototype:scene` | Opens the scene showcase on Windows |
 
 The plain commands work everywhere:
 

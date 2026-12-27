@@ -24,6 +24,12 @@ public sealed class SceneOptionsTests {
     Assert.Null(SceneOptions.Parse([]).Pointer);
   }
 
+  [Fact]
+  public void ReadsHowLongToMeasure() {
+    Assert.Equal(15, SceneOptions.Parse(["--benchmark", "15"]).BenchmarkSeconds);
+    Assert.Null(SceneOptions.Parse([]).BenchmarkSeconds);
+  }
+
   [Theory]
   [InlineData("--size", "1920")]
   [InlineData("--size", "0x1080")]
@@ -33,6 +39,7 @@ public sealed class SceneOptionsTests {
   [InlineData("--pointer", "0.5")]
   [InlineData("--pointer", "0.5,1.1")]
   [InlineData("--pointer", "0.5,NaN")]
+  [InlineData("--benchmark", "0")]
   [InlineData("--unknown")]
   public void RejectsInvalidArguments(params string[] arguments) {
     var error = Assert.Throws<FormatException>(() => SceneOptions.Parse(arguments));

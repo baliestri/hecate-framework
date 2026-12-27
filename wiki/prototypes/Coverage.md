@@ -12,17 +12,18 @@ A row is filled in the same change that makes a showcase use what it describes.
 | The social prototype uses | Showcase |
 | --- | --- |
 | [Fixed-step clock](../Core.md#fixed-step-clock), for the ticks of the server | |
-| [Easing](../Core.md#easing): `SmoothStep` and `Damp` | |
+| [Easing](../Core.md#easing): `SmoothStep` and `Damp` | [Scene](scene/Home.md) |
 | [Linear colors](../Core.md#colors) from `0xRRGGBB` | [Lighting](lighting/Home.md) |
 | [Signals](../Core.md#signals): values and lists that the interface follows | |
-| [Rays](../Core.md#rays): where one meets the ground | |
+| [Rays](../Core.md#rays): where one meets the ground | [Scene](scene/Home.md) |
 
 ## Input
 
 | The social prototype uses | Showcase |
 | --- | --- |
 | [Reading](../Input.md#reading) keys and the wheel from `InputState` | [Lighting](lighting/Home.md) |
-| Reading the pointer, the sticks, and the triggers | |
+| Reading the pointer and its buttons | [Scene](scene/Home.md) |
+| Reading the sticks and the triggers | |
 | [Actions](../Input.md#actions) with buttons, axes, and sticks, and their defaults | |
 | [Combinations](../Input.md#combinations) with modifiers | |
 | [Maps](../Input.md#maps) that are turned on and off | |
@@ -34,7 +35,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 | The social prototype uses | Showcase |
 | --- | --- |
-| [Models](../Assets.md#models) from `.glb`, with their nodes | |
+| [Models](../Assets.md#models) from `.glb`, with their nodes | [Scene](scene/Home.md) |
 | [Animations](../Assets.md#animations) from `.glb` | |
 | [Fonts](../Assets.md#fonts) from TrueType | |
 | [Images](../Assets.md#images) from PNG | |
@@ -68,7 +69,7 @@ A row is filled in the same change that makes a showcase use what it describes.
 | Emission, bloom, ambient occlusion, and tone mapping | [Lighting](lighting/Home.md) |
 | The overlay and its image | |
 | [Capture](../Graphics.md#rendering) to PNG | [Lighting](lighting/Home.md) |
-| VSync turned off for measurements | |
+| VSync turned off for measurements | [Scene](scene/Home.md) |
 
 ## UI
 
@@ -101,7 +102,8 @@ A row is filled in the same change that makes a showcase use what it describes.
 
 | The social prototype uses | Showcase |
 | --- | --- |
-| [Components](../Engine.md#components) on entities of a Roxy World | |
-| [Extraction](../Engine.md#extraction) of the World and of the canvas to a frame | |
+| [Components](../Engine.md#components) on entities of a Roxy World | [Scene](scene/Home.md) |
+| [Extraction](../Engine.md#extraction) of the World to a frame | [Scene](scene/Home.md) |
+| [Extraction](../Engine.md#extraction) of the canvas to a frame | |
 | [Camera](../Engine.md#camera): the view, turns, and zoom | [Lighting](lighting/Home.md) |
-| [Picking](../Engine.md#picking): from the screen to the ground, and back | |
+| [Picking](../Engine.md#picking): from the screen to the ground, and back | [Scene](scene/Home.md) |

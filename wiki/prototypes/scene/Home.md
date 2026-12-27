@@ -20,6 +20,7 @@ isometric camera. The blocks around the pointer rise, and a click paints one.
 | Create and destroy an entity while the program runs | `ShowMarker` in `SceneStage.cs` |
 | Change one component of one entity | `Toggle` in `BlockField.cs` |
 | Turn a World into a frame, and draw or capture it | `PrepareFrame` in `Program.cs` |
+| Measure how long the frames take | `FrameStatistics.cs`, and the loop in `Program.cs` |
 | Turn and zoom the camera | The loop in `Program.cs` |
 
 ## Modules
@@ -78,7 +79,13 @@ program with exit code 1.
 | `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
 | `--capture file.png` | | Saves one frame and exits |
 | `--time 1500` | `0` | Milliseconds to simulate before the capture |
+| `--benchmark 15` | | Measures the time between frames for that many seconds and exits |
 | `--pointer 0.5,0.45` | | Where the pointer is in the capture, from `0,0` at the top left to `1,1` at the bottom right |
+
+### Benchmark
+
+`--benchmark` turns VSync off, ignores the first 2 seconds, and then measures, with a pointer that goes around in
+circles by itself. The terminal shows the number of frames and the percentiles 50, 95, and 99 of the time between them.
 
 ### Capture
 
