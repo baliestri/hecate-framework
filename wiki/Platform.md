@@ -52,6 +52,24 @@ be turned on or off at any time. `PumpEvents` follows the one that the player us
   four extra buttons in the D-input mode, which starts when it is turned on with B held: `L4` and `R4` are
   `LeftPaddle1` and `RightPaddle1`, and `PL` and `PR` are `LeftPaddle2` and `RightPaddle2`.
 
+## Sound
+
+`AudioOutput` asks a function for samples and sends them to the sound card. With the [mixer](Audio.md), the function is
+`Read`:
+
+```csharp
+using var window = new SdlWindow(1600, 900, "Game");
+var mixer = new AudioMixer();
+using var output = new AudioOutput(window, mixer.Read);
+```
+
+- The function runs in another thread, about every 10 ms, and must return quickly. It receives a block with the left and
+  the right of each frame, at 48000 frames per second.
+- When it throws, `Failure` keeps the error, and there is only silence from then on.
+- The sound goes to the device that is the default one in the system.
+- Without a sound card, a message goes to the console and the output works in silence. The function is still called at
+  the same pace, so sounds end on time.
+
 ## Labels
 
 `GetLabel` returns the name of a [binding](Input.md#the-current-device) to show to the player:
@@ -66,9 +84,9 @@ translate. Unlike the key names of SDL, they do not change while an accent is pe
 
 ## Rules of use
 
-- One window at a time. A second one throws `InvalidOperationException`.
-- The window, the device, and the renderer belong to the thread that created the window. Using or disposing them on
-  another one throws `InvalidOperationException`.
-- Dispose the renderer first, then the device, then the window. The opposite order throws, and `using` declarations in
-  the order of creation already do the right thing.
+- One window at a time, with one audio output. A second one throws `InvalidOperationException`.
+- The window, the device, the renderer, and the audio output belong to the thread that created the window. Using or
+  disposing them on another one throws `InvalidOperationException`.
+- Dispose the renderer first, then the device, then the window. The audio output also comes before the window. The
+  opposite order throws, and `using` declarations in the order of creation already do the right thing.
 - There are no finalizers. What is not disposed is released only when the process ends.

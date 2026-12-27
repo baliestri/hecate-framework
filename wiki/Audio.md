@@ -1,7 +1,7 @@
 # Audio
 
 `Sylphie.Audio` plays sounds and mixes them into one stereo stream. It does not know who reads the mix, which can be
-the sound card, a test, or a recording.
+the [output](Platform.md#sound) of the window, a test, or a recording.
 
 ## Example
 
