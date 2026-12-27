@@ -1,0 +1,84 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Numerics;
+using Sylphie.Core;
+using Sylphie.Input;
+using Sylphie.UI;
+
+namespace Prototype.Interface;
+
+/// <summary>What the window shows: a menu and the page that it chose.</summary>
+public sealed class InterfaceStage {
+  private const float MENU_WIDTH = 260;
+  private const int SEED = 5;
+  private readonly Signal<bool> _isAnimated = new(true);
+  private readonly Signal<Page> _page;
+  private readonly PlayerInput _player;
+  private readonly ScreenStack _screens;
+
+  /// <summary>Opens the menu and a page.</summary>
+  /// <param name="atlas">Fonts and pictures of the showcase.</param>
+  /// <param name="player">Input of the player.</param>
+  /// <param name="page">First page.</param>
+  public InterfaceStage(Atlas atlas, PlayerInput player, Page page) {
+    (_player, _page, _screens) = (player, new Signal<Page>(page), new ScreenStack(atlas));
+    Controls = new ControlsPage(_screens);
+    Layout = new LayoutPage(new Random(SEED));
+    // There is no game behind this screen, so it always has the focus.
+    _screens.Open(new Screen(ComposeScreen) { IsModal = true, OnBack = AskToQuit });
+  }
+
+  /// <summary>Whether things move little by little.</summary>
+  public bool IsAnimated { get => _isAnimated.Value; set => _screens.IsAnimated = _isAnimated.Value = value; }
+
+  /// <summary>Page that is open.</summary>
+  public Page Page => _page.Value;
+
+  /// <summary>State of the page with the controls.</summary>
+  public ControlsPage Controls { get; }
+
+  /// <summary>State of the page with the list.</summary>
+  public LayoutPage Layout { get; }
+
+  /// <summary>Whether the player asked to close the program.</summary>
+  public bool IsQuitting { get; private set; }
+
+  /// <summary>Advances a frame. Call after the update of the player.</summary>
+  /// <param name="size">Size of the window, in pixels.</param>
+  /// <param name="seconds">Time since the previous frame.</param>
+  public void Update(Vector2 size, float seconds)
+    => _screens.Update(_player, size, seconds);
+
+  /// <summary>Draws the last frame.</summary>
+  public void Draw(Canvas canvas)
+    => _screens.Draw(canvas);
+
+  private Element ComposeScreen()
+    => Compose.Row(24, ComposeMenu(),
+        Compose.Stack(ComposeWhen(Page.Controls, Controls.ComposePage), ComposeWhen(Page.Layout, Layout.ComposePage))
+          .Grow())
+      .Style(ShowcaseTheme.Margin);
+
+  private Element ComposeMenu()
+    => Compose.Column(10, [
+      Compose.Text("Interface").Style(ShowcaseTheme.Title),
+      .. Enum.GetValues<Page>().Select(ComposeOption),
+      Compose.Text("Options").Style(ShowcaseTheme.Caption),
+      Compose.Button(Bind.OneWay(() => _isAnimated.Value ? "Motion: on" : "Motion: off"),
+        () => IsAnimated = !IsAnimated).Style(ShowcaseTheme.Button)
+    ]).Width(MENU_WIDTH).Style(ShowcaseTheme.Panel);
+
+  private Element ComposeOption(Page page) {
+    var option = Compose.Button(page.ToString(), () => _page.Value = page).Style(ShowcaseTheme.Button)
+      .Selected(Bind.OneWay(() => _page.Value == page));
+    return page == _page.Value ? option.InitialFocus() : option;
+  }
+
+  private Element ComposeWhen(Page page, Func<Element> compose)
+    => Compose.When(() => _page.Value == page,
+      () => Compose.Stack(compose()).Style(ShowcaseTheme.Panel).Transition(ShowcaseTheme.Slide));
+
+  private void AskToQuit()
+    => ConfirmDialog.Open(_screens, "Close the showcase?", "Close", () => IsQuitting = true);
+}

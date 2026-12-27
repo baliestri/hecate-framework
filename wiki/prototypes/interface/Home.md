@@ -1,0 +1,85 @@
+# Interface showcase
+
+`Prototype.Interface` shows what the interface can do, one page for each subject. Every page works with the mouse, the
+keyboard, and the controller.
+
+![A menu with the pages at the left and, beside it, buttons and six shapes, one of them with an explanation](interface.png)
+
+## Pages
+
+| Page | Shows |
+| --- | --- |
+| Controls | Buttons in every state, one choice among many, explanations, and a dialog |
+| Layout | Rows, a grid, a stack, and a list that scrolls and changes its order |
+
+`Motion` in the menu turns off everything that moves little by little, to compare.
+
+## Where each thing is
+
+| To learn how to | Read |
+| --- | --- |
+| Compose a screen with a menu and pages that come and go | `InterfaceStage.cs` |
+| Define styles, their states, transitions, and motions in one place | `ShowcaseTheme.cs` |
+| Connect texts and controls to signals | `ControlsPage.cs` |
+| Ask something before going on | `ConfirmDialog.cs` |
+| Place elements, and show a list whose rows slide to their new places | `LayoutPage.cs` |
+| Keep a list apart from the screen that shows it | `ShapeList.cs` |
+| Give an element an action of its own, such as removing a row | `ComposeRow` in `LayoutPage.cs` |
+| Load fonts and pictures | `CreateAtlas` in `ShowcaseTheme.cs` and `ShapePictures.cs` |
+| Test a screen without a window | `TestPlayer.cs` in the tests |
+
+## Modules
+
+| Module | Used for |
+| --- | --- |
+| [UI](../../UI.md) | The [screens](../../Screens.md) and everything in them |
+| [Core](../../Core.md) | The signals that tell the interface what changed |
+| [Input](../../Input.md) | The devices, and the action that removes a row |
+| [Platform](../../Platform.md) | The window and its events |
+| [Graphics](../../Graphics.md) | The renderer and the capture |
+| [Engine](../../Engine.md) | Sending the interface to the renderer |
+| [Assets](../../Assets.md) | The error of a missing font or picture |
+
+## Running
+
+The showcase is a Windows program. From WSL, this publishes and opens it:
+
+```bash
+./eng/run-showcase.sh interface
+```
+
+| Action | Keyboard and mouse | Controller |
+| --- | --- | --- |
+| Go to another control | Arrows | Directional pad, left stick |
+| Press | `Enter`, click | A |
+| Remove a row of the list | `Delete` | Y |
+| Go back, or quit | `Escape` | B |
+
+## Options
+
+Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
+program with exit code 1.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
+| `--page layout` | `controls` | First page: `controls` or `layout` |
+| `--capture file.png` | | Saves one frame and exits |
+| `--device gamepad` | `keyboard` | Device that the capture pretends to use: `keyboard` or `gamepad` |
+
+### Capture
+
+A capture ignores the real devices, presses a few buttons, and waits until everything stops, so the same options always
+give the same image. The path must be a Windows one:
+
+```bash
+artifacts/prototype-interface/Prototype.Interface.exe --page layout --capture "$(wslpath -w .)\\layout.png"
+```
+
+## Pictures
+
+`Assets/build_shapes.py` draws the shapes with the standard library of Python, and always writes the same files:
+
+```bash
+python3 src/prototype/Prototype.Interface/Assets/build_shapes.py
+```
