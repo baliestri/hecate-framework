@@ -12,7 +12,8 @@ namespace Prototype.Scene.Tests;
 internal sealed class TestScene : IDisposable {
   public readonly static ModelData Data = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, "shapes.glb"));
 
-  public World World { get; } = new RuntimeBuilder().AddModule<EngineModule>().Build().CreateWorld();
+  public World World { get; } =
+    new RuntimeBuilder().AddModule<EngineModule>().AddModule<SceneModule>().Build().CreateWorld();
 
   /// <summary>Its mesh identifiers are the positions in the file.</summary>
   public ShapeModel Model { get; } =

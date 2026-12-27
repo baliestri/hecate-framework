@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Globalization;
+using System.Numerics;
 using System.Runtime.InteropServices;
 
 namespace Prototype.Scene;
@@ -13,6 +14,12 @@ namespace Prototype.Scene;
 /// <param name="Capture">File to save a frame to instead of opening the window, or null.</param>
 [StructLayout(LayoutKind.Auto)]
 public readonly record struct SceneOptions(int Width, int Height, int Turns, string? Capture) {
+  /// <summary>Simulated time before a capture.</summary>
+  public int CaptureMilliseconds { get; private init; }
+
+  /// <summary>Where the pointer is in a capture, from (0, 0) to (1, 1), or null without one.</summary>
+  public Vector2? Pointer { get; private init; }
+
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
   public static SceneOptions Parse(ReadOnlySpan<string> arguments) {
@@ -26,6 +33,8 @@ public readonly record struct SceneOptions(int Width, int Height, int Turns, str
         "--size" => ParseSize(options, value),
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--capture" => options with { Capture = value },
+        "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
+        "--pointer" => options with { Pointer = ParsePointer(value) },
         var _ => throw Invalid(name, "a known option")
       };
     }
@@ -39,6 +48,19 @@ public readonly record struct SceneOptions(int Width, int Height, int Turns, str
 
     return options with { Width = ParseNumber("--size", parts[0], 1), Height = ParseNumber("--size", parts[1], 1) };
   }
+
+  private static Vector2 ParsePointer(string value) {
+    var parts = value.Split(',');
+    return parts.Length == 2 && ParsePart(parts[0]) is { } x && ParsePart(parts[1]) is { } y
+      ? new Vector2(x, y)
+      : throw Invalid("--pointer", "X,Y with each one from 0 to 1");
+  }
+
+  private static float? ParsePart(string value)
+    => float.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number) &&
+       number is >= 0 and <= 1
+      ? number
+      : null;
 
   private static int ParseNumber(string name, string value, int minimum)
     => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= minimum

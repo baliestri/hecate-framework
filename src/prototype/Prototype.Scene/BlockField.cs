@@ -14,15 +14,25 @@ public sealed class BlockField {
   /// <summary>Number of blocks on each side of the square.</summary>
   public const int SIDE = 9;
 
+  /// <summary>Distance from the ground to the top of a block that has not risen, in meters.</summary>
+  public const float TOP = 0.2f;
+
+  private const float GRAB_DISTANCE = 0.7f;
+
   private readonly Entity[] _blocks = new Entity[SIDE * SIDE];
+  private readonly bool[] _painted = new bool[SIDE * SIDE];
+  private readonly World _world;
 
   /// <summary>Creates one entity per block, one meter apart, around the origin.</summary>
   public BlockField(World world, MeshId mesh) {
     ArgumentNullException.ThrowIfNull(world);
+    _world = world;
     for (var index = 0; index < _blocks.Length; index++) {
+      var place = GetPlace(index);
       var entity = _blocks[index] = world.Create();
-      world.Add(entity, new Transform { World = Matrix4x4.CreateTranslation(GetPlace(index)) });
+      world.Add(entity, new Transform { World = Matrix4x4.CreateTranslation(place) });
       world.Add(entity, new MeshRenderer { Mesh = mesh, Tint = GetTint(index) });
+      world.Add(entity, new Block { Place = place });
     }
   }
 
@@ -36,6 +46,46 @@ public sealed class BlockField {
     return new Vector3(column - HALF, 0, row - HALF);
   }
 
-  private static Vector4 GetTint(int index)
-    => LinearColor.FromRgb(index % 2 == 0 ? 0x3F7FBFu : 0x5B93C9u);
+  /// <summary>Returns the center of the top of a block, wherever it is now.</summary>
+  public Vector3 GetTop(int index) {
+    using var read = _world.Read();
+    return GetTop(read.Get<Transform>(_blocks[index]));
+  }
+
+  /// <summary>Returns the block whose top is closest to a point of the screen, or null when none is near.</summary>
+  /// <remarks>The ground under the pointer is not enough here, because a block that has risen covers others.</remarks>
+  /// <param name="camera">Camera that shows the blocks.</param>
+  /// <param name="pointer">Point from (0, 0) at the top left to (1, 1) at the bottom right.</param>
+  /// <param name="aspect">Width of the screen divided by its height.</param>
+  public int? Find(OrbitCamera camera, Vector2 pointer, float aspect) {
+    ArgumentNullException.ThrowIfNull(camera);
+    // From parts of the screen to meters, so that the zoom does not change how close is close enough.
+    var scale = new Vector2(camera.Height * aspect, camera.Height);
+    int? found = null;
+    var closest = GRAB_DISTANCE;
+    using var read = _world.Read();
+    for (var index = 0; index < _blocks.Length; index++) {
+      var distance = Vector2.Distance(camera.Project(GetTop(read.Get<Transform>(_blocks[index])), aspect) * scale,
+        pointer * scale);
+      if (distance >= closest) { continue; }
+
+      closest = distance;
+      found = index;
+    }
+
+    return found;
+  }
+
+  /// <summary>Paints a block, or gives its color back.</summary>
+  public void Toggle(int index) {
+    _painted[index] = !_painted[index];
+    using var write = _world.Write();
+    write.Get<MeshRenderer>(_blocks[index]).Tint = GetTint(index);
+  }
+
+  private static Vector3 GetTop(in Transform transform)
+    => transform.World.Translation + new Vector3(0, TOP, 0);
+
+  private Vector4 GetTint(int index)
+    => LinearColor.FromRgb(_painted[index] ? 0xFFB03Bu : index % 2 == 0 ? 0x3F7FBFu : 0x5B93C9u);
 }

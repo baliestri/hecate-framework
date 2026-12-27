@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Diagnostics;
+using System.Numerics;
 using Prototype.Scene;
 using Roxy.Entities;
 using Sylphie.Assets;
@@ -16,10 +17,8 @@ try {
   using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Scene");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  using var world = new RuntimeBuilder().AddModule<EngineModule>().Build().CreateWorld();
-  var model = new ShapeModel(data, [.. data.Meshes.Select(renderer.AddMesh)]);
-  model.Place(world);
-  _ = new BlockField(world, model.GetMesh(ShapeModel.BLOCK));
+  using var world = new RuntimeBuilder().AddModule<EngineModule>().AddModule<SceneModule>().Build().CreateWorld();
+  var stage = new SceneStage(world, new ShapeModel(data, [.. data.Meshes.Select(renderer.AddMesh)]));
   var extractor = new RenderExtractor(world);
   var frame = new RenderFrame();
   var camera = new OrbitCamera();
@@ -27,12 +26,16 @@ try {
   camera.Update(options.Turns * OrbitCamera.TURN_SECONDS);
 
   if (options.Capture is { } path) {
-    PrepareFrame(options.Width / (float)options.Height);
+    const float STEP = 1f / 60;
+    var aspect = options.Width / (float)options.Height;
+    for (var step = 0; step <= options.CaptureMilliseconds * 60 / 1000; step++)
+      PrepareFrame(options.Pointer, aspect, STEP);
+
     renderer.Capture(frame, options.Width, options.Height, path);
     return 0;
   }
 
-  Console.WriteLine("Q, E: turn. Wheel: zoom. Escape: close.");
+  Console.WriteLine("Click: paint a block. Q, E: turn. Wheel: zoom. Escape: close.");
   var input = new InputState();
   var previous = Stopwatch.GetTimestamp();
   while (true) {
@@ -50,11 +53,14 @@ try {
     camera.Zoom(input.Wheel);
     camera.Update(seconds);
     var size = window.PixelSize;
-    PrepareFrame(size.X / size.Y);
+    PrepareFrame(input.Pointer, size.X / size.Y, seconds);
+    if (input.WasPressed(PointerButton.Left)) { stage.Click(); }
+
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
   }
 
-  void PrepareFrame(float aspect) {
+  void PrepareFrame(Vector2? pointer, float aspect, float seconds) {
+    stage.Update(camera, pointer, aspect, seconds);
     frame.Clear();
     frame.View = camera.View;
     frame.Projection = camera.GetProjection(aspect);
