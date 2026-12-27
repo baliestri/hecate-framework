@@ -60,6 +60,7 @@ in
       ]
     );
     "prototype:animation" = task "Open the animation showcase on Windows, from WSL" "./eng/run-showcase.sh animation";
+    "prototype:input" = task "Open the input showcase on Windows, from WSL" "./eng/run-showcase.sh input";
     "prototype:lighting" = task "Open the lighting showcase on Windows, from WSL" "./eng/run-showcase.sh lighting";
     "prototype:scene" = task "Open the scene showcase on Windows, from WSL" "./eng/run-showcase.sh scene";
   };
