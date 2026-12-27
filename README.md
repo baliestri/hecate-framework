@@ -99,17 +99,34 @@ dotnet test --solution Sylphie.slnx
 
 ## Prototypes
 
-Prototypes live in `src/prototype` and test the framework in real use. Each one has a wiki of its own.
+Prototypes live in `src/prototype`. Each one is a showcase: it demonstrates one capability by itself, with neutral
+content, and is the place to learn an API.
+
+| Showcase | Shows |
+| --- | --- |
+| [Animation](wiki/prototypes/animation/Home.md) | Clips, a skeleton, and fading from one clip to the next |
+| [Input](wiki/prototypes/input/Home.md) | Actions, controllers, and changing the bindings |
+| [Interface](wiki/prototypes/interface/Home.md) | Controls, layout, text, dragging, and what a game shows over itself |
+| [Lighting](wiki/prototypes/lighting/Home.md) | The sun, point lights, shadows, and glow |
+| [Network](wiki/prototypes/network/Home.md) | A server, its clients, and why connections end |
+| [Scene](wiki/prototypes/scene/Home.md) | Models, entities, the isometric camera, and picking |
+
+```bash
+./eng/run-showcase.sh lighting --preset night
+```
+
+![A dark corner with eight colored lights over simple shapes](wiki/prototypes/lighting/night.png)
 
 ## Documentation
 
 - [Wiki](wiki/Home.md): how each module behaves today, with complete examples.
+- [Coverage](wiki/prototypes/Coverage.md): which showcase has each capability.
 - [Contributing](CONTRIBUTING.md): building, validating, and submitting changes.
 
 ## The name
 
 Sylphie is named after Sylphiette, a character from _Mushoku Tensei_. The logo shows her made of
-blocks, like the avatars of the social prototype.
+blocks.
 
 ## License
 
@@ -117,5 +134,5 @@ Sylphie Framework is proprietary software, with all rights reserved. See the [li
 
 The libraries that it uses keep their own licenses.
 
-The prototype uses the [Varela Round](https://github.com/google/fonts/tree/main/ofl/varelaround) font, under the
+The prototypes use the [Varela Round](https://github.com/google/fonts/tree/main/ofl/varelaround) font, under the
 [SIL Open Font License 1.1](src/prototype/Fonts/VarelaRound-OFL.txt).

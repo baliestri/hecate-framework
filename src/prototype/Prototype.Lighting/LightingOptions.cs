@@ -1,0 +1,68 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Globalization;
+using System.Runtime.InteropServices;
+
+namespace Prototype.Lighting;
+
+/// <summary>What was asked for on the command line.</summary>
+/// <param name="Width">Width of the window or of the capture, in pixels.</param>
+/// <param name="Height">Height of the window or of the capture, in pixels.</param>
+/// <param name="Preset">Lighting that the showcase starts with.</param>
+/// <param name="Turns">Quarter turns that the camera starts with.</param>
+/// <param name="Capture">File to save a frame to instead of opening the window, or null.</param>
+/// <param name="CaptureMilliseconds">Moment that the capture shows.</param>
+[StructLayout(LayoutKind.Auto)]
+public readonly record struct LightingOptions(
+  int Width,
+  int Height,
+  LightPreset Preset,
+  int Turns,
+  string? Capture,
+  int CaptureMilliseconds) {
+  /// <summary>Reads the arguments, which are names followed by values.</summary>
+  /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
+  public static LightingOptions Parse(ReadOnlySpan<string> arguments) {
+    var options = new LightingOptions(1600, 900, LightPreset.Day, 0, null, 0);
+    for (var index = 0; index < arguments.Length; index += 2) {
+      var name = arguments[index];
+      if (index + 1 == arguments.Length) { throw Invalid(name, "a known option followed by a value"); }
+
+      var value = arguments[index + 1];
+      options = name switch {
+        "--size" => ParseSize(options, value),
+        "--preset" => options with { Preset = ParsePreset(value) },
+        "--turns" => options with { Turns = ParseNumber(name, value, 0) },
+        "--capture" => options with { Capture = value },
+        "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
+        var _ => throw Invalid(name, "a known option")
+      };
+    }
+
+    return options;
+  }
+
+  private static LightingOptions ParseSize(LightingOptions options, string value) {
+    var parts = value.Split('x');
+    if (parts.Length != 2) { throw Invalid("--size", "WIDTHxHEIGHT"); }
+
+    return options with { Width = ParseNumber("--size", parts[0], 1), Height = ParseNumber("--size", parts[1], 1) };
+  }
+
+  private static LightPreset ParsePreset(string value)
+    => value switch {
+      "day" => LightPreset.Day,
+      "dusk" => LightPreset.Dusk,
+      "night" => LightPreset.Night,
+      var _ => throw Invalid("--preset", "day, dusk, or night")
+    };
+
+  private static int ParseNumber(string name, string value, int minimum)
+    => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= minimum
+      ? number
+      : throw Invalid(name, $"an integer of at least {minimum}");
+
+  private static FormatException Invalid(string name, string expected)
+    => new($"{name}: expected {expected}.");
+}

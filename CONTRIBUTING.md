@@ -28,11 +28,14 @@ Clone the repository inside the Linux file system, not in a directory of Windows
 src/
   Sylphie.*                  modules of the framework
   prototype/
+    Fonts                    font of the prototypes, with its license
+    Prototype.<Feature>      showcase of one capability, such as Prototype.Lighting
 tests/
-  Sylphie.Tests              one directory per module
+  Sylphie.Tests              one directory per module, and the rules of the showcases
+  Prototype.<Feature>.Tests  what a showcase decides without a window
 wiki/                        documentation of the framework
-  prototypes/<name>/         documentation of each prototype
-docs/brand/                  logo, icon, social preview, and the script of the head in them
+  prototypes/<feature>/      documentation of each showcase
+docs/brand/                  logo, icon, social preview, and the scripts of the head in them
 eng/                         scripts
 ```
 
@@ -48,6 +51,12 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run sylphie:inspect` | Runs the ReSharper inspection |
 | `devenv tasks run sylphie:lint` | Checks the shell and Python scripts |
 | `devenv tasks run sylphie:validate` | Does all of the above, in the right order |
+| `devenv tasks run prototype:animation` | Opens the animation showcase on Windows |
+| `devenv tasks run prototype:input` | Opens the input showcase on Windows |
+| `devenv tasks run prototype:interface` | Opens the interface showcase on Windows |
+| `devenv tasks run prototype:lighting` | Opens the lighting showcase on Windows |
+| `devenv tasks run prototype:network` | Runs the tour of the network showcase in the terminal |
+| `devenv tasks run prototype:scene` | Opens the scene showcase on Windows |
 
 The plain commands work everywhere:
 
@@ -80,7 +89,10 @@ Tests do not open a window. Depending on what you touched, also look at the resu
 
 | Change | Check |
 | --- | --- |
-| Network, or the rules of the room | Open the prototype and use both clients |
+| Platform, Graphics, or shaders | Open the showcases that use it, and compare their [captures](wiki/prototypes/lighting/Home.md#capture) before and after |
+| Something that runs every frame | The [benchmark](wiki/prototypes/scene/Home.md#benchmark) of the scene showcase, before and after |
+| Network | The [tour](wiki/prototypes/network/Home.md#the-tour) of the network showcase, and a server with two clients |
+| A script that makes models | [Build the files](wiki/prototypes/scene/Home.md#the-model) again and commit them together |
 
 ## Conventions
 
@@ -88,19 +100,23 @@ Tests do not open a window. Depending on what you touched, also look at the resu
 - **Rules stay apart from what shows them.** Whatever can be decided without a window, a GPU, or a connection goes where
   a test can reach it.
 - **Modules keep their boundaries.** See the [table of dependencies](wiki/Modules.md#dependencies). A type leaves a
-  prototype for a module only when it mentions nothing of the game.
+  prototype for a module only when it mentions nothing of a game.
 - **NuGet versions are central.** Put them in `Directory.Packages.props`, never on a `PackageReference`, and commit the
   `packages.lock.json` changes that belong to your change.
-- **A changed message changes the version.** Increase `RoomProtocol.VERSION` in the social prototype.
+- **A showcase shows one capability.** It is one executable in `src/prototype/Prototype.<Feature>` with a page in
+  `wiki/prototypes/<feature>`, whose `Modules` table lists exactly the modules that it references. It references no
+  other prototype, mentions nothing of a game, and accepts `--capture`. One without a window has a tour instead, which
+  checks what it shows. `ShowcaseRulesTests` checks what it can of this.
+- **A changed message changes the version.** In the network showcase, it is `CounterProtocol.VERSION`.
 - **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
   with `using System;` are complete programs and must compile.
-- Code, comments, messages, and documentation are written in English. What players read is in Portuguese.
+- Code, comments, messages, documentation, and what the showcases write on the screen are in English.
 - Public members need XML documentation, and the build fails without it. Tests are the exception.
 
 ## Commits and branches
 
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/), with the affected area as the scope:
-  `feat(network): ...`, `fix(social): ...`, `docs(wiki): ...`.
+  `feat(network): ...`, `fix(input): ...`, `docs(wiki): ...`.
 - Keep commits atomic: one coherent change that builds and passes on its own.
 - Branches follow git-flow. `main` holds releases and `develop` is the integration branch. Start from `develop` on a
   `feature/<name>` or `bugfix/<name>` branch and open the pull request against `develop`.

@@ -5,20 +5,21 @@ images from PNG. It does not know the GPU, so the same files can be checked by t
 
 ## Example
 
+This complete `Program.cs` loads the shapes of the [scene showcase](prototypes/scene/Home.md) and the font of the
+prototypes, from the root of the repository:
 
 ```csharp
 using System;
 using System.Linq;
 using Sylphie.Assets;
 
-
-var model = ModelLoader.Load($"{DIRECTORY}/furniture.glb");
-var chair = model.Nodes.Single(node => node.Name == "Chair");
-var mesh = model.Meshes[chair.Mesh!.Value];
-Console.WriteLine(model.Nodes.Count);        // 8
+var model = ModelLoader.Load("src/prototype/Prototype.Scene/Assets/shapes.glb");
+var tower = model.Nodes.Single(node => node.Name == "Tower");
+var mesh = model.Meshes[tower.Mesh!.Value];
+Console.WriteLine(model.Nodes.Count);        // 5
 Console.WriteLine(mesh.Indices.Length % 3);  // 0
 
-var font = FontLoader.Load($"{DIRECTORY}/VarelaRound-Regular.ttf", 22);
+var font = FontLoader.Load("src/prototype/Fonts/VarelaRound-Regular.ttf", 22);
 Console.WriteLine(font.Image.Width);               // 512
 Console.WriteLine(font.Glyphs.ContainsKey('ç'));   // True
 Console.WriteLine(font.Image.Pixels.Length == font.Image.Width * font.Image.Height * 4); // True
@@ -68,4 +69,5 @@ the original error inside it.
 ## Models from Blender
 
 Export as glTF Binary with +Y up and modifiers applied. Name the objects, because games find them by name, and keep
-the scale of animated nodes equal to 1: a [skeleton](Animation.md#skeleton) refuses anything else. The social prototype
+the scale of animated nodes equal to 1: a [skeleton](Animation.md#skeleton) refuses anything else. The scene showcase
+builds its file [with a script](prototypes/scene/Home.md#the-model).

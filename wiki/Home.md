@@ -20,9 +20,17 @@ it is going; these pages describe how each part behaves today.
 
 ## Prototypes
 
-Each prototype has a wiki of its own.
+A showcase demonstrates one capability of the framework by itself: it is an example of how to use it, and its
+`--capture`, or its tour when it has no window, shows whether a change broke it.
 
 | Wiki | About |
 | --- | --- |
+| [Animation](prototypes/animation/Home.md) | Showcase of clips, a skeleton, and fading from one clip to the next |
+| [Input](prototypes/input/Home.md) | Showcase of actions, controllers, and changing the bindings |
+| [Interface](prototypes/interface/Home.md) | Showcase of controls, layout, text, dragging, and a HUD |
+| [Lighting](prototypes/lighting/Home.md) | Showcase of the sun, point lights, shadows, and glow |
+| [Network](prototypes/network/Home.md) | Showcase of a server, its clients, and why connections end |
+| [Scene](prototypes/scene/Home.md) | Showcase of models, entities, the isometric camera, and picking |
+| [Coverage](prototypes/Coverage.md) | Each capability of the modules, and the showcase that has it |
 
 To build, test, or change the project itself, see [CONTRIBUTING](../CONTRIBUTING.md).

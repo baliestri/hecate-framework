@@ -1,0 +1,34 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
+// See the LICENSE file in the repository root for full license text.
+
+namespace Prototype.Input.Tests;
+
+public sealed class InputOptionsTests {
+  [Fact]
+  public void UsesDefaults()
+    => Assert.Equal(new InputOptions(1600, 900, null, SimulatedDevice.Keyboard), InputOptions.Parse([]));
+
+  [Fact]
+  public void ReadsEveryOption()
+    => Assert.Equal(new InputOptions(1920, 1080, "input.png", SimulatedDevice.Gamepad),
+      InputOptions.Parse(["--size", "1920x1080", "--capture", "input.png", "--device", "gamepad"]));
+
+  [Fact]
+  public void ReadsTheView() {
+    Assert.True(InputOptions.Parse(["--view", "bindings"]).ShowsBindings);
+    Assert.False(InputOptions.Parse(["--view", "piece"]).ShowsBindings);
+  }
+
+  [Theory]
+  [InlineData("--view", "list")]
+  [InlineData("--size", "1920")]
+  [InlineData("--size", "0x1080")]
+  [InlineData("--device", "mouse")]
+  [InlineData("--device", "1")]
+  [InlineData("--capture")]
+  [InlineData("--unknown")]
+  public void RejectsInvalidArguments(params string[] arguments) {
+    var error = Assert.Throws<FormatException>(() => InputOptions.Parse(arguments));
+    Assert.Contains(arguments[0], error.Message, StringComparison.Ordinal);
+  }
+}

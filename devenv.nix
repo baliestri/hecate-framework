@@ -2,7 +2,7 @@
 
 let
   solution = "Sylphie.slnx";
-  scripts = "docs/brand";
+  scripts = "docs/brand src/prototype/Prototype.Animation/Assets src/prototype/Prototype.Interface/Assets src/prototype/Prototype.Scene/Assets";
 
   commands = {
     build = "dotnet build ${solution}";
@@ -59,5 +59,11 @@ in
         commands.test
       ]
     );
+    "prototype:animation" = task "Open the animation showcase on Windows, from WSL" "./eng/run-showcase.sh animation";
+    "prototype:input" = task "Open the input showcase on Windows, from WSL" "./eng/run-showcase.sh input";
+    "prototype:interface" = task "Open the interface showcase on Windows, from WSL" "./eng/run-showcase.sh interface";
+    "prototype:lighting" = task "Open the lighting showcase on Windows, from WSL" "./eng/run-showcase.sh lighting";
+    "prototype:network" = task "Run the tour of the network showcase" "dotnet run --project src/prototype/Prototype.Network";
+    "prototype:scene" = task "Open the scene showcase on Windows, from WSL" "./eng/run-showcase.sh scene";
   };
 }

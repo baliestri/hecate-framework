@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/prototype/Prototype.Interface/Prototype.Interface.csproj" />
+    <ProjectReference Include="../../src/Sylphie.Input/Sylphie.Input.csproj" />
+    <ProjectReference Include="../../src/Sylphie.UI/Sylphie.UI.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,122 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Numerics;
+using Sylphie.Assets;
+using Sylphie.Core;
+using Sylphie.Graphics;
+
+namespace Prototype.Lighting;
+
+/// <summary>The shapes of the showcase and the three ways of lighting them.</summary>
+/// <remarks>It only writes to a frame, so everything here runs without a window.</remarks>
+public sealed class LightingScene {
+  /// <summary>Seconds that the sun takes to go around the shapes by day.</summary>
+  public const float DAY_SECONDS = 60;
+
+  private const float LAMP_HEIGHT = 1.4f;
+  private const float RING_RADIUS = 4.2f;
+
+  private readonly static uint[] _nightColors =
+    [0xFF4D4D, 0xFF9F40, 0xFFE14D, 0x66E066, 0x40D9D9, 0x4D7CFF, 0xA366FF, 0xFF66C4];
+
+  private readonly static Vector3[] _duskLamps = [new(-2, 2.1f, -5), new(4.5f, 2.1f, -1), new(-5.5f, 2.1f, -1)];
+
+  private readonly MeshId _ball;
+  private readonly MeshId _box;
+  private readonly MeshId _bulb;
+  private readonly MeshId _column;
+
+  /// <summary>Creates the scene from the meshes of <see cref="CreateMeshes" />, in the same order.</summary>
+  public LightingScene(IReadOnlyList<MeshId> meshes) {
+    ArgumentNullException.ThrowIfNull(meshes);
+    if (meshes.Count != 4) { throw new ArgumentException("The scene has four meshes.", nameof(meshes)); }
+
+    (_box, _column, _ball, _bulb) = (meshes[0], meshes[1], meshes[2], meshes[3]);
+  }
+
+  /// <summary>Returns the meshes to send to the renderer: a box, a column, a ball, and a bulb that glows.</summary>
+  public static MeshData[] CreateMeshes()
+    => [
+      Shapes.CreateBox("Box"), Shapes.CreateColumn("Column", 32), Shapes.CreateBall("Ball", 16, 32, 0),
+      Shapes.CreateBall("Bulb", 8, 16, 4)
+    ];
+
+  /// <summary>Adds the shapes and the lights of a moment to the frame, which the caller clears.</summary>
+  public void Fill(RenderFrame frame, LightPreset preset, float seconds) {
+    ArgumentNullException.ThrowIfNull(frame);
+    AddShapes(frame);
+    switch (preset) {
+      case LightPreset.Day:
+        SetDay(frame, seconds);
+        break;
+      case LightPreset.Dusk:
+        SetDusk(frame, seconds);
+        break;
+      case LightPreset.Night:
+        SetNight(frame, seconds);
+        break;
+      default:
+        throw new ArgumentOutOfRangeException(nameof(preset), preset, "Not a preset.");
+    }
+  }
+
+  private void AddShapes(RenderFrame frame) {
+    Place(frame, _box, new Vector3(14, 0.2f, 14), new Vector3(0, -0.2f, 0), 0x8C8F99);
+    Place(frame, _box, new Vector3(0.3f, 3.4f, 14.3f), new Vector3(-7.15f, 0, -0.15f), 0xB9B4A8);
+    Place(frame, _box, new Vector3(14, 3.4f, 0.3f), new Vector3(0, 0, -7.15f), 0xB9B4A8);
+    Place(frame, _box, new Vector3(1.2f, 3, 1.2f), new Vector3(-4.5f, 0, -4.5f), 0xC2543B);
+    Place(frame, _box, new Vector3(3, 1, 1.5f), new Vector3(2.5f, 0, -3.5f), 0x3F7FBF);
+    Place(frame, _column, new Vector3(0.7f, 2.6f, 0.7f), new Vector3(-5, 0, 1.5f), 0xE6E1D6);
+    Place(frame, _column, new Vector3(0.7f, 2.6f, 0.7f), new Vector3(-5, 0, 4.5f), 0xE6E1D6);
+    Place(frame, _box, new Vector3(0.9f, 0.5f, 4), new Vector3(-5, 2.6f, 3), 0xE6E1D6);
+    Place(frame, _ball, new Vector3(1.6f), new Vector3(0.5f, 0.8f, 0.5f), 0xE8E8E8);
+    Place(frame, _ball, new Vector3(0.8f), new Vector3(3, 0.4f, 2), 0x5FD9B4);
+  }
+
+  /// <summary>The sun goes around at 50° above the ground, and its shadows go with it.</summary>
+  private static void SetDay(RenderFrame frame, float seconds) {
+    var (sine, cosine) = MathF.SinCos(0.8f + MathF.Tau * seconds / DAY_SECONDS);
+    var (height, reach) = MathF.SinCos(50 * MathF.PI / 180);
+    frame.SunDirection = new Vector3(reach * sine, height, reach * cosine);
+    frame.SunColor = new Vector3(1.6f, 1.25f, 0.9f);
+    frame.AmbientSky = new Vector3(0.42f, 0.44f, 0.58f);
+    frame.AmbientGround = new Vector3(0.3f, 0.21f, 0.16f);
+  }
+
+  /// <summary>A low sun makes long shadows, and three lamps on posts flicker.</summary>
+  private void SetDusk(RenderFrame frame, float seconds) {
+    frame.SunDirection = Vector3.Normalize(new Vector3(0.75f, 0.28f, 0.35f));
+    frame.SunColor = new Vector3(1.9f, 0.85f, 0.35f);
+    frame.AmbientSky = new Vector3(0.2f, 0.2f, 0.34f);
+    frame.AmbientGround = new Vector3(0.16f, 0.1f, 0.08f);
+    for (var index = 0; index < _duskLamps.Length; index++) {
+      var position = _duskLamps[index];
+      var flicker = 1 + 0.08f * MathF.Sin(seconds * 9 + index) + 0.05f * MathF.Sin(seconds * 23 + index * 2);
+      Place(frame, _box, new Vector3(0.12f, position.Y, 0.12f), position with { Y = 0 }, 0x2B2B2B);
+      AddLamp(frame, position, 0xFFB45A, 5 * flicker, 5.5f);
+    }
+  }
+
+  /// <summary>Lamps of eight colors go around in a ring. Nothing casts a shadow, because only the sun does.</summary>
+  private void SetNight(RenderFrame frame, float seconds) {
+    frame.SunColor = Vector3.Zero;
+    frame.AmbientSky = new Vector3(0.05f, 0.06f, 0.12f);
+    frame.AmbientGround = new Vector3(0.03f, 0.03f, 0.04f);
+    for (var index = 0; index < _nightColors.Length; index++) {
+      var (sine, cosine) = MathF.SinCos(MathF.Tau * index / _nightColors.Length + seconds * 0.25f);
+      AddLamp(frame, new Vector3(RING_RADIUS * cosine, LAMP_HEIGHT, RING_RADIUS * sine), _nightColors[index], 6, 5);
+    }
+  }
+
+  private void AddLamp(RenderFrame frame, Vector3 position, uint rgb, float strength, float radius) {
+    var color = LinearColor.FromRgb(rgb);
+    frame.AddLight(new PointLight(position, radius, new Vector3(color.X, color.Y, color.Z) * strength));
+    frame.AddInstance(_bulb,
+      new MeshInstance(Matrix4x4.CreateScale(0.3f) * Matrix4x4.CreateTranslation(position), color));
+  }
+
+  private static void Place(RenderFrame frame, MeshId mesh, Vector3 size, Vector3 position, uint rgb)
+    => frame.AddInstance(mesh,
+      new MeshInstance(Matrix4x4.CreateScale(size) * Matrix4x4.CreateTranslation(position), LinearColor.FromRgb(rgb)));
+}
