@@ -26,4 +26,11 @@ public static class Simulation {
     state.SetAxis(GamepadAxis.LeftY, 0.5f);
     state.SetAxis(GamepadAxis.RightTrigger, 0.7f);
   }
+
+  /// <summary>Presses what opens the list of bindings.</summary>
+  public static void OpenBindings(InputState state, SimulatedDevice device) {
+    ArgumentNullException.ThrowIfNull(state);
+    if (device == SimulatedDevice.Keyboard) { state.SetKey(Key.F1, true); }
+    else { state.SetButton(GamepadButton.Start, true); }
+  }
 }

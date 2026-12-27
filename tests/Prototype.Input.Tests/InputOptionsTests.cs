@@ -13,7 +13,14 @@ public sealed class InputOptionsTests {
     => Assert.Equal(new InputOptions(1920, 1080, "input.png", SimulatedDevice.Gamepad),
       InputOptions.Parse(["--size", "1920x1080", "--capture", "input.png", "--device", "gamepad"]));
 
+  [Fact]
+  public void ReadsTheView() {
+    Assert.True(InputOptions.Parse(["--view", "bindings"]).ShowsBindings);
+    Assert.False(InputOptions.Parse(["--view", "piece"]).ShowsBindings);
+  }
+
   [Theory]
+  [InlineData("--view", "list")]
   [InlineData("--size", "1920")]
   [InlineData("--size", "0x1080")]
   [InlineData("--device", "mouse")]

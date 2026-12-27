@@ -13,6 +13,9 @@ namespace Prototype.Input;
 /// <param name="Device">Device that a capture pretends to use.</param>
 [StructLayout(LayoutKind.Auto)]
 public readonly record struct InputOptions(int Width, int Height, string? Capture, SimulatedDevice Device) {
+  /// <summary>Whether a capture shows the list of bindings.</summary>
+  public bool ShowsBindings { get; private init; }
+
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
   public static InputOptions Parse(ReadOnlySpan<string> arguments) {
@@ -25,6 +28,7 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
       options = name switch {
         "--size" => ParseSize(options, value),
         "--capture" => options with { Capture = value },
+        "--view" => options with { ShowsBindings = ParseView(value) },
         "--device" => options with { Device = ParseDevice(value) },
         var _ => throw Invalid(name, "a known option")
       };
@@ -45,6 +49,13 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
       "keyboard" => SimulatedDevice.Keyboard,
       "gamepad" => SimulatedDevice.Gamepad,
       var _ => throw Invalid("--device", "keyboard or gamepad")
+    };
+
+  private static bool ParseView(string value)
+    => value switch {
+      "piece" => false,
+      "bindings" => true,
+      var _ => throw Invalid("--view", "piece or bindings")
     };
 
   private static int ParseNumber(string name, string value, int minimum)

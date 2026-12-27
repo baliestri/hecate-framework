@@ -4,6 +4,7 @@
 using System.Drawing;
 using System.Globalization;
 using System.Numerics;
+using Sylphie.Core;
 using Sylphie.Input;
 using Sylphie.UI;
 
@@ -15,6 +16,8 @@ public sealed class InputStage {
   private const float NAME_WIDTH = 150;
   private const float GAUGE = 180;
   private readonly ActionLabels _labels;
+  private readonly BindingsList _list;
+  private readonly Signal<string> _notice = new("");
   private readonly PlayerInput _player;
   private readonly ScreenStack _screens;
   private Vector2 _size;
@@ -23,8 +26,10 @@ public sealed class InputStage {
   /// <param name="atlas">Font of the showcase.</param>
   /// <param name="player">Input of the player.</param>
   /// <param name="labels">Names of the keys and buttons.</param>
-  public InputStage(Atlas atlas, PlayerInput player, ActionLabels labels) {
+  /// <param name="save">Keeps the bindings after each change, and returns what went wrong, or null.</param>
+  public InputStage(Atlas atlas, PlayerInput player, ActionLabels labels, Func<string?> save) {
     (_player, _labels, _screens) = (player, labels, new ScreenStack(atlas));
+    _list = new BindingsList(_screens, player, labels, () => Notify(save()));
     _screens.Open(new Screen(ComposePanels));
   }
 
@@ -34,8 +39,15 @@ public sealed class InputStage {
   /// <summary>What the player controls.</summary>
   public Piece Piece { get; } = new();
 
+  /// <summary>Whether the player is changing the bindings.</summary>
+  public bool IsListOpen => _list.IsOpen;
+
   /// <summary>Whether the player asked to close the program.</summary>
   public bool IsQuitting { get; private set; }
+
+  /// <summary>Shows a message at the bottom of the window, or takes it away when it is null.</summary>
+  public void Notify(string? message)
+    => _notice.Value = message ?? "";
 
   /// <summary>Advances a frame. Call after the update of the player.</summary>
   /// <param name="size">Size of the window, in pixels.</param>
@@ -43,8 +55,14 @@ public sealed class InputStage {
   public void Update(Vector2 size, float seconds) {
     _size = size;
     IsQuitting |= _player.WasPressed(GeneralActions.Quit);
+    if (_player.WasPressed(GeneralActions.ShowBindings)) { _list.Open(); }
+
     Piece.Update(_player, seconds);
     _screens.Update(_player, size, seconds);
+    _list.Update();
+    // The keys of a screen must not move the piece behind it. The stack turns its own map on and off.
+    if (_screens.HasFocus) { _player.Deactivate(PieceActions.Map); }
+    else { _player.Activate(PieceActions.Map); }
   }
 
   /// <summary>Draws the last frame.</summary>
@@ -57,20 +75,25 @@ public sealed class InputStage {
 
   private Element ComposePanels()
     => Compose.Stack(
-      Compose.Column(12, Compose.Text("Devices").Style(ShowcaseTheme.Title),
-          ComposeRow("In use", () => _player.Device == InputDevice.Gamepad ? "Controller" : "Keyboard and mouse"),
-          ComposeRow("Controller", () => _player.State.IsGamepadConnected ? "Connected" : "Not connected"),
-          ComposeRow("Pointer", () => Describe(_player.State.Pointer)),
-          ComposeRow("Left stick", () => Describe(_player.State.LeftStick)),
-          ComposeRow("Right stick", () => Describe(_player.State.RightStick)),
-          ComposeRow("Triggers", () => Describe(new Vector2(_player.State.LeftTrigger, _player.State.RightTrigger))),
-          ComposeRow("Pressed", _labels.GetPressed)).Width(PANEL_WIDTH).Style(ShowcaseTheme.Panel)
-        .Align(Alignment.TopLeft),
-      Compose.Column(12, [
-        Compose.Text("Actions").Style(ShowcaseTheme.Title),
-        .. PieceActions.Map.Actions.Concat(GeneralActions.Map.Actions)
-          .Select(action => ComposeRow(action.Name, () => _labels.GetCurrent(action)))
-      ]).Width(PANEL_WIDTH).Style(ShowcaseTheme.Panel).Align(Alignment.TopRight)).Style(ShowcaseTheme.Margin);
+        Compose.Column(12, Compose.Text("Devices").Style(ShowcaseTheme.Title),
+            ComposeRow("In use", () => _player.Device == InputDevice.Gamepad ? "Controller" : "Keyboard and mouse"),
+            ComposeRow("Controller", () => _player.State.IsGamepadConnected ? "Connected" : "Not connected"),
+            ComposeRow("Pointer", () => Describe(_player.State.Pointer)),
+            ComposeRow("Left stick", () => Describe(_player.State.LeftStick)),
+            ComposeRow("Right stick", () => Describe(_player.State.RightStick)),
+            ComposeRow("Triggers", () => Describe(new Vector2(_player.State.LeftTrigger, _player.State.RightTrigger))),
+            ComposeRow("Pressed", _labels.GetPressed),
+            ComposeRow("Maps", () => _screens.HasFocus ? "General, Interface" : "General, Piece")).Width(PANEL_WIDTH)
+          .Style(ShowcaseTheme.Panel)
+          .Align(Alignment.TopLeft),
+        Compose.Column(12, [
+          Compose.Text("Actions").Style(ShowcaseTheme.Title),
+          .. PieceActions.Map.Actions.Concat(GeneralActions.Map.Actions)
+            .Select(action => ComposeRow(action.Name, () => _labels.GetCurrent(action)))
+        ]).Width(PANEL_WIDTH).Style(ShowcaseTheme.Panel).Align(Alignment.TopRight),
+        Compose.When(() => _notice.Value.Length > 0,
+          () => Compose.Text(Bind.OneWay(_notice)).Style(ShowcaseTheme.Panel).Align(Alignment.Bottom)))
+      .Style(ShowcaseTheme.Margin);
 
   // The devices and the bindings have no signals, so these texts are read in every frame.
   private static Element ComposeRow(string name, Func<string> read)

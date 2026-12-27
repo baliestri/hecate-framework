@@ -1,7 +1,8 @@
 # Input showcase
 
 `Prototype.Input` shows what the keyboard, the mouse, and the controller are doing, and moves a disc with actions
-instead of keys. The names of the keys and buttons follow the device that was used last.
+instead of keys. The names of the keys and buttons follow the device that was used last, and a list lets the player
+change them.
 
 ![Two panels, with the state of the devices and the button of each action, around a field where a disc jumps](input.png)
 
@@ -14,6 +15,9 @@ instead of keys. The names of the keys and buttons follow the device that was us
 | Use actions in the rules of a game | `Update` in `Piece.cs` |
 | Read the pointer, the sticks, and the triggers directly | `ComposePanels` and `DrawGauges` in `InputStage.cs` |
 | Name the button of an action, for the device in use | `ActionLabels.cs` |
+| Turn off the actions of the game while a screen is open | `Update` in `InputStage.cs` |
+| Wait for a key, handle conflicts, and go back to the defaults | `BindingsList.cs` |
+| Save and load the choices of the player | `BindingsFile.cs` |
 | Vibrate the controller | The loop in `Program.cs` |
 | Test actions without a window | `TestPlayer.cs` in the tests |
 
@@ -21,9 +25,10 @@ instead of keys. The names of the keys and buttons follow the device that was us
 
 | Module | Used for |
 | --- | --- |
-| [Input](../../Input.md) | The devices, the actions, and the maps |
+| [Input](../../Input.md) | The devices, the actions, the maps, and the bindings |
 | [Platform](../../Platform.md) | The window, the controllers, and the names of the keys and buttons |
-| [UI](../../UI.md) | The panels and the drawing of the field |
+| [UI](../../UI.md) | The panels, the list of bindings, and the drawing of the field |
+| [Core](../../Core.md) | The signals that tell the interface what changed |
 | [Graphics](../../Graphics.md) | The renderer and the capture |
 | [Engine](../../Engine.md) | Sending the interface to the renderer |
 | [Assets](../../Assets.md) | The error of a missing font |
@@ -44,9 +49,22 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 | Jump | `Space` | A |
 | Paint | `C` | X |
 | Center | `Ctrl+R` | Y |
+| Bindings | `F1` | Start |
 | Quit | `Escape` | Back |
 
 A controller can be turned on or off at any time. It vibrates a little when the disc lands.
+
+## Changing the bindings
+
+The list has the actions that use a key or a button. Pressing one waits for the next key or button, and only replaces
+the binding of that device. `Escape` and Start cancel.
+
+- When another action already uses the key, the list asks before taking it. `Move` and `Resize` cannot lose theirs.
+- `Reset` gives an action its defaults back, and `Reset all` does the same for every action.
+- `Escape` closes the list and does not quit, because the map of the interface is above the general one.
+
+The choices are kept in `%LOCALAPPDATA%\Sylphie\Showcases\input.json`. When the file is not valid, a message appears
+at the bottom of the window and the defaults are used. The file only changes when the player changes a binding.
 
 ## Options
 
@@ -58,11 +76,13 @@ program with exit code 1.
 | `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
 | `--capture file.png` | | Saves one frame and exits |
 | `--device gamepad` | `keyboard` | Device that the capture pretends to use: `keyboard` or `gamepad` |
+| `--view bindings` | `piece` | What the capture shows: `piece` or `bindings`, which opens the list |
 
 ### Capture
 
-A capture ignores the real devices and holds a few buttons for half a second, so the same options always give the same
-image. The names of the keys follow the layout of the keyboard. The path must be a Windows one:
+A capture ignores the real devices and the saved bindings, and holds a few buttons for half a second, so the same
+options always give the same image. The names of the keys follow the layout of the keyboard. The path must be a Windows
+one:
 
 ```bash
 artifacts/prototype-input/Prototype.Input.exe --device gamepad --capture "$(wslpath -w .)\\input.png"

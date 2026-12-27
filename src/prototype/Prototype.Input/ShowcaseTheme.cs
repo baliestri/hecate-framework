@@ -24,6 +24,24 @@ public static class ShowcaseTheme {
   /// <summary>Name of a value.</summary>
   public static Style Caption { get; } = new() { TextColor = 0x9AA3B8 };
 
+  /// <summary>Panel in front of the others.</summary>
+  public static Style Dialog { get; } = Panel with { Background = Fill.Color(0x323A50, 16), Padding = 28 };
+
+  /// <summary>Darkens what is behind a dialog.</summary>
+  public static Style Veil { get; } = new() { Background = Fill.Color(0x0E1018, 0, 0.6f) };
+
+  /// <summary>Row that only shows something, aligned with the ones that are buttons.</summary>
+  public static Style FixedRow { get; } = Caption with { Padding = new Padding(16, 6) };
+
+  /// <summary>Button, and row that is one.</summary>
+  public static Style Button { get; } = new() {
+    Background = Fill.Color(0x46506E, 10), Padding = new Padding(16, 6), Motion = Motion.Smooth(0.1f),
+    Hovered = new StyleVariation { Background = Fill.Color(0x5B688E, 10) },
+    Focused = new StyleVariation { Background = Fill.Color(0xF0C460, 10), TextColor = 0x20242F },
+    Pressed = new StyleVariation { Background = Fill.Color(0xD29A3C, 10), TextColor = 0x20242F },
+    Disabled = new StyleVariation { Background = Fill.Color(0x3A4259, 10), TextColor = 0x6E7892 }
+  };
+
   /// <summary>Loads the font.</summary>
   public static Atlas CreateAtlas()
     => new([_body, _title], []);

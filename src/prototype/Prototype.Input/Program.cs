@@ -20,7 +20,8 @@ try {
   var canvas = new Canvas(atlas);
   var frame = new RenderFrame();
   var player = ShowcaseActions.CreatePlayer(new InputState());
-  var stage = new InputStage(atlas, player, new ActionLabels(player, window.GetLabel)) {
+  var file = new BindingsFile(BindingsFile.DefaultPath);
+  var stage = new InputStage(atlas, player, new ActionLabels(player, window.GetLabel), () => file.Save(player.Bindings)) {
     IsAnimated = options.Capture is null
   };
 
@@ -30,6 +31,9 @@ try {
       player.State.BeginFrame();
       if (step == 0) { Simulation.Press(player.State, options.Device); }
 
+      if (step == FRAMES - 2 &&
+          options.ShowsBindings) { Simulation.OpenBindings(player.State, options.Device); }
+
       PrepareFrame(new Vector2(options.Width, options.Height), 1f / 60);
     }
 
@@ -37,6 +41,7 @@ try {
     return 0;
   }
 
+  stage.Notify(file.Load(player.Bindings));
   var previous = Stopwatch.GetTimestamp();
   while (true) {
     player.State.BeginFrame();

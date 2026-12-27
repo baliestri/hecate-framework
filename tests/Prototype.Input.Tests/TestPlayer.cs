@@ -16,13 +16,20 @@ internal sealed class TestPlayer {
 
   public TestPlayer() {
     Labels = new ActionLabels(Input, binding => binding.ToString());
-    Stage = new InputStage(_atlas, Input, Labels) { IsAnimated = false };
+    Stage = new InputStage(_atlas, Input, Labels, () =>
+    {
+      Changes++;
+      return null;
+    }) { IsAnimated = false };
     Run();
   }
 
   public PlayerInput Input { get; } = ShowcaseActions.CreatePlayer(new InputState());
 
   public ActionLabels Labels { get; }
+
+  /// <summary>How many times the player changed the bindings.</summary>
+  public int Changes { get; private set; }
 
   public InputStage Stage { get; }
 
