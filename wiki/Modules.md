@@ -11,6 +11,7 @@ server takes [Network](Network.md) and nothing that draws, and a game without mu
 | [Input](Input.md) | Core | |
 | [Assets](Assets.md) | None | `SharpGLTF.Core`, `StbImageSharp`, `StbTrueTypeSharp` |
 | [Animation](Animation.md) | Core, Assets | |
+| [Audio](Audio.md) | Assets | |
 | [Platform](Platform.md) | Input | `ppy.SDL3-CS` |
 | [Graphics](Graphics.md) | Assets, Platform | `ppy.SDL3-CS` |
 | [UI](UI.md) | Assets, Core, Input | |
@@ -23,8 +24,8 @@ server takes [Network](Network.md) and nothing that draws, and a game without mu
 - Projects see only the references they declare (`DisableTransitiveProjectReferences`), so a dependency that is not in
   this table does not compile.
 
-There is no ECS and no job system of its own, because both come from Roxy. Audio, physics, and the like enter when a
-prototype needs them.
+There is no ECS and no job system of its own, because both come from Roxy. Physics and the like enter when a prototype
+needs them.
 
 ## Units and axes
 

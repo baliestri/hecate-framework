@@ -11,6 +11,7 @@ it is going; these pages describe how each part behaves today.
 | [Input](Input.md) | Keyboard, mouse, and controller, and the actions that players can bind to them |
 | [Assets](Assets.md) | Models and animations from glTF, fonts from TrueType, images from PNG, sounds from WAV, and what the loaders refuse |
 | [Animation](Animation.md) | Skeletons, clips, and fading from one clip to the next |
+| [Audio](Audio.md) | Playing sounds, their volumes, and how many fit at once |
 | [Platform](Platform.md) | The window, its events, and the thread that owns them |
 | [Graphics](Graphics.md) | The device, the renderer, frames, lights, and capture to PNG |
 | [UI](UI.md) | Text, pictures, text fields, and buttons |

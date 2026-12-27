@@ -15,6 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Sylphie.Animation/Sylphie.Animation.csproj" />
     <ProjectReference Include="../../src/Sylphie.Assets/Sylphie.Assets.csproj" />
+    <ProjectReference Include="../../src/Sylphie.Audio/Sylphie.Audio.csproj" />
     <ProjectReference Include="../../src/Sylphie.Core/Sylphie.Core.csproj" />
     <ProjectReference Include="../../src/Sylphie.Engine/Sylphie.Engine.csproj" />
     <ProjectReference Include="../../src/Sylphie.Graphics/Sylphie.Graphics.csproj" />
