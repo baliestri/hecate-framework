@@ -1,7 +1,8 @@
 # Assets
 
-`Sylphie.Assets` reads files into plain data: models and animations from binary glTF, fonts from TrueType, and
-images from PNG. It does not know the GPU, so the same files can be checked by tests.
+`Sylphie.Assets` reads files into plain data: models and animations from binary glTF, fonts from TrueType, images
+from PNG, sounds from WAV, and music from OGG. It does not know the GPU or the sound card, so the same files can be
+checked by tests.
 
 ## Example
 
@@ -60,6 +61,34 @@ catch (AssetException) { Console.WriteLine("missing model"); } // missing model
 
 `ImageLoader.Load` returns an `ImageData`, with the red, green, blue, and alpha of each pixel. The colors are already
 multiplied by the alpha, so an image has no dark outline when it is stretched. Fonts use the same format.
+
+## Sounds
+
+`SoundLoader.Load` returns a `SoundData`, with samples from -1 to 1, in mono or stereo.
+
+- A WAV file can have 16 or 24 bits, or 32 bits in floating point.
+- It must have 48000 samples per second, the only rate that Sylphie uses. The error says which one the file has.
+
+Many sounds come with 44100. This converts one, with [FFmpeg](https://ffmpeg.org):
+
+```bash
+ffmpeg -i original.wav -ar 48000 -c:a pcm_s16le converted.wav
+```
+
+## Music
+
+`MusicLoader.Load` returns a `MusicData`, which stays compressed in memory: three minutes would take 69 MB as samples,
+and take about 3 MB like this. `Open` returns a `MusicReader`, which decodes a block at a time, always in stereo. The
+[mixer](Audio.md#music) opens and disposes of its readers by itself.
+
+- An OGG file must have Vorbis inside, in mono or stereo, with 48000 samples per second.
+- The loader checks the whole file, and refuses one that is damaged or not complete.
+
+This converts any music:
+
+```bash
+ffmpeg -i original.mp3 -vn -ar 48000 -c:a libvorbis -q:a 5 converted.ogg
+```
 
 ## Errors
 

@@ -13,7 +13,8 @@
         "dependencies": {
           "SharpGLTF.Core": "[1.0.7, )",
           "StbImageSharp": "[2.30.16, )",
-          "StbTrueTypeSharp": "[1.26.13, )"
+          "StbTrueTypeSharp": "[1.26.13, )",
+          "StbVorbisSharp": "[1.22.4, )"
         }
       },
       "sylphie.core": {
@@ -86,6 +87,12 @@
         "requested": "[1.26.13, )",
         "resolved": "1.26.13",
         "contentHash": "vfl9hIROP2CeDSqPTVxfXrH/ZaFN6o6h0EsoG9aSzErrXUTwp8bZ4NpycVMSKtdmPGBI4eyvTIg1yzGs1jthMw=="
+      },
+      "StbVorbisSharp": {
+        "type": "CentralTransitive",
+        "requested": "[1.22.4, )",
+        "resolved": "1.22.4",
+        "contentHash": "al3hPN1BuHDyo5oge+1Toi3CMAH63wOgzLwzZAfv7Ql4WXQziVZlj9XoibwdmmpJ2cJx6mFhgPmt19zzwi9Jig=="
       }
     },
     "net10.0/win-x64": {

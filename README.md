@@ -16,14 +16,17 @@ one does a single job and can be used without the ones above it. Entities, compo
 
 ## What it is today
 
-Nine [modules](wiki/Modules.md), from the lowest to the highest:
+Ten [modules](wiki/Modules.md), from the lowest to the highest:
 
 - **`Sylphie.Core`.** Easing, linear colors, rays, and a fixed-step clock.
 - **`Sylphie.Input`.** Keyboard, mouse, and controller, and the actions that players can bind to them,
   independent of the platform.
-- **`Sylphie.Assets`.** Loads models and animations from glTF binary files, and fonts from TrueType files.
+- **`Sylphie.Assets`.** Loads models and animations from glTF binary files, fonts from TrueType files, images from
+  PNG files, sounds from WAV files, and music from OGG files.
 - **`Sylphie.Animation`.** Skeletons, clips, and an animator that fades from one clip to the next.
-- **`Sylphie.Platform`.** The window and its events, on SDL3.
+- **`Sylphie.Audio`.** Plays sounds in groups with volumes of their own, places them in the scene, fades from one music
+  to the next, and mixes everything.
+- **`Sylphie.Platform`.** The window, its events, and the output of the sound, on SDL3.
 - **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, a sun with soft shadows, up to 8 point
   lights, ambient occlusion, bloom, and frame capture to PNG.
 - **`Sylphie.UI`.** Screens composed from C# functions, text, and images, as rectangles that any renderer can draw.
@@ -105,6 +108,7 @@ content, and is the place to learn an API.
 | Showcase | Shows |
 | --- | --- |
 | [Animation](wiki/prototypes/animation/Home.md) | Clips, a skeleton, and fading from one clip to the next |
+| [Audio](wiki/prototypes/audio/Home.md) | Sounds and music, their volumes and positions, and a recording of the mix |
 | [Input](wiki/prototypes/input/Home.md) | Actions, controllers, and changing the bindings |
 | [Interface](wiki/prototypes/interface/Home.md) | Controls, layout, text, dragging, and what a game shows over itself |
 | [Lighting](wiki/prototypes/lighting/Home.md) | The sun, point lights, shadows, and glow |

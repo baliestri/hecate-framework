@@ -9,9 +9,10 @@ it is going; these pages describe how each part behaves today.
 | [Modules](Modules.md) | What each module may depend on, and the units and axes that all of them share |
 | [Core](Core.md) | Fixed-step clock, easing, linear colors, signals, and rays |
 | [Input](Input.md) | Keyboard, mouse, and controller, and the actions that players can bind to them |
-| [Assets](Assets.md) | Models and animations from glTF, fonts from TrueType, images from PNG, and what the loaders refuse |
+| [Assets](Assets.md) | Models and animations from glTF, fonts from TrueType, images from PNG, sounds from WAV, music from OGG, and what the loaders refuse |
 | [Animation](Animation.md) | Skeletons, clips, and fading from one clip to the next |
-| [Platform](Platform.md) | The window, its events, and the thread that owns them |
+| [Audio](Audio.md) | Playing sounds and music, their volumes and positions, and how many fit at once |
+| [Platform](Platform.md) | The window, its events, the output of the sound, and the thread that owns them |
 | [Graphics](Graphics.md) | The device, the renderer, frames, lights, and capture to PNG |
 | [UI](UI.md) | Text, pictures, text fields, and buttons |
 | [Screens](Screens.md) | Composing the interface, its layout, its look, and how it follows the state of the game |
@@ -26,6 +27,7 @@ A showcase demonstrates one capability of the framework by itself: it is an exam
 | Wiki | About |
 | --- | --- |
 | [Animation](prototypes/animation/Home.md) | Showcase of clips, a skeleton, and fading from one clip to the next |
+| [Audio](prototypes/audio/Home.md) | Showcase of sounds and music, their volumes and positions, and a recording of the mix |
 | [Input](prototypes/input/Home.md) | Showcase of actions, controllers, and changing the bindings |
 | [Interface](prototypes/interface/Home.md) | Showcase of controls, layout, text, dragging, and a HUD |
 | [Lighting](prototypes/lighting/Home.md) | Showcase of the sun, point lights, shadows, and glow |

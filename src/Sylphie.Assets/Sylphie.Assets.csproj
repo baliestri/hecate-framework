@@ -7,5 +7,6 @@
     <PackageReference Include="SharpGLTF.Core" />
     <PackageReference Include="StbImageSharp" />
     <PackageReference Include="StbTrueTypeSharp" />
+    <PackageReference Include="StbVorbisSharp" />
   </ItemGroup>
 </Project>

@@ -9,8 +9,9 @@ server takes [Network](Network.md) and nothing that draws, and a game without mu
 | --- | --- | --- |
 | [Core](Core.md) | None | |
 | [Input](Input.md) | Core | |
-| [Assets](Assets.md) | None | `SharpGLTF.Core`, `StbImageSharp`, `StbTrueTypeSharp` |
+| [Assets](Assets.md) | None | `SharpGLTF.Core`, `StbImageSharp`, `StbTrueTypeSharp`, `StbVorbisSharp` |
 | [Animation](Animation.md) | Core, Assets | |
+| [Audio](Audio.md) | Assets | |
 | [Platform](Platform.md) | Input | `ppy.SDL3-CS` |
 | [Graphics](Graphics.md) | Assets, Platform | `ppy.SDL3-CS` |
 | [UI](UI.md) | Assets, Core, Input | |
@@ -23,8 +24,8 @@ server takes [Network](Network.md) and nothing that draws, and a game without mu
 - Projects see only the references they declare (`DisableTransitiveProjectReferences`), so a dependency that is not in
   this table does not compile.
 
-There is no ECS and no job system of its own, because both come from Roxy. Audio, physics, and the like enter when a
-prototype needs them.
+There is no ECS and no job system of its own, because both come from Roxy. Physics and the like enter when a prototype
+needs them.
 
 ## Units and axes
 
@@ -40,7 +41,7 @@ prototype needs them.
 
 | Exception | Means |
 | --- | --- |
-| `AssetException` | A model, font, or shader file is missing or is not usable |
+| `AssetException` | A model, font, sound, or shader file is missing or is not usable |
 | `SdlException` | An SDL operation failed; the message has the operation and the reason given by SDL |
 | `ProtocolException` | A peer sent data that does not follow the protocol |
 | `ArgumentException` and `InvalidOperationException` | The code that called the module has a mistake |

@@ -17,6 +17,7 @@ public sealed unsafe class SdlWindow : IDisposable {
   private readonly GamepadSet _gamepads = new();
   private readonly int _thread = Environment.CurrentManagedThreadId;
   private SDL_Window* _handle;
+  private bool _hasAudio;
   private bool _hasDevice;
   private bool _isDisposed;
   private bool _isInitialized;
@@ -85,6 +86,8 @@ public sealed unsafe class SdlWindow : IDisposable {
     if (_isDisposed) { return; }
 
     if (_hasDevice) { throw new InvalidOperationException("Dispose the GPU device before its window."); }
+
+    if (_hasAudio) { throw new InvalidOperationException("Dispose the audio output before its window."); }
 
     _gamepads.Dispose();
     if (_handle is not null) {
@@ -215,4 +218,14 @@ public sealed unsafe class SdlWindow : IDisposable {
 
   internal void DetachDevice()
     => _hasDevice = false;
+
+  internal void AttachAudio() {
+    Verify();
+    if (_hasAudio) { throw new InvalidOperationException("The window already has an audio output."); }
+
+    _hasAudio = true;
+  }
+
+  internal void DetachAudio()
+    => _hasAudio = false;
 }
