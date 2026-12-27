@@ -38,7 +38,7 @@ foreach (var line in font.Wrap("A lareira está ótima hoje", 140)) Console.Writ
   stretches.
 - `PushClip` hides what is outside an area until `PopClip`. An area inside another one adds to it.
 - `PushTransform` changes the size, the place, and the opacity of what is drawn, until `PopTransform`. One inside
-  another adds to it.
+  another adds to it. [Transitions](Screens.md#motion) use it.
 - `UiColor.FromRgb` takes a color as `0xRRGGBB` and an opacity.
 
 To reach the screen, the image of the font goes to the renderer once and the rectangles go to each frame:

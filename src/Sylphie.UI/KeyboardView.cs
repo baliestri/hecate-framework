@@ -22,13 +22,15 @@ internal sealed class KeyboardView {
 
   internal Screen Screen { get; }
 
-  private Element ComposeKeyboard()
-    => Compose.Column(SPACING * 2, new TextLineElement(Field.Editor).Style(_keyboard.Line),
+  private Element ComposeKeyboard() {
+    var keyboard = Compose.Column(SPACING * 2, new TextLineElement(Field.Editor).Style(_keyboard.Line),
         _keyboard.Pages.Count > 1 ? Compose.Row(SPACING, _keyboard.Pages.Select(ComposeButton)) : null,
         Compose.Column(_keyboard.Pages.Select((_, index) => Compose.When(() => _page.Value == index,
           () => ComposePage(index)))),
         _keyboard.Help is { } help ? Compose.Text(help).Align(Alignment.Top) : null)
       .Style(_keyboard.Panel).Align(Alignment.Bottom);
+    return _keyboard.Transition is { } transition ? keyboard.Transition(transition) : keyboard;
+  }
 
   private Element ComposeButton(KeyboardPage page, int index)
     => Compose.Button(page.Name, () => _page.Value = index).Height(_keyboard.KeySize).Grow().Style(_keyboard.Key)

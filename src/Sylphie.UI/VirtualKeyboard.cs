@@ -17,6 +17,9 @@ public sealed record VirtualKeyboard {
   /// <summary>Look of the whole keyboard.</summary>
   public Style Panel { get; init; } = Style.Empty;
 
+  /// <summary>How the keyboard enters and leaves, or null to do it at once.</summary>
+  public Transition? Transition { get; init; }
+
   /// <summary>Look of the text being written, which appears over the keys because they may cover the field.</summary>
   public Style Line { get; init; } = Style.Empty;
 

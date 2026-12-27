@@ -3,6 +3,7 @@
 
 using System.Drawing;
 using System.Numerics;
+using Sylphie.UI.Elements;
 
 namespace Sylphie.UI;
 
@@ -15,8 +16,10 @@ public abstract class Element {
   private bool _isArranged;
   private bool _isEnabled = true;
   private bool _isMeasured;
+  private bool _isPlaced;
   private float? _maximumWidth;
   private float _measuredWidth;
+  private ElementMotion? _motion;
   private RectangleF _place;
   private ElementStates _states;
   private Style _style = UI.Style.Empty;
@@ -45,6 +48,12 @@ public abstract class Element {
 
   /// <summary>What a click does.</summary>
   internal virtual Action? Action => null;
+
+  /// <summary>Whether the element is only drawn, until its transitions end.</summary>
+  internal bool IsLeaving { get; private set; }
+
+  /// <summary>Time until the removal of the element that is leaving.</summary>
+  internal float LeavingSeconds { get; set; }
 
   internal Element? Parent { get; private set; }
 
@@ -149,6 +158,14 @@ public abstract class Element {
     return this;
   }
 
+  /// <summary>Makes the element enter and leave with movement, with everything inside it.</summary>
+  public Element Transition(Transition transition) {
+    ArgumentNullException.ThrowIfNull(transition);
+    VerifyEditable();
+    _motion = new ElementMotion(transition);
+    return this;
+  }
+
   internal void Attach(Screen screen, Element? parent) {
     if (Screen is not null) {
       throw new InvalidOperationException("An element can only be in one place. Compose another one.");
@@ -156,18 +173,66 @@ public abstract class Element {
 
     (Screen, Parent, Depth) = (screen, parent, parent is null ? 0 : parent.Depth + 1);
     (_isMeasured, _isArranged, _states) = (false, false, ElementStates.None);
+    _isPlaced = false;
     UpdateEnabled();
     foreach (var slot in _slots) slot.Open(screen);
+
+    if (_motion is not null &&
+        screen.IsAnimated) {
+      _motion.Enter();
+      screen.Clock.Move(this);
+    }
 
     AttachChildren(screen);
   }
 
   internal void Detach() {
+    if (IsLeaving || _motion is not null) { Screen?.Clock.Forget(this); }
+
+    IsLeaving = false;
+    _motion?.Stop();
     foreach (var slot in _slots) slot.Close();
 
     DetachChildren();
     (Screen, Parent) = (null, null);
   }
+
+  /// <summary>
+  ///   Stops following the state and the player, and stays on the screen until the transitions here and inside end.
+  /// </summary>
+  /// <returns>False when there is nothing to show, and the element has to be detached.</returns>
+  internal bool TryLeave() {
+    if (Screen is not { IsAnimated: true } screen) { return false; }
+
+    LeavingSeconds = StartLeaving();
+    if (LeavingSeconds <= 0) { return false; }
+
+    screen.Clock.Leave(this);
+    return true;
+  }
+
+  /// <summary>Returns how many seconds the transitions here and inside take.</summary>
+  internal virtual float StartLeaving() {
+    foreach (var slot in _slots) slot.Close();
+
+    IsLeaving = true;
+    if (_motion is null ||
+        !_isPlaced) { return 0; }
+
+    _motion.Leave();
+    Screen!.Clock.Move(this);
+    return _motion.Transition.Leave.Seconds;
+  }
+
+  /// <summary>Leaves the element outside, when there is one, after the transitions.</summary>
+  internal void Remove() {
+    (Parent as FragmentElement)?.Forget(this);
+    Detach();
+  }
+
+  /// <summary>Returns whether there is still something to move. What was never placed waits.</summary>
+  internal bool AdvanceMotion(float seconds)
+    => !_isPlaced && float.IsFinite(seconds) || _motion!.Advance(seconds);
 
   /// <summary>Calculates the wanted size inside a width, both in pixels of the window.</summary>
   internal Vector2 Measure(float width) {
@@ -197,7 +262,7 @@ public abstract class Element {
     if (_isArranged && place == _place) { return; }
 
     // Only what is drawn is rounded, so that the errors do not add up inside other elements.
-    (_place, _isArranged) = (place, true);
+    (_place, _isArranged, _isPlaced) = (place, true, true);
     Area = Snap(place);
     var padding = CurrentStyle.Padding;
     ArrangeContent(new RectangleF(place.X + padding.Left * Scale, place.Y + padding.Top * Scale,
@@ -205,8 +270,12 @@ public abstract class Element {
   }
 
   internal virtual void Draw(Canvas canvas) {
+    var isMoving = _motion is { Presence: not 1 };
+    if (isMoving) { _motion!.Transition.Push(canvas, Area, _motion.Presence, Scale); }
+
     CurrentStyle.Background?.Draw(canvas, Screen!, Area);
     DrawContent(canvas);
+    if (isMoving) { canvas.PopTransform(); }
   }
 
   /// <summary>Returns the front element with a background, or the front control, at a point of the window.</summary>
@@ -219,6 +288,9 @@ public abstract class Element {
   }
 
   internal void SetState(ElementStates state, bool isActive) {
+    // Who leaves keeps the look that it had.
+    if (IsLeaving) { return; }
+
     var states = isActive ? _states | state : _states & ~state;
     if (states == _states) { return; }
 

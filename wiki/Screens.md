@@ -139,6 +139,24 @@ white.
   state. When two of them change the same part, the last one in this order wins.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
 
+## Motion
+
+`Transition` tells how an element is when it is not on the screen. It enters from there and leaves to there:
+
+```csharp
+var pop = new Transition { Opacity = 0, Scale = 0.92f, Motion = Motion.Bounce(0.2f), Leave = Motion.Smooth(0.1f) };
+Compose.When(() => isPaused.Value, () => Compose.Text("Pausa").Style(panel).Transition(pop));
+```
+
+- It changes the opacity, the size around an `Origin`, and the place by an `Offset`. `Motion.Smooth` starts and ends
+  slowly, and `Motion.Bounce` passes a little of the end and comes back.
+- Elements enter when their screen opens, or when `When` or `ForEach` creates them. `Rebuild` moves nothing.
+- Only what is drawn moves. Controls respond from the first frame, in their final place.
+- What closes or is removed is gone at once: it takes no space, does not respond, and stops following the state. Its
+  last look stays on the screen until every transition in it ends. Without any, it disappears at once.
+- What is leaving disappears when the size of the window changes.
+- With `ScreenStack.IsAnimated` false, everything goes at once to where it would end.
+
 ## Controls
 
 - A click counts when the button of the mouse goes down and up over the same control.
@@ -212,6 +230,7 @@ var screens = new ScreenStack(atlas) {
 
 - It appears when a field has the focus and the controller was the last device used, and disappears when the player
   uses the keyboard or the mouse. It shows the text being written, because it may cover the field.
+- With a `Transition`, it enters and leaves like any other element.
 - X deletes, Y writes a space, the shoulder buttons move the caret, and Start runs `onSubmit` and hides it. Holding X,
   Y, or a shoulder button repeats it.
 - B hides it, or goes back from the screen when the field is its only control. A on the field shows it again.

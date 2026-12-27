@@ -47,6 +47,7 @@ Console.WriteLine(isOld); // True
 ## Easing
 
 - `SmoothStep(from, to, value)` is 0 up to `from`, 1 after `to`, and a curve without sudden starts between them.
+- `Overshoot(value)` goes from 0 to 1 and passes a fifth of the way before the end, which looks like a small bounce.
 - `Damp(current, target, rate, seconds)` moves a value toward a target that may change at any time. The result is the
   same for one step of 0.2 s or two of 0.1 s, so it does not depend on the frame rate.
 

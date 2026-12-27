@@ -19,6 +19,7 @@ public sealed class Screen(Func<Element> compose) {
   private Atlas? _atlas;
   private Func<Element> _compose = compose;
   private float _drawnScale;
+  private bool _isRebuilding;
   private Element? _root;
 
   /// <summary>Whether the screens below receive nothing from the player while this one is open.</summary>
@@ -34,6 +35,11 @@ public sealed class Screen(Func<Element> compose) {
   public bool IsOpen => _root is not null;
 
   internal Atlas Atlas => _atlas!;
+
+  internal MotionClock Clock { get; private set; } = new() { IsAnimated = false };
+
+  /// <summary>Whether what enters and leaves now moves.</summary>
+  internal bool IsAnimated => Clock.IsAnimated && !_isRebuilding;
 
   internal float Scale => Atlas.Scale;
 
@@ -54,27 +60,40 @@ public sealed class Screen(Func<Element> compose) {
   public void Rebuild(Func<Element> compose) {
     ArgumentNullException.ThrowIfNull(compose);
     var previous = GetRoot();
-    _root = Create(compose);
+    _isRebuilding = true;
+    try { _root = Create(compose); }
+    finally { _isRebuilding = false; }
+
     _compose = compose;
     previous.Detach();
     Focus.KeepPosition();
   }
 
   /// <summary>Composes the elements and reads their bindings.</summary>
-  internal void Open(Atlas atlas) {
+  /// <param name="atlas">Fonts and images.</param>
+  /// <param name="clock">Moves what enters and leaves. Without it, nothing moves.</param>
+  internal void Open(Atlas atlas, MotionClock? clock = null) {
     if (_root is not null) { throw new InvalidOperationException("The screen is already open."); }
 
     _atlas = atlas;
+    if (clock is not null) { Clock = clock; }
+
     _root = Create(_compose);
   }
 
   /// <summary>Removes the elements, which stop following the state. The screen can open again.</summary>
-  internal void Close() {
-    _root?.Detach();
+  /// <returns>Elements to draw until they leave, or null.</returns>
+  internal Element? Close() {
+    var root = _root;
     _root = null;
     Focus.Clear();
     _scheduled.Clear();
     _eachFrame.Clear();
+    if (root is null ||
+        root.TryLeave()) { return root; }
+
+    root.Detach();
+    return null;
   }
 
   /// <summary>Applies what changed since the last call and places the elements.</summary>

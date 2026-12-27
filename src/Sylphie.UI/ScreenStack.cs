@@ -14,22 +14,34 @@ public sealed class ScreenStack(Atlas atlas) {
   private const float WHEEL_STEP = 80;
 
   private readonly List<Action> _actions = [];
+  private readonly MotionClock _clock = new();
   private readonly DirectionReader _directions = new();
   private readonly List<Screen> _focused = [];
+  private readonly List<LeavingScreen> _leaving = [];
   private readonly List<Screen> _screens = [];
   private readonly Repeater<TextCommand> _writing = new();
   private TextFieldElement? _dismissed;
+  private float _drawnScale;
   private Element? _hovered;
   private KeyboardView? _keyboard;
   private Element? _pressed;
   private Element? _shownFocused;
   private Element? _shownHovered;
   private Element? _shownPressed;
+  private Vector2 _size;
   private bool _usesPointer;
 
   /// <summary>Appears when a text field gets the focus while the player uses a controller.</summary>
   /// <remarks>The player needs <see cref="InterfaceActions.TextMap" />.</remarks>
   public VirtualKeyboard? Keyboard { get; init; }
+
+  /// <summary>
+  ///   Whether things move, which is the default. Without it, everything goes at once to where it would end.
+  /// </summary>
+  public bool IsAnimated {
+    get => _clock.IsAnimated;
+    set => _clock.IsAnimated = value;
+  }
 
   /// <summary>Whether the pointer is over something of the interface, so that a click is not for the game.</summary>
   public bool IsPointerOver { get; private set; }
@@ -51,7 +63,7 @@ public sealed class ScreenStack(Atlas atlas) {
   /// </exception>
   public Screen Open(Screen screen) {
     ArgumentNullException.ThrowIfNull(screen);
-    screen.Open(atlas);
+    screen.Open(atlas, _clock);
     _screens.Add(screen);
     if (screen.IsModal) { _focused.Add(screen); }
 
@@ -64,10 +76,20 @@ public sealed class ScreenStack(Atlas atlas) {
   /// </summary>
   public void Close(Screen screen) {
     ArgumentNullException.ThrowIfNull(screen);
-    if (!_screens.Remove(screen)) { return; }
+    var index = _screens.IndexOf(screen);
+    if (index < 0) { return; }
 
+    _screens.RemoveAt(index);
     _focused.Remove(screen);
-    screen.Close();
+    var below = index > 0 ? _screens[index - 1] : null;
+    // What was leaving over this screen stays over it.
+    var place = _leaving.FindIndex(item => item.Below == screen);
+    for (var other = 0; other < _leaving.Count; other++)
+      if (_leaving[other].Below == screen) { _leaving[other] = _leaving[other] with { Below = below }; }
+
+    if (screen.Close() is { } root) {
+      _leaving.Insert(place < 0 ? _leaving.Count : place, new LeavingScreen(root, below));
+    }
   }
 
   /// <summary>Gives the keyboard and the controller to a screen that is not modal.</summary>
@@ -92,6 +114,7 @@ public sealed class ScreenStack(Atlas atlas) {
   /// <param name="seconds">Time since the previous call.</param>
   public void Update(PlayerInput player, Vector2 size, float seconds) {
     ArgumentNullException.ThrowIfNull(player);
+    Move(size, seconds);
     // What the player answers to is what the last frame showed.
     if (player is { IsCapturing: false, Captured: null }) {
       UpdatePointer(player, size);
@@ -115,9 +138,28 @@ public sealed class ScreenStack(Atlas atlas) {
   /// <summary>Draws the screens over what the canvas already has.</summary>
   public void Draw(Canvas canvas) {
     ArgumentNullException.ThrowIfNull(canvas);
-    foreach (var screen in _screens) screen.Draw(canvas);
+    DrawLeaving(canvas, null);
+    foreach (var screen in _screens) {
+      screen.Draw(canvas);
+      DrawLeaving(canvas, screen);
+    }
 
     _keyboard?.Screen.Draw(canvas);
+  }
+
+  private void Move(Vector2 size, float seconds) {
+    // Who leaves has no place in the new size, and its characters are no longer in the image.
+    if (size != _size ||
+        !_drawnScale.Equals(atlas.DrawnScale)) { _clock.DropLeaving(); }
+
+    (_size, _drawnScale) = (size, atlas.DrawnScale);
+    _clock.Advance(seconds);
+    _leaving.RemoveAll(static item => !item.Root.IsLeaving);
+  }
+
+  private void DrawLeaving(Canvas canvas, Screen? below) {
+    foreach (var item in _leaving)
+      if (item.Below == below) { item.Root.Draw(canvas); }
   }
 
   private void UpdatePointer(PlayerInput player, Vector2 size) {
@@ -232,7 +274,7 @@ public sealed class ScreenStack(Atlas atlas) {
 
     if (_keyboard is null) {
       _keyboard = new KeyboardView(Keyboard, wanted);
-      _keyboard.Screen.Open(atlas);
+      _keyboard.Screen.Open(atlas, _clock);
       _directions.AwaitStick();
     }
 
@@ -241,7 +283,10 @@ public sealed class ScreenStack(Atlas atlas) {
   }
 
   private void HideKeyboard() {
-    _keyboard?.Screen.Close();
+    if (_keyboard?.Screen.Close() is { } root) {
+      _leaving.Add(new LeavingScreen(root, _screens.Count > 0 ? _screens[^1] : null));
+    }
+
     _keyboard = null;
   }
 
