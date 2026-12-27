@@ -31,4 +31,24 @@ public static class InterfaceActions {
 
   /// <summary>Leaves the screen.</summary>
   public static ButtonAction Back { get; } = Map.Button("Back", Key.Escape, GamepadButton.East);
+
+  /// <summary>
+  ///   Buttons of the <see cref="VirtualKeyboard" />. If the game has one, give it to the <see cref="PlayerInput" />.
+  /// </summary>
+  public static ActionMap TextMap { get; } = new("Text");
+
+  /// <summary>Deletes the character before the caret.</summary>
+  public static ButtonAction Delete { get; } = TextMap.Button("Delete", GamepadButton.West);
+
+  /// <summary>Writes a space.</summary>
+  public static ButtonAction Space { get; } = TextMap.Button("Space", GamepadButton.North);
+
+  /// <summary>Moves the caret back.</summary>
+  public static ButtonAction CaretBack { get; } = TextMap.Button("CaretBack", GamepadButton.LeftShoulder);
+
+  /// <summary>Moves the caret forward.</summary>
+  public static ButtonAction CaretForward { get; } = TextMap.Button("CaretForward", GamepadButton.RightShoulder);
+
+  /// <summary>Finishes writing.</summary>
+  public static ButtonAction Submit { get; } = TextMap.Button("Submit", GamepadButton.Start);
 }

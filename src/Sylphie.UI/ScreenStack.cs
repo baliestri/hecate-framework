@@ -17,12 +17,19 @@ public sealed class ScreenStack(Atlas atlas) {
   private readonly DirectionReader _directions = new();
   private readonly List<Screen> _focused = [];
   private readonly List<Screen> _screens = [];
+  private readonly Repeater<TextCommand> _writing = new();
+  private TextFieldElement? _dismissed;
   private Element? _hovered;
+  private KeyboardView? _keyboard;
   private Element? _pressed;
   private Element? _shownFocused;
   private Element? _shownHovered;
   private Element? _shownPressed;
   private bool _usesPointer;
+
+  /// <summary>Appears when a text field gets the focus while the player uses a controller.</summary>
+  /// <remarks>The player needs <see cref="InterfaceActions.TextMap" />.</remarks>
+  public VirtualKeyboard? Keyboard { get; init; }
 
   /// <summary>Whether the pointer is over something of the interface, so that a click is not for the game.</summary>
   public bool IsPointerOver { get; private set; }
@@ -96,16 +103,21 @@ public sealed class ScreenStack(Atlas atlas) {
     foreach (var screen in _screens) screen.Update(size);
 
     FindFocused()?.UpdateFocus();
+    UpdateKeyboard(player, size);
     FollowFocus(player);
     ShowStates();
     // Another state may change sizes.
     foreach (var screen in _screens) screen.Place(size);
+
+    _keyboard?.Screen.Place(size);
   }
 
   /// <summary>Draws the screens over what the canvas already has.</summary>
   public void Draw(Canvas canvas) {
     ArgumentNullException.ThrowIfNull(canvas);
     foreach (var screen in _screens) screen.Draw(canvas);
+
+    _keyboard?.Screen.Draw(canvas);
   }
 
   private void UpdatePointer(PlayerInput player, Vector2 size) {
@@ -150,22 +162,87 @@ public sealed class ScreenStack(Atlas atlas) {
     }
 
     var field = FindField();
+    // The game may have closed its screen, and Enter has to send the text instead of pressing a key on the screen.
+    if (_keyboard?.Field != field ||
+        player.Device == InputDevice.KeyboardAndMouse) { HideKeyboard(); }
+
     field?.Edit(player.State);
+    if (_keyboard is not null) { UpdateWriting(player, _keyboard.Field, seconds); }
+
+    var target = _keyboard?.Screen ?? screen;
     if (_directions.Read(player, seconds, field is not null) is { } direction) {
       _usesPointer = false;
-      screen.Focus.Move(direction);
+      target.Focus.Move(direction);
     }
 
-    if (player.WasPressed(InterfaceActions.Confirm)) {
-      if (field?.OnSubmit is { } submit) { _actions.Add(submit); }
-      // The first press only shows what the next one will do.
-      else if (!_usesPointer &&
-               screen.Focus.Current is { IsEnabled: true } control) { Click(control); }
+    if (player.WasPressed(InterfaceActions.Confirm)) { Confirm(target); }
 
-      _usesPointer = false;
+    if (!player.WasPressed(InterfaceActions.Back)) { return; }
+
+    // Where there is nothing besides the field, leaving the keyboard is leaving the screen.
+    if (_keyboard is not null &&
+        screen.Focus.HasOthers) { _dismissed = field; }
+    else { GoBack(screen); }
+  }
+
+  private void Confirm(Screen screen) {
+    if (screen.Focus.Current is TextFieldElement field) {
+      if (field == _dismissed) { _dismissed = null; }
+      else { Submit(field); }
+    }
+    // After the mouse, the first press only shows what the next one will do.
+    else if (!_usesPointer &&
+             screen.Focus.Current is { IsEnabled: true } control) { Click(control); }
+
+    _usesPointer = false;
+  }
+
+  private void Submit(TextFieldElement field) {
+    if (field.OnSubmit is { } action) { _actions.Add(action); }
+  }
+
+  /// <summary>Handles the buttons that work on every key of the virtual keyboard.</summary>
+  private void UpdateWriting(PlayerInput player, TextFieldElement field, float seconds) {
+    if (_writing.Update(Choose(player.WasPressed), Choose(player.IsDown), seconds) is { } command) {
+      field.Edit(command);
     }
 
-    if (player.WasPressed(InterfaceActions.Back)) { GoBack(screen); }
+    if (!player.WasPressed(InterfaceActions.Submit)) { return; }
+
+    Submit(field);
+    _dismissed = field;
+  }
+
+  private static TextCommand? Choose(Func<ButtonAction, bool> isActive)
+    => isActive(InterfaceActions.Delete) ? TextCommand.Delete
+      : isActive(InterfaceActions.Space) ? TextCommand.Space
+      : isActive(InterfaceActions.CaretBack) ? TextCommand.Back
+      : isActive(InterfaceActions.CaretForward) ? TextCommand.Forward : null;
+
+  /// <summary>Shows the virtual keyboard while someone writes with a controller, until they dismiss it.</summary>
+  private void UpdateKeyboard(PlayerInput player, Vector2 size) {
+    var field = FindField();
+    if (field != _dismissed) { _dismissed = null; }
+
+    var wanted = player.Device == InputDevice.Gamepad && _dismissed is null ? field : null;
+    if (_keyboard?.Field != wanted) { HideKeyboard(); }
+
+    if (wanted is null ||
+        Keyboard is null) { return; }
+
+    if (_keyboard is null) {
+      _keyboard = new KeyboardView(Keyboard, wanted);
+      _keyboard.Screen.Open(atlas);
+      _directions.AwaitStick();
+    }
+
+    _keyboard.Screen.Update(size);
+    _keyboard.Screen.UpdateFocus();
+  }
+
+  private void HideKeyboard() {
+    _keyboard?.Screen.Close();
+    _keyboard = null;
   }
 
   private void GoBack(Screen screen) {
@@ -195,6 +272,9 @@ public sealed class ScreenStack(Atlas atlas) {
   private void FollowFocus(PlayerInput player) {
     player.Deactivate(InterfaceActions.Map);
     if (HasFocus) { player.Activate(InterfaceActions.Map); }
+
+    if (_keyboard is not null) { player.Activate(InterfaceActions.TextMap); }
+    else { player.Deactivate(InterfaceActions.TextMap); }
   }
 
   /// <summary>Returns what is at a point, without passing through a modal screen.</summary>
@@ -222,7 +302,7 @@ public sealed class ScreenStack(Atlas atlas) {
   }
 
   private void ShowStates() {
-    var focused = _usesPointer ? FindField() : FindFocused()?.Focus.Current;
+    var focused = _usesPointer ? FindField() : (_keyboard?.Screen ?? FindFocused())?.Focus.Current;
     Mark(ref _shownFocused, focused, ElementStates.Focused);
     Mark(ref _shownHovered, _usesPointer ? _hovered : null, ElementStates.Hovered);
     Mark(ref _shownPressed, _pressed == _hovered ? _pressed : null, ElementStates.Pressed);

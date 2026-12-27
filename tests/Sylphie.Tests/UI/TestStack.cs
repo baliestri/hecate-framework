@@ -12,11 +12,11 @@ internal sealed class TestStack {
   private readonly Atlas _atlas = new([TestScreen.Face], []);
   private readonly Canvas _canvas;
 
-  internal TestStack() {
+  internal TestStack(VirtualKeyboard? keyboard = null) {
     _atlas.Update(Size.Y, 0);
     _canvas = new Canvas(_atlas);
-    Screens = new ScreenStack(_atlas);
-    Player = new PlayerInput(Input, InterfaceActions.Map);
+    Screens = new ScreenStack(_atlas) { Keyboard = keyboard };
+    Player = new PlayerInput(Input, InterfaceActions.Map, InterfaceActions.TextMap);
     // The first position is not a movement.
     Input.MovePointer(Vector2.Zero, Size);
   }

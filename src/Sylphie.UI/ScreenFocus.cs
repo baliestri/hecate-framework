@@ -17,6 +17,9 @@ internal sealed class ScreenFocus {
   /// <summary>Control that receives the commands, or null if the screen has none.</summary>
   internal Element? Current { get; private set; }
 
+  /// <summary>Whether the player can go to another control.</summary>
+  internal bool HasOthers => _controls.Count > 1;
+
   internal void Set(Element control)
     => (Current, _area) = (control, control.Area);
 

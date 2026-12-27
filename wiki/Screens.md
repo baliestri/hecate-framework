@@ -193,6 +193,26 @@ else { player.Activate(GameActions.Map); }
 - With a function to write, the field shows what the game kept:
   `Bind.TwoWay(() => name.Value, value => name.Value = value.ToUpperInvariant())`.
 
+### Virtual keyboard
+
+Who writes with a controller needs keys on the screen. The game gives the characters and the look, and the
+`PlayerInput` also needs `InterfaceActions.TextMap`:
+
+```csharp
+var screens = new ScreenStack(atlas) {
+  Keyboard = new VirtualKeyboard {
+    Pages = [new KeyboardPage("abc", "qwertyuiop", "asdfghjklç", "zxcvbnm,."), new KeyboardPage("áé", "áàâãéêíóôõú")],
+    Panel = panel, Key = key, Help = "X apaga   Y espaço   LB/RB cursor   Start envia   B volta"
+  }
+};
+```
+
+- It appears when a field has the focus and the controller was the last device used, and disappears when the player
+  uses the keyboard or the mouse. It shows the text being written, because it may cover the field.
+- X deletes, Y writes a space, the shoulder buttons move the caret, and Start runs `onSubmit` and hides it. Holding X,
+  Y, or a shoulder button repeats it.
+- B hides it, or goes back from the screen when the field is its only control. A on the field shows it again.
+
 ## Sizes
 
 Sizes are in pixels of a screen that is 1080 pixels tall, and follow the height of the window down to half of that.
