@@ -26,6 +26,7 @@
     <Project Path="src/prototype/Prototype.Input/Prototype.Input.csproj" />
     <Project Path="src/prototype/Prototype.Interface/Prototype.Interface.csproj" />
     <Project Path="src/prototype/Prototype.Lighting/Prototype.Lighting.csproj" />
+    <Project Path="src/prototype/Prototype.Network/Prototype.Network.csproj" />
     <Project Path="src/prototype/Prototype.Scene/Prototype.Scene.csproj" />
   </Folder>
   <Folder Name="/Tests/">
@@ -33,6 +34,7 @@
     <Project Path="tests/Prototype.Input.Tests/Prototype.Input.Tests.csproj" />
     <Project Path="tests/Prototype.Interface.Tests/Prototype.Interface.Tests.csproj" />
     <Project Path="tests/Prototype.Lighting.Tests/Prototype.Lighting.Tests.csproj" />
+    <Project Path="tests/Prototype.Network.Tests/Prototype.Network.Tests.csproj" />
     <Project Path="tests/Prototype.Scene.Tests/Prototype.Scene.Tests.csproj" />
     <Project Path="tests/Sylphie.Tests/Sylphie.Tests.csproj" />
   </Folder>
