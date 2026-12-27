@@ -225,6 +225,9 @@ slot.Drag(() => GetItem(index), item => Compose.Image(item.Picture).Width(72))
 - The action of a button runs inside `ScreenStack.Update`, after the input was handled and before the elements are
   placed. It may open and close screens, and what it changes appears in the same frame.
 - `Enabled` turns off a control, or every control inside an element. `Selected` marks the current choice.
+- `On` runs something when the player presses a button of the game while the pointer or the focus is at an element, such
+  as `slot.On(GameActions.Discard, Discard)`. The closest element with that action responds. The map of the action has
+  to be active, and nothing runs while the player drags something.
 - `ScreenStack.IsPointerOver` tells whether the pointer is over a control, over anything with a background, or stopped
   by a modal screen. Check it before using a click in the game. `IgnorePointer` lets the pointer pass through an
   element, such as a name over a character.

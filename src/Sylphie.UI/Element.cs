@@ -3,6 +3,7 @@
 
 using System.Drawing;
 using System.Numerics;
+using Sylphie.Input;
 using Sylphie.UI.Elements;
 
 namespace Sylphie.UI;
@@ -10,6 +11,7 @@ namespace Sylphie.UI;
 /// <summary>Part of a screen, made by <see cref="Compose" />. It has one place on one screen.</summary>
 /// <remarks>Its methods only work before the screen opens. After that, bindings make the changes.</remarks>
 public abstract class Element {
+  private readonly List<Shortcut> _shortcuts = [];
   private readonly List<Slot> _slots = [];
   private Alignment? _alignment;
   private bool _ignoresPointer;
@@ -85,7 +87,7 @@ public abstract class Element {
   /// <summary>Whether the pointer stops here, instead of reaching what is behind.</summary>
   private protected virtual bool IsSolid
     => IsControl || TooltipContent is not null || DragSource is not null || DropTarget is not null ||
-       CurrentStyle.Background is not null;
+       _shortcuts.Count > 0 || CurrentStyle.Background is not null;
 
   private protected float Scale => Screen!.Scale;
 
@@ -185,6 +187,20 @@ public abstract class Element {
     ArgumentNullException.ThrowIfNull(compose);
     VerifyEditable();
     TooltipContent = compose;
+    return this;
+  }
+
+  /// <summary>
+  ///   Runs something when the player presses a button of the game while at the element, with the pointer or with the
+  ///   focus.
+  /// </summary>
+  /// <param name="action">Action whose map is active.</param>
+  /// <param name="run">It may open and close screens.</param>
+  public Element On(ButtonAction action, Action run) {
+    ArgumentNullException.ThrowIfNull(action);
+    ArgumentNullException.ThrowIfNull(run);
+    VerifyEditable();
+    _shortcuts.Add(new Shortcut(action, run));
     return this;
   }
 
@@ -373,6 +389,16 @@ public abstract class Element {
   /// <summary>Returns the front element that stops the pointer at a point of the window.</summary>
   internal Element? Find(Vector2 point)
     => _ignoresPointer ? null : FindInside(point) ?? (IsSolid && Area.Contains(point.X, point.Y) ? this : null);
+
+  /// <summary>Returns what an action that the player started in this frame does here, or null.</summary>
+  internal Action? FindShortcut(PlayerInput player) {
+    if (!IsEnabled) { return null; }
+
+    foreach (var shortcut in _shortcuts)
+      if (player.WasPressed(shortcut.Action)) { return shortcut.Run; }
+
+    return null;
+  }
 
   /// <summary>Adds the visible controls that the player can use here, in the order in which they are drawn.</summary>
   internal virtual void CollectControls(List<Element> controls) {

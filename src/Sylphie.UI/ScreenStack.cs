@@ -140,6 +140,7 @@ public sealed class ScreenStack {
     if (player is { IsCapturing: false, Captured: null }) {
       UpdatePointer(player, size);
       UpdateCommands(player, seconds);
+      UpdateShortcuts(player);
     }
     else {
       (_pressed, _grabbed) = (null, null);
@@ -317,6 +318,17 @@ public sealed class ScreenStack {
     if (_keyboard is not null &&
         screen.Focus.HasOthers) { _dismissed = field; }
     else { GoBack(screen); }
+  }
+
+  /// <summary>Runs what the buttons of the game do at the closest element that uses them.</summary>
+  private void UpdateShortcuts(PlayerInput player) {
+    if (Dragged is not null) { return; }
+
+    for (var element = _usesPointer ? _pointed : FindFocusedControl(); element is not null; element = element.Parent)
+      if (element.FindShortcut(player) is { } run) {
+        _actions.Add(run);
+        return;
+      }
   }
 
   /// <summary>Takes a value along with the focus, until the player drops it on a control or gives up.</summary>
