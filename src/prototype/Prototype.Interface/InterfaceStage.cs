@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Drawing;
 using System.Numerics;
 using Sylphie.Core;
 using Sylphie.Input;
@@ -11,7 +12,9 @@ namespace Prototype.Interface;
 /// <summary>What the window shows: a menu and the page that it chose.</summary>
 public sealed class InterfaceStage {
   private const float MENU_WIDTH = 260;
+  private const float SPACE = 24;
   private const int SEED = 5;
+  private readonly Atlas _atlas;
   private readonly Signal<bool> _isAnimated = new(true);
   private readonly Signal<Page> _page;
   private readonly PlayerInput _player;
@@ -22,7 +25,7 @@ public sealed class InterfaceStage {
   /// <param name="player">Input of the player.</param>
   /// <param name="page">First page.</param>
   public InterfaceStage(Atlas atlas, PlayerInput player, Page page) {
-    (_player, _page, _screens) = (player, new Signal<Page>(page),
+    (_atlas, _player, _page, _screens) = (atlas, player, new Signal<Page>(page),
       new ScreenStack(atlas) { Keyboard = ShowcaseKeyboard.Create() });
     Controls = new ControlsPage(_screens);
     Drag = new DragPage(_screens);
@@ -49,6 +52,9 @@ public sealed class InterfaceStage {
   /// <summary>State of the page with the shelves.</summary>
   public DragPage Drag { get; }
 
+  /// <summary>State of the page with the health and the points.</summary>
+  public HudPage Hud { get; } = new();
+
   /// <summary>Whether the player is writing, which is when the window has to send typed text.</summary>
   public bool IsEditing => _screens.IsEditing;
 
@@ -58,17 +64,28 @@ public sealed class InterfaceStage {
   /// <summary>Advances a frame. Call after the update of the player.</summary>
   /// <param name="size">Size of the window, in pixels.</param>
   /// <param name="seconds">Time since the previous frame.</param>
-  public void Update(Vector2 size, float seconds)
-    => _screens.Update(_player, size, seconds);
+  public void Update(Vector2 size, float seconds) {
+    if (Page == Page.Hud) {
+      var margin = SPACE * _atlas.Scale;
+      var left = margin * 2 + MENU_WIDTH * _atlas.Scale;
+      Hud.Update(new RectangleF(left, margin, size.X - left - margin, size.Y - margin * 2), _atlas.Scale, seconds);
+    }
+
+    _screens.Update(_player, size, seconds);
+  }
 
   /// <summary>Draws the last frame.</summary>
-  public void Draw(Canvas canvas)
-    => _screens.Draw(canvas);
+  public void Draw(Canvas canvas) {
+    if (Page == Page.Hud) { Hud.Draw(canvas); }
+
+    _screens.Draw(canvas);
+  }
 
   private Element ComposeScreen()
-    => Compose.Row(24, ComposeMenu(),
+    => Compose.Row(SPACE, ComposeMenu(),
         Compose.Stack(ComposeWhen(Page.Controls, Controls.ComposePage), ComposeWhen(Page.Layout, Layout.ComposePage),
-          ComposeWhen(Page.Text, Text.ComposePage), ComposeWhen(Page.Drag, Drag.ComposePage)).Grow())
+          ComposeWhen(Page.Text, Text.ComposePage), ComposeWhen(Page.Drag, Drag.ComposePage),
+          Compose.When(() => _page.Value == Page.Hud, Hud.ComposePage)).Grow())
       .Style(ShowcaseTheme.Margin);
 
   private Element ComposeMenu()
@@ -81,7 +98,8 @@ public sealed class InterfaceStage {
     ]).Width(MENU_WIDTH).Style(ShowcaseTheme.Panel);
 
   private Element ComposeOption(Page page) {
-    var option = Compose.Button(page.ToString(), () => _page.Value = page).Style(ShowcaseTheme.Button)
+    var option = Compose.Button(page == Page.Hud ? "HUD" : page.ToString(), () => _page.Value = page)
+      .Style(ShowcaseTheme.Button)
       .Selected(Bind.OneWay(() => _page.Value == page));
     return page == _page.Value ? option.InitialFocus() : option;
   }

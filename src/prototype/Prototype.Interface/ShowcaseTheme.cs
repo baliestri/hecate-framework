@@ -13,7 +13,7 @@ public static class ShowcaseTheme {
   private readonly static FontFace _title = new(_font, 34);
   private readonly static FontFace _small = new(_font, 20);
 
-  /// <summary>Distance from the panels to the edges of the window.</summary>
+  /// <summary>Distance from what is inside to the edges of the window, or of a game.</summary>
   public static Style Margin { get; } = new() { Padding = 24 };
 
   /// <summary>Area behind text.</summary>
@@ -39,6 +39,19 @@ public static class ShowcaseTheme {
   public static Style Note { get; } = new() {
     Background = Fill.Color(0x0E1018, 8), Padding = new Padding(14, 8), Font = _small, TextColor = 0xF2F4F8
   };
+
+  /// <summary>Notice that something is wrong.</summary>
+  public static Style Warning { get; } = Panel with { Background = Fill.Color(0xA8443C, 16), Padding = 16 };
+
+  /// <summary>Part of a bar that is full.</summary>
+  public static Style FullSegment { get; } =
+    new() { Background = Fill.Color(0x6FC97B, 4), Motion = Motion.Smooth(0.3f) };
+
+  /// <summary>Part of a bar that is full while little is left.</summary>
+  public static Style LowSegment { get; } = FullSegment with { Background = Fill.Color(0xF07F6A, 4) };
+
+  /// <summary>Part of a bar that is empty.</summary>
+  public static Style EmptySegment { get; } = FullSegment with { Background = Fill.Color(0x1B1F2B, 4) };
 
   /// <summary>Button with text, in every state.</summary>
   public static Style Button { get; } = new() {

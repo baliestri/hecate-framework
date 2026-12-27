@@ -20,6 +20,7 @@ public sealed class InterfaceStageTests {
   [InlineData(Page.Layout)]
   [InlineData(Page.Text)]
   [InlineData(Page.Drag)]
+  [InlineData(Page.Hud)]
   public void TheMenuStartsAtThePage(Page page) {
     var player = new TestPlayer(page);
     player.Press(Key.Enter);

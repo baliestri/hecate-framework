@@ -13,6 +13,7 @@ keyboard, and the controller.
 | Layout | Rows, a grid, a stack, and a list that scrolls and changes its order |
 | Text | A field, the keyboard on the screen, notes, and a text that appears little by little |
 | Drag | Two shelves whose pieces change places |
+| HUD | Health, points, a warning, notices, and a name that follows something |
 
 `Motion` in the menu turns off everything that moves little by little, to compare.
 
@@ -31,6 +32,9 @@ keyboard, and the controller.
 | Give a keyboard to who uses a controller | `ShowcaseKeyboard.cs` |
 | Ask the window for typed text | The loop in `Program.cs` |
 | Carry something from one place to another | `ComposeSlot` in `DragPage.cs` |
+| Keep the state of a game apart from the interface | `HudState.cs` |
+| Show a bar, notices that end, and a name over a place of the window | `HudPage.cs` |
+| Draw a game behind the interface | `Draw` in `InterfaceStage.cs` and `HudPage.cs` |
 | Load fonts and pictures | `CreateAtlas` in `ShowcaseTheme.cs` and `ShapePictures.cs` |
 | Test a screen without a window | `TestPlayer.cs` in the tests |
 
@@ -72,7 +76,7 @@ program with exit code 1.
 | Option | Default | Effect |
 | --- | --- | --- |
 | `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
-| `--page layout` | `controls` | First page: `controls`, `layout`, `text`, or `drag` |
+| `--page layout` | `controls` | First page: `controls`, `layout`, `text`, `drag`, or `hud` |
 | `--capture file.png` | | Saves one frame and exits |
 | `--device gamepad` | `keyboard` | Device that the capture pretends to use: `keyboard` or `gamepad` |
 

@@ -15,5 +15,8 @@ public enum Page {
   Text,
 
   /// <summary>Pieces that the player carries from one place to another.</summary>
-  Drag
+  Drag,
+
+  /// <summary>What a game shows over itself while someone plays.</summary>
+  Hud
 }
