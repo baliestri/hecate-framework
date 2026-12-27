@@ -1,0 +1,74 @@
+# Lighting showcase
+
+`Prototype.Lighting` lights the same ten shapes in three ways, to show what a [frame](../../Graphics.md#frames) says
+about light and what the renderer does with it. It has no model file: the shapes are built in code.
+
+![The shapes at night, lit by eight lamps of different colors](night.png)
+
+| Preset | Shows | Look at |
+| --- | --- | --- |
+| `day` | The sun and the two ambient colors | The shadows that go around with the sun, and the darker corners where shapes meet |
+| `dusk` | A low sun together with three lamps | The long shadows, and how far each lamp reaches before its radius ends |
+| `night` | No sun, and the eight lamps that a frame accepts | The colors that mix on the ground, the glow around each bulb, and the absence of shadows |
+
+## Where each thing is
+
+| To learn how to | Read |
+| --- | --- |
+| Set the sun and the ambient colors | `SetDay` in `LightingScene.cs` |
+| Add a point light, and give it a color above 1 | `AddLamp` in `LightingScene.cs` |
+| Make a surface glow, which is what blooms | `CreateBall` in `Shapes.cs`, where W of the color is the emission |
+| Build a mesh without a file | `Shapes.cs` |
+| Place, size, and tint a copy of a mesh | `Place` in `LightingScene.cs` |
+| Open the window, draw, and capture | `Program.cs` |
+
+Ambient occlusion, bloom, and tone mapping have no settings: the renderer applies them to every frame.
+
+## Modules
+
+| Module | Used for |
+| --- | --- |
+| [Graphics](../../Graphics.md) | The frame, its lights, the renderer, and the capture |
+| [Engine](../../Engine.md) | The isometric camera |
+| [Assets](../../Assets.md) | The mesh that the shapes are written to |
+| [Core](../../Core.md) | Linear colors |
+| [Platform](../../Platform.md) | The window |
+| [Input](../../Input.md) | The keys below |
+
+## Running
+
+The showcase is a Windows program. From WSL, this publishes and opens it:
+
+```bash
+./eng/run-showcase.sh lighting --preset night
+```
+
+| Key | Does |
+| --- | --- |
+| `1`, `2`, `3` | Day, dusk, night |
+| `Q`, `E` | Turn the camera |
+| Wheel | Zoom |
+| `Space` | Stop and resume the time |
+| `Escape` | Close |
+
+## Options
+
+Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
+program with exit code 1.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `--preset night` | `day` | Lighting to start with: `day`, `dusk`, or `night` |
+| `--turns 1` | `0` | How many 90° turns the camera starts with |
+| `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
+| `--capture file.png` | | Saves one frame and exits |
+| `--time 700` | `0` | Milliseconds since the start that the capture shows |
+
+### Capture
+
+The same options always give the same image, which makes it possible to compare the renderer before and after a
+change. The path must be a Windows one:
+
+```bash
+artifacts/prototype-lighting/Prototype.Lighting.exe --preset night --capture "$(wslpath -w .)\\night.png"
+```

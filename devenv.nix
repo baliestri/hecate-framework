@@ -59,5 +59,6 @@ in
         commands.test
       ]
     );
+    "prototype:lighting" = task "Open the lighting showcase on Windows, from WSL" "./eng/run-showcase.sh lighting";
   };
 }

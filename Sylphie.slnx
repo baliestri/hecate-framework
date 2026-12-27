@@ -22,8 +22,10 @@
     <Project Path="src/Sylphie.UI/Sylphie.UI.csproj" />
   </Folder>
   <Folder Name="/Sources/Prototypes/">
+    <Project Path="src/prototype/Prototype.Lighting/Prototype.Lighting.csproj" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="tests/Prototype.Lighting.Tests/Prototype.Lighting.Tests.csproj" />
     <Project Path="tests/Sylphie.Tests/Sylphie.Tests.csproj" />
   </Folder>
 </Solution>
