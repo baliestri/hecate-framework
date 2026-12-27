@@ -16,6 +16,10 @@ public sealed class AnimationOptionsTests {
         "--size", "1920x1080", "--turns", "3", "--capture", "jump.png", "--clip", "jump", "--time", "300"
       ]));
 
+  [Fact]
+  public void ReadsTheClipToFadeFrom()
+    => Assert.Equal(PuppetClip.Walk, AnimationOptions.Parse(["--from", "walk"]).From);
+
   [Theory]
   [InlineData("--size", "1920")]
   [InlineData("--size", "0x1080")]
@@ -24,6 +28,7 @@ public sealed class AnimationOptionsTests {
   [InlineData("--clip", "swim")]
   [InlineData("--clip", "1")]
   [InlineData("--clip", "Idle")]
+  [InlineData("--from", "swim")]
   [InlineData("--capture")]
   [InlineData("--unknown")]
   public void RejectsInvalidArguments(params string[] arguments) {

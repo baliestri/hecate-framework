@@ -5,7 +5,6 @@ using System.Diagnostics;
 using System.Numerics;
 using Prototype.Animation;
 using Sylphie.Assets;
-using Sylphie.Core;
 using Sylphie.Engine;
 using Sylphie.Graphics;
 using Sylphie.Input;
@@ -18,8 +17,7 @@ try {
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var model = new PuppetModel(data, [.. data.Meshes.Select(renderer.AddMesh)]);
-  var puppet = new SampledPuppet(model);
-  var color = LinearColor.FromRgb(0x4F8FBF);
+  var stage = new PuppetStage(model, options.From ?? options.Clip);
   var frame = new RenderFrame();
   var camera = new OrbitCamera { Target = new Vector3(0, 1.6f, 0) };
   camera.Turn(options.Turns);
@@ -27,15 +25,22 @@ try {
   camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
 
   if (options.Capture is { } path) {
-    PrepareFrame(options.Clip, options.CaptureMilliseconds / 1000f, options.Width / (float)options.Height);
+    if (options.From is { } from) {
+      // A quarter of the way, because every clip begins almost at rest and there would be little to see.
+      stage.Advance(model.GetClip(from).Seconds / 4);
+      stage.Play(options.Clip);
+    }
+
+    stage.Advance(options.CaptureMilliseconds / 1000f);
+    PrepareFrame(options.Width / (float)options.Height);
     renderer.Capture(frame, options.Width, options.Height, path);
     return 0;
   }
 
-  Console.WriteLine("1, 2, 3, 4: idle, walk, jump, wave. Q, E: turn. Wheel: zoom. Escape: close.");
+  Console.WriteLine("Blue: with an animator. Red: sampled.");
+  Console.WriteLine("1, 2, 3, 4: idle, walk, jump, wave. Space: pause. Period: step. Minus, Equals: speed.");
+  Console.WriteLine("Q, E: turn. Wheel: zoom. Escape: close.");
   var input = new InputState();
-  var clip = options.Clip;
-  var time = 0f;
   var previous = Stopwatch.GetTimestamp();
   while (true) {
     input.BeginFrame();
@@ -45,13 +50,18 @@ try {
     var now = Stopwatch.GetTimestamp();
     var seconds = MathF.Min((float)Stopwatch.GetElapsedTime(previous, now).TotalSeconds, 0.1f);
     previous = now;
-    time += seconds;
-    foreach (var choice in Enum.GetValues<PuppetClip>()) {
-      if (!input.WasPressed(Key.Digit1 + (int)choice)) { continue; }
+    foreach (var choice in Enum.GetValues<PuppetClip>())
+      if (input.WasPressed(Key.Digit1 + (int)choice)) { stage.Play(choice); }
 
-      clip = choice;
-      time = 0;
-    }
+    if (input.WasPressed(Key.Space)) { stage.TogglePause(); }
+
+    if (input.WasPressed(Key.Period)) { stage.Step(); }
+
+    if (input.WasPressed(Key.Minus)) { stage.ChangeSpeed(-1); }
+
+    if (input.WasPressed(Key.Equals)) { stage.ChangeSpeed(1); }
+
+    stage.Advance(seconds);
 
     if (input.WasPressed(Key.Q)) { camera.Turn(-1); }
 
@@ -60,16 +70,15 @@ try {
     camera.Zoom(input.Wheel);
     camera.Update(seconds);
     var size = window.PixelSize;
-    PrepareFrame(clip, time, size.X / size.Y);
+    PrepareFrame(size.X / size.Y);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
   }
 
-  void PrepareFrame(PuppetClip shown, float moment, float aspect) {
-    puppet.Show(shown, moment);
+  void PrepareFrame(float aspect) {
     frame.Clear();
     frame.View = camera.View;
     frame.Projection = camera.GetProjection(aspect);
-    model.Draw(frame, puppet.Matrices, Matrix4x4.Identity, color);
+    stage.Draw(frame);
   }
 }
 catch (Exception error) when (error is FormatException or AssetException or SdlException) {

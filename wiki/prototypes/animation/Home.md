@@ -1,8 +1,10 @@
 # Animation showcase
 
 `Prototype.Animation` loads a puppet with four clips from a model file and moves its blocks with a skeleton.
+Two puppets play the same clip at the same time. The one on the blue stand has an `Animator`, which fades from one clip
+to the next. The one on the red stand is sampled, so it jumps to the next clip.
 
-![A puppet of wooden blocks in the middle of a jump, with the arms and the legs open](animation.png)
+![Two puppets of wooden blocks that changed from a jump to a walk: the one on the blue stand is still coming down, and the one on the red stand already walks](animation.png)
 
 ## Where each thing is
 
@@ -11,6 +13,8 @@
 | Load a `.glb` and send its meshes to the renderer | The beginning of `Program.cs` |
 | Make a skeleton and find clips by their names | `PuppetModel.cs` |
 | Get the pose of a clip at any time | `SampledPuppet.cs` |
+| Play clips and fade from one to the next | `PuppetStage.cs` |
+| Change the speed of an animation, or stop it | `Advance` and `Step` in `PuppetStage.cs` |
 | Draw each block at the place of its joint | `Draw` in `PuppetModel.cs` |
 | Draw or capture a frame | `PrepareFrame` in `Program.cs` |
 
@@ -18,7 +22,7 @@
 
 | Module | Used for |
 | --- | --- |
-| [Animation](../../Animation.md) | The skeleton and the clips |
+| [Animation](../../Animation.md) | The skeleton, the clips, and the animator |
 | [Assets](../../Assets.md) | The model file |
 | [Graphics](../../Graphics.md) | The renderer and the capture |
 | [Engine](../../Engine.md) | The isometric camera |
@@ -58,9 +62,14 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 | Control | Does |
 | --- | --- |
 | `1`, `2`, `3`, `4` | Start `Idle`, `Walk`, `Jump`, or `Wave` |
+| `Space` | Pause, or go on |
+| `.` | Pause and advance 1/60 s |
+| `-`, `=` | Halve or double the speed, from 1/8 to 2 times |
 | `Q`, `E` | Turn the camera |
 | Wheel | Zoom |
 | `Escape` | Close |
+
+The fade lasts 0.15 s. To see it, press `-` three times before changing the clip, or pause and advance with `.`.
 
 ## Options
 
@@ -73,12 +82,13 @@ program with exit code 1.
 | `--turns 1` | `0` | How many 90° turns the camera starts with |
 | `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
 | `--capture file.png` | | Saves one frame and exits |
-| `--time 300` | `0` | Moment of the clip to capture, in milliseconds |
+| `--from jump` | | Clip that the capture fades from, a quarter of the way through it |
+| `--time 60` | `0` | Moment to capture, in milliseconds from the start of the clip |
 
 ### Capture
 
 The same options always give the same image. The path must be a Windows one:
 
 ```bash
-artifacts/prototype-animation/Prototype.Animation.exe --clip jump --time 300 --capture "$(wslpath -w .)\\jump.png"
+artifacts/prototype-animation/Prototype.Animation.exe --from jump --clip walk --time 60 --capture "$(wslpath -w .)\\fade.png"
 ```

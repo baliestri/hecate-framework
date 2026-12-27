@@ -14,8 +14,11 @@ namespace Prototype.Animation;
 /// <param name="Clip">Animation to start with.</param>
 [StructLayout(LayoutKind.Auto)]
 public readonly record struct AnimationOptions(int Width, int Height, int Turns, string? Capture, PuppetClip Clip) {
-  /// <summary>Moment of the animation to capture.</summary>
+  /// <summary>Moment to capture, counted from the start of the animation.</summary>
   public int CaptureMilliseconds { get; init; }
+
+  /// <summary>Animation that a capture fades from, or null to have only one.</summary>
+  public PuppetClip? From { get; private init; }
 
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
@@ -31,6 +34,7 @@ public readonly record struct AnimationOptions(int Width, int Height, int Turns,
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--capture" => options with { Capture = value },
         "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
+        "--from" => options with { From = ParseClip(name, value) },
         "--clip" => options with { Clip = ParseClip(name, value) },
         var _ => throw Invalid(name, "a known option")
       };
