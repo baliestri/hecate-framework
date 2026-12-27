@@ -9,7 +9,11 @@ using Sylphie.Network;
 
 try {
   var options = ShowcaseOptions.Parse(args);
-  return options.Mode == Mode.Server ? RunServer(options) : RunClient(options);
+  return options.Mode switch {
+    Mode.Server => RunServer(options),
+    Mode.Client => RunClient(options),
+    var _ => new Tour(Console.WriteLine, TimeSpan.FromSeconds(10)).Run() ? 0 : 1
+  };
 }
 catch (Exception error) when (error is FormatException or SocketException) {
   Console.Error.WriteLine(error.Message);

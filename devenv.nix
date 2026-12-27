@@ -63,6 +63,7 @@ in
     "prototype:input" = task "Open the input showcase on Windows, from WSL" "./eng/run-showcase.sh input";
     "prototype:interface" = task "Open the interface showcase on Windows, from WSL" "./eng/run-showcase.sh interface";
     "prototype:lighting" = task "Open the lighting showcase on Windows, from WSL" "./eng/run-showcase.sh lighting";
+    "prototype:network" = task "Run the tour of the network showcase" "dotnet run --project src/prototype/Prototype.Network";
     "prototype:scene" = task "Open the scene showcase on Windows, from WSL" "./eng/run-showcase.sh scene";
   };
 }

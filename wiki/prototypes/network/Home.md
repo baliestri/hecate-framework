@@ -15,7 +15,9 @@ and everyone shows what it decided. It runs in a terminal, on Linux and on Windo
 | Follow a server that falls and comes back | `CounterClient.cs` |
 | Measure the delay and keep a quiet connection | `Update` and `Handle` in `CounterClient.cs` |
 | Keep the rules apart from the connections | `Counter.cs` |
-| Test a server and its clients in one process | `Loopback.cs` in the tests |
+| Run a server and its clients in one process | `Tour.cs` |
+| Set limits, such as how many clients fit | `OpenServer` in `Tour.cs` |
+| Test a server and its clients | `Loopback.cs` in the tests |
 
 ## Modules
 
@@ -24,7 +26,20 @@ and everyone shows what it decided. It runs in a terminal, on Linux and on Windo
 | [Network](../../Network.md) | The messages, the server, and the clients |
 | [Core](../../Core.md) | The fixed-step clock of the server |
 
-## Running
+## The tour
+
+Without arguments, the program runs a server and its clients by itself, checks each thing that happens, and tells it:
+
+```bash
+dotnet run --project src/prototype/Prototype.Network
+```
+
+It shows how clients join, are refused, change the counter, stay when quiet, and leave for each reason, and what happens
+when the server falls or has no place left. It takes a few seconds and always writes the same lines, so it plays the
+role that `--capture` has in the other showcases. When something does not go as expected, it stops there with `FAILED`
+and exit code 1.
+
+## A server and its clients
 
 Open a server in a terminal and one client in each of the others:
 
@@ -53,8 +68,9 @@ once.
 
 ## Options
 
-After the mode, every option is a name followed by a value. An unknown option or an invalid value shows what was
-expected and ends the program with exit code 1.
+The first argument is the mode: `tour`, `server`, or `client`. The tour has no options. In the others, every option is a
+name followed by a value. An unknown option or an invalid value shows what was expected and ends the program with exit
+code 1.
 
 | Option | Default | Effect |
 | --- | --- | --- |

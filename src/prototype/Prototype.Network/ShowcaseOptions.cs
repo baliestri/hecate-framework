@@ -17,14 +17,14 @@ public readonly record struct ShowcaseOptions(Mode Mode, string Address, int Por
   /// <summary>Port of a server and of its clients when no other is given.</summary>
   public const int DEFAULT_PORT = 47800;
 
-  /// <summary>Reads the arguments: a mode, and then names followed by values.</summary>
+  /// <summary>Reads the arguments: a mode, and then names followed by values. Without any, it is the tour.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
   public static ShowcaseOptions Parse(ReadOnlySpan<string> arguments) {
     var mode = arguments switch {
       ["server", ..] => Mode.Server,
       ["client", ..] => Mode.Client,
-      [var other, ..] => throw Invalid(other, "server or client"),
-      [] => throw Invalid("mode", "server or client")
+      ["tour", ..] or [] => Mode.Tour,
+      [var other, ..] => throw Invalid(other, "tour, server, or client")
     };
     var options = new ShowcaseOptions(mode, "127.0.0.1", DEFAULT_PORT, CounterProtocol.VERSION);
     for (var index = 1; index < arguments.Length; index += 2) {
@@ -33,8 +33,8 @@ public readonly record struct ShowcaseOptions(Mode Mode, string Address, int Por
 
       var value = arguments[index + 1];
       options = name switch {
-        "--address" => options with { Address = ParseAddress(mode, value) },
-        "--port" => options with { Port = ParsePort(mode, value) },
+        "--address" when mode != Mode.Tour => options with { Address = ParseAddress(mode, value) },
+        "--port" when mode != Mode.Tour => options with { Port = ParsePort(mode, value) },
         "--version" when mode == Mode.Client => options with { Version = ParseVersion(value) },
         var _ => throw Invalid(name, "a known option of this mode")
       };

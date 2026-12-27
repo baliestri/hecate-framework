@@ -4,6 +4,12 @@
 namespace Prototype.Network.Tests;
 
 public sealed class ShowcaseOptionsTests {
+  [Fact]
+  public void RunsTheTourWithoutArguments() {
+    Assert.Equal(Mode.Tour, ShowcaseOptions.Parse([]).Mode);
+    Assert.Equal(Mode.Tour, ShowcaseOptions.Parse(["tour"]).Mode);
+  }
+
   [Theory]
   [InlineData("server", Mode.Server)]
   [InlineData("client", Mode.Client)]
@@ -28,6 +34,8 @@ public sealed class ShowcaseOptionsTests {
   [InlineData("--version", "client", "--version", "x")]
   [InlineData("--version", "server", "--version", "2")]
   [InlineData("--port", "client", "--port")]
+  [InlineData("--port", "tour", "--port", "5000")]
+  [InlineData("--address", "tour", "--address", "127.0.0.1")]
   [InlineData("--unknown", "client", "--unknown", "1")]
   public void RejectsInvalidArguments(string expected, params string[] arguments) {
     var error = Assert.Throws<FormatException>(() => ShowcaseOptions.Parse(arguments));
