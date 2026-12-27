@@ -13,7 +13,7 @@ server takes [Network](Network.md) and nothing that draws, and a game without mu
 | [Animation](Animation.md) | Core, Assets | |
 | [Platform](Platform.md) | Input | `ppy.SDL3-CS` |
 | [Graphics](Graphics.md) | Assets, Platform | `ppy.SDL3-CS` |
-| [UI](UI.md) | Assets, Input | |
+| [UI](UI.md) | Assets, Core, Input | |
 | [Network](Network.md) | None | |
 | [Engine](Engine.md) | Core, Graphics, UI | `Roxy.Entities` |
 

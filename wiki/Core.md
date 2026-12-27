@@ -57,8 +57,8 @@ It suits the tint of an instance and the color of a light. The interface uses [`
 
 ## Signals
 
-`Signal<T>` holds a value and `SignalList<T>` a list. Both tell who reads them when they change, so an
-interface follows the state of the game without asking in each frame.
+`Signal<T>` holds a value and `SignalList<T>` a list. Both tell who reads them when they change, so a
+[screen](Screens.md) follows the state of the game without asking in each frame.
 
 - A property can hide the signal: `get => _health.Value; set => _health.Value = value;`.
 - Setting an equal value is not a change. Neither is changing something inside the value.

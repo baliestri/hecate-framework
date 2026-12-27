@@ -1,7 +1,8 @@
 # UI
 
 `Sylphie.UI` lays out text, text fields, and buttons as a list of rectangles. It does not draw and does not know the
-renderer, so tests can read what would be on the screen.
+renderer, so tests can read what would be on the screen. This page has the parts that draw; [Screens](Screens.md) has
+the system that places and updates them.
 
 ## Example
 

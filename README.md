@@ -26,7 +26,7 @@ Nine [modules](wiki/Modules.md), from the lowest to the highest:
 - **`Sylphie.Platform`.** The window and its events, on SDL3.
 - **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, a sun with soft shadows, up to 8 point
   lights, ambient occlusion, bloom, and frame capture to PNG.
-- **`Sylphie.UI`.** Text, text fields, and buttons, as rectangles that any renderer can draw.
+- **`Sylphie.UI`.** Screens composed from C# functions, text, and images, as rectangles that any renderer can draw.
 - **`Sylphie.Network`.** Binary messages over TCP, for servers and clients, with limits on size, queue, and silence.
 - **`Sylphie.Engine`.** Joins the others to the ECS: transforms, mesh renderers, the isometric camera, and the
   extraction of a frame from a World.
