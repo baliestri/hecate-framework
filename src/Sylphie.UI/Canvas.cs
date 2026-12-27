@@ -7,11 +7,13 @@ using System.Numerics;
 namespace Sylphie.UI;
 
 /// <summary>Collects the rectangles of one frame, from back to front. Positions are in pixels from the top left.</summary>
-/// <param name="font">Font of all the text.</param>
+/// <param name="font">Font of the text written without another one. Its image is the one that the canvas draws with.</param>
 public sealed class Canvas(Font font) {
+  private readonly Stack<RectangleF> _clips = [];
   private readonly List<UiQuad> _quads = [];
+  private RectangleF _clip;
 
-  /// <summary>Font of all the text.</summary>
+  /// <summary>Font of the text written without another one.</summary>
   public Font Font { get; } = font;
 
   /// <summary>Size of the screen, in pixels.</summary>
@@ -24,31 +26,85 @@ public sealed class Canvas(Font font) {
   public void Begin(Vector2 size) {
     Size = size;
     _quads.Clear();
+    _clips.Clear();
+    _clip = new RectangleF(0, 0, size.X, size.Y);
   }
 
+  /// <summary>Hides what is drawn outside an area, until <see cref="PopClip" />. Areas inside others add up.</summary>
+  public void PushClip(RectangleF area) {
+    _clips.Push(_clip);
+    _clip = RectangleF.Intersect(_clip, area);
+  }
+
+  /// <summary>Goes back to the area from before the last <see cref="PushClip" />.</summary>
+  public void PopClip()
+    => _clip = _clips.Pop();
+
   /// <summary>Draws a plain rectangle, with rounded corners when the radius is not zero.</summary>
-  public void Fill(RectangleF area, Vector4 color, float radius = 0) {
-    var solid = new RectangleF(1.5f / Font.Data.Width, 1.5f / Font.Data.Height, 0, 0);
-    _quads.Add(new UiQuad(area, solid, color, radius));
+  public void Fill(RectangleF area, Vector4 color, float radius = 0)
+    => Add(area, Font.GetSource(new RectangleF(1.5f, 1.5f, 0, 0)), color, radius);
+
+  /// <summary>Draws a picture stretched over an area.</summary>
+  public void Paint(UiImage image, RectangleF area, Vector4 color)
+    => Add(area, image.Source, color, 0);
+
+  /// <summary>Draws a picture whose corners keep their size, while the sides and the middle stretch.</summary>
+  /// <param name="image">Picture to draw.</param>
+  /// <param name="area">Place on the screen.</param>
+  /// <param name="color">Color and opacity that multiply the ones of the picture.</param>
+  /// <param name="border">Size of the corners in the picture, in pixels.</param>
+  /// <param name="scale">Size of a pixel of the corners on the screen.</param>
+  public void Paint(UiImage image, RectangleF area, Vector4 color, float border, float scale = 1) {
+    ArgumentOutOfRangeException.ThrowIfNegative(border);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(scale);
+    // Areas too small for the corners shrink them.
+    var size = MathF.Min(MathF.Round(border * scale), MathF.Min(area.Width, area.Height) / 2);
+    var cut = new Vector2(border) / image.Size * new Vector2(image.Source.Width, image.Source.Height);
+    ReadOnlySpan<float> x = [area.Left, area.Left + size, area.Right - size, area.Right];
+    ReadOnlySpan<float> y = [area.Top, area.Top + size, area.Bottom - size, area.Bottom];
+    ReadOnlySpan<float> u = [
+      image.Source.Left, image.Source.Left + cut.X, image.Source.Right - cut.X, image.Source.Right
+    ];
+    ReadOnlySpan<float> v = [
+      image.Source.Top, image.Source.Top + cut.Y, image.Source.Bottom - cut.Y, image.Source.Bottom
+    ];
+    for (var row = 0; row < 3; row++)
+      for (var column = 0; column < 3; column++)
+        Add(RectangleF.FromLTRB(x[column], y[row], x[column + 1], y[row + 1]),
+          RectangleF.FromLTRB(u[column], v[row], u[column + 1], v[row + 1]), color, 0);
   }
 
   /// <summary>Writes one line, whose top left is the given position.</summary>
-  public void Write(ReadOnlySpan<char> text, Vector2 position, Vector4 color) {
-    var data = Font.Data;
+  public void Write(ReadOnlySpan<char> text, Vector2 position, Vector4 color)
+    => Write(Font, text, position, color);
+
+  /// <summary>Writes one line with another font, whose top left is the given position.</summary>
+  /// <param name="font">Font from the same image as the one of the canvas.</param>
+  /// <param name="text">Text without line breaks.</param>
+  /// <param name="position">Top left of the line, in pixels.</param>
+  /// <param name="color">Color and opacity.</param>
+  /// <param name="scale">Stretches the characters. Only 1 is as sharp as they were drawn.</param>
+  public void Write(Font font, ReadOnlySpan<char> text, Vector2 position, Vector4 color, float scale = 1) {
+    ArgumentNullException.ThrowIfNull(font);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(scale);
     var pen = position.X;
-    var baseline = MathF.Round(position.Y + data.Ascent);
+    var baseline = MathF.Round(position.Y + font.Data.Ascent * scale);
     foreach (var character in text.EnumerateRunes()) {
-      var glyph = Font.GetGlyph(character);
+      var glyph = font.GetGlyph(character);
       var source = glyph.Source;
+      // Whole pixels keep the characters as sharp as they were drawn.
       if (source.Width > 0) {
-        // Whole pixels keep the characters as sharp as they were drawn.
-        var area = source with { X = MathF.Round(pen) + glyph.Offset.X, Y = baseline + glyph.Offset.Y };
-        _quads.Add(new UiQuad(area,
-          new RectangleF(source.X / data.Width, source.Y / data.Height, source.Width / data.Width,
-            source.Height / data.Height), color, 0));
+        Add(new RectangleF(MathF.Round(pen) + glyph.Offset.X * scale, baseline + glyph.Offset.Y * scale,
+          source.Width * scale, source.Height * scale), font.GetSource(source), color, 0);
       }
 
-      pen += glyph.Advance;
+      pen += glyph.Advance * scale;
     }
+  }
+
+  private void Add(RectangleF area, RectangleF source, Vector4 color, float radius) {
+    if (area.Width > 0 &&
+        area.Height > 0 &&
+        _clip.IntersectsWith(area)) { _quads.Add(new UiQuad(area, source, color, _clip, radius)); }
   }
 }

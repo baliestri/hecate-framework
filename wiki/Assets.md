@@ -1,7 +1,7 @@
 # Assets
 
-`Sylphie.Assets` reads files into plain data: models and animations from binary glTF, and fonts from TrueType. It does
-not know the GPU, so the same files can be checked by tests.
+`Sylphie.Assets` reads files into plain data: models and animations from binary glTF, fonts from TrueType, and
+images from PNG. It does not know the GPU, so the same files can be checked by tests.
 
 ## Example
 
@@ -19,9 +19,9 @@ Console.WriteLine(model.Nodes.Count);        // 8
 Console.WriteLine(mesh.Indices.Length % 3);  // 0
 
 var font = FontLoader.Load($"{DIRECTORY}/VarelaRound-Regular.ttf", 22);
-Console.WriteLine(font.Width);                     // 512
+Console.WriteLine(font.Image.Width);               // 512
 Console.WriteLine(font.Glyphs.ContainsKey('ç'));   // True
-Console.WriteLine(font.Pixels.Length == font.Width * font.Height); // True
+Console.WriteLine(font.Image.Pixels.Length == font.Image.Width * font.Image.Height * 4); // True
 
 try { ModelLoader.Load("missing.glb"); }
 catch (AssetException) { Console.WriteLine("missing model"); } // missing model
@@ -48,12 +48,17 @@ catch (AssetException) { Console.WriteLine("missing model"); } // missing model
 
 ## Fonts
 
-- `FontLoader.Load` draws the characters once, at the given line size in pixels, into an image with one byte of
-  coverage per pixel. Another size needs another load.
+- `FontLoader.Load` draws the characters once, in white, at the given line size in pixels. Another size needs another
+  load.
 - It includes the Latin letters with their accents, digits, punctuation, dashes, curved quotes, the bullet, the
   ellipsis, and the euro sign, as long as the font has them.
 - The image is 512 pixels wide, as tall as needed, and has a solid block at its corner, which lets
   [UI](UI.md) draw plain shapes with the same image.
+
+## Images
+
+`ImageLoader.Load` returns an `ImageData`, with the red, green, blue, and alpha of each pixel. The colors are already
+multiplied by the alpha, so an image has no dark outline when it is stretched. Fonts use the same format.
 
 ## Errors
 

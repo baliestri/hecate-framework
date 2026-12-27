@@ -49,8 +49,16 @@ public static unsafe class FontLoader {
             (int)glyph.Source.Width, (int)glyph.Source.Height, WIDTH, scale, scale, character);
       }
 
-      return new FontData(WIDTH, height, pixels, ascent * scale, (ascent - descent + gap) * scale, glyphs);
+      return new FontData(Whiten(WIDTH, height, pixels), ascent * scale, (ascent - descent + gap) * scale, glyphs);
     }
+  }
+
+  /// <summary>Turns coverage into white with that much alpha.</summary>
+  private static ImageData Whiten(int width, int height, byte[] coverage) {
+    var pixels = new byte[coverage.Length * 4];
+    for (var index = 0; index < coverage.Length; index++) pixels.AsSpan(index * 4, 4).Fill(coverage[index]);
+
+    return new ImageData(width, height, pixels);
   }
 
   /// <summary>Places the characters in rows, from the left to the right.</summary>

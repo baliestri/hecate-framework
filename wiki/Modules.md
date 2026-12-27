@@ -9,7 +9,7 @@ server takes [Network](Network.md) and nothing that draws, and a game without mu
 | --- | --- | --- |
 | [Core](Core.md) | None | |
 | [Input](Input.md) | Core | |
-| [Assets](Assets.md) | None | `SharpGLTF.Core`, `StbTrueTypeSharp` |
+| [Assets](Assets.md) | None | `SharpGLTF.Core`, `StbImageSharp`, `StbTrueTypeSharp` |
 | [Animation](Animation.md) | Core, Assets | |
 | [Platform](Platform.md) | Input | `ppy.SDL3-CS` |
 | [Graphics](Graphics.md) | Assets, Platform | `ppy.SDL3-CS` |

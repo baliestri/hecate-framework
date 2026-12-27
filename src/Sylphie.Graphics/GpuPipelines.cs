@@ -11,7 +11,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   internal const SDL_GPUTextureFormat COLOR_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
   internal const SDL_GPUTextureFormat DEPTH_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
   internal const SDL_GPUTextureFormat OCCLUSION_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM;
-  internal const SDL_GPUTextureFormat OVERLAY_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM;
+  internal const SDL_GPUTextureFormat OVERLAY_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
   internal const SDL_GPUSampleCount SAMPLES = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
   private readonly GpuDevice _device;
   private readonly string _directory;
@@ -136,11 +136,11 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     var buffer = new SDL_GPUVertexBufferDescription {
       slot = 0, pitch = (uint)sizeof(OverlayQuad), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
     };
-    var attributes = stackalloc SDL_GPUVertexAttribute[4];
-    for (var index = 0u; index < 4; index++)
+    var attributes = stackalloc SDL_GPUVertexAttribute[5];
+    for (var index = 0u; index < 5; index++)
       attributes[index] = new SDL_GPUVertexAttribute {
         location = index, buffer_slot = 0, offset = index * 16,
-        format = index < 3
+        format = index < 4
           ? SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4
           : SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT
       };
@@ -149,7 +149,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       format = format,
       blend_state = new SDL_GPUColorTargetBlendState {
         enable_blend = true, color_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
-        src_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_SRC_ALPHA,
+        // The shader already multiplies the colors by the alpha.
+        src_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE,
         dst_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
         alpha_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
         src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE,
@@ -159,7 +160,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = &buffer, num_vertex_buffers = 1, vertex_attributes = attributes,
-        num_vertex_attributes = 4
+        num_vertex_attributes = 5
       },
       rasterizer_state = new SDL_GPURasterizerState { enable_depth_clip = true },
       target_info = new SDL_GPUGraphicsPipelineTargetInfo {

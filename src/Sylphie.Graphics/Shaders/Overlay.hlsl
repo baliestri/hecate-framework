@@ -9,7 +9,8 @@ struct QuadInput {
   float4 area : TEXCOORD0; // xy: top left, zw: size, in pixels
   float4 source : TEXCOORD1;
   float4 color : TEXCOORD2;
-  float radius : TEXCOORD3;
+  float4 clip : TEXCOORD3; // xy: top left, zw: size, in pixels
+  float radius : TEXCOORD4;
   uint corner : SV_VertexID;
 };
 
@@ -26,6 +27,9 @@ QuadOutput VSMain(QuadInput input) {
   static const float2 CORNERS[6] = {float2(0, 0), float2(1, 0), float2(0, 1), float2(0, 1), float2(1, 0), float2(1, 1)};
   float2 corner = CORNERS[input.corner];
   float2 pixel = input.area.xy + input.area.zw * corner;
+  // Moving the corners to the clip area cuts the rectangle without changing what is inside.
+  pixel = clamp(pixel, input.clip.xy, input.clip.xy + input.clip.zw);
+  corner = (pixel - input.area.xy) / input.area.zw;
   QuadOutput output;
   output.position = float4(pixel / Size.xy * float2(2, -2) + float2(-1, 1), 0, 1);
   output.uv = input.source.xy + input.source.zw * corner;
@@ -39,6 +43,7 @@ QuadOutput VSMain(QuadInput input) {
 float4 PSMain(QuadOutput input) : SV_Target0 {
   float2 outside = abs(input.offset) - input.extent + input.radius;
   float distance = length(max(outside, 0)) + min(max(outside.x, outside.y), 0) - input.radius;
-  float coverage = saturate(0.5 - distance) * Image.Sample(ImageSampler, input.uv).r;
-  return float4(input.color.rgb, input.color.a * coverage);
+  // The colors of the image are already multiplied by its alpha.
+  float4 color = Image.Sample(ImageSampler, input.uv) * float4(input.color.rgb * input.color.a, input.color.a);
+  return color * saturate(0.5 - distance);
 }

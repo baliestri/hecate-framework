@@ -48,12 +48,15 @@ Console.WriteLine(bar.Find(new Vector2(20, 20)) is null);   // True
   order of the calls.
 - `Fill` draws a rectangle, with rounded corners when it receives a radius.
 - `Write` draws one line, whose top left is the given position. Characters fall on whole pixels to stay sharp.
+- `Paint` draws a picture of the image that the canvas uses. With a border, its corners keep their size while the rest
+  stretches.
+- `PushClip` hides what is outside an area until `PopClip`. An area inside another one adds to it.
 - `UiColor.FromRgb` takes a color as `0xRRGGBB` and an opacity.
 
 To reach the screen, the image of the font goes to the renderer once and the rectangles go to each frame:
 
 ```csharp
-renderer.SetOverlayImage(data.Width, data.Height, data.Pixels);
+renderer.SetOverlayImage(data.Image);
 CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 ```
 

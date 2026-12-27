@@ -12,7 +12,11 @@ public static class CanvasExtractor {
   public static void Extract(Canvas canvas, RenderFrame frame) {
     ArgumentNullException.ThrowIfNull(canvas);
     ArgumentNullException.ThrowIfNull(frame);
-    foreach (var quad in canvas.Quads)
-      frame.AddOverlay(new OverlayQuad(quad.Area, quad.Source, quad.Color, quad.Radius));
+    var quads = canvas.Quads;
+    // An index, unlike an enumerator of the interface, creates no garbage in each frame.
+    for (var index = 0; index < quads.Count; index++) {
+      var quad = quads[index];
+      frame.AddOverlay(new OverlayQuad(quad.Area, quad.Source, quad.Color, quad.Clip, quad.Radius));
+    }
   }
 }

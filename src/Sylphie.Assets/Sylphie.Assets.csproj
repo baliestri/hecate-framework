@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <PackageReference Include="SharpGLTF.Core" />
+    <PackageReference Include="StbImageSharp" />
     <PackageReference Include="StbTrueTypeSharp" />
   </ItemGroup>
 </Project>

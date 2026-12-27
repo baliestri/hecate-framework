@@ -18,6 +18,7 @@
         "type": "Project",
         "dependencies": {
           "SharpGLTF.Core": "[1.0.7, )",
+          "StbImageSharp": "[2.30.16, )",
           "StbTrueTypeSharp": "[1.26.13, )"
         }
       },
@@ -63,6 +64,12 @@
         "requested": "[1.0.7, )",
         "resolved": "1.0.7",
         "contentHash": "dZHCUl2jH1ViiLbAwyYbVfZnFqsF1e/9OhZAfLBoggOpqnsbgKQghldK3LnobmtNRp6GNZMyaNkPceqERkqmsQ=="
+      },
+      "StbImageSharp": {
+        "type": "CentralTransitive",
+        "requested": "[2.30.16, )",
+        "resolved": "2.30.16",
+        "contentHash": "qg1i+NHihXVKLKYacGKrauhSQIGL31eBWcTC4Vc7jnGmBFj87LkRuCdXB5aDZisWMRnB6x2mcfwYXQxMWEG/lw=="
       },
       "StbTrueTypeSharp": {
         "type": "CentralTransitive",

@@ -63,6 +63,7 @@ public sealed class TextFieldTests {
     Type("abcdefga");
     Press(key);
     var canvas = new Canvas(TestFont.Create());
+    canvas.Begin(new Vector2(600, 400));
     var area = new RectangleF(100, 0, 45, 20);
     _field.Draw(canvas, area, Vector4.One);
     Assert.Equal(5, canvas.Quads.Count); // Four characters and the caret.
