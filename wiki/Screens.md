@@ -86,7 +86,8 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
 - What does not fit stays visible, except in a `Scroll`. It needs a `Height`, or `Grow` in a column, to be smaller than
   its content. The wheel moves it, and so does the focus, but a controller does not reach the end of a content without
-  controls.
+  controls. With a second argument, such as `Motion.Smooth(0.15f)`, the content slides to its new place. The pointer
+  uses what is on the screen, and the focus does not wait.
 - Null children are ignored, so a condition that never changes fits in one line: `isOnline ? Leave() : null`.
 - An element has one place. Call the function again for another copy.
 - These methods work until the screen opens. After that, bindings make the changes.

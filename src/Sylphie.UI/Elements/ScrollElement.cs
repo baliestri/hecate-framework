@@ -6,15 +6,27 @@ using System.Numerics;
 
 namespace Sylphie.UI.Elements;
 
-/// <summary>Shows a part of a content that may be taller than the space.</summary>
-internal sealed class ScrollElement(Element content) : ContainerElement([content]) {
+/// <summary>
+///   Shows a part of a content that may be taller than the space. The content is placed where it ends, and only what is
+///   drawn slides until there.
+/// </summary>
+internal sealed class ScrollElement(Element content, Motion? motion) : ContainerElement([content]) {
+  private float _elapsed;
+  private bool _isSliding;
   private float _offset;
+  private float _start;
 
   /// <summary>Part of the window where the content appears.</summary>
   internal RectangleF Viewport { get; private set; }
 
   /// <summary>The wheel works over any part of it, even between the elements inside.</summary>
   private protected override bool IsSolid => true;
+
+  /// <summary>Distance, in whole pixels, from where the content is drawn to where it ends.</summary>
+  private float Shift
+    => _isSliding
+      ? MathF.Round(_offset - Limit(float.Lerp(_start, _offset, motion!.GetProgress(_elapsed))))
+      : 0;
 
   /// <summary>Returns the scroll closest to an element, which may be the element itself, or null.</summary>
   internal static ScrollElement? FindAround(Element? element) {
@@ -28,9 +40,22 @@ internal sealed class ScrollElement(Element content) : ContainerElement([content
     var offset = Limit(_offset + distance);
     if (offset.Equals(_offset)) { return false; }
 
+    if (motion is not null &&
+        IsDrawn &&
+        Screen is { IsAnimated: true } screen) {
+      (_start, _elapsed, _isSliding) = (_offset - Shift, 0, true);
+      screen.Clock.Move(this);
+    }
+
     _offset = offset;
     InvalidateArrange();
     return true;
+  }
+
+  internal override bool AdvanceMotion(float seconds) {
+    _elapsed += seconds;
+    _isSliding = _isSliding && _elapsed < motion!.Seconds;
+    return base.AdvanceMotion(seconds) || _isSliding;
   }
 
   /// <summary>Moves the content only as much as needed to show an area, and returns where the area goes.</summary>
@@ -63,12 +88,20 @@ internal sealed class ScrollElement(Element content) : ContainerElement([content
 
   private protected override void DrawContent(Canvas canvas) {
     canvas.PushClip(Viewport);
-    base.DrawContent(canvas);
+    var shift = Shift;
+    if (shift.Equals(0)) { base.DrawContent(canvas); }
+    else {
+      canvas.PushTransform(Vector2.Zero, 1, new Vector2(0, shift));
+      base.DrawContent(canvas);
+      canvas.PopTransform();
+    }
+
     canvas.PopClip();
   }
 
+  /// <summary>The player points at what is on the screen, and not at where it ends.</summary>
   private protected override Element? FindInside(Vector2 point)
-    => Viewport.Contains(point.X, point.Y) ? base.FindInside(point) : null;
+    => Viewport.Contains(point.X, point.Y) ? base.FindInside(point with { Y = point.Y - Shift }) : null;
 
   private float Limit(float offset) {
     var height = 0f;

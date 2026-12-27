@@ -14,7 +14,6 @@ public abstract class Element {
   private Alignment? _alignment;
   private bool _ignoresPointer;
   private bool _isArranged;
-  private bool _isDrawn;
   private bool _isEnabled = true;
   private bool _isMeasured;
   private bool _isPlaced;
@@ -60,6 +59,9 @@ public abstract class Element {
   internal Element? Parent { get; private set; }
 
   internal Screen? Screen { get; private set; }
+
+  /// <summary>Whether the player already saw this element.</summary>
+  private protected bool IsDrawn { get; private set; }
 
   private protected Style CurrentStyle { get; private set; } = UI.Style.Empty;
 
@@ -175,7 +177,7 @@ public abstract class Element {
 
     (Screen, Parent, Depth) = (screen, parent, parent is null ? 0 : parent.Depth + 1);
     (_isMeasured, _isArranged, _states) = (false, false, ElementStates.None);
-    (_isPlaced, _isDrawn) = (false, false);
+    (_isPlaced, IsDrawn) = (false, false);
     UpdateEnabled();
     foreach (var slot in _slots) slot.Open(screen);
 
@@ -233,7 +235,7 @@ public abstract class Element {
   }
 
   /// <summary>Returns whether there is still something to move. What was never placed waits.</summary>
-  internal bool AdvanceMotion(float seconds) {
+  internal virtual bool AdvanceMotion(float seconds) {
     if (!_isPlaced &&
         float.IsFinite(seconds)) { return true; }
 
@@ -293,7 +295,7 @@ public abstract class Element {
 
     if (isMoving) { canvas.PopTransform(); }
 
-    _isDrawn = true;
+    IsDrawn = true;
   }
 
   /// <summary>Returns the front element with a background, or the front control, at a point of the window.</summary>
@@ -401,7 +403,7 @@ public abstract class Element {
 
   /// <summary>Goes to the current style little by little, if what the player already saw changes.</summary>
   private void MoveStyle(Style previous) {
-    if (!_isDrawn ||
+    if (!IsDrawn ||
         Screen is not { IsAnimated: true } ||
         CurrentStyle.Motion is not { } motion) {
       _styleMotion?.Stop();

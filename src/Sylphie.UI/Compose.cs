@@ -82,9 +82,11 @@ public static class Compose {
 
   /// <summary>Shows a part of a content that is taller than the space. The wheel and the focus move it.</summary>
   /// <remarks>Without a height or <see cref="Element.Grow" /> in a column, it shows everything.</remarks>
-  public static Element Scroll(Element content) {
+  /// <param name="content">Element to show.</param>
+  /// <param name="motion">How the content slides to a new place, or null to go at once.</param>
+  public static Element Scroll(Element content, Motion? motion = null) {
     ArgumentNullException.ThrowIfNull(content);
-    return new ScrollElement(content);
+    return new ScrollElement(content, motion);
   }
 
   /// <summary>Element whose bottom center stays at a point of the window, such as a name over a character.</summary>
