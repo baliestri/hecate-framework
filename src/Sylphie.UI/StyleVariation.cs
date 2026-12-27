@@ -16,4 +16,7 @@ public sealed record StyleVariation {
 
   /// <summary>Color of the text, written as 0xRRGGBB.</summary>
   public uint? TextColor { get; init; }
+
+  /// <summary>Size in relation to the normal one, which only changes what is drawn.</summary>
+  public float? Scale { get; init; }
 }

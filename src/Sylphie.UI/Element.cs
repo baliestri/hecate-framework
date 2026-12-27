@@ -14,6 +14,7 @@ public abstract class Element {
   private Alignment? _alignment;
   private bool _ignoresPointer;
   private bool _isArranged;
+  private bool _isDrawn;
   private bool _isEnabled = true;
   private bool _isMeasured;
   private bool _isPlaced;
@@ -23,6 +24,7 @@ public abstract class Element {
   private RectangleF _place;
   private ElementStates _states;
   private Style _style = UI.Style.Empty;
+  private StyleMotion? _styleMotion;
   private Slot? _styleSlot;
 
   private protected Element() { }
@@ -173,7 +175,7 @@ public abstract class Element {
 
     (Screen, Parent, Depth) = (screen, parent, parent is null ? 0 : parent.Depth + 1);
     (_isMeasured, _isArranged, _states) = (false, false, ElementStates.None);
-    _isPlaced = false;
+    (_isPlaced, _isDrawn) = (false, false);
     UpdateEnabled();
     foreach (var slot in _slots) slot.Open(screen);
 
@@ -187,10 +189,10 @@ public abstract class Element {
   }
 
   internal void Detach() {
-    if (IsLeaving || _motion is not null) { Screen?.Clock.Forget(this); }
-
+    Screen?.Clock.Forget(this);
     IsLeaving = false;
     _motion?.Stop();
+    _styleMotion?.Stop();
     foreach (var slot in _slots) slot.Close();
 
     DetachChildren();
@@ -231,8 +233,13 @@ public abstract class Element {
   }
 
   /// <summary>Returns whether there is still something to move. What was never placed waits.</summary>
-  internal bool AdvanceMotion(float seconds)
-    => !_isPlaced && float.IsFinite(seconds) || _motion!.Advance(seconds);
+  internal bool AdvanceMotion(float seconds) {
+    if (!_isPlaced &&
+        float.IsFinite(seconds)) { return true; }
+
+    var isChanging = _styleMotion?.Advance(seconds) ?? false;
+    return (_motion?.Advance(seconds) ?? false) || isChanging;
+  }
 
   /// <summary>Calculates the wanted size inside a width, both in pixels of the window.</summary>
   internal Vector2 Measure(float width) {
@@ -273,9 +280,20 @@ public abstract class Element {
     var isMoving = _motion is { Presence: not 1 };
     if (isMoving) { _motion!.Transition.Push(canvas, Area, _motion.Presence, Scale); }
 
-    CurrentStyle.Background?.Draw(canvas, Screen!, Area);
+    var scale = _styleMotion?.GetScale(CurrentStyle) ?? CurrentStyle.Scale;
+    var isScaled = !scale.Equals(1);
+    if (isScaled) {
+      canvas.PushTransform(new Vector2(Area.X + Area.Width / 2, Area.Y + Area.Height / 2), scale, Vector2.Zero);
+    }
+
+    var background = _styleMotion is null ? CurrentStyle.Background?.Look : _styleMotion.GetFill(CurrentStyle);
+    background?.Draw(canvas, Screen!, Area);
     DrawContent(canvas);
+    if (isScaled) { canvas.PopTransform(); }
+
     if (isMoving) { canvas.PopTransform(); }
+
+    _isDrawn = true;
   }
 
   /// <summary>Returns the front element with a background, or the front control, at a point of the window.</summary>
@@ -350,10 +368,9 @@ public abstract class Element {
   }
 
   private protected Vector4 FindTextColor() {
-    for (var element = this; element is not null; element = element.Parent)
-      if (element.CurrentStyle.TextColor is { } color) { return UiColor.FromRgb(color); }
+    if (_styleMotion is not null) { return _styleMotion.GetTextColor(CurrentStyle, FindOuterTextColor()); }
 
-    return Vector4.One;
+    return CurrentStyle.TextColor is { } color ? UiColor.FromRgb(color) : FindOuterTextColor();
   }
 
   private protected virtual void VerifyEditable() {
@@ -366,6 +383,9 @@ public abstract class Element {
     => RectangleF.FromLTRB(MathF.Round(area.Left), MathF.Round(area.Top), MathF.Round(area.Right),
       MathF.Round(area.Bottom));
 
+  private Vector4 FindOuterTextColor()
+    => Parent?.FindTextColor() ?? Vector4.One;
+
   private void ApplyStyle(Style style) {
     _style = style;
     RefreshStyle();
@@ -374,7 +394,26 @@ public abstract class Element {
   private void RefreshStyle() {
     var previous = CurrentStyle;
     CurrentStyle = _style.Resolve(_states);
+    MoveStyle(previous);
     if (CurrentStyle.Font != previous.Font) { InvalidateTree(); }
     else if (CurrentStyle.Padding != previous.Padding) { InvalidateMeasure(); }
+  }
+
+  /// <summary>Goes to the current style little by little, if what the player already saw changes.</summary>
+  private void MoveStyle(Style previous) {
+    if (!_isDrawn ||
+        Screen is not { IsAnimated: true } ||
+        CurrentStyle.Motion is not { } motion) {
+      _styleMotion?.Stop();
+      return;
+    }
+
+    if (CurrentStyle.Background == previous.Background &&
+        CurrentStyle.TextColor == previous.TextColor &&
+        CurrentStyle.Scale.Equals(previous.Scale)) { return; }
+
+    _styleMotion ??= new StyleMotion();
+    _styleMotion.Start(motion, previous, FindOuterTextColor());
+    Screen.Clock.Move(this);
   }
 }

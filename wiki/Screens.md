@@ -137,7 +137,23 @@ white.
 - `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
 - `Selected`, `Hovered`, `Focused`, `Pressed`, and `Disabled` change parts of the style while the element is in that
   state. When two of them change the same part, the last one in this order wins.
+- `Scale` changes the size of what is drawn, around the center. The elements around stay where they are.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
+
+With a `Motion`, an element goes from one state to another little by little:
+
+```csharp
+var button = new Style {
+  Background = Fill.Color(0x3A3340, 10), Motion = Motion.Smooth(0.1f),
+  Hovered = new StyleVariation { Background = Fill.Color(0x6A584A, 10), Scale = 1.04f },
+  Pressed = new StyleVariation { Scale = 0.96f }
+};
+```
+
+- The color, the opacity, and the corners of the background, the color of the text, and the scale change this way. A
+  change in the middle of another starts from what is on the screen.
+- Fonts and padding change at once, because they change sizes. So does a background that goes from a color to an image,
+  or to another image.
 
 ## Motion
 

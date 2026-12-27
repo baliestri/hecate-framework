@@ -7,6 +7,7 @@ namespace Sylphie.UI;
 internal sealed class ElementMotion(Transition transition) {
   private float _elapsed;
   private bool _isLeaving;
+  private bool _isMoving;
   private float _start;
 
   internal Transition Transition => transition;
@@ -15,22 +16,25 @@ internal sealed class ElementMotion(Transition transition) {
   internal float Presence { get; private set; } = 1;
 
   internal void Enter()
-    => (_elapsed, _isLeaving, Presence) = (0, false, 0);
+    => (_elapsed, _isLeaving, _isMoving, Presence) = (0, false, true, 0);
 
   /// <summary>Starts to leave from where the element is.</summary>
   internal void Leave()
-    => (_elapsed, _isLeaving, _start) = (0, true, Presence);
+    => (_elapsed, _isLeaving, _isMoving, _start) = (0, true, true, Presence);
 
   /// <summary>Shows the element in its normal place.</summary>
   internal void Stop()
-    => Presence = 1;
+    => (_isMoving, Presence) = (false, 1);
 
   /// <summary>Returns whether there is still something to move.</summary>
   internal bool Advance(float seconds) {
+    if (!_isMoving) { return false; }
+
     _elapsed += seconds;
     var motion = _isLeaving ? transition.Leave : transition.Motion;
     var progress = motion.GetProgress(_elapsed);
     Presence = _isLeaving ? _start * (1 - progress) : progress;
-    return _elapsed < motion.Seconds;
+    _isMoving = _elapsed < motion.Seconds;
+    return _isMoving;
   }
 }
