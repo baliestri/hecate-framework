@@ -86,7 +86,8 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
 - What does not fit stays visible, except in a `Scroll`. It needs a `Height`, or `Grow` in a column, to be smaller than
   its content. The wheel moves it, and so does the focus, but a controller does not reach the end of a content without
-  controls.
+  controls. With a second argument, such as `Motion.Smooth(0.15f)`, the content slides to its new place. The pointer
+  uses what is on the screen, and the focus does not wait.
 - Null children are ignored, so a condition that never changes fits in one line: `isOnline ? Leave() : null`.
 - An element has one place. Call the function again for another copy.
 - These methods work until the screen opens. After that, bindings make the changes.
@@ -137,7 +138,45 @@ white.
 - `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
 - `Selected`, `Hovered`, `Focused`, `Pressed`, and `Disabled` change parts of the style while the element is in that
   state. When two of them change the same part, the last one in this order wins.
+- `Scale` changes the size of what is drawn, around the center. The elements around stay where they are.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
+
+With a `Motion`, an element goes from one state to another little by little:
+
+```csharp
+var button = new Style {
+  Background = Fill.Color(0x3A3340, 10), Motion = Motion.Smooth(0.1f),
+  Hovered = new StyleVariation { Background = Fill.Color(0x6A584A, 10), Scale = 1.04f },
+  Pressed = new StyleVariation { Scale = 0.96f }
+};
+```
+
+- The color, the opacity, and the corners of the background, the color of the text, and the scale change this way. A
+  change in the middle of another starts from what is on the screen.
+- Fonts and padding change at once, because they change sizes. So does a background that goes from a color to an image,
+  or to another image.
+
+## Motion
+
+`Transition` tells how an element is when it is not on the screen. It enters from there and leaves to there:
+
+```csharp
+var pop = new Transition { Opacity = 0, Scale = 0.92f, Motion = Motion.Bounce(0.2f), Leave = Motion.Smooth(0.1f) };
+Compose.When(() => isPaused.Value, () => Compose.Text("Pausa").Style(panel).Transition(pop));
+```
+
+- It changes the opacity, the size around an `Origin`, and the place by an `Offset`. `Motion.Smooth` starts and ends
+  slowly, and `Motion.Bounce` passes a little of the end and comes back.
+- Elements enter when their screen opens, or when `When` or `ForEach` creates them. `Rebuild` moves nothing.
+- Only what is drawn moves. Controls respond from the first frame, in their final place.
+- What closes or is removed is gone at once: it takes no space, does not respond, and stops following the state. Its
+  last look stays on the screen until every transition in it ends. Without any, it disappears at once.
+- What is leaving disappears when the size of the window changes.
+- `Reveal` shows the characters of a `Text` one after another, such as `Compose.Text(speech).Reveal(80)` for 80 per
+  second. The text takes its whole space from the start, and a different one starts again.
+- `Move` makes an element slide when its place inside the one around it changes, such as the rows of a list in a new
+  order: `row.Move(Motion.Bounce(0.2f))`. Appearing, a scroll, and a new size of the window do not count.
+- With `ScreenStack.IsAnimated` false, everything goes at once to where it would end.
 
 ## Controls
 
@@ -212,6 +251,7 @@ var screens = new ScreenStack(atlas) {
 
 - It appears when a field has the focus and the controller was the last device used, and disappears when the player
   uses the keyboard or the mouse. It shows the text being written, because it may cover the field.
+- With a `Transition`, it enters and leaves like any other element.
 - X deletes, Y writes a space, the shoulder buttons move the caret, and Start runs `onSubmit` and hides it. Holding X,
   Y, or a shoulder button repeats it.
 - B hides it, or goes back from the screen when the field is its only control. A on the field shows it again.

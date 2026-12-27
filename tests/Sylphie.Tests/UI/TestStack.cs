@@ -27,7 +27,7 @@ internal sealed class TestStack {
 
   internal ScreenStack Screens { get; }
 
-  private static Vector2 Size => new(1920, 1080);
+  private Vector2 Size { get; set; } = new(1920, 1080);
 
   /// <summary>Opens a screen and shows it.</summary>
   internal Screen Open(Func<Element> compose, bool isModal = false) {
@@ -41,10 +41,21 @@ internal sealed class TestStack {
     Input.BeginFrame();
     input?.Invoke();
     Player.Update(seconds);
+    return Draw(seconds);
+  }
+
+  /// <summary>Runs only the screens, without the input, which creates garbage.</summary>
+  internal IReadOnlyList<UiQuad> Draw(float seconds) {
     Screens.Update(Player, Size, seconds);
     _canvas.Begin(Size);
     Screens.Draw(_canvas);
     return _canvas.Quads;
+  }
+
+  internal void Resize(float width, float height) {
+    Size = new Vector2(width, height);
+    _atlas.Update(height, 1);
+    _atlas.Update(height, 1);
   }
 
   internal IReadOnlyList<UiQuad> MovePointer(float x, float y)

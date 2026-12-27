@@ -39,6 +39,14 @@ internal abstract class ContainerElement : Element {
     foreach (var child in Children) child.InvalidateTree();
   }
 
+  internal override float StartLeaving() {
+    var seconds = base.StartLeaving();
+    foreach (var child in Children)
+      seconds = MathF.Max(seconds, child.IsLeaving ? child.LeavingSeconds : child.StartLeaving());
+
+    return seconds;
+  }
+
   internal override void CollectControls(List<Element> controls) {
     base.CollectControls(controls);
     foreach (var item in Items) item.CollectControls(controls);
@@ -59,12 +67,14 @@ internal abstract class ContainerElement : Element {
 
   private protected void Collect(List<Element> items) {
     foreach (var child in Children)
-      if (child is FragmentElement fragment) { fragment.Collect(items); }
+      if (child.IsLeaving) { }
+      else if (child is FragmentElement fragment) { fragment.Collect(items); }
       else { items.Add(child); }
   }
 
+  /// <summary>Also draws what is leaving, which has no place among the others anymore.</summary>
   private protected override void DrawContent(Canvas canvas) {
-    foreach (var item in Items) item.Draw(canvas);
+    foreach (var child in Children) child.Draw(canvas);
   }
 
   private protected override void AttachChildren(Screen screen) {

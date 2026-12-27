@@ -20,6 +20,14 @@ public sealed record Style {
   /// <summary>Color of the text, written as 0xRRGGBB, or null for the one of the element outside.</summary>
   public uint? TextColor { get; init; }
 
+  /// <summary>Size in relation to the normal one. It only changes what is drawn, and not the space around.</summary>
+  public float Scale { get; init; } = 1;
+
+  /// <summary>
+  ///   How to go from one state to another, or null to do it at once. Fonts and padding always change at once.
+  /// </summary>
+  public Motion? Motion { get; init; }
+
   /// <summary>Changes while <see cref="Element.Selected" /> is true.</summary>
   public StyleVariation? Selected { get; init; }
 
@@ -53,7 +61,8 @@ public sealed record Style {
         Background = variation.Background ?? style.Background,
         Padding = variation.Padding ?? style.Padding,
         Font = variation.Font ?? style.Font,
-        TextColor = variation.TextColor ?? style.TextColor
+        TextColor = variation.TextColor ?? style.TextColor,
+        Scale = variation.Scale ?? style.Scale
       };
     }
   }

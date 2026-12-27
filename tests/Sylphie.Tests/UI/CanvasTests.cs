@@ -49,6 +49,39 @@ public sealed class CanvasTests {
   }
 
   [Fact]
+  public void TransformsChangeEverythingAndAddUp() {
+    _canvas.Begin(new Vector2(200, 200));
+    _canvas.PushTransform(new Vector2(100, 100), 0.5f, new Vector2(0, 10), 0.5f);
+    _canvas.PushClip(new RectangleF(0, 0, 100, 100));
+    _canvas.Fill(new RectangleF(80, 80, 40, 40), new Vector4(1, 1, 1, 0.5f), 8);
+    _canvas.PushTransform(new Vector2(0, 0), 2, new Vector2(20, 0));
+    _canvas.Fill(new RectangleF(10, 10, 10, 10), Vector4.One);
+    _canvas.PopTransform();
+    _canvas.PopClip();
+    _canvas.PopTransform();
+    _canvas.Fill(new RectangleF(0, 0, 10, 10), Vector4.One);
+    Assert.Equal([
+      new RectangleF(90, 100, 20, 20), new RectangleF(70, 70, 10, 10), new RectangleF(0, 0, 10, 10)
+    ], _canvas.Quads.Select(quad => quad.Area));
+    Assert.Equal([0.25f, 0.5f, 1], _canvas.Quads.Select(quad => quad.Color.W));
+    Assert.Equal(4, _canvas.Quads[0].Radius);
+    Assert.Equal(new RectangleF(50, 60, 50, 50), _canvas.Quads[0].Clip);
+    Assert.Equal(new RectangleF(0, 0, 200, 200), _canvas.Quads[2].Clip);
+  }
+
+  [Fact]
+  public void WhatIsInvisibleIsNotDrawn() {
+    _canvas.Begin(new Vector2(200, 200));
+    _canvas.PushTransform(Vector2.Zero, 1, Vector2.Zero, 0);
+    _canvas.Fill(new RectangleF(0, 0, 10, 10), Vector4.One);
+    // The next frame does not remember it.
+    _canvas.Begin(new Vector2(200, 200));
+    Assert.Empty(_canvas.Quads);
+    _canvas.Fill(new RectangleF(0, 0, 10, 10), Vector4.One);
+    Assert.Single(_canvas.Quads);
+  }
+
+  [Fact]
   public void BordersKeepTheirSizeWhileTheMiddleStretches() {
     _canvas.Begin(new Vector2(200, 200));
     _canvas.Paint(_picture, new RectangleF(0, 0, 100, 60), Vector4.One, 4, 2);

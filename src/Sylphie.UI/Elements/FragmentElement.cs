@@ -10,16 +10,31 @@ internal abstract class FragmentElement() : ContainerElement([]) {
   internal override void InvalidateItems()
     => Parent?.InvalidateItems();
 
+  /// <summary>Removes what finished leaving.</summary>
+  internal void Forget(Element child)
+    => Children.Remove(child);
+
   /// <summary>Changes the children, keeping on the screen the ones that are in both lists.</summary>
   private protected void Replace(List<Element> children) {
     foreach (var child in Children)
-      if (!children.Contains(child)) { child.Detach(); }
+      // The same element may come back before it leaves.
+      if (child.IsLeaving == children.Contains(child) &&
+          (child.IsLeaving || !child.TryLeave())) { child.Detach(); }
 
+    KeepLeaving(children);
     Children.Clear();
     Children.AddRange(children);
     InvalidateItems();
     foreach (var child in children)
       if (child.Parent != this) { child.Attach(Screen!, this); }
+  }
+
+  /// <summary>Adds the children that are leaving to the next ones, after the ones that they were in front of.</summary>
+  private void KeepLeaving(List<Element> children) {
+    var index = 0;
+    foreach (var child in Children)
+      if (child.IsLeaving) { children.Insert(index++, child); }
+      else if (children.IndexOf(child) is >= 0 and var kept) { index = kept + 1; }
   }
 
   private protected override Vector2 MeasureContent(float width)

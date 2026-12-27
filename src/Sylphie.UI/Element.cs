@@ -3,6 +3,7 @@
 
 using System.Drawing;
 using System.Numerics;
+using Sylphie.UI.Elements;
 
 namespace Sylphie.UI;
 
@@ -15,11 +16,15 @@ public abstract class Element {
   private bool _isArranged;
   private bool _isEnabled = true;
   private bool _isMeasured;
+  private bool _isPlaced;
   private float? _maximumWidth;
   private float _measuredWidth;
+  private ElementMotion? _motion;
   private RectangleF _place;
+  private PlaceMotion? _placeMotion;
   private ElementStates _states;
   private Style _style = UI.Style.Empty;
+  private StyleMotion? _styleMotion;
   private Slot? _styleSlot;
 
   private protected Element() { }
@@ -46,15 +51,27 @@ public abstract class Element {
   /// <summary>What a click does.</summary>
   internal virtual Action? Action => null;
 
+  /// <summary>Whether the element is only drawn, until its transitions end.</summary>
+  internal bool IsLeaving { get; private set; }
+
+  /// <summary>Time until the removal of the element that is leaving.</summary>
+  internal float LeavingSeconds { get; set; }
+
   internal Element? Parent { get; private set; }
 
   internal Screen? Screen { get; private set; }
+
+  /// <summary>Whether the player already saw this element.</summary>
+  private protected bool IsDrawn { get; private set; }
 
   private protected Style CurrentStyle { get; private set; } = UI.Style.Empty;
 
   private protected float? FixedWidth { get; private set; }
 
   private protected float? FixedHeight { get; private set; }
+
+  /// <summary>Where the content begins, which is what the places inside are compared with.</summary>
+  private protected virtual Vector2 Origin => new(_place.X, _place.Y);
 
   /// <summary>Whether the pointer stops here, instead of reaching what is behind.</summary>
   private protected virtual bool IsSolid => IsControl || CurrentStyle.Background is not null;
@@ -149,6 +166,33 @@ public abstract class Element {
     return this;
   }
 
+  /// <summary>Makes the element enter and leave with movement, with everything inside it.</summary>
+  public Element Transition(Transition transition) {
+    ArgumentNullException.ThrowIfNull(transition);
+    VerifyEditable();
+    _motion = new ElementMotion(transition);
+    return this;
+  }
+
+  /// <summary>Makes the element slide when its place inside the one around it changes, as in a list in a new order.</summary>
+  /// <remarks>Appearing, a scroll, and a new size of the window do not count.</remarks>
+  public Element Move(Motion motion) {
+    ArgumentNullException.ThrowIfNull(motion);
+    VerifyEditable();
+    _placeMotion = new PlaceMotion(motion);
+    return this;
+  }
+
+  /// <summary>Shows the characters of a text one after another. The text takes its whole space from the start.</summary>
+  /// <param name="speed">Characters per second.</param>
+  /// <exception cref="InvalidOperationException">The element is not a text.</exception>
+  public Element Reveal(float speed) {
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(speed);
+    VerifyEditable();
+    SetRevealSpeed(speed);
+    return this;
+  }
+
   internal void Attach(Screen screen, Element? parent) {
     if (Screen is not null) {
       throw new InvalidOperationException("An element can only be in one place. Compose another one.");
@@ -156,18 +200,67 @@ public abstract class Element {
 
     (Screen, Parent, Depth) = (screen, parent, parent is null ? 0 : parent.Depth + 1);
     (_isMeasured, _isArranged, _states) = (false, false, ElementStates.None);
+    (_isPlaced, IsDrawn) = (false, false);
     UpdateEnabled();
     foreach (var slot in _slots) slot.Open(screen);
+
+    if (_motion is not null &&
+        screen.IsAnimated) {
+      _motion.Enter();
+      screen.Clock.Move(this);
+    }
 
     AttachChildren(screen);
   }
 
   internal void Detach() {
+    Screen?.Clock.Forget(this);
+    IsLeaving = false;
+    _motion?.Stop();
+    _styleMotion?.Stop();
+    _placeMotion?.Stop();
     foreach (var slot in _slots) slot.Close();
 
     DetachChildren();
     (Screen, Parent) = (null, null);
   }
+
+  /// <summary>
+  ///   Stops following the state and the player, and stays on the screen until the transitions here and inside end.
+  /// </summary>
+  /// <returns>False when there is nothing to show, and the element has to be detached.</returns>
+  internal bool TryLeave() {
+    if (Screen is not { IsAnimated: true } screen) { return false; }
+
+    LeavingSeconds = StartLeaving();
+    if (LeavingSeconds <= 0) { return false; }
+
+    screen.Clock.Leave(this);
+    return true;
+  }
+
+  /// <summary>Returns how many seconds the transitions here and inside take.</summary>
+  internal virtual float StartLeaving() {
+    foreach (var slot in _slots) slot.Close();
+
+    IsLeaving = true;
+    if (_motion is null ||
+        !_isPlaced) { return 0; }
+
+    _motion.Leave();
+    Screen!.Clock.Move(this);
+    return _motion.Transition.Leave.Seconds;
+  }
+
+  /// <summary>Leaves the element outside, when there is one, after the transitions.</summary>
+  internal void Remove() {
+    (Parent as FragmentElement)?.Forget(this);
+    Detach();
+  }
+
+  /// <summary>Returns whether there is still something to move. What was never placed waits.</summary>
+  internal bool Advance(float seconds)
+    => !_isPlaced && float.IsFinite(seconds) || AdvanceMotion(seconds);
 
   /// <summary>Calculates the wanted size inside a width, both in pixels of the window.</summary>
   internal Vector2 Measure(float width) {
@@ -194,10 +287,11 @@ public abstract class Element {
     var (row, column) = Math.DivRem((int)(_alignment ?? Alignment.TopLeft), 3);
     var place = new RectangleF(space.X + (space.Width - size.X) * column / 2,
       space.Y + (space.Height - size.Y) * row / 2, size.X, size.Y);
+    FollowPlace(new Vector2(place.X, place.Y));
     if (_isArranged && place == _place) { return; }
 
     // Only what is drawn is rounded, so that the errors do not add up inside other elements.
-    (_place, _isArranged) = (place, true);
+    (_place, _isArranged, _isPlaced) = (place, true, true);
     Area = Snap(place);
     var padding = CurrentStyle.Padding;
     ArrangeContent(new RectangleF(place.X + padding.Left * Scale, place.Y + padding.Top * Scale,
@@ -205,8 +299,29 @@ public abstract class Element {
   }
 
   internal virtual void Draw(Canvas canvas) {
-    CurrentStyle.Background?.Draw(canvas, Screen!, Area);
+    var shift = _placeMotion?.Shift ?? Vector2.Zero;
+    var isShifted = shift != Vector2.Zero;
+    if (isShifted) { canvas.PushTransform(Vector2.Zero, 1, shift); }
+
+    var isMoving = _motion is { Presence: not 1 };
+    if (isMoving) { _motion!.Transition.Push(canvas, Area, _motion.Presence, Scale); }
+
+    var scale = _styleMotion?.GetScale(CurrentStyle) ?? CurrentStyle.Scale;
+    var isScaled = !scale.Equals(1);
+    if (isScaled) {
+      canvas.PushTransform(new Vector2(Area.X + Area.Width / 2, Area.Y + Area.Height / 2), scale, Vector2.Zero);
+    }
+
+    var background = _styleMotion is null ? CurrentStyle.Background?.Look : _styleMotion.GetFill(CurrentStyle);
+    background?.Draw(canvas, Screen!, Area);
     DrawContent(canvas);
+    if (isScaled) { canvas.PopTransform(); }
+
+    if (isMoving) { canvas.PopTransform(); }
+
+    if (isShifted) { canvas.PopTransform(); }
+
+    IsDrawn = true;
   }
 
   /// <summary>Returns the front element with a background, or the front control, at a point of the window.</summary>
@@ -219,6 +334,9 @@ public abstract class Element {
   }
 
   internal void SetState(ElementStates state, bool isActive) {
+    // Who leaves keeps the look that it had.
+    if (IsLeaving) { return; }
+
     var states = isActive ? _states | state : _states & ~state;
     if (states == _states) { return; }
 
@@ -245,6 +363,13 @@ public abstract class Element {
   /// <summary>The number of elements between columns and rows that this one adds changed.</summary>
   internal virtual void InvalidateItems()
     => Parent?.InvalidateItems();
+
+  /// <summary>Moves everything that belongs to this element, and returns whether there is still something to move.</summary>
+  private protected virtual bool AdvanceMotion(float seconds) {
+    var isChanging = _styleMotion?.Advance(seconds) ?? false;
+    var isSliding = _placeMotion?.Advance(seconds) ?? false;
+    return (_motion?.Advance(seconds) ?? false) || isChanging || isSliding;
+  }
 
   private protected abstract Vector2 MeasureContent(float width);
 
@@ -278,11 +403,13 @@ public abstract class Element {
   }
 
   private protected Vector4 FindTextColor() {
-    for (var element = this; element is not null; element = element.Parent)
-      if (element.CurrentStyle.TextColor is { } color) { return UiColor.FromRgb(color); }
+    if (_styleMotion is not null) { return _styleMotion.GetTextColor(CurrentStyle, FindOuterTextColor()); }
 
-    return Vector4.One;
+    return CurrentStyle.TextColor is { } color ? UiColor.FromRgb(color) : FindOuterTextColor();
   }
+
+  private protected virtual void SetRevealSpeed(float speed)
+    => throw new InvalidOperationException("Only a text shows its characters one after another.");
 
   private protected virtual void VerifyEditable() {
     if (Screen is not null) {
@@ -294,6 +421,9 @@ public abstract class Element {
     => RectangleF.FromLTRB(MathF.Round(area.Left), MathF.Round(area.Top), MathF.Round(area.Right),
       MathF.Round(area.Bottom));
 
+  private Vector4 FindOuterTextColor()
+    => Parent?.FindTextColor() ?? Vector4.One;
+
   private void ApplyStyle(Style style) {
     _style = style;
     RefreshStyle();
@@ -302,7 +432,40 @@ public abstract class Element {
   private void RefreshStyle() {
     var previous = CurrentStyle;
     CurrentStyle = _style.Resolve(_states);
+    MoveStyle(previous);
     if (CurrentStyle.Font != previous.Font) { InvalidateTree(); }
     else if (CurrentStyle.Padding != previous.Padding) { InvalidateMeasure(); }
+  }
+
+  /// <summary>Slides to a new place inside the element around, if the player already saw the previous one.</summary>
+  private void FollowPlace(Vector2 place) {
+    if (_placeMotion is null) { return; }
+
+    // Groups have no place.
+    var outer = Parent;
+    while (outer is FragmentElement) outer = outer.Parent;
+
+    var inside = place - (outer?.Origin ?? Vector2.Zero);
+    if (!IsDrawn ||
+        Screen is not { IsAnimated: true, IsResizing: false }) { _placeMotion.Set(inside); }
+    else if (_placeMotion.Go(inside)) { Screen.Clock.Move(this); }
+  }
+
+  /// <summary>Goes to the current style little by little, if what the player already saw changes.</summary>
+  private void MoveStyle(Style previous) {
+    if (!IsDrawn ||
+        Screen is not { IsAnimated: true } ||
+        CurrentStyle.Motion is not { } motion) {
+      _styleMotion?.Stop();
+      return;
+    }
+
+    if (CurrentStyle.Background == previous.Background &&
+        CurrentStyle.TextColor == previous.TextColor &&
+        CurrentStyle.Scale.Equals(previous.Scale)) { return; }
+
+    _styleMotion ??= new StyleMotion();
+    _styleMotion.Start(motion, previous, FindOuterTextColor());
+    Screen.Clock.Move(this);
   }
 }

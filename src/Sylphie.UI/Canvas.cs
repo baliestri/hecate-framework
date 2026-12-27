@@ -12,7 +12,9 @@ public sealed class Canvas {
   private readonly Stack<RectangleF> _clips = [];
   private readonly Font? _font;
   private readonly List<UiQuad> _quads = [];
+  private readonly Stack<CanvasTransform> _transforms = [];
   private RectangleF _clip;
+  private CanvasTransform _transform = CanvasTransform.None;
 
   /// <summary>Creates a canvas that draws with the image of a font.</summary>
   public Canvas(Font font) {
@@ -40,18 +42,39 @@ public sealed class Canvas {
     Size = size;
     _quads.Clear();
     _clips.Clear();
+    _transforms.Clear();
+    _transform = CanvasTransform.None;
     _clip = new RectangleF(0, 0, size.X, size.Y);
   }
 
   /// <summary>Hides what is drawn outside an area, until <see cref="PopClip" />. Areas inside others add up.</summary>
   public void PushClip(RectangleF area) {
     _clips.Push(_clip);
-    _clip = RectangleF.Intersect(_clip, area);
+    _clip = RectangleF.Intersect(_clip, _transform.Apply(area));
   }
 
   /// <summary>Goes back to the area from before the last <see cref="PushClip" />.</summary>
   public void PopClip()
     => _clip = _clips.Pop();
+
+  /// <summary>
+  ///   Changes the size, the place, and the opacity of what is drawn, until <see cref="PopTransform" />. One inside
+  ///   another adds to it.
+  /// </summary>
+  /// <param name="origin">Point that stays where it is while the size changes.</param>
+  /// <param name="scale">Size, where 1 is the normal one.</param>
+  /// <param name="offset">Distance from the normal place, in pixels.</param>
+  /// <param name="opacity">From 0, invisible, to 1.</param>
+  public void PushTransform(Vector2 origin, float scale, Vector2 offset, float opacity = 1) {
+    ArgumentOutOfRangeException.ThrowIfNegative(scale);
+    _transforms.Push(_transform);
+    _transform = new CanvasTransform(_transform.Scale * scale,
+      _transform.Offset + _transform.Scale * (origin * (1 - scale) + offset), _transform.Opacity * opacity);
+  }
+
+  /// <summary>Goes back to how it was before the last <see cref="PushTransform" />.</summary>
+  public void PopTransform()
+    => _transform = _transforms.Pop();
 
   /// <summary>Draws a plain rectangle, with rounded corners when the radius is not zero.</summary>
   public void Fill(RectangleF area, Vector4 color, float radius = 0)
@@ -116,8 +139,13 @@ public sealed class Canvas {
   }
 
   private void Add(RectangleF area, RectangleF source, Vector4 color, float radius) {
+    area = _transform.Apply(area);
     if (area.Width > 0 &&
         area.Height > 0 &&
-        _clip.IntersectsWith(area)) { _quads.Add(new UiQuad(area, source, color, _clip, radius)); }
+        _transform.Opacity > 0 &&
+        _clip.IntersectsWith(area)) {
+      _quads.Add(new UiQuad(area, source, color with { W = color.W * _transform.Opacity }, _clip,
+        radius * _transform.Scale));
+    }
   }
 }
