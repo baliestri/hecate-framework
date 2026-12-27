@@ -9,7 +9,7 @@ it is going; these pages describe how each part behaves today.
 | [Modules](Modules.md) | What each module may depend on, and the units and axes that all of them share |
 | [Core](Core.md) | Fixed-step clock, easing, linear colors, signals, and rays |
 | [Input](Input.md) | Keyboard, mouse, and controller, and the actions that players can bind to them |
-| [Assets](Assets.md) | Models and animations from glTF, fonts from TrueType, images from PNG, and what the loaders refuse |
+| [Assets](Assets.md) | Models and animations from glTF, fonts from TrueType, images from PNG, sounds from WAV, and what the loaders refuse |
 | [Animation](Animation.md) | Skeletons, clips, and fading from one clip to the next |
 | [Platform](Platform.md) | The window, its events, and the thread that owns them |
 | [Graphics](Graphics.md) | The device, the renderer, frames, lights, and capture to PNG |

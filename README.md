@@ -21,7 +21,8 @@ Nine [modules](wiki/Modules.md), from the lowest to the highest:
 - **`Sylphie.Core`.** Easing, linear colors, rays, and a fixed-step clock.
 - **`Sylphie.Input`.** Keyboard, mouse, and controller, and the actions that players can bind to them,
   independent of the platform.
-- **`Sylphie.Assets`.** Loads models and animations from glTF binary files, and fonts from TrueType files.
+- **`Sylphie.Assets`.** Loads models and animations from glTF binary files, fonts from TrueType files, images from
+  PNG files, and sounds from WAV files.
 - **`Sylphie.Animation`.** Skeletons, clips, and an animator that fades from one clip to the next.
 - **`Sylphie.Platform`.** The window and its events, on SDL3.
 - **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, a sun with soft shadows, up to 8 point

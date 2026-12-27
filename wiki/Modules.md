@@ -40,7 +40,7 @@ prototype needs them.
 
 | Exception | Means |
 | --- | --- |
-| `AssetException` | A model, font, or shader file is missing or is not usable |
+| `AssetException` | A model, font, sound, or shader file is missing or is not usable |
 | `SdlException` | An SDL operation failed; the message has the operation and the reason given by SDL |
 | `ProtocolException` | A peer sent data that does not follow the protocol |
 | `ArgumentException` and `InvalidOperationException` | The code that called the module has a mistake |
