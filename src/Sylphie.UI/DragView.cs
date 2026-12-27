@@ -15,6 +15,9 @@ internal sealed class DragView(Atlas atlas, MotionClock clock) {
   /// <summary>What the player is dragging, or null.</summary>
   internal object? Value { get; private set; }
 
+  /// <summary>Whether the value goes with the focus, instead of the pointer.</summary>
+  internal bool FollowsFocus { get; private set; }
+
   /// <summary>Element that gave the value.</summary>
   internal Element? Source { get; private set; }
 
@@ -29,11 +32,11 @@ internal sealed class DragView(Atlas atlas, MotionClock clock) {
   }
 
   /// <summary>Takes the value of an element, and returns false when it has none.</summary>
-  internal bool TryStart(Element source) {
+  internal bool TryStart(Element source, bool followsFocus) {
     Cancel();
     if (source.DragSource!.Read() is not { } value) { return false; }
 
-    (Value, Source) = (value, source);
+    (Value, Source, FollowsFocus) = (value, source, followsFocus);
     _screen = Open(source.DragSource, value);
     return true;
   }

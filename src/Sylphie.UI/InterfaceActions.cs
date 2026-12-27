@@ -33,6 +33,15 @@ public static class InterfaceActions {
   public static ButtonAction Back { get; } = Map.Button("Back", Key.Escape, GamepadButton.East);
 
   /// <summary>
+  ///   Lets who has no pointer use <see cref="Element.Drag" />. If the game needs it, give it to the
+  ///   <see cref="PlayerInput" />.
+  /// </summary>
+  public static ActionMap DragMap { get; } = new("Drag");
+
+  /// <summary>Takes the value of the control that has the focus, and drops it on another one.</summary>
+  public static ButtonAction Grab { get; } = DragMap.Button("Grab", GamepadButton.West);
+
+  /// <summary>
   ///   Buttons of the <see cref="VirtualKeyboard" />. If the game has one, give it to the <see cref="PlayerInput" />.
   /// </summary>
   public static ActionMap TextMap { get; } = new("Text");

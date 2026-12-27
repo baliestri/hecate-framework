@@ -215,6 +215,9 @@ slot.Drag(() => GetItem(index), item => Compose.Image(item.Picture).Width(72))
 - `ScreenStack.Dragged` is the value being dragged, and `ScreenStack.DroppedOutside` is, for one frame, the one that the
   player dropped where there is no interface. Dropping it over the rest of the interface does nothing.
 - `Esc`, a new modal screen, the end of the element that gave the value, and a window that loses the focus cancel it.
+- With a controller, the `PlayerInput` also needs `InterfaceActions.DragMap`. X takes the value of the control that has
+  the focus, the directions carry it, X or A drop it, and B gives up without leaving the screen. Only controls can
+  receive it. Changing the device in the middle cancels it.
 
 ## Controls
 

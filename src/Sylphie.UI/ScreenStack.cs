@@ -132,6 +132,10 @@ public sealed class ScreenStack {
     ArgumentNullException.ThrowIfNull(player);
     Move(size, seconds);
     DroppedOutside = null;
+    // Neither the pointer nor the focus continues what the other one started.
+    if (Dragged is not null &&
+        _drag.FollowsFocus != (player.Device == InputDevice.Gamepad)) { _drag.Cancel(); }
+
     // What the player answers to is what the last frame showed.
     if (player is { IsCapturing: false, Captured: null }) {
       UpdatePointer(player, size);
@@ -155,8 +159,9 @@ public sealed class ScreenStack {
     foreach (var screen in _screens) screen.Place(size);
 
     _keyboard?.Screen.Place(size);
-    _drag.Update(player.State.Pointer * size, size);
-    _tooltip.Update(_usesPointer ? _pointed : FindFocusedControl(), IsActing(player), size, seconds);
+    _drag.Update(_drag.FollowsFocus ? FindFocusPoint() : player.State.Pointer * size, size);
+    _tooltip.Update(_usesPointer ? _pointed : FindFocusedControl(), Dragged is not null || IsActing(player), size,
+      seconds);
   }
 
   /// <summary>Draws the screens over what the canvas already has.</summary>
@@ -213,12 +218,13 @@ public sealed class ScreenStack {
     if (_grabbed is not null &&
         (state.IsDragging(PointerButton.Left) || state.WasDropped(PointerButton.Left))) {
       // From here on, letting go is not a click.
-      if (_drag.TryStart(_grabbed)) { _pressed = null; }
+      if (_drag.TryStart(_grabbed, false)) { _pressed = null; }
 
       _grabbed = null;
     }
 
-    if (Dragged is not null) { UpdateDrag(player); }
+    if (Dragged is not null &&
+        !_drag.FollowsFocus) { UpdateDrag(player); }
 
     if (state.WasReleased(PointerButton.Left) &&
         control is { IsEnabled: true } &&
@@ -230,8 +236,8 @@ public sealed class ScreenStack {
   private void UpdateDrag(PlayerInput player) {
     var isDropped = player.State.WasReleased(PointerButton.Left);
     // Without any of the two, the window lost the focus.
-    if (player.Device == InputDevice.Gamepad ||
-        !isDropped && !player.State.IsDown(PointerButton.Left)) {
+    if (!isDropped &&
+        !player.State.IsDown(PointerButton.Left)) {
       _drag.Cancel();
       return;
     }
@@ -251,10 +257,14 @@ public sealed class ScreenStack {
     _drag.Cancel();
   }
 
-  /// <summary>Whether the element that gave the value is gone, disabled, or below a new modal screen.</summary>
+  /// <summary>
+  ///   Whether the element that gave the value is gone, disabled, or below a new modal screen, or there is no focus to
+  ///   follow.
+  /// </summary>
   private bool IsDragLost()
     => _drag.Source is { } source &&
-       (source is not { Screen: not null, IsLeaving: false, IsEnabled: true } ||
+       (_drag.FollowsFocus && !HasFocus ||
+        source is not { Screen: not null, IsLeaving: false, IsEnabled: true } ||
         _screens.IndexOf(source.Screen) < _screens.FindLastIndex(static screen => screen.IsModal));
 
   /// <summary>Moves the closest scroll that still has something to show.</summary>
@@ -265,7 +275,8 @@ public sealed class ScreenStack {
   }
 
   private void UpdateCommands(PlayerInput player, float seconds) {
-    if (Dragged is not null) {
+    if (Dragged is not null &&
+        !_drag.FollowsFocus) {
       if (player.WasPressed(InterfaceActions.Back)) { _drag.Cancel(); }
 
       return;
@@ -290,6 +301,14 @@ public sealed class ScreenStack {
       target.Focus.Move(direction);
     }
 
+    if (Dragged is not null) {
+      UpdateCarried(player, target.Focus.Current);
+      return;
+    }
+
+    if (player.WasPressed(InterfaceActions.Grab) &&
+        DragView.FindSource(target.Focus.Current) is { } source) { _drag.TryStart(source, true); }
+
     if (player.WasPressed(InterfaceActions.Confirm)) { Confirm(target); }
 
     if (!player.WasPressed(InterfaceActions.Back)) { return; }
@@ -298,6 +317,14 @@ public sealed class ScreenStack {
     if (_keyboard is not null &&
         screen.Focus.HasOthers) { _dismissed = field; }
     else { GoBack(screen); }
+  }
+
+  /// <summary>Takes a value along with the focus, until the player drops it on a control or gives up.</summary>
+  private void UpdateCarried(PlayerInput player, Element? control) {
+    _drag.Aim(control);
+    if (player.WasPressed(InterfaceActions.Back)) { _drag.Cancel(); }
+    else if (player.WasPressed(InterfaceActions.Grab) ||
+             player.WasPressed(InterfaceActions.Confirm)) { Drop(); }
   }
 
   private void Confirm(Screen screen) {
@@ -386,6 +413,12 @@ public sealed class ScreenStack {
   private Element? FindFocusedControl()
     => (_keyboard?.Screen ?? FindFocused())?.Focus.Current;
 
+  /// <summary>Returns where to show what goes with the focus: a little above the control, which stays visible.</summary>
+  private Vector2 FindFocusPoint()
+    => FindFocusedControl()?.Area is { } area
+      ? new Vector2(area.X + area.Width / 2, area.Y + area.Height / 4)
+      : Vector2.Zero;
+
   /// <summary>Whether the player is doing something for which a tooltip would be in the way.</summary>
   private static bool IsActing(PlayerInput player)
     => player.IsCapturing || player.State.Wheel != 0 || player.State.IsDown(PointerButton.Left) ||
@@ -399,6 +432,10 @@ public sealed class ScreenStack {
   private void FollowFocus(PlayerInput player) {
     player.Deactivate(InterfaceActions.Map);
     if (HasFocus || Dragged is not null) { player.Activate(InterfaceActions.Map); }
+
+    player.Deactivate(InterfaceActions.DragMap);
+    if (FindFocused() is { Focus.HasSources: true } &&
+        player.Bindings.Contains(InterfaceActions.DragMap)) { player.Activate(InterfaceActions.DragMap); }
 
     if (_keyboard is not null) { player.Activate(InterfaceActions.TextMap); }
     else { player.Deactivate(InterfaceActions.TextMap); }
