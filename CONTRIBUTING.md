@@ -28,6 +28,7 @@ Clone the repository inside the Linux file system, not in a directory of Windows
 src/
   Sylphie.*                  modules of the framework
   prototype/
+    Fonts                    font of the prototypes, with its license
     Prototype.<Feature>      showcase of one capability, such as Prototype.Lighting
 tests/
   Sylphie.Tests              one directory per module, and the rules of the showcases

@@ -5,20 +5,19 @@ images from PNG. It does not know the GPU, so the same files can be checked by t
 
 ## Example
 
+prototypes, from the root of the repository:
 
 ```csharp
 using System;
 using System.Linq;
 using Sylphie.Assets;
 
-
-var model = ModelLoader.Load($"{DIRECTORY}/furniture.glb");
 var chair = model.Nodes.Single(node => node.Name == "Chair");
 var mesh = model.Meshes[chair.Mesh!.Value];
 Console.WriteLine(model.Nodes.Count);        // 8
 Console.WriteLine(mesh.Indices.Length % 3);  // 0
 
-var font = FontLoader.Load($"{DIRECTORY}/VarelaRound-Regular.ttf", 22);
+var font = FontLoader.Load("src/prototype/Fonts/VarelaRound-Regular.ttf", 22);
 Console.WriteLine(font.Image.Width);               // 512
 Console.WriteLine(font.Glyphs.ContainsKey('ç'));   // True
 Console.WriteLine(font.Image.Pixels.Length == font.Image.Width * font.Image.Height * 4); // True

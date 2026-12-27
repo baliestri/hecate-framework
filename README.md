@@ -131,5 +131,5 @@ Sylphie Framework is proprietary software, with all rights reserved. See the [li
 
 The libraries that it uses keep their own licenses.
 
-The prototype uses the [Varela Round](https://github.com/google/fonts/tree/main/ofl/varelaround) font, under the
+The prototypes use the [Varela Round](https://github.com/google/fonts/tree/main/ofl/varelaround) font, under the
 [SIL Open Font License 1.1](src/prototype/Fonts/VarelaRound-OFL.txt).

@@ -23,6 +23,20 @@ public sealed class ShowcaseRulesTests {
     Assert.Empty(ShowcaseRules.Check(tree.Root));
   }
 
+  [Fact]
+  public void LeavesTheFontsAlone() {
+    using var tree = Create();
+    tree.Write("src/prototype/Fonts/License.txt", "Free to use.");
+    Assert.Empty(ShowcaseRules.Check(tree.Root));
+  }
+
+  [Fact]
+  public void RefusesADirectoryThatIsNotAShowcase() {
+    using var tree = Create();
+    tree.Write("src/prototype/Lamps/Lamp.cs", "return 0;");
+    Assert.Equal(["src/prototype/Lamps is not named Prototype.<Feature>."], ShowcaseRules.Check(tree.Root));
+  }
+
   [Theory]
   [InlineData("../Prototype.Scene/Prototype.Scene.csproj", "Prototype.Scene")]
   [InlineData("../Prototype.Social.Shared/Prototype.Social.Shared.csproj", "Prototype.Social.Shared")]

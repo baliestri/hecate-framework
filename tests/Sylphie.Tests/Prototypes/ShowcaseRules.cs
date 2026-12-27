@@ -8,6 +8,8 @@ namespace Sylphie.Tests.Prototypes;
 
 /// <summary>What every showcase in <c>src/prototype</c> must follow, checked from its files.</summary>
 internal static partial class ShowcaseRules {
+  private const string PREFIX = "Prototype.";
+  private const string FONTS = "Fonts";
   private const string GAME_PREFIX = "Prototype.Social.";
 
   private readonly static string[] _gameTerms =
@@ -22,7 +24,13 @@ internal static partial class ShowcaseRules {
     foreach (var directory in Directory.GetDirectories(Path.Combine(root, "src", "prototype"))
                .Order(StringComparer.Ordinal)) {
       var name = Path.GetFileName(directory);
-      if (name.StartsWith(GAME_PREFIX, StringComparison.Ordinal)) { continue; }
+      if (string.Equals(name, FONTS, StringComparison.Ordinal) ||
+          name.StartsWith(GAME_PREFIX, StringComparison.Ordinal)) { continue; }
+
+      if (!name.StartsWith(PREFIX, StringComparison.Ordinal)) {
+        problems.Add($"src/prototype/{name} is not named Prototype.<Feature>.");
+        continue;
+      }
 
       CheckShowcase(root, name, solution, problems);
     }
@@ -31,7 +39,7 @@ internal static partial class ShowcaseRules {
   }
 
   private static void CheckShowcase(string root, string name, string solution, List<string> problems) {
-    var feature = name["Prototype.".Length..];
+    var feature = name[PREFIX.Length..];
     var source = Path.Combine(root, "src", "prototype", name);
     var tests = Path.Combine(root, "tests", $"{name}.Tests");
     var wiki = Path.Combine(root, "wiki", "prototypes", feature.ToLowerInvariant());

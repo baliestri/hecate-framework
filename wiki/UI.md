@@ -6,6 +6,7 @@ the system that places and updates them, with buttons and text fields.
 
 ## Example
 
+This complete `Program.cs` uses the font of the prototypes, from the root of the repository:
 
 ```csharp
 using System;
