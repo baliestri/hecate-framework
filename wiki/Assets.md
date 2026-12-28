@@ -35,6 +35,60 @@ Every loader also has a `Read`, which takes the whole content of a file and a na
 only reads the file and calls it. Use `Read` for what does not come from the disk, such as a download. It does not
 change the content that it receives.
 
+## Loading while the game runs
+
+`AssetSet` reads and decodes files in the background, so the window goes on. This complete `Program.cs` loads two of
+them:
+
+```csharp
+using System;
+using System.Threading;
+using Sylphie.Assets;
+
+using var cancellation = new CancellationTokenSource();
+var set = new AssetSet();
+var shapes = set.Add("src/prototype/Prototype.Scene/Assets/shapes.glb", ModelLoader.Read);
+var font = set.Add("src/prototype/Fonts/VarelaRound-Regular.ttf",
+  (content, name) => FontLoader.Read(content, name, 22));
+
+var loading = set.LoadAsync(cancellation.Token);
+while (!loading.IsCompleted) { Thread.Sleep(1); } // A game draws a frame here, with set.Progress.
+
+loading.GetAwaiter().GetResult(); // Throws AssetException when a file is missing or damaged.
+Console.WriteLine(set.Progress);                          // 1
+Console.WriteLine(shapes.Value.Nodes.Count);              // 5
+Console.WriteLine(font.Value.Glyphs.ContainsKey('ç'));    // True
+```
+
+- **Look at the task, do not wait for it.** In the loop of a game, check `IsCompleted` in each frame, as above. The code
+  after an `await` could run in another thread, and the window and the renderer only accept the one that created them.
+- **Progress** counts the files that are ready, from 0 to 1, and never goes back. Every file counts the same, so it does
+  not tell how much time is left. It reaches 1 only when all of them are ready.
+- **The values** are available when the whole set is loaded. Before that, and after a failure or a cancellation, `Value`
+  throws `InvalidOperationException`.
+- **The first failure ends the set.** The task fails with an `AssetException` that has the path. Put what a game can
+  live without in another set.
+- **Cancelling** ends the task as cancelled, after the file in progress stops.
+- **Each set loads once.** To load again, create another.
+
+A set has nothing to dispose of. When it ends, it no longer refers to what it loaded, which stays in memory while the
+game keeps the `Asset` that `Add` returned. What two scenes use can go in a set of its own, which is not loaded again.
+
+### Files from somewhere else
+
+`AssetSet` receives a function that returns the content of a path, in place of reading from the disk:
+
+```csharp
+var set = new AssetSet(async (path, cancellation) => await http.GetByteArrayAsync(path, cancellation));
+```
+
+It should stop when the token is cancelled. Any error that it throws becomes an `AssetException` with the path.
+
+### With a single thread
+
+Files are decoded one at a time, outside the thread of the window. Where there is only one thread, such as in a browser,
+the set lets other work run between two files, but each file is still decoded at once: a large one stops a frame.
+
 ## Models
 
 - `ModelData` has the nodes, meshes, and animations of a file, in the order of the file. Nodes point to their parent
