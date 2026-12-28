@@ -8,18 +8,20 @@ namespace Prototype.Interface.Tests;
 public sealed class InterfaceStageTests {
   [Fact]
   public void TheMenuChangesThePage() {
-    var player = new TestPlayer(Page.Controls);
+    var player = new TestPlayer(Page.Buttons);
     var before = player.Draw();
     player.Press(Key.Down, Key.Enter);
-    Assert.Equal(Page.Layout, player.Stage.Page);
+    Assert.Equal(Page.Values, player.Stage.Page);
     Assert.NotEqual(before, player.Draw());
   }
 
   [Theory]
-  [InlineData(Page.Controls)]
+  [InlineData(Page.Buttons)]
   [InlineData(Page.Layout)]
   [InlineData(Page.Text)]
+  [InlineData(Page.Values)]
   [InlineData(Page.Drag)]
+  [InlineData(Page.Settings)]
   [InlineData(Page.Hud)]
   public void TheMenuStartsAtThePage(Page page) {
     var player = new TestPlayer(page);
@@ -29,7 +31,7 @@ public sealed class InterfaceStageTests {
 
   [Fact]
   public void EscapeAsksBeforeQuitting() {
-    var player = new TestPlayer(Page.Controls);
+    var player = new TestPlayer(Page.Buttons);
     player.Press(Key.Escape);
     Assert.False(player.Stage.IsQuitting);
     player.Press(Key.Escape, Key.Escape, Key.Enter);
@@ -40,7 +42,7 @@ public sealed class InterfaceStageTests {
 
   [Fact]
   public void TheMenuTurnsTheMotionOnAndOff() {
-    var player = new TestPlayer(Page.Controls);
+    var player = new TestPlayer(Page.Buttons);
     for (var page = 0; page < Enum.GetValues<Page>().Length; page++) player.Press(Key.Down);
 
     player.Press(Key.Enter);

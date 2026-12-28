@@ -13,6 +13,9 @@ public static class ShowcaseTheme {
   private readonly static FontFace _title = new(_font, 34);
   private readonly static FontFace _small = new(_font, 20);
 
+  /// <summary>Line along which something goes.</summary>
+  private readonly static Style _groove = new() { Background = Fill.Color(0x10131C, 8) };
+
   /// <summary>Distance from what is inside to the edges of the window, or of a game.</summary>
   public static Style Margin { get; } = new() { Padding = 24 };
 
@@ -22,6 +25,9 @@ public static class ShowcaseTheme {
 
   /// <summary>Area inside a panel.</summary>
   public static Style Well { get; } = new() { Background = Fill.Color(0x1B1F2B, 12), Padding = 12 };
+
+  /// <summary>Area of a panel with controls that belong together.</summary>
+  public static Style Group { get; } = Well with { Padding = 20 };
 
   /// <summary>Panel in front of the others.</summary>
   public static Style Dialog { get; } = Panel with { Background = Fill.Color(0x323A50, 16), Padding = 28 };
@@ -79,6 +85,51 @@ public static class ShowcaseTheme {
 
   /// <summary>Key of the keyboard on the screen.</summary>
   public static Style Key { get; } = Button with { Padding = 0 };
+
+  /// <summary>Value that slides. Its thumb is yellow while the player holds it.</summary>
+  public static SliderStyle Slider { get; } = new() {
+    Track = _groove,
+    Fill = new Style {
+      Background = Fill.Color(0x7F96E8, 5), Disabled = new StyleVariation { Background = Fill.Color(0x4A5268, 5) }
+    },
+    Thumb = new Style {
+      Background = Fill.Color(0xF2F4F8, 13), Motion = Motion.Smooth(0.1f),
+      Hovered = new StyleVariation { Scale = 1.12f },
+      Focused = new StyleVariation { Outline = new Outline(0xF0C460, 4), Scale = 1.12f },
+      Pressed = new StyleVariation { Background = Fill.Color(0xF0C460, 13), Scale = 1.2f },
+      Disabled = new StyleVariation { Background = Fill.Color(0x6E7892, 13) }
+    },
+    Thickness = 10, ThumbSize = new Vector2(26, 26)
+  };
+
+  /// <summary>Choice between on and off.</summary>
+  public static ToggleStyle Toggle { get; } = new() {
+    Track = new Style {
+      Background = Fill.Color(0x46506E, 17), Motion = Motion.Smooth(0.15f),
+      Selected = new StyleVariation { Background = Fill.Color(0x7F96E8, 17) },
+      Focused = new StyleVariation { Outline = new Outline(0xF0C460, 3) },
+      Pressed = new StyleVariation { Scale = 0.96f }
+    },
+    Thumb = new Style { Background = Fill.Color(0xF2F4F8, 12) }, Size = new Vector2(62, 34),
+    ThumbSize = new Vector2(24, 24), Slide = Motion.Smooth(0.15f)
+  };
+
+  /// <summary>Number between two buttons.</summary>
+  public static StepperStyle Stepper { get; } = new() {
+    Decrement = Button with { Padding = 0, Focused = null },
+    Value = new Style {
+      Background = Fill.Color(0x10131C, 10), Focused = Button.Focused,
+      Pressed = new StyleVariation { Background = Fill.Color(0x5A4A22, 10) },
+      Disabled = new StyleVariation { TextColor = 0x6E7892 }
+    },
+    Increment = Button with { Padding = 0, Focused = null }, ButtonSize = new Vector2(44, 44), ValueWidth = 72,
+    Spacing = 6
+  };
+
+  /// <summary>Bar that shows a value.</summary>
+  public static ProgressStyle Progress { get; } = new() {
+    Track = _groove, Fill = new Style { Background = Fill.Color(0x6FC97B, 8) }, Thickness = 16
+  };
 
   /// <summary>Appears and disappears in its place.</summary>
   public static Transition Fade { get; } = new() { Opacity = 0, Motion = Motion.Smooth(0.15f) };

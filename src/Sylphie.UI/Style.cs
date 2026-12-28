@@ -40,7 +40,7 @@ public sealed record Style {
   /// <summary>Changes while the keyboard or the controller is on a control.</summary>
   public StyleVariation? Focused { get; init; }
 
-  /// <summary>Changes while a control is held down.</summary>
+  /// <summary>Changes while a control is held down, or while the player edits its value.</summary>
   public StyleVariation? Pressed { get; init; }
 
   /// <summary>Changes while <see cref="Element.Enabled" /> is false for the element or for one outside it.</summary>

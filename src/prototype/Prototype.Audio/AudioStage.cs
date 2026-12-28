@@ -146,18 +146,12 @@ public sealed class AudioStage {
     return sample == Sample.Pluck ? button.InitialFocus() : button;
   }
 
-  private Element ComposeVolume(string name, Func<float> read, Action<float> write) {
-    return Compose.Row(12, Compose.Text(name).Style(ShowcaseTheme.Cell).Width(NAME_WIDTH),
-      ComposeButton("-", () => Change(-1)),
-      Compose.Text(Bind.EachFrame(() => read().ToString("P0", CultureInfo.InvariantCulture)))
-        .Style(ShowcaseTheme.Cell).Width(VALUE_WIDTH),
-      ComposeButton("+", () => Change(1)));
-
-    // Whole tenths, so that many steps do not add up small errors.
-    void Change(int tenths) {
-      write(Math.Clamp(MathF.Round(read() * 10) + tenths, 0, 10) / 10);
-    }
-  }
+  /// <summary>Changes a volume at once, and lets the player hear it at the end of the change.</summary>
+  private Element ComposeVolume(string name, Func<float> read, Action<float> write)
+    => Compose.Row(12, Compose.Text(name).Style(ShowcaseTheme.Cell).Width(NAME_WIDTH),
+      Compose.Slider(Bind.EachFrame(read, write), 0, 1, 0.05f, ShowcaseTheme.Slider, _board.Click).Grow(),
+      Compose.Text(Bind.EachFrame(() => string.Create(CultureInfo.InvariantCulture, $"{read() * 100:0}%")))
+        .Style(ShowcaseTheme.Cell).Width(VALUE_WIDTH));
 
   private Element ComposeButton(Binding<string> text, Action run)
     => Compose.Button(text, () =>

@@ -112,7 +112,7 @@ content, and is the place to learn an API.
 | [Audio](wiki/prototypes/audio/Home.md)                   | Sounds and music, their volumes and positions, and a recording of the mix |
 | [Authentication](wiki/prototypes/authentication/Home.md) | Accounts in a server, passwords, and tickets                              |
 | [Input](wiki/prototypes/input/Home.md)                   | Actions, controllers, and changing the bindings                           |
-| [Interface](wiki/prototypes/interface/Home.md)           | Controls, layout, text, dragging, and what a game shows over itself       |
+| [Interface](wiki/prototypes/interface/Home.md)           | Controls, layout, text, dragging, options, and what a game shows          |
 | [Lighting](wiki/prototypes/lighting/Home.md)             | The sun, point lights, shadows, and glow                                  |
 | [Network](wiki/prototypes/network/Home.md)               | A server, its clients, and why connections end                            |
 | [Scene](wiki/prototypes/scene/Home.md)                   | Models, entities, the isometric camera, and picking                       |

@@ -38,4 +38,14 @@ public static class Bind {
     ArgumentNullException.ThrowIfNull(read);
     return new Binding<T>(BindingKind.EachFrame, read);
   }
+
+  /// <summary>
+  ///   Reads in every update, for state that has no signals, and gives another function what the player changes.
+  /// </summary>
+  /// <param name="read">Returns the value to show.</param>
+  /// <param name="write">Keeps the new value, or something else. The element shows what is read after it.</param>
+  public static TwoWayBinding<T> EachFrame<T>(Func<T> read, Action<T> write) {
+    ArgumentNullException.ThrowIfNull(write);
+    return new TwoWayBinding<T>(EachFrame(read), write);
+  }
 }

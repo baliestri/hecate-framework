@@ -4,7 +4,7 @@
 volume of everything, of the music, and of each group. Beside them, a floor seen from above has the listener at the
 center and a disc that makes sounds.
 
-![A panel with buttons and volumes, beside a round floor with a disc near the listener](audio.png)
+![A panel with buttons and sliders for the volumes, beside a round floor with a disc near the listener](audio.png)
 
 ## Where each thing is
 
@@ -57,7 +57,8 @@ The panel works with the pointer, with the arrows and `Enter`, and with a contro
 - The disc is not heard outside the lighter area, which is the `Radius` of its sounds, 8 meters.
 - `Calm` and `Lively` change the [music](../../Audio.md#music) in a second and a half, and `Silence` ends it. Choosing
   the first one again before the end of the change brings it back from where it is.
-- `Interface` changes only the clicks of the buttons, and `Effects` changes only the sounds.
+- `Interface` changes only the clicks of the buttons, and `Effects` changes only the sounds. At the end of each change of
+  a volume, a click lets the player hear it.
 
 ## Options
 

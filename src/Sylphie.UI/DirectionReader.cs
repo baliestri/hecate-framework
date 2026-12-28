@@ -13,6 +13,12 @@ internal sealed class DirectionReader {
   private readonly Repeater<Direction> _repeater = new();
   private bool _awaitsStick = true;
 
+  /// <summary>Direction that is down, or null.</summary>
+  internal Direction? Held => _repeater.Held;
+
+  /// <summary>Whether the last direction was already down.</summary>
+  internal bool IsRepeating => _repeater.IsRepeating;
+
   /// <summary>Ignores the stick until the player lets go of it, because it was doing something else.</summary>
   internal void AwaitStick()
     => _awaitsStick = true;

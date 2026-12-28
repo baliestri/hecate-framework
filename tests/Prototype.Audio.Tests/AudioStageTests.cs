@@ -110,23 +110,32 @@ public sealed class AudioStageTests {
 
   [Fact]
   public void TheVolumesChangeInSteps() {
-    Key[] toTheFirstVolume = [Key.Down, Key.Down, Key.Down, Key.Down];
-    _player.Press([.. toTheFirstVolume, Key.Enter, Key.Enter]);
-    Assert.Equal((0.8f, 1, 1, 1), GetVolumes());
-    _player.Press(Key.Down, Key.Enter, Key.Enter, Key.Enter, Key.Enter);
-    Assert.Equal((0.8f, 0.6f, 1, 1), GetVolumes());
-    _player.Press(Key.Down, Key.Enter, Key.Down, Key.Enter, Key.Enter, Key.Enter);
-    Assert.Equal((0.8f, 0.6f, 0.9f, 0.7f), GetVolumes());
-    _player.Press(Key.Right, Key.Enter);
-    Assert.Equal((0.8f, 0.6f, 0.9f, 0.8f), GetVolumes());
+    _player.Press(Key.Down, Key.Down, Key.Down, Key.Down, Key.Left, Key.Left);
+    Assert.Equal((0.9f, 1, 1, 1), GetVolumes());
+    _player.Press(Key.Down, Key.Left, Key.Left, Key.Left, Key.Right);
+    Assert.Equal((0.9f, 0.9f, 1, 1), GetVolumes());
+    _player.Press(Key.Down, Key.Left, Key.Down, Key.Left, Key.Left, Key.Left);
+    Assert.Equal((0.9f, 0.9f, 0.95f, 0.85f), GetVolumes());
   }
 
   [Fact]
   public void TheVolumesStayBetweenZeroAndOne() {
-    _player.Press([Key.Down, Key.Down, Key.Down, Key.Down, .. Enumerable.Repeat(Key.Enter, 12)]);
+    _player.Press([Key.Down, Key.Down, Key.Down, Key.Down, .. Enumerable.Repeat(Key.Left, 22)]);
     Assert.Equal(0, _player.Board.Mixer.Volume);
-    _player.Press([Key.Right, .. Enumerable.Repeat(Key.Enter, 12)]);
+    _player.Press([.. Enumerable.Repeat(Key.Right, 22)]);
     Assert.Equal(1, _player.Board.Mixer.Volume);
+  }
+
+  [Fact]
+  public void TheEndOfAChangeMakesASound() {
+    _player.Press(Key.Down, Key.Down, Key.Down, Key.Down);
+    _player.Read();
+    Assert.True(IsSilent());
+    // Nothing changes at the limit.
+    _player.Press(Key.Right);
+    Assert.True(IsSilent());
+    _player.Press(Key.Left);
+    Assert.False(IsSilent());
   }
 
   [Fact]
@@ -137,6 +146,9 @@ public sealed class AudioStageTests {
     _player.Run();
     Assert.NotEqual(before, _player.Draw());
   }
+
+  private bool IsSilent()
+    => _player.Read().All(sample => sample == 0);
 
   private void AssertDisc(Vector2 expected) {
     var floor = _player.Stage.Floor;

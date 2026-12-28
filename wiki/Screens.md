@@ -84,6 +84,10 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 | `Scroll`        | Part of a content that is taller than the space                            |
 | `Button`        | Text, or any other content, that runs an action when the player presses it |
 | `TextField`     | Single line of text that the player edits                                  |
+| `Slider`        | Number that the player drags along a line                                  |
+| `Stepper`       | Whole number between two buttons that change it                            |
+| `Toggle`        | Choice between on and off                                                  |
+| `Progress`      | Bar that shows how much there is of something, from 0 to 1                 |
 
 - An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
@@ -129,6 +133,9 @@ Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / s
 - A `OneWay` binding that reads no signal would never change, so opening the screen throws and suggests `EachFrame`.
 - Bindings only read, and changing a signal inside one throws. The exception is the second function of `TwoWay`, which
   keeps what the player changed.
+- `Bind.EachFrame` also takes that second function, for a control over state without signals, such as the
+  [volumes](Audio.md#volumes) of the mixer: `Bind.EachFrame(() => mixer.Volume, volume => mixer.Volume = volume)`. It
+  runs only when the player changes the value.
 - An error inside a binding reaches who called `Update`.
 
 ## Styles
@@ -143,6 +150,7 @@ white.
   in that state. When two of them change the same part, the last one in this order wins.
 - `Outline` is a line inside the edges, such as `new Outline(0xF0C460, 3)`. It follows the corners of a plain
   background, stays below the content, and takes no space.
+- `Pressed` also applies to a [value](#values) that the player is editing.
 - `Scale` changes the size of what is drawn, around the center. The elements around stay where they are.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
 
@@ -257,6 +265,50 @@ to the `PlayerInput`, and the stack activates it, over the other maps, while a s
   uses.
 - The `Focused` style appears with the keyboard and the controller, and `Hovered` with the mouse. Moving the mouse does
   not change the focus, but a click does. After using the mouse, the first confirmation only shows the focus.
+
+## Values
+
+```csharp
+var volume = new SliderStyle {
+  Track = new Style { Background = Fill.Color(0x10131C, 5) }, Fill = new Style { Background = Fill.Color(0x7F96E8, 5) },
+  Thumb = new Style {
+    Background = Fill.Color(0xF2F4F8, 12), Focused = new StyleVariation { Outline = new Outline(0xF0C460, 3) }
+  }
+};
+
+Compose.Slider(Bind.TwoWay(master), 0, 1, 0.05f, volume, onCommit: Save)
+```
+
+`Slider`, `Stepper`, and `Toggle` change a two-way binding, and `Progress` only reads one. Each has a style of its own,
+such as `SliderStyle`, with a `Style` for each part and the sizes. The states of the control reach its parts, so the
+thumb above shows the focus of the slider.
+
+- Dragging a slider, or pressing any place of it, takes the value of the closest step. The drag goes on outside the
+  control. The two buttons of a stepper repeat while the pointer holds them.
+- With the keyboard and the controller, each control is a single stop of the [focus](#focus). Confirming changes a
+  toggle. In the others, left and right change the value, and holding them repeats it. A direction that was already down
+  when the focus arrived does nothing until it goes up.
+- `ValueNavigation.OnConfirm` is for a slider or a stepper that has other controls beside it. The directions only move
+  the focus until the player confirms. Then the control is `Pressed`, and every direction belongs to it until the player
+  confirms again or goes back. Going back keeps the value.
+- A toggle that is on is `Selected`, so `Selected` of the element itself throws.
+
+The value appears in the game while it changes, and `onCommit` runs once at the end of each change, such as to save it
+or to play a sound:
+
+| `onCommit` runs after                                                       | And does not run after                    |
+| --------------------------------------------------------------------------- | ----------------------------------------- |
+| Letting go of the thumb, of a button, or of the direction                   | Something that did not change the value   |
+| Leaving the edit, with `OnConfirm`                                          | A push against a limit                    |
+| The control losing the player in the middle, such as when its screen closes | A change made by the game, or one refused |
+
+- Each step is calculated from the minimum, so many of them do not add up errors. When the steps do not end at the
+  maximum, the last one is shorter.
+- A value of the game that is outside the limits appears at the closest one, and one between two steps appears where it
+  is. Neither is corrected until the player changes it. A slider shows a value that is not a number at the minimum.
+- The control shows what the game kept, so a function to write may refuse a value or keep another one.
+- `Progress` cuts its bar instead of stretching it, so its corners and its image keep their shape. It grows to the
+  `Right`, `Left`, `Up`, or `Down`, and needs a `Height` in the last two.
 
 ## Text fields
 

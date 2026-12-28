@@ -40,15 +40,24 @@ public static class Simulation {
 
   private static ButtonAction[] GetSteps(Page page)
     => page switch {
-      Page.Controls => [
-        InterfaceActions.Right, InterfaceActions.Confirm, InterfaceActions.Down, InterfaceActions.Right,
-        InterfaceActions.Confirm, InterfaceActions.Right
+      Page.Buttons => [
+        InterfaceActions.Right, InterfaceActions.Up, InterfaceActions.Confirm, InterfaceActions.Down,
+        InterfaceActions.Right, InterfaceActions.Confirm, InterfaceActions.Right
+      ],
+      Page.Values => [
+        InterfaceActions.Right, InterfaceActions.Up, InterfaceActions.Up, InterfaceActions.Up, InterfaceActions.Right,
+        InterfaceActions.Down, InterfaceActions.Right, InterfaceActions.Down, InterfaceActions.Confirm,
+        InterfaceActions.Right
+      ],
+      Page.Settings => [
+        InterfaceActions.Right, InterfaceActions.Right, InterfaceActions.Up, InterfaceActions.Right,
+        InterfaceActions.Up, InterfaceActions.Confirm, InterfaceActions.Up, InterfaceActions.Up, InterfaceActions.Left
       ],
       Page.Layout => [InterfaceActions.Right, InterfaceActions.Down, InterfaceActions.Down],
       Page.Text => [InterfaceActions.Right, InterfaceActions.Confirm],
       Page.Drag => [
-        InterfaceActions.Right, InterfaceActions.Grab, InterfaceActions.Down, InterfaceActions.Right,
-        InterfaceActions.Right
+        InterfaceActions.Right, InterfaceActions.Up, InterfaceActions.Grab, InterfaceActions.Down,
+        InterfaceActions.Right, InterfaceActions.Right
       ],
       Page.Hud => [
         InterfaceActions.Right, InterfaceActions.Confirm, InterfaceActions.Confirm, InterfaceActions.Right,

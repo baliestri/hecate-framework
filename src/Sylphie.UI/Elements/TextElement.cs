@@ -17,13 +17,16 @@ internal sealed class TextElement : Element {
   private float? _speed;
   private string _text = "";
 
+  internal TextElement() { }
+
   internal TextElement(Binding<string> text)
-    => AddSlot(text, value =>
-    {
-      _text = value;
-      InvalidateMeasure();
-      StartRevealing();
-    });
+    => AddSlot(text, SetText);
+
+  internal void SetText(string text) {
+    _text = text;
+    InvalidateMeasure();
+    StartRevealing();
+  }
 
   private protected override void SetRevealSpeed(float speed)
     => _speed = speed;
