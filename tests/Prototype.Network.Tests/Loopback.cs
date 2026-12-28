@@ -40,7 +40,7 @@ internal sealed class Loopback : IDisposable {
   /// <summary>Opens a client that comes back quickly.</summary>
   public CounterClient Open(uint version = CounterProtocol.VERSION, TimeSpan? pingInterval = null) {
     var options = new NetworkOptions { RetryDelay = TimeSpan.FromMilliseconds(50) };
-    var client = new CounterClient("127.0.0.1", Server.EndPoint.Port, options, ClientLines.Add) {
+    var client = new CounterClient(new Uri($"ws://{Server.EndPoint}"), options, ClientLines.Add) {
       Version = version, PingInterval = pingInterval ?? TimeSpan.FromMilliseconds(50)
     };
     _clients.Add(client);

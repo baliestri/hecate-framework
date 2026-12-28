@@ -22,4 +22,10 @@ public sealed record NetworkOptions {
 
   /// <summary>How long a client waits before connecting again.</summary>
   public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(2);
+
+  /// <summary>Longest time that a server waits for who connected to ask for a WebSocket.</summary>
+  public TimeSpan HandshakeTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
+  /// <summary>Longest time of one attempt of a client to connect.</summary>
+  public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(10);
 }

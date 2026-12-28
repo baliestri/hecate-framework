@@ -85,7 +85,7 @@ public sealed class CounterServerTests {
   [Fact]
   public void EndsAConnectionThatIsNotPolite() {
     using var loopback = new Loopback();
-    using var stranger = new NetworkClient("127.0.0.1", loopback.Server.EndPoint.Port, CounterProtocol.CreateCatalog(),
+    using var stranger = new NetworkClient(new Uri($"ws://{loopback.Server.EndPoint}"), CounterProtocol.CreateCatalog(),
       new NetworkOptions());
     loopback.Connect(stranger).Send(new Add(5));
     loopback.UntilEnded(DisconnectReason.InvalidData);

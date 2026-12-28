@@ -4,12 +4,17 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Threading.Channels;
 
 namespace Sylphie.Network;
 
 /// <summary>Accepts connections in the background and delivers their events to a single reader.</summary>
+/// <remarks>It has no encryption of its own. On the internet, something in front of it must provide it.</remarks>
 public sealed class NetworkServer : IDisposable {
+  /// <summary>Connections beyond the limit that may still ask, only to learn that there is no place.</summary>
+  private const int MAXIMUM_REFUSALS = 16;
+
   private readonly Task _accepting;
   private readonly MessageCatalog _catalog;
   private readonly ConcurrentDictionary<int, Task> _connections = new();
@@ -18,6 +23,8 @@ public sealed class NetworkServer : IDisposable {
   private readonly NetworkOptions _options;
   private readonly CancellationTokenSource _stop = new();
   private bool _isDisposed;
+  private int _places;
+  private int _refusals;
 
   /// <summary>Starts listening. Port zero uses any free port.</summary>
   /// <exception cref="SocketException">The address is in use or is not of this computer.</exception>
@@ -57,12 +64,14 @@ public sealed class NetworkServer : IDisposable {
     for (var id = 1; !_stop.IsCancellationRequested; id++)
       try {
         var socket = await _listener.AcceptSocketAsync(_stop.Token).ConfigureAwait(false);
-        if (_connections.Count >= _options.MaximumConnections) {
+        // Only this loop takes places, so there cannot be fewer than it sees.
+        var isFull = Volatile.Read(ref _places) >= _options.MaximumConnections;
+        if (isFull && Volatile.Read(ref _refusals) >= MAXIMUM_REFUSALS) {
           socket.Dispose();
           continue;
         }
 
-        _connections[id] = ServeAsync(new Connection(id, socket, _catalog, _options));
+        _connections[id] = ServeAsync(id, socket, isFull);
       }
       catch (SocketException) {
         // The peer gave up before being accepted. The pause avoids a busy loop if the listener itself is failing.
@@ -71,10 +80,21 @@ public sealed class NetworkServer : IDisposable {
       catch (OperationCanceledException) { return; }
   }
 
-  private async Task ServeAsync(Connection connection) {
+  private async Task ServeAsync(int id, Socket socket, bool isFull) {
+    Interlocked.Increment(ref isFull ? ref _refusals : ref _places);
     // Lets the caller store this task before the connection can end and remove it.
     await Task.Yield();
-    await connection.RunAsync(_events.Writer, _stop.Token).ConfigureAwait(false);
-    _connections.TryRemove(connection.Id, out var _);
+    if (await OpenAsync(socket, isFull).ConfigureAwait(false) is { } open) {
+      await new Connection(id, open, _catalog, _options).RunAsync(_events.Writer, _stop.Token).ConfigureAwait(false);
+    }
+
+    Interlocked.Decrement(ref isFull ? ref _refusals : ref _places);
+    _connections.TryRemove(id, out var _);
+  }
+
+  private async Task<WebSocket?> OpenAsync(Socket socket, bool isFull) {
+    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+    deadline.CancelAfter(_options.HandshakeTimeout);
+    return await WebSocketHandshake.AcceptAsync(socket, isFull, deadline.Token).ConfigureAwait(false);
   }
 }

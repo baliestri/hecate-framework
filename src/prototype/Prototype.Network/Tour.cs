@@ -120,9 +120,9 @@ public sealed class Tour(Action<string> write, TimeSpan patience) {
 
   private bool Fill(CounterClient first, CounterClient second) {
     write("Filling");
-    var third = Open();
+    var (third, start) = (Open(), Stopwatch.GetTimestamp());
     return Check("The server has two places, so a third client waits",
-             () => third is { LastReason: DisconnectReason.Closed, Player: null }) &&
+             () => third.Player is null && Stopwatch.GetElapsedTime(start) > _idleTimeout) &&
            Leave(second) &&
            Check("One leaves, and the third takes its place",
              () => third.Player is not null && first.Player is not null);
@@ -132,7 +132,7 @@ public sealed class Tour(Action<string> write, TimeSpan patience) {
     => new(endPoint, new NetworkOptions { IdleTimeout = _idleTimeout, MaximumConnections = places }, _said.Add);
 
   private CounterClient Open(uint version = CounterProtocol.VERSION, TimeSpan? pingInterval = null) {
-    var client = new CounterClient($"{IPAddress.Loopback}", _server!.EndPoint.Port, _clientOptions, _ => { }) {
+    var client = new CounterClient(new Uri($"ws://{_server!.EndPoint}"), _clientOptions, _ => { }) {
       Version = version, PingInterval = pingInterval ?? _pingInterval
     };
     _clients.Add(client);

@@ -8,12 +8,11 @@ using Sylphie.Network;
 namespace Prototype.Network;
 
 /// <summary>Shows what the server decides. It has no thread of its own.</summary>
-/// <param name="host">Name or address of the server.</param>
-/// <param name="port">Port of the server.</param>
+/// <param name="server">Address of the server, such as <c>ws://127.0.0.1:47800</c>.</param>
 /// <param name="options">Limits of the connection, and how long to wait before trying again.</param>
 /// <param name="write">Receives what to tell the player.</param>
-public sealed class CounterClient(string host, int port, NetworkOptions options, Action<string> write) : IDisposable {
-  private readonly NetworkClient _network = new(host, port, CounterProtocol.CreateCatalog(), options);
+public sealed class CounterClient(Uri server, NetworkOptions options, Action<string> write) : IDisposable {
+  private readonly NetworkClient _network = new(server, CounterProtocol.CreateCatalog(), options);
   private Connection? _connection;
   private double _sincePing;
 
