@@ -20,8 +20,9 @@ try {
   var canvas = new Canvas(atlas);
   var frame = new RenderFrame();
   var player = ShowcaseActions.CreatePlayer(new InputState());
+  player.PreferredGamepadFamily = options.Family;
   var file = new BindingsFile(BindingsFile.DefaultPath);
-  var stage = new InputStage(atlas, player, new ActionLabels(player, window.GetLabel), () => file.Save(player.Bindings)) {
+  var stage = new InputStage(atlas, player, window.GetLabel, () => file.Save(player.Bindings)) {
     IsAnimated = options.Capture is null
   };
 

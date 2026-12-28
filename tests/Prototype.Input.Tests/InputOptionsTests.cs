@@ -1,6 +1,8 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using Sylphie.Input;
+
 namespace Prototype.Input.Tests;
 
 public sealed class InputOptionsTests {
@@ -19,7 +21,15 @@ public sealed class InputOptionsTests {
     Assert.False(InputOptions.Parse(["--view", "piece"]).ShowsBindings);
   }
 
+  [Fact]
+  public void ReadsTheFamily() {
+    Assert.Null(InputOptions.Parse([]).Family);
+    Assert.Equal(GamepadFamily.PlayStation, InputOptions.Parse(["--family", "playstation"]).Family);
+  }
+
   [Theory]
+  [InlineData("--family", "sega")]
+  [InlineData("--family", "1")]
   [InlineData("--view", "list")]
   [InlineData("--size", "1920")]
   [InlineData("--size", "0x1080")]

@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Runtime.InteropServices;
+using Sylphie.Input;
 
 namespace Prototype.Input;
 
@@ -15,6 +16,9 @@ namespace Prototype.Input;
 public readonly record struct InputOptions(int Width, int Height, string? Capture, SimulatedDevice Device) {
   /// <summary>Whether a capture shows the list of bindings.</summary>
   public bool ShowsBindings { get; private init; }
+
+  /// <summary>Symbols of the controller that the player prefers, or null for the ones of the controller.</summary>
+  public GamepadFamily? Family { get; private init; }
 
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
@@ -29,6 +33,7 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
         "--size" => ParseSize(options, value),
         "--capture" => options with { Capture = value },
         "--view" => options with { ShowsBindings = ParseView(value) },
+        "--family" => options with { Family = ParseFamily(value) },
         "--device" => options with { Device = ParseDevice(value) },
         var _ => throw Invalid(name, "a known option")
       };
@@ -50,6 +55,13 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
       "gamepad" => SimulatedDevice.Gamepad,
       var _ => throw Invalid("--device", "keyboard or gamepad")
     };
+
+  private static GamepadFamily ParseFamily(string value) {
+    foreach (var family in Enum.GetValues<GamepadFamily>())
+      if (string.Equals(family.ToString(), value, StringComparison.OrdinalIgnoreCase)) { return family; }
+
+    throw Invalid("--family", string.Join(", ", Enum.GetNames<GamepadFamily>()));
+  }
 
   private static bool ParseView(string value)
     => value switch {

@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using Sylphie.Input;
 using Sylphie.UI;
 
 namespace Prototype.Input;
@@ -42,7 +43,16 @@ public static class ShowcaseTheme {
     Disabled = new StyleVariation { Background = Fill.Color(0x3A4259, 10), TextColor = 0x6E7892 }
   };
 
-  /// <summary>Loads the font.</summary>
+  /// <summary>Shows the commands of the player: light keys, and dark and round buttons.</summary>
+  /// <param name="getLabel">Names a key or a button.</param>
+  public static InputPrompts CreatePrompts(Func<ButtonBinding, GamepadFamily, string> getLabel)
+    => new(getLabel) {
+      Key = new Style { Background = Fill.Color(0xDDE1EC, 6), Padding = new Padding(8, 2), TextColor = 0x20242F },
+      Button = new Style { Background = Fill.Color(0x10131C, 14), Padding = new Padding(8, 2), TextColor = 0xF2F4F8 },
+      Spacing = 6
+    };
+
+  /// <summary>Loads the font and the symbols of the commands.</summary>
   public static Atlas CreateAtlas()
-    => new([_body, _title], []);
+    => new([_body, _title], PromptSymbols.Default.Images);
 }

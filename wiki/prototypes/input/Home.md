@@ -1,10 +1,12 @@
 # Input showcase
 
 `Prototype.Input` shows what the keyboard, the mouse, and the controller are doing, and moves a disc with actions
-instead of keys. The names of the keys and buttons follow the device that was used last, and a list lets the player
+instead of keys. The keys and buttons on the screen follow the device that was used last, and a list lets the player
 change them.
 
 ![Two panels, with the state of the devices and the button of each action, around a field where a disc jumps](input.png)
+
+![A list with the keys and the buttons of each action, with the symbols of PlayStation](bindings.png)
 
 ## Where each thing is
 
@@ -14,7 +16,10 @@ change them.
 | Create the input of a player and activate maps                        | `ShowcaseActions.cs`                                |
 | Use actions in the rules of a game                                    | `Update` in `Piece.cs`                              |
 | Read the pointer, the sticks, and the triggers directly               | `ComposePanels` and `DrawGauges` in `InputStage.cs` |
-| Name the button of an action, for the device in use                   | `ActionLabels.cs`                                   |
+| Show the button of an action, for the device in use                   | `ComposePanels` in `InputStage.cs`                  |
+| Show every button of an action, and let the player choose the symbols | `BindingsList.cs`                                   |
+| Define the look of the keys and buttons, and load their symbols       | `ShowcaseTheme.cs`                                  |
+| Name a key or a button                                                | `PressedButtons.cs`                                 |
 | Turn off the actions of the game while a screen is open               | `Update` in `InputStage.cs`                         |
 | Wait for a key, handle conflicts, and go back to the defaults         | `BindingsList.cs`                                   |
 | Save and load the choices of the player                               | `BindingsFile.cs`                                   |
@@ -61,6 +66,8 @@ the binding of that device. `Escape` and Start cancel.
 
 - When another action already uses the key, the list asks before taking it. `Move` and `Resize` cannot lose theirs.
 - `Reset` gives an action its defaults back, and `Reset all` does the same for every action.
+- `Symbols` changes the family of the controller that every command shows: the one that was found, or a chosen one. It is
+  not saved.
 - `Escape` closes the list and does not quit, because the map of the interface is above the general one.
 
 The choices are kept in `%LOCALAPPDATA%\Sylphie\Showcases\input.json`. When the file is not valid, a message appears
@@ -77,6 +84,7 @@ program with exit code 1.
 | `--capture file.png` |            | Saves one frame and exits                                           |
 | `--device gamepad`   | `keyboard` | Device that the capture pretends to use: `keyboard` or `gamepad`    |
 | `--view bindings`    | `piece`    | What the capture shows: `piece` or `bindings`, which opens the list |
+| `--family xbox`      |            | Symbols to show: `generic`, `xbox`, `playstation`, or `nintendo`    |
 
 ### Capture
 
