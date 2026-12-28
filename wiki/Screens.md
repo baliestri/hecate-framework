@@ -73,17 +73,17 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 
 ## Elements
 
-| Function | Result |
-| --- | --- |
-| `Column`, `Row` | Children in sequence, with optional space between them |
-| `Grid` | Children in a number of columns of the same width |
-| `Stack` | Children over each other |
-| `Spacer` | Empty space that takes what is left in a column or row |
-| `Text` | Text, which uses more lines when it does not fit in one |
-| `Image` | Image, which always keeps its proportion |
-| `Scroll` | Part of a content that is taller than the space |
-| `Button` | Text, or any other content, that runs an action when the player presses it |
-| `TextField` | Single line of text that the player edits |
+| Function        | Result                                                                     |
+| --------------- | -------------------------------------------------------------------------- |
+| `Column`, `Row` | Children in sequence, with optional space between them                     |
+| `Grid`          | Children in a number of columns of the same width                          |
+| `Stack`         | Children over each other                                                   |
+| `Spacer`        | Empty space that takes what is left in a column or row                     |
+| `Text`          | Text, which uses more lines when it does not fit in one                    |
+| `Image`         | Image, which always keeps its proportion                                   |
+| `Scroll`        | Part of a content that is taller than the space                            |
+| `Button`        | Text, or any other content, that runs an action when the player presses it |
+| `TextField`     | Single line of text that the player edits                                  |
 
 - An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
@@ -97,10 +97,10 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 
 ## Groups
 
-| Function | Result |
-| --- | --- |
-| `When` | Content that exists while a condition is true, composed again each time that it becomes true |
-| `ForEach` | One element for each item of a list, identified by a key |
+| Function  | Result                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------- |
+| `When`    | Content that exists while a condition is true, composed again each time that it becomes true |
+| `ForEach` | One element for each item of a list, identified by a key                                     |
 
 - `When` and `ForEach` add their content to the element outside, as if it were written there. They have no place of
   their own, so set `Align` or `Width` on the content.
@@ -118,12 +118,12 @@ Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / s
 
 ## Bindings
 
-| Value | When it is read |
-| --- | --- |
-| A plain value | Once |
-| `Bind.OneWay` | Again when one of the [signals](Core.md#signals) that it read changes |
-| `Bind.EachFrame` | In every update, for state without signals |
-| `Bind.TwoWay` | Like `OneWay`, for an element that also changes the value |
+| Value            | When it is read                                                       |
+| ---------------- | --------------------------------------------------------------------- |
+| A plain value    | Once                                                                  |
+| `Bind.OneWay`    | Again when one of the [signals](Core.md#signals) that it read changes |
+| `Bind.EachFrame` | In every update, for state without signals                            |
+| `Bind.TwoWay`    | Like `OneWay`, for an element that also changes the value             |
 
 - Changes appear in the next `Update`, all together.
 - A `OneWay` binding that reads no signal would never change, so opening the screen throws and suggests `EachFrame`.
@@ -240,11 +240,11 @@ slot.Drag(() => GetItem(index), item => Compose.Image(item.Picture).Width(72))
 One control of the screen has the focus, which is what the keyboard and the controller use. Give `InterfaceActions.Map`
 to the `PlayerInput`, and the stack activates it, over the other maps, while a screen needs it:
 
-| Action | Keyboard | Controller |
-| --- | --- | --- |
-| Move the focus | Arrows | Directional pad and left stick |
-| Confirm | Both `Enter` keys | A |
-| Go back | `Esc` | B |
+| Action         | Keyboard          | Controller                     |
+| -------------- | ----------------- | ------------------------------ |
+| Move the focus | Arrows            | Directional pad and left stick |
+| Confirm        | Both `Enter` keys | A                              |
+| Go back        | `Esc`             | B                              |
 
 - The focus goes to the nearest control in that direction, with preference for the ones that are aligned. Holding a
   direction repeats it.

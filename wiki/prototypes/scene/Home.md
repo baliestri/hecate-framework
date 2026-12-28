@@ -7,32 +7,32 @@ isometric camera. The blocks around the pointer rise, and a click paints one.
 
 ## Where each thing is
 
-| To learn how to | Read |
-| --- | --- |
-| Load a `.glb` and send its meshes to the renderer | The beginning of `Program.cs` |
-| Turn the nodes of a file into entities, with a node inside another | `Place` in `ShapeModel.cs` |
-| Find a shape by its name, to copy it | `GetMesh` in `ShapeModel.cs` |
-| Create many entities that share a mesh | `BlockField.cs` |
-| Declare a component and the system that changes it | `Block.cs` and `BlockSystem.cs`, or `Spin.cs` and `SpinSystem.cs` |
-| Give the systems what changes in each frame | `Touch.cs`, and `Update` in `SceneStage.cs` |
-| Find the point of the ground under the pointer | `FindGround` in `SceneStage.cs` |
-| Find what is under the pointer when it is not on the ground | `Find` in `BlockField.cs` |
-| Create and destroy an entity while the program runs | `ShowMarker` in `SceneStage.cs` |
-| Change one component of one entity | `Toggle` in `BlockField.cs` |
-| Turn a World into a frame, and draw or capture it | `PrepareFrame` in `Program.cs` |
-| Measure how long the frames take | `FrameStatistics.cs`, and the loop in `Program.cs` |
-| Turn and zoom the camera | The loop in `Program.cs` |
+| To learn how to                                                    | Read                                                              |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Load a `.glb` and send its meshes to the renderer                  | The beginning of `Program.cs`                                     |
+| Turn the nodes of a file into entities, with a node inside another | `Place` in `ShapeModel.cs`                                        |
+| Find a shape by its name, to copy it                               | `GetMesh` in `ShapeModel.cs`                                      |
+| Create many entities that share a mesh                             | `BlockField.cs`                                                   |
+| Declare a component and the system that changes it                 | `Block.cs` and `BlockSystem.cs`, or `Spin.cs` and `SpinSystem.cs` |
+| Give the systems what changes in each frame                        | `Touch.cs`, and `Update` in `SceneStage.cs`                       |
+| Find the point of the ground under the pointer                     | `FindGround` in `SceneStage.cs`                                   |
+| Find what is under the pointer when it is not on the ground        | `Find` in `BlockField.cs`                                         |
+| Create and destroy an entity while the program runs                | `ShowMarker` in `SceneStage.cs`                                   |
+| Change one component of one entity                                 | `Toggle` in `BlockField.cs`                                       |
+| Turn a World into a frame, and draw or capture it                  | `PrepareFrame` in `Program.cs`                                    |
+| Measure how long the frames take                                   | `FrameStatistics.cs`, and the loop in `Program.cs`                |
+| Turn and zoom the camera                                           | The loop in `Program.cs`                                          |
 
 ## Modules
 
-| Module | Used for |
-| --- | --- |
-| [Engine](../../Engine.md) | The components, the extraction, and the isometric camera |
-| [Assets](../../Assets.md) | The model file |
-| [Graphics](../../Graphics.md) | The renderer and the capture |
-| [Core](../../Core.md) | Linear colors, easing, and the ray under the pointer |
-| [Platform](../../Platform.md) | The window |
-| [Input](../../Input.md) | The pointer and the keys below |
+| Module                        | Used for                                                 |
+| ----------------------------- | -------------------------------------------------------- |
+| [Engine](../../Engine.md)     | The components, the extraction, and the isometric camera |
+| [Assets](../../Assets.md)     | The model file                                           |
+| [Graphics](../../Graphics.md) | The renderer and the capture                             |
+| [Core](../../Core.md)         | Linear colors, easing, and the ray under the pointer     |
+| [Platform](../../Platform.md) | The window                                               |
+| [Input](../../Input.md)       | The pointer and the keys below                           |
 
 It also uses [Roxy DOTS](https://github.com/baliestri/roxy-dots) directly, for the World, its entities, and the systems.
 
@@ -46,11 +46,11 @@ assets="$(wslpath -w src/prototype/Prototype.Scene/Assets)"
 "<path-to-blender>/blender.exe" --background --python-exit-code 1 --python "$assets\\build_shapes.py" -- "$assets"
 ```
 
-| Shape | Is |
-| --- | --- |
-| `Board`, `Tower` | Placed where the file puts them |
-| `Tower_Ring` | Inside `Tower`, so its place in the file is relative to it; the program makes it turn |
-| `Block`, `Marker` | At the origin, to be copied by the program |
+| Shape             | Is                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `Board`, `Tower`  | Placed where the file puts them                                                       |
+| `Tower_Ring`      | Inside `Tower`, so its place in the file is relative to it; the program makes it turn |
+| `Block`, `Marker` | At the origin, to be copied by the program                                            |
 
 ## Running
 
@@ -60,27 +60,27 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 ./eng/run-showcase.sh scene
 ```
 
-| Control | Does |
-| --- | --- |
-| Pointer | Raises the blocks around it and marks one |
-| Click | Paints the marked block, or gives its color back |
-| `Q`, `E` | Turn the camera |
-| Wheel | Zoom |
-| `Escape` | Close |
+| Control  | Does                                             |
+| -------- | ------------------------------------------------ |
+| Pointer  | Raises the blocks around it and marks one        |
+| Click    | Paints the marked block, or gives its color back |
+| `Q`, `E` | Turn the camera                                  |
+| Wheel    | Zoom                                             |
+| `Escape` | Close                                            |
 
 ## Options
 
 Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
 program with exit code 1.
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `--turns 1` | `0` | How many 90° turns the camera starts with |
-| `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
-| `--capture file.png` | | Saves one frame and exits |
-| `--time 1500` | `0` | Milliseconds to simulate before the capture |
-| `--benchmark 15` | | Measures the time between frames for that many seconds and exits |
-| `--pointer 0.5,0.45` | | Where the pointer is in the capture, from `0,0` at the top left to `1,1` at the bottom right |
+| Option               | Default    | Effect                                                                                       |
+| -------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `--turns 1`          | `0`        | How many 90° turns the camera starts with                                                    |
+| `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                                                         |
+| `--capture file.png` |            | Saves one frame and exits                                                                    |
+| `--time 1500`        | `0`        | Milliseconds to simulate before the capture                                                  |
+| `--benchmark 15`     |            | Measures the time between frames for that many seconds and exits                             |
+| `--pointer 0.5,0.45` |            | Where the pointer is in the capture, from `0,0` at the top left to `1,1` at the bottom right |
 
 ### Benchmark
 

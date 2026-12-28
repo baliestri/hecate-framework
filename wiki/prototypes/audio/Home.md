@@ -8,30 +8,30 @@ center and a disc that makes sounds.
 
 ## Where each thing is
 
-| To learn how to | Read |
-| --- | --- |
-| Load sounds, separate them in groups, and play them | `SoundBoard.cs` |
-| Fade a sound that is playing | `Stop` in `SoundBoard.cs` |
-| Repeat a sound that has a position, and move it | `ToggleHum` and `MoveSounds` in `SoundBoard.cs` |
-| Hear the scene from where the camera looks | `Listener` in `Floor.cs`, and `Update` in `AudioStage.cs` |
-| Fade from one music to another | `PlayMusic` in `SoundBoard.cs` |
-| Send the mix to the sound card | The end of `Program.cs` |
-| Let the player change the volumes | `ComposeVolume` in `AudioStage.cs` |
-| Mix without a sound card, to a file | `Recording.cs` |
-| Make sounds and music with a script | `Assets/build_sounds.py` and `Assets/build_music.py` |
-| Test sounds without a sound card | `SoundBoardTests.cs` in the tests |
+| To learn how to                                     | Read                                                      |
+| --------------------------------------------------- | --------------------------------------------------------- |
+| Load sounds, separate them in groups, and play them | `SoundBoard.cs`                                           |
+| Fade a sound that is playing                        | `Stop` in `SoundBoard.cs`                                 |
+| Repeat a sound that has a position, and move it     | `ToggleHum` and `MoveSounds` in `SoundBoard.cs`           |
+| Hear the scene from where the camera looks          | `Listener` in `Floor.cs`, and `Update` in `AudioStage.cs` |
+| Fade from one music to another                      | `PlayMusic` in `SoundBoard.cs`                            |
+| Send the mix to the sound card                      | The end of `Program.cs`                                   |
+| Let the player change the volumes                   | `ComposeVolume` in `AudioStage.cs`                        |
+| Mix without a sound card, to a file                 | `Recording.cs`                                            |
+| Make sounds and music with a script                 | `Assets/build_sounds.py` and `Assets/build_music.py`      |
+| Test sounds without a sound card                    | `SoundBoardTests.cs` in the tests                         |
 
 ## Modules
 
-| Module | Used for |
-| --- | --- |
-| [Audio](../../Audio.md) | The mixer, the groups, the music, and the volumes |
-| [Assets](../../Assets.md) | Loading the sounds and the music |
-| [Platform](../../Platform.md) | The window and the output of the sound |
-| [UI](../../UI.md) | The panel |
-| [Input](../../Input.md) | The devices that control the panel |
-| [Graphics](../../Graphics.md) | The renderer and the capture of the window |
-| [Engine](../../Engine.md) | The camera that turns the floor, and sending the interface to the renderer |
+| Module                        | Used for                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------- |
+| [Audio](../../Audio.md)       | The mixer, the groups, the music, and the volumes                          |
+| [Assets](../../Assets.md)     | Loading the sounds and the music                                           |
+| [Platform](../../Platform.md) | The window and the output of the sound                                     |
+| [UI](../../UI.md)             | The panel                                                                  |
+| [Input](../../Input.md)       | The devices that control the panel                                         |
+| [Graphics](../../Graphics.md) | The renderer and the capture of the window                                 |
+| [Engine](../../Engine.md)     | The camera that turns the floor, and sending the interface to the renderer |
 
 ## Running
 
@@ -43,11 +43,11 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 
 The panel works with the pointer, with the arrows and `Enter`, and with a controller.
 
-| Action | Keyboard and mouse | Controller |
-| --- | --- | --- |
-| Move the disc | `W`, `A`, `S`, `D`, or dragging it | Right stick |
-| Turn the camera | `Q`, `E` | LB, RB |
-| Quit | `Escape` | B |
+| Action          | Keyboard and mouse                 | Controller  |
+| --------------- | ---------------------------------- | ----------- |
+| Move the disc   | `W`, `A`, `S`, `D`, or dragging it | Right stick |
+| Turn the camera | `Q`, `E`                           | LB, RB      |
+| Quit            | `Escape`                           | B           |
 
 - `100 at once` asks for 100 quiet bells. Only 64 [play](../../Audio.md#limit), and the click of the button takes one of
   the places.
@@ -64,11 +64,11 @@ The panel works with the pointer, with the arrows and `Enter`, and with a contro
 Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
 program with exit code 1.
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
-| `--capture file.png` | | Saves one frame and exits |
-| `--capture file.wav` | | Saves 23 seconds of sound and exits |
+| Option               | Default    | Effect                               |
+| -------------------- | ---------- | ------------------------------------ |
+| `--size 1920x1080`   | `1600x900` | Size of the window or of the capture |
+| `--capture file.png` |            | Saves one frame and exits            |
+| `--capture file.wav` |            | Saves 23 seconds of sound and exits  |
 
 ### Capture
 

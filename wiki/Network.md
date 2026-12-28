@@ -75,12 +75,12 @@ The module has no version number. A protocol that will change should send one in
 - `Id` is unique among the connections of the same server or client.
 - `Reason` tells why the connection ended:
 
-| Reason | When |
-| --- | --- |
-| `Closed` | One of the sides closed it, or it was lost |
-| `TimedOut` | The other side was silent for longer than `IdleTimeout` |
-| `InvalidData` | The other side sent something outside the protocol |
-| `SlowPeer` | The queue to the other side was full |
+| Reason        | When                                                    |
+| ------------- | ------------------------------------------------------- |
+| `Closed`      | One of the sides closed it, or it was lost              |
+| `TimedOut`    | The other side was silent for longer than `IdleTimeout` |
+| `InvalidData` | The other side sent something outside the protocol      |
+| `SlowPeer`    | The queue to the other side was full                    |
 
 `Close` keeps the first reason, so a game can also close a connection with one of these.
 
@@ -105,27 +105,27 @@ The module has no version number. A protocol that will change should send one in
   comes after the server accepts.
 - The server refuses without an event, and answers why:
 
-| Answer | When |
-| --- | --- |
-| `400` | The request is not valid, or is larger than 8 KiB |
-| `426` | It is valid, but does not ask for a WebSocket of version 13 |
-| `503` | There is no place for another connection |
+| Answer | When                                                        |
+| ------ | ----------------------------------------------------------- |
+| `400`  | The request is not valid, or is larger than 8 KiB           |
+| `426`  | It is valid, but does not ask for a WebSocket of version 13 |
+| `503`  | There is no place for another connection                    |
 
 - The path of the address and the `Origin` header are not verified.
 - `Dispose` closes every connection and waits for the background work to end.
 
 ## Limits
 
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `MaximumFrame` | 16 KiB | Largest message that is sent or accepted: its type and content |
-| `OutgoingLimit` | 256 | Messages waiting to be sent before the peer counts as slow |
-| `EventLimit` | 1024 | Events waiting to be read; when full, connections stop receiving until there is room |
-| `MaximumConnections` | 32 | Connections open at the same time in a server |
-| `IdleTimeout` | 15 s | Longest time without a complete message |
-| `RetryDelay` | 2 s | How long a client waits before connecting again |
-| `HandshakeTimeout` | 5 s | Longest time that a server waits for the request that opens a connection |
-| `ConnectTimeout` | 10 s | Longest time of one attempt of a client |
+| Option               | Default | Meaning                                                                              |
+| -------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `MaximumFrame`       | 16 KiB  | Largest message that is sent or accepted: its type and content                       |
+| `OutgoingLimit`      | 256     | Messages waiting to be sent before the peer counts as slow                           |
+| `EventLimit`         | 1024    | Events waiting to be read; when full, connections stop receiving until there is room |
+| `MaximumConnections` | 32      | Connections open at the same time in a server                                        |
+| `IdleTimeout`        | 15 s    | Longest time without a complete message                                              |
+| `RetryDelay`         | 2 s     | How long a client waits before connecting again                                      |
+| `HandshakeTimeout`   | 5 s     | Longest time that a server waits for the request that opens a connection             |
+| `ConnectTimeout`     | 10 s    | Longest time of one attempt of a client                                              |
 
 `Send` throws `ArgumentException` for a message larger than `MaximumFrame`, and the connection stays open. Both sides
 need the same limit: one that is accepted here and not there ends the connection with `InvalidData`.

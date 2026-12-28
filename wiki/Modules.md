@@ -5,18 +5,18 @@ server takes [Network](Network.md) and nothing that draws, and a game without mu
 
 ## Dependencies
 
-| Module | Depends on | Outside packages |
-| --- | --- | --- |
-| [Core](Core.md) | None | |
-| [Input](Input.md) | Core | |
-| [Assets](Assets.md) | None | `SharpGLTF.Core`, `StbImageSharp`, `StbTrueTypeSharp`, `StbVorbisSharp` |
-| [Animation](Animation.md) | Core, Assets | |
-| [Audio](Audio.md) | Assets | |
-| [Platform](Platform.md) | Input | `ppy.SDL3-CS` |
-| [Graphics](Graphics.md) | Assets, Platform | `ppy.SDL3-CS` |
-| [UI](UI.md) | Assets, Core, Input | |
-| [Network](Network.md) | None | |
-| [Engine](Engine.md) | Core, Graphics, UI | `Roxy.Entities` |
+| Module                    | Depends on          | Outside packages                                                        |
+| ------------------------- | ------------------- | ----------------------------------------------------------------------- |
+| [Core](Core.md)           | None                |                                                                         |
+| [Input](Input.md)         | Core                |                                                                         |
+| [Assets](Assets.md)       | None                | `SharpGLTF.Core`, `StbImageSharp`, `StbTrueTypeSharp`, `StbVorbisSharp` |
+| [Animation](Animation.md) | Core, Assets        |                                                                         |
+| [Audio](Audio.md)         | Assets              |                                                                         |
+| [Platform](Platform.md)   | Input               | `ppy.SDL3-CS`                                                           |
+| [Graphics](Graphics.md)   | Assets, Platform    | `ppy.SDL3-CS`                                                           |
+| [UI](UI.md)               | Assets, Core, Input |                                                                         |
+| [Network](Network.md)     | None                |                                                                         |
+| [Engine](Engine.md)       | Core, Graphics, UI  | `Roxy.Entities`                                                         |
 
 - Only Platform and Graphics know SDL, and no SDL type appears in their public members.
 - Only Engine knows [Roxy DOTS](https://github.com/baliestri/roxy-dots). The other modules work without an ECS.
@@ -39,9 +39,9 @@ needs them.
 
 ## Errors
 
-| Exception | Means |
-| --- | --- |
-| `AssetException` | A model, font, sound, or shader file is missing or is not usable |
-| `SdlException` | An SDL operation failed; the message has the operation and the reason given by SDL |
-| `ProtocolException` | A peer sent data that does not follow the protocol |
-| `ArgumentException` and `InvalidOperationException` | The code that called the module has a mistake |
+| Exception                                           | Means                                                                              |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `AssetException`                                    | A model, font, sound, or shader file is missing or is not usable                   |
+| `SdlException`                                      | An SDL operation failed; the message has the operation and the reason given by SDL |
+| `ProtocolException`                                 | A peer sent data that does not follow the protocol                                 |
+| `ArgumentException` and `InvalidOperationException` | The code that called the module has a mistake                                      |

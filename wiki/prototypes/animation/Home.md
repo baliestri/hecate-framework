@@ -8,27 +8,27 @@ to the next. The one on the red stand is sampled, so it jumps to the next clip.
 
 ## Where each thing is
 
-| To learn how to | Read |
-| --- | --- |
-| Load a `.glb` and send its meshes to the renderer | The beginning of `Program.cs` |
-| Make a skeleton and find clips by their names | `PuppetModel.cs` |
-| Get the pose of a clip at any time | `SampledPuppet.cs` |
-| Play clips and fade from one to the next | `PuppetStage.cs` |
-| Change the speed of an animation, or stop it | `Advance` and `Step` in `PuppetStage.cs` |
-| Draw each block at the place of its joint | `Draw` in `PuppetModel.cs` |
-| Draw or capture a frame | `PrepareFrame` in `Program.cs` |
+| To learn how to                                   | Read                                     |
+| ------------------------------------------------- | ---------------------------------------- |
+| Load a `.glb` and send its meshes to the renderer | The beginning of `Program.cs`            |
+| Make a skeleton and find clips by their names     | `PuppetModel.cs`                         |
+| Get the pose of a clip at any time                | `SampledPuppet.cs`                       |
+| Play clips and fade from one to the next          | `PuppetStage.cs`                         |
+| Change the speed of an animation, or stop it      | `Advance` and `Step` in `PuppetStage.cs` |
+| Draw each block at the place of its joint         | `Draw` in `PuppetModel.cs`               |
+| Draw or capture a frame                           | `PrepareFrame` in `Program.cs`           |
 
 ## Modules
 
-| Module | Used for |
-| --- | --- |
+| Module                          | Used for                                  |
+| ------------------------------- | ----------------------------------------- |
 | [Animation](../../Animation.md) | The skeleton, the clips, and the animator |
-| [Assets](../../Assets.md) | The model file |
-| [Graphics](../../Graphics.md) | The renderer and the capture |
-| [Engine](../../Engine.md) | The isometric camera |
-| [Core](../../Core.md) | Linear colors |
-| [Platform](../../Platform.md) | The window |
-| [Input](../../Input.md) | The keys below |
+| [Assets](../../Assets.md)       | The model file                            |
+| [Graphics](../../Graphics.md)   | The renderer and the capture              |
+| [Engine](../../Engine.md)       | The isometric camera                      |
+| [Core](../../Core.md)           | Linear colors                             |
+| [Platform](../../Platform.md)   | The window                                |
+| [Input](../../Input.md)         | The keys below                            |
 
 ## The model
 
@@ -44,12 +44,12 @@ assets="$(wslpath -w src/prototype/Prototype.Animation/Assets)"
 - The bones have the names of what they move, such as `Arm_Left`, and the blocks end in `_Block`.
 - Every clip ends in the pose that it starts with, so that it repeats without a jump.
 
-| Clip | Lasts |
-| --- | --- |
-| `Idle` | 2 s |
+| Clip   | Lasts |
+| ------ | ----- |
+| `Idle` | 2 s   |
 | `Walk` | 0.8 s |
 | `Jump` | 1.2 s |
-| `Wave` | 1 s |
+| `Wave` | 1 s   |
 
 ## Running
 
@@ -59,15 +59,15 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 ./eng/run-showcase.sh animation
 ```
 
-| Control | Does |
-| --- | --- |
-| `1`, `2`, `3`, `4` | Start `Idle`, `Walk`, `Jump`, or `Wave` |
-| `Space` | Pause, or go on |
-| `.` | Pause and advance 1/60 s |
-| `-`, `=` | Halve or double the speed, from 1/8 to 2 times |
-| `Q`, `E` | Turn the camera |
-| Wheel | Zoom |
-| `Escape` | Close |
+| Control            | Does                                           |
+| ------------------ | ---------------------------------------------- |
+| `1`, `2`, `3`, `4` | Start `Idle`, `Walk`, `Jump`, or `Wave`        |
+| `Space`            | Pause, or go on                                |
+| `.`                | Pause and advance 1/60 s                       |
+| `-`, `=`           | Halve or double the speed, from 1/8 to 2 times |
+| `Q`, `E`           | Turn the camera                                |
+| Wheel              | Zoom                                           |
+| `Escape`           | Close                                          |
 
 The fade lasts 0.15 s. To see it, press `-` three times before changing the clip, or pause and advance with `.`.
 
@@ -76,14 +76,14 @@ The fade lasts 0.15 s. To see it, press `-` three times before changing the clip
 Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
 program with exit code 1.
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `--clip jump` | `idle` | Clip to start with: `idle`, `walk`, `jump`, or `wave` |
-| `--turns 1` | `0` | How many 90° turns the camera starts with |
-| `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
-| `--capture file.png` | | Saves one frame and exits |
-| `--from jump` | | Clip that the capture fades from, a quarter of the way through it |
-| `--time 60` | `0` | Moment to capture, in milliseconds from the start of the clip |
+| Option               | Default    | Effect                                                            |
+| -------------------- | ---------- | ----------------------------------------------------------------- |
+| `--clip jump`        | `idle`     | Clip to start with: `idle`, `walk`, `jump`, or `wave`             |
+| `--turns 1`          | `0`        | How many 90° turns the camera starts with                         |
+| `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                              |
+| `--capture file.png` |            | Saves one frame and exits                                         |
+| `--from jump`        |            | Clip that the capture fades from, a quarter of the way through it |
+| `--time 60`          | `0`        | Moment to capture, in milliseconds from the start of the clip     |
 
 ### Capture
 

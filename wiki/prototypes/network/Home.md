@@ -5,27 +5,27 @@ and everyone shows what it decided. It runs in a terminal, on Linux and on Windo
 
 ## Where each thing is
 
-| To learn how to | Read |
-| --- | --- |
-| Give numbers to the messages and a version to the protocol | `CounterProtocol.cs` |
-| Write a message, read it back, and refuse data that makes no sense | `Add.cs` in `Messages/` |
-| Read the events of a server and answer them | `Update` and `Handle` in `CounterServer.cs` |
-| Change the state in fixed steps, whatever the speed of the loop | `Update` and `ChangeCounter` in `CounterServer.cs` |
-| Refuse a client and explain why | `Join` in `CounterServer.cs` |
-| Follow a server that falls and comes back | `CounterClient.cs` |
-| Measure the delay and keep a quiet connection | `Update` and `Handle` in `CounterClient.cs` |
-| Keep the rules apart from the connections | `Counter.cs` |
-| Run a server and its clients in one process | `Tour.cs` |
-| Set limits, such as how many clients fit | `OpenServer` in `Tour.cs` |
-| Test a server and its clients | `Loopback.cs` in the tests |
-| Encrypt the connections | [With encryption](#with-encryption) |
+| To learn how to                                                    | Read                                               |
+| ------------------------------------------------------------------ | -------------------------------------------------- |
+| Give numbers to the messages and a version to the protocol         | `CounterProtocol.cs`                               |
+| Write a message, read it back, and refuse data that makes no sense | `Add.cs` in `Messages/`                            |
+| Read the events of a server and answer them                        | `Update` and `Handle` in `CounterServer.cs`        |
+| Change the state in fixed steps, whatever the speed of the loop    | `Update` and `ChangeCounter` in `CounterServer.cs` |
+| Refuse a client and explain why                                    | `Join` in `CounterServer.cs`                       |
+| Follow a server that falls and comes back                          | `CounterClient.cs`                                 |
+| Measure the delay and keep a quiet connection                      | `Update` and `Handle` in `CounterClient.cs`        |
+| Keep the rules apart from the connections                          | `Counter.cs`                                       |
+| Run a server and its clients in one process                        | `Tour.cs`                                          |
+| Set limits, such as how many clients fit                           | `OpenServer` in `Tour.cs`                          |
+| Test a server and its clients                                      | `Loopback.cs` in the tests                         |
+| Encrypt the connections                                            | [With encryption](#with-encryption)                |
 
 ## Modules
 
-| Module | Used for |
-| --- | --- |
+| Module                      | Used for                                  |
+| --------------------------- | ----------------------------------------- |
 | [Network](../../Network.md) | The messages, the server, and the clients |
-| [Core](../../Core.md) | The fixed-step clock of the server |
+| [Core](../../Core.md)       | The fixed-step clock of the server        |
 
 ## The tour
 
@@ -52,17 +52,17 @@ dotnet run --project src/prototype/Prototype.Network -- server
 dotnet run --project src/prototype/Prototype.Network -- client
 ```
 
-| Command of the client | Effect |
-| --- | --- |
-| `add 5` | Asks to add an amount from -50 to 50. The counter stays from 0 to 100 |
-| `ping` | Shows how long the last question and its answer took |
-| `bad` | Sends an amount that the server refuses to read, which ends the connection |
-| `quit` | Ends the client |
+| Command of the client | Effect                                                                     |
+| --------------------- | -------------------------------------------------------------------------- |
+| `add 5`               | Asks to add an amount from -50 to 50. The counter stays from 0 to 100      |
+| `ping`                | Shows how long the last question and its answer took                       |
+| `bad`                 | Sends an amount that the server refuses to read, which ends the connection |
+| `quit`                | Ends the client                                                            |
 
-| Command of the server | Effect |
-| --- | --- |
-| `kick 1` | Closes the connection of a player, who comes back after two seconds |
-| `stop` | Ends the server. The clients wait for another one |
+| Command of the server | Effect                                                              |
+| --------------------- | ------------------------------------------------------------------- |
+| `kick 1`              | Closes the connection of a player, who comes back after two seconds |
+| `stop`                | Ends the server. The clients wait for another one                   |
 
 The server applies the requests ten times in a second, and sends the value only when it changed. It answers a ping at
 once.
@@ -73,12 +73,12 @@ The first argument is the mode: `tour`, `server`, or `client`. The tour has no o
 name followed by a value. An unknown option or an invalid value shows what was expected and ends the program with exit
 code 1.
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `--address 0.0.0.0` | `127.0.0.1` | Address that the server listens on |
-| `--port 5000` | `47800` | Port that the server listens on. With 0, it uses any free one and shows it |
-| `--server ws://192.168.0.10:47800` | `ws://127.0.0.1:47800` | Address that the client connects to |
-| `--version 2` | `1` | Version that a client says to speak. The server refuses any other than its own |
+| Option                             | Default                | Effect                                                                         |
+| ---------------------------------- | ---------------------- | ------------------------------------------------------------------------------ |
+| `--address 0.0.0.0`                | `127.0.0.1`            | Address that the server listens on                                             |
+| `--port 5000`                      | `47800`                | Port that the server listens on. With 0, it uses any free one and shows it     |
+| `--server ws://192.168.0.10:47800` | `ws://127.0.0.1:47800` | Address that the client connects to                                            |
+| `--version 2`                      | `1`                    | Version that a client says to speak. The server refuses any other than its own |
 
 ## With encryption
 
