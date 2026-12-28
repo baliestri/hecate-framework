@@ -10,6 +10,8 @@ using Sylphie.Graphics;
 using Sylphie.Input;
 using Sylphie.Platform;
 
+const float MOVE_SPEED = 10; // Meters per second.
+
 try {
   var options = LightingOptions.Parse(args);
   using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Lighting");
@@ -17,9 +19,10 @@ try {
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var scene = new LightingScene([.. LightingScene.CreateMeshes().Select(renderer.AddMesh)]);
   var frame = new RenderFrame();
-  var camera = new OrbitCamera { Target = new Vector3(0, 1, 0) };
+  var camera = new OrbitCamera { Target = new Vector3(options.Target.X, 1, options.Target.Y) };
+  camera.Zoom(options.Zoom);
   camera.Turn(options.Turns);
-  camera.Update(options.Turns * OrbitCamera.TURN_SECONDS);
+  camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
 
   if (options.Capture is { } path) {
     PrepareFrame(options.Preset, options.Width / (float)options.Height, options.CaptureMilliseconds / 1000f);
@@ -27,7 +30,8 @@ try {
     return 0;
   }
 
-  Console.WriteLine("1, 2, 3: day, dusk, night. Q, E: turn. Wheel: zoom. Space: stop the time. Escape: close.");
+  Console.WriteLine(
+    "1, 2, 3, 4: day, dusk, night, wide. Arrows: move. Q, E: turn. Wheel: zoom. Space: stop the time. Escape: close.");
   var input = new InputState();
   var preset = options.Preset;
   var isStopped = false;
@@ -47,12 +51,16 @@ try {
 
     if (input.WasPressed(Key.Digit3)) { preset = LightPreset.Night; }
 
+    if (input.WasPressed(Key.Digit4)) { preset = LightPreset.Wide; }
+
     if (input.WasPressed(Key.Space)) { isStopped = !isStopped; }
 
     if (input.WasPressed(Key.Q)) { camera.Turn(-1); }
 
     if (input.WasPressed(Key.E)) { camera.Turn(1); }
 
+    var move = new Vector2(GetAxis(Key.Left, Key.Right), GetAxis(Key.Down, Key.Up));
+    camera.Target = LightingScene.Move(camera.Target, camera.Right, move * MOVE_SPEED * seconds);
     camera.Zoom(input.Wheel);
     camera.Update(seconds);
     if (!isStopped) { time += seconds; }
@@ -60,6 +68,10 @@ try {
     var size = window.PixelSize;
     PrepareFrame(preset, size.X / size.Y, time);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
+  }
+
+  float GetAxis(Key negative, Key positive) {
+    return (input.IsDown(positive) ? 1 : 0) - (input.IsDown(negative) ? 1 : 0);
   }
 
   void PrepareFrame(LightPreset shown, float aspect, float moment) {
