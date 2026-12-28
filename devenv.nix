@@ -10,6 +10,7 @@ let
     format = ''
       dotnet tool restore
       dotnet jb cleanupcode --profile="Built-in: Full Cleanup" ${solution}
+      git ls-files -z '*.md' ':(exclude)CHANGELOG.md' | xargs -0 -r oxfmt --write
     '';
     inspect = ''
       dotnet tool restore
@@ -20,6 +21,7 @@ let
       shfmt --diff --indent 2 eng/*.sh
       ruff check --no-cache ${scripts}
       ruff format --no-cache --check --line-length 120 ${scripts}
+      git ls-files -z '*.md' ':(exclude)CHANGELOG.md' | xargs -0 -r oxfmt --check
     '';
   };
 
@@ -39,6 +41,7 @@ in
 
   packages = [
     pkgs.directx-shader-compiler
+    pkgs.oxfmt
     pkgs.ruff
     pkgs.shellcheck
     pkgs.shfmt

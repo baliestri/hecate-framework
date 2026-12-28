@@ -11,11 +11,11 @@ something large, open an issue to talk about it.
 The client runs only on Windows x64, and development happens in WSL. [Getting started](wiki/Getting-Started.md) has the
 complete list. There are three ways to get the tools:
 
-| Way                          | Provides                                                                | You install                                             |
-| ---------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- |
-| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, `shellcheck`, `shfmt`, `ruff`, and the tasks below | Nix and devenv                                          |
-| [mise](https://mise.jdx.dev) | The .NET SDK                                                            | mise, `dxc`, and the script tools if you change scripts |
-| By hand                      |                                                                         | Everything                                              |
+| Way                          | Provides                                                                         | You install                                                                             |
+| ---------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, `shellcheck`, `shfmt`, `ruff`, `oxfmt`, and the tasks below | Nix and devenv                                                                          |
+| [mise](https://mise.jdx.dev) | The .NET SDK                                                                     | mise, `dxc`, the script tools if you change scripts, and `oxfmt` if you change Markdown |
+| By hand                      |                                                                                  | Everything                                                                              |
 
 `global.json` pins the SDK to **10.0.405** or a later patch, and `dotnet-tools.json` pins the ReSharper command line
 tools (`dotnet tool restore`).
@@ -43,21 +43,21 @@ eng/                         scripts
 
 With devenv, the usual commands are tasks:
 
-| Task                                   | Does                                                  |
-| -------------------------------------- | ----------------------------------------------------- |
-| `devenv tasks run sylphie:build`       | Builds the solution                                   |
-| `devenv tasks run sylphie:test`        | Runs all tests                                        |
-| `devenv tasks run sylphie:format`      | Runs the ReSharper cleanup, which changes files       |
-| `devenv tasks run sylphie:inspect`     | Runs the ReSharper inspection                         |
-| `devenv tasks run sylphie:lint`        | Checks the shell and Python scripts                   |
-| `devenv tasks run sylphie:validate`    | Does all of the above, in the right order             |
-| `devenv tasks run prototype:animation` | Opens the animation showcase on Windows               |
-| `devenv tasks run prototype:audio`     | Opens the audio showcase on Windows                   |
-| `devenv tasks run prototype:input`     | Opens the input showcase on Windows                   |
-| `devenv tasks run prototype:interface` | Opens the interface showcase on Windows               |
-| `devenv tasks run prototype:lighting`  | Opens the lighting showcase on Windows                |
-| `devenv tasks run prototype:network`   | Runs the tour of the network showcase in the terminal |
-| `devenv tasks run prototype:scene`     | Opens the scene showcase on Windows                   |
+| Task                                   | Does                                                                 |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| `devenv tasks run sylphie:build`       | Builds the solution                                                  |
+| `devenv tasks run sylphie:test`        | Runs all tests                                                       |
+| `devenv tasks run sylphie:format`      | Runs the ReSharper cleanup and formats Markdown, which changes files |
+| `devenv tasks run sylphie:inspect`     | Runs the ReSharper inspection                                        |
+| `devenv tasks run sylphie:lint`        | Checks the shell and Python scripts, and the format of Markdown      |
+| `devenv tasks run sylphie:validate`    | Does all of the above, in the right order                            |
+| `devenv tasks run prototype:animation` | Opens the animation showcase on Windows                              |
+| `devenv tasks run prototype:audio`     | Opens the audio showcase on Windows                                  |
+| `devenv tasks run prototype:input`     | Opens the input showcase on Windows                                  |
+| `devenv tasks run prototype:interface` | Opens the interface showcase on Windows                              |
+| `devenv tasks run prototype:lighting`  | Opens the lighting showcase on Windows                               |
+| `devenv tasks run prototype:network`   | Runs the tour of the network showcase in the terminal                |
+| `devenv tasks run prototype:scene`     | Opens the scene showcase on Windows                                  |
 
 The plain commands work everywhere:
 
@@ -75,6 +75,7 @@ Run `devenv tasks run sylphie:validate`, or these commands in order:
 ```bash
 dotnet tool restore
 dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Sylphie.slnx
+git ls-files -z '*.md' | xargs -0 oxfmt --write
 dotnet jb inspectcode Sylphie.slnx --stdout --format=Text
 dotnet build Sylphie.slnx
 dotnet test --solution Sylphie.slnx
