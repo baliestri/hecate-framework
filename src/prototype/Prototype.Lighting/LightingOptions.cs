@@ -28,6 +28,9 @@ public readonly record struct LightingOptions(
   /// <summary>How much the camera starts zoomed in, or out when it is negative.</summary>
   public float Zoom { get; private init; }
 
+  /// <summary>Seconds to measure before closing, or null to stay open.</summary>
+  public int? BenchmarkSeconds { get; private init; }
+
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
   public static LightingOptions Parse(ReadOnlySpan<string> arguments) {
@@ -45,6 +48,7 @@ public readonly record struct LightingOptions(
         "--zoom" => options with { Zoom = ParseDecimal(value) ?? throw Invalid(name, "a number") },
         "--capture" => options with { Capture = value },
         "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
+        "--benchmark" => options with { BenchmarkSeconds = ParseNumber(name, value, 1) },
         var _ => throw Invalid(name, "a known option")
       };
     }

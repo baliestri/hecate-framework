@@ -20,6 +20,7 @@ are built in code.
 | Set the sun and the ambient colors             | `SetDay` in `LightingScene.cs`                                    |
 | Add a point light, and give it a color above 1 | `AddLamp` in `LightingScene.cs`                                   |
 | Make a surface glow, which is what blooms      | `CreateBall` in `Shapes.cs`, where W of the color is the emission |
+| Measure how long the frames take               | `FrameStatistics.cs`, and the loop in `Program.cs`                |
 | Move the camera over the ground                | `Move` in `LightingScene.cs`, and the loop in `Program.cs`        |
 | Build a mesh without a file                    | `Shapes.cs`                                                       |
 | Place, size, and tint a copy of a mesh         | `Place` in `LightingScene.cs`                                     |
@@ -69,6 +70,13 @@ program with exit code 1.
 | `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                                         |
 | `--capture file.png` |            | Saves one frame and exits                                                    |
 | `--time 700`         | `0`        | Milliseconds since the start that the capture shows                          |
+| `--benchmark 15`     |            | Measures the time between frames for that many seconds and exits             |
+
+### Benchmark
+
+`--benchmark` turns VSync off, ignores the first 2 seconds, and then measures. The terminal shows the number of frames
+and the percentiles 50, 95, and 99 of the time between them. A large size makes the GPU, and not the CPU, what is
+measured.
 
 ### Capture
 

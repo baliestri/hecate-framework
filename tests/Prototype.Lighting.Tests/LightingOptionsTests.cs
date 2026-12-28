@@ -25,6 +25,12 @@ public sealed class LightingOptionsTests {
     Assert.Equal(-3, options.Zoom);
   }
 
+  [Fact]
+  public void ReadsTheSecondsOfTheBenchmark() {
+    Assert.Null(LightingOptions.Parse([]).BenchmarkSeconds);
+    Assert.Equal(15, LightingOptions.Parse(["--benchmark", "15"]).BenchmarkSeconds);
+  }
+
   [Theory]
   [InlineData("day", LightPreset.Day)]
   [InlineData("dusk", LightPreset.Dusk)]
@@ -44,6 +50,7 @@ public sealed class LightingOptionsTests {
   [InlineData("--target", "NaN,0")]
   [InlineData("--zoom", "far")]
   [InlineData("--time", "-1")]
+  [InlineData("--benchmark", "0")]
   [InlineData("--capture")]
   [InlineData("--unknown")]
   public void RejectsInvalidArguments(params string[] arguments) {

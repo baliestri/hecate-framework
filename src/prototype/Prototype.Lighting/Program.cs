@@ -11,6 +11,7 @@ using Sylphie.Input;
 using Sylphie.Platform;
 
 const float MOVE_SPEED = 10; // Meters per second.
+const double WARMUP_SECONDS = 2;
 
 try {
   var options = LightingOptions.Parse(args);
@@ -36,13 +37,27 @@ try {
   var preset = options.Preset;
   var isStopped = false;
   var time = 0f;
-  var previous = Stopwatch.GetTimestamp();
+  var statistics = new FrameStatistics();
+  if (options.BenchmarkSeconds is not null) { device.SetVerticalSync(false); }
+
+  var start = Stopwatch.GetTimestamp();
+  var previous = start;
   while (true) {
     input.BeginFrame();
     if (!window.PumpEvents(input) ||
         input.WasPressed(Key.Escape)) { return 0; }
 
     var now = Stopwatch.GetTimestamp();
+    if (options.BenchmarkSeconds is { } duration) {
+      var measured = Stopwatch.GetElapsedTime(start, now).TotalSeconds - WARMUP_SECONDS;
+      if (measured > 0) { statistics.Add(Stopwatch.GetElapsedTime(previous, now)); }
+
+      if (measured >= duration) {
+        Console.WriteLine(statistics);
+        return 0;
+      }
+    }
+
     var seconds = MathF.Min((float)Stopwatch.GetElapsedTime(previous, now).TotalSeconds, 0.1f);
     previous = now;
     if (input.WasPressed(Key.Digit1)) { preset = LightPreset.Day; }
