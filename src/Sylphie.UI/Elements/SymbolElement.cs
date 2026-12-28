@@ -6,18 +6,20 @@ using System.Numerics;
 
 namespace Sylphie.UI.Elements;
 
-/// <summary>Symbol that is as tall as a line of text, or as the whole key when it is not only a mask.</summary>
+/// <summary>Symbol that is as tall as a line of text, or as the whole key when it is one.</summary>
 internal sealed class SymbolElement : Element {
   private readonly float _extra;
   private readonly InputSymbol _symbol;
   private RectangleF _area;
 
   /// <param name="symbol">Symbol to draw.</param>
-  /// <param name="look">Look of the key or the button, which is around a mask and in the place of what is not one.</param>
+  /// <param name="look">
+  ///   Look of the key or the button, which is around a symbol or, when that one is whole, in its place.
+  /// </param>
   internal SymbolElement(InputSymbol symbol, Style look) {
     _symbol = symbol;
     Align(Alignment.Center);
-    if (symbol.IsMask) { return; }
+    if (!symbol.IsWhole) { return; }
 
     _extra = look.Padding.Vertical;
     Style(new Style { Font = look.Font });
@@ -34,5 +36,6 @@ internal sealed class SymbolElement : Element {
       MathF.Round(area.Height));
 
   private protected override void DrawContent(Canvas canvas)
-    => canvas.Paint(Screen!.Atlas.GetImage(_symbol.Image), _area, _symbol.IsMask ? FindTextColor() : Vector4.One);
+    => canvas.Paint(Screen!.Atlas.GetImage(_symbol.Image, _area.Height), _area,
+      _symbol.IsMask ? FindTextColor() : Vector4.One);
 }

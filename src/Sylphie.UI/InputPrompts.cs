@@ -34,6 +34,11 @@ public sealed class InputPrompts(Func<ButtonBinding, GamepadFamily, string> getL
   /// <inheritdoc cref="Key" path="/remarks" />
   public Style Button { get; init; } = Style.Empty;
 
+  /// <summary>
+  ///   Gives a look of its own to some buttons, such as the triggers. The ones without it have <see cref="Button" />.
+  /// </summary>
+  public Func<GamepadButton, Style?> GetButtonStyle { get; init; } = _ => null;
+
   /// <summary>Space between the parts, in pixels of a screen that is 1080 pixels tall.</summary>
   public float Spacing {
     get;
@@ -47,6 +52,9 @@ public sealed class InputPrompts(Func<ButtonBinding, GamepadFamily, string> getL
   /// <summary>Names one modifier at a time. Without it, they are Ctrl, Shift, and Alt.</summary>
   public Func<Modifiers, string> GetModifierLabel { get; init; } =
     modifier => modifier == Modifiers.Control ? "Ctrl" : modifier.ToString();
+
+  internal Style GetStyle(ButtonBinding button)
+    => button.GamepadButton is { } gamepad ? GetButtonStyle(gamepad) ?? Button : Key;
 
   internal string GetLabel(ButtonBinding button, GamepadFamily family)
     => _getLabel(button, family);

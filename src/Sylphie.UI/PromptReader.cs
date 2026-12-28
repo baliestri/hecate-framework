@@ -89,7 +89,7 @@ internal static class PromptReader {
       }
 
     var button = binding with { Modifiers = Modifiers.None };
-    yield return new PromptPiece(button.GamepadButton is null ? settings.Key : settings.Button,
+    yield return new PromptPiece(settings.GetStyle(button),
       settings.GetLabel(button, state.Family), state.Symbols.Find(button, state.Family));
   }
 

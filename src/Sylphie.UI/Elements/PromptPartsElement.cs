@@ -9,10 +9,11 @@ namespace Sylphie.UI.Elements;
 internal sealed class PromptPartsElement : FragmentElement {
   private readonly InputAction _action;
   private readonly InputDevice? _device;
+  private readonly PromptLayout _layout;
   private List<PromptPiece> _pieces = [];
 
-  internal PromptPartsElement(InputAction action, InputDevice? device) {
-    (_action, _device) = (action, device);
+  internal PromptPartsElement(InputAction action, InputDevice? device, PromptLayout layout) {
+    (_action, _device, _layout) = (action, device, layout);
     AddSlot(Bind.EachFrame(ReadVersion), _ => Refresh());
   }
 
@@ -36,7 +37,20 @@ internal sealed class PromptPartsElement : FragmentElement {
     if (pieces.SequenceEqual(_pieces)) { return; }
 
     _pieces = pieces;
-    Replace([.. pieces.Select(Compose)]);
+    Element[] parts = [.. pieces.Select(Compose)];
+    Replace(IsCross(pieces) ? [Cross(parts)] : [.. parts]);
+  }
+
+  /// <summary>Whether the pieces are the four directions, each with a single button.</summary>
+  private bool IsCross(List<PromptPiece> pieces)
+    => _layout == PromptLayout.Spatial && _action is StickAction && pieces.Count == 4 &&
+       pieces.TrueForAll(piece => piece.Look is not null);
+
+  /// <summary>The pieces come in the order up, left, down, and right.</summary>
+  private Element Cross(Element[] parts) {
+    var spacing = Screen!.Prompts.Settings!.Spacing;
+    return UI.Compose.Column(spacing, UI.Compose.Row(parts[0]).Align(Alignment.Top),
+      UI.Compose.Row(spacing, parts[1..])).Align(Alignment.Left);
   }
 
   private static Element Compose(PromptPiece piece) {
@@ -46,7 +60,7 @@ internal sealed class PromptPartsElement : FragmentElement {
     };
     return piece switch {
       { Look: null } => content.Align(Alignment.Left),
-      { Symbol.IsMask: false } => content.Align(Alignment.Left),
+      { Symbol.IsWhole: true } => content.Align(Alignment.Left),
       { Look: { } look } => new CapElement(content, piece.Symbol is not null).Style(look).Align(Alignment.Left)
     };
   }

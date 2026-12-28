@@ -53,6 +53,8 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 ## Atlas
 
 - `Atlas` receives every font, in each size, and every PNG image. Using another one throws.
+- Images of up to 256 pixels with even sides also have smaller versions in it, each with half of the size of the
+  previous one. Symbols and frames use the one that fits, so their lines do not break when they are small.
 - It gathers them in an image of 2048 × 2048 pixels, or 4096 × 4096 when they do not fit. More than that throws
   `AssetException`, like files that cannot be loaded.
 - Fonts are drawn again a quarter of a second after the height of the window stops changing. Until then, the previous

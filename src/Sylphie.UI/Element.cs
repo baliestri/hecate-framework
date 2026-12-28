@@ -379,6 +379,8 @@ public abstract class Element {
     }
 
     var background = _styleMotion is null ? CurrentStyle.Background?.Look : _styleMotion.GetFill(CurrentStyle);
+    if (background is { IsMask: true } mask) { background = mask.In(FindTextColor()); }
+
     background?.Draw(canvas, Screen!, Area);
     var outline = _styleMotion is null ? CurrentStyle.Outline?.Look : _styleMotion.GetOutline(CurrentStyle);
     outline?.Draw(canvas, Scale, Area, background?.Radius ?? 0);

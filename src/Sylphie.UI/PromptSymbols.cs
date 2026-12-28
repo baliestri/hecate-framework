@@ -97,26 +97,36 @@ public sealed class PromptSymbols {
 
   private static PromptSymbols CreateDefault() {
     var set = Empty.With(Key.Up, Load("ArrowUp")).With(Key.Down, Load("ArrowDown")).With(Key.Left, Load("ArrowLeft"))
-      .With(Key.Right, Load("ArrowRight")).With(PointerButton.Left, Load("MouseLeft"))
-      .With(PointerButton.Right, Load("MouseRight")).With(PointerButton.Middle, Load("MouseMiddle"))
-      .WithWheel(Load("MouseWheel"));
-    foreach (var family in Enum.GetValues<GamepadFamily>())
-      set = set.With(family, GamepadButton.DpadUp, Load("DpadUp"))
-        .With(family, GamepadButton.DpadDown, Load("DpadDown")).With(family, GamepadButton.DpadLeft, Load("DpadLeft"))
-        .With(family, GamepadButton.DpadRight, Load("DpadRight"))
-        .With(family, GamepadStick.Left, Load("LeftStick")).With(family, GamepadStick.Right, Load("RightStick"))
-        .With(family, GamepadAxis.LeftX, Load("LeftStickX")).With(family, GamepadAxis.LeftY, Load("LeftStickY"))
-        .With(family, GamepadAxis.RightX, Load("RightStickX")).With(family, GamepadAxis.RightY, Load("RightStickY"));
+      .With(Key.Right, Load("ArrowRight")).WithWheel(LoadWhole("MouseWheel"));
+    foreach (var button in Enum.GetValues<PointerButton>()) set = set.With(button, LoadWhole($"Mouse{button}"));
+
+    foreach (var family in Enum.GetValues<GamepadFamily>()) {
+      foreach (var button in new[] {
+                 GamepadButton.DpadUp, GamepadButton.DpadDown, GamepadButton.DpadLeft, GamepadButton.DpadRight
+               })
+        set = set.With(family, button, LoadWhole($"{button}"));
+
+      foreach (var axis in new[] { GamepadAxis.LeftX, GamepadAxis.LeftY, GamepadAxis.RightX, GamepadAxis.RightY })
+        set = set.With(family, axis, LoadWhole($"{axis}".Insert(axis < GamepadAxis.RightX ? 4 : 5, "Stick")));
+
+      set = set.With(family, GamepadStick.Left, LoadWhole("LeftStick"))
+        .With(family, GamepadStick.Right, LoadWhole("RightStick"))
+        .With(family, GamepadButton.LeftStick, LoadWhole("LeftStickClick"))
+        .With(family, GamepadButton.RightStick, LoadWhole("RightStickClick"));
+    }
 
     return set.With(GamepadFamily.PlayStation, GamepadButton.South, Load("Cross"))
       .With(GamepadFamily.PlayStation, GamepadButton.East, Load("Circle"))
       .With(GamepadFamily.PlayStation, GamepadButton.West, Load("Square"))
       .With(GamepadFamily.PlayStation, GamepadButton.North, Load("Triangle"))
-      .With(GamepadFamily.Generic, GamepadButton.South, Load("FaceSouth"))
-      .With(GamepadFamily.Generic, GamepadButton.East, Load("FaceEast"))
-      .With(GamepadFamily.Generic, GamepadButton.West, Load("FaceWest"))
-      .With(GamepadFamily.Generic, GamepadButton.North, Load("FaceNorth"));
+      .With(GamepadFamily.Generic, GamepadButton.South, LoadWhole("FaceSouth"))
+      .With(GamepadFamily.Generic, GamepadButton.East, LoadWhole("FaceEast"))
+      .With(GamepadFamily.Generic, GamepadButton.West, LoadWhole("FaceWest"))
+      .With(GamepadFamily.Generic, GamepadButton.North, LoadWhole("FaceNorth"));
   }
+
+  private static InputSymbol LoadWhole(string name)
+    => Load(name) with { IsWhole = true };
 
   private static InputSymbol Load(string name)
     => new(new ImageFile(Path.Combine("Symbols", $"{name}.png")), true);

@@ -11,8 +11,8 @@ namespace Sylphie.UI.Elements;
 internal sealed class PromptElement : LinearElement {
   private readonly PromptPartsElement _parts;
 
-  internal PromptElement(InputAction action, InputDevice? device, Element? text = null)
-    : this(new PromptPartsElement(action, device), text) {
+  internal PromptElement(InputAction action, InputDevice? device, Element? text = null,
+    PromptLayout layout = PromptLayout.Inline) : this(new PromptPartsElement(action, device, layout), text) {
   }
 
   private PromptElement(PromptPartsElement parts, Element? text) : base(false, 0, [parts, text])

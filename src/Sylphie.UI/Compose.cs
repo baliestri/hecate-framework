@@ -65,9 +65,10 @@ public static class Compose {
   ///   takes no space.
   /// </remarks>
   /// <param name="action">Action of a map of the player.</param>
-  public static Element InputPrompt(InputAction action) {
+  /// <param name="layout">How to place the four buttons of a direction.</param>
+  public static Element InputPrompt(InputAction action, PromptLayout layout = PromptLayout.Inline) {
     ArgumentNullException.ThrowIfNull(action);
-    return new PromptElement(action, null);
+    return new PromptElement(action, null, layout: layout);
   }
 
   /// <summary>What to press for an action, and a text after it. The text also leaves when there is nothing to press.</summary>

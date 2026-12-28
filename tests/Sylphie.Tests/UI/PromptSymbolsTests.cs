@@ -53,11 +53,34 @@ public sealed class PromptSymbolsTests {
   }
 
   [Fact]
+  public void OnlyWhatIsWrittenOnAKeyOrAButtonIsNotWhole() {
+    var keys = Enum.GetValues<Key>().Select(key => PromptSymbols.Default.Find(key, default));
+    var pointer = Enum.GetValues<PointerButton>().Select(button => PromptSymbols.Default.Find(button, default));
+    var gamepad = Enum.GetValues<GamepadFamily>().SelectMany(family
+      => Enum.GetValues<GamepadButton>().Select(button => PromptSymbols.Default.Find(button, family)));
+    var names = keys.Concat(pointer).Concat(gamepad).OfType<InputSymbol>().Where(symbol => !symbol.IsWhole)
+      .Select(symbol => Path.GetFileNameWithoutExtension(symbol.Image.Path));
+    Assert.Equal("ArrowDown ArrowLeft ArrowRight ArrowUp Circle Cross Square Triangle",
+      string.Join(' ', names.Order(StringComparer.Ordinal)));
+  }
+
+  [Fact]
+  public void EachKindOfButtonHasItsShape() {
+    var shapes = Enum.GetValues<GamepadButton>().GroupBy(PromptFrames.GetButton).ToArray();
+    Assert.Equal(5, shapes.Length);
+    Assert.Equal([GamepadButton.LeftTrigger],
+      shapes.Single(shape => shape.Key == PromptFrames.GetButton(GamepadButton.LeftTrigger)));
+    Assert.DoesNotContain(PromptFrames.Key, shapes.Select(shape => shape.Key));
+  }
+
+  [Fact]
   public void TheSymbolsOfTheFrameworkAreFilesThatFitInTheAtlas() {
-    var atlas = new Atlas([TestScreen.Face], PromptSymbols.Default.Images);
+    ImageFile[] images = [.. PromptSymbols.Default.Images, .. PromptFrames.Images];
+    var atlas = new Atlas([TestScreen.Face], images);
     atlas.Update(1080, 0);
-    Assert.All(PromptSymbols.Default.Images, image => Assert.Equal(64, atlas.GetImage(image).Size.Y));
+    Assert.All(images, image => Assert.Equal(128, atlas.GetImage(image).Size.Y));
     var files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Symbols"), "*.png");
-    Assert.Equal(files.Length, PromptSymbols.Default.Images.Count);
+    Assert.Equal(files.Select(Path.GetFileName).Order(StringComparer.Ordinal),
+      images.Select(image => Path.GetFileName(image.Path)).Order(StringComparer.Ordinal));
   }
 }

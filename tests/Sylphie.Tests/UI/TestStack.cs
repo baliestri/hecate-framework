@@ -62,7 +62,8 @@ internal sealed class TestStack {
 
   /// <summary>Returns the image of the atlas where a rectangle comes from, or null.</summary>
   internal ImageFile? FindImage(UiQuad quad, IEnumerable<ImageFile> images)
-    => images.FirstOrDefault(image => _atlas.GetImage(image).Source == quad.Source);
+    => images.FirstOrDefault(image
+      => new[] { 8, 16, 32, 64, 128 }.Any(height => _atlas.GetImage(image, height).Source == quad.Source));
 
   /// <summary>Returns the character that a rectangle shows, or null.</summary>
   internal string? FindCharacter(UiQuad quad) {

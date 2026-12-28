@@ -21,8 +21,8 @@ public sealed class Atlas {
   private readonly FontFace[] _faces;
 
   private readonly Dictionary<FontFace, Font> _fonts = [];
-  private readonly Dictionary<ImageFile, UiImage> _images = [];
-  private readonly Dictionary<ImageFile, ImageData> _pictures = [];
+  private readonly Dictionary<ImageFile, UiImage[]> _images = [];
+  private readonly Dictionary<ImageFile, ImageData[]> _pictures = [];
   private ImageData? _image;
   private float _wait;
 
@@ -35,7 +35,8 @@ public sealed class Atlas {
     _faces = [.. fonts.Distinct()];
     if (_faces.Length == 0) { throw new ArgumentException("At least one font is needed.", nameof(fonts)); }
 
-    foreach (var image in images.Distinct()) _pictures.Add(image, ImageLoader.Load(GetPath(image.Path)));
+    foreach (var image in images.Distinct())
+      _pictures.Add(image, ImageReducer.Reduce(ImageLoader.Load(GetPath(image.Path))));
   }
 
   /// <summary>Image to give to the renderer each time that <see cref="Update" /> returns true.</summary>
@@ -84,11 +85,22 @@ public sealed class Atlas {
     if (!_pictures.ContainsKey(image)) { throw CreateMissing(image); }
   }
 
-  internal UiImage GetImage(ImageFile image) {
+  internal UiImage GetImage(ImageFile image)
+    => GetVersions(image)[0];
+
+  /// <summary>Returns the version of an image to draw with a height, in pixels: the smallest that is not smaller.</summary>
+  internal UiImage GetImage(ImageFile image, float height) {
+    var versions = GetVersions(image);
+    var index = versions.Length - 1;
+    while (index > 0 &&
+           versions[index].Size.Y < height) index--;
+
+    return versions[index];
+  }
+
+  private UiImage[] GetVersions(ImageFile image) {
     VerifyDrawn();
-    return _images.TryGetValue(image, out var picture)
-      ? picture
-      : throw CreateMissing(image);
+    return _images.TryGetValue(image, out var versions) ? versions : throw CreateMissing(image);
   }
 
   private static InvalidOperationException CreateMissing(ImageFile image)
@@ -102,7 +114,8 @@ public sealed class Atlas {
   private void Draw() {
     var fonts = _faces.ToDictionary(face => face, face => FontLoader.Load(GetPath(face.Path), face.Size * Scale));
     var parts = fonts.Select(font => (font.Key.Path, font.Value.Image))
-      .Concat(_pictures.Select(picture => (picture.Key.Path, Image: picture.Value))).ToArray();
+      .Concat(_pictures.SelectMany(picture => picture.Value.Select(image => (picture.Key.Path, Image: image))))
+      .ToArray();
     var size = SIZE;
     var places = AtlasPacker.Pack(parts, size, out var missing);
     if (missing is not null) { places = AtlasPacker.Pack(parts, size = MAXIMUM_SIZE, out missing); }
@@ -117,16 +130,17 @@ public sealed class Atlas {
     foreach (var (font, place) in fonts.Zip(places))
       _fonts[font.Key] = new Font(font.Value, place, new Size(size, size));
 
-    foreach (var (picture, place) in _pictures.Zip(places.Skip(fonts.Count))) {
-      var (width, height) = (picture.Value.Width, picture.Value.Height);
-      _images[picture.Key] = new UiImage(
-        new RectangleF((float)place.X / size, (float)place.Y / size, (float)width / size, (float)height / size),
-        new Vector2(width, height));
-    }
+    var next = fonts.Count;
+    foreach (var (file, versions) in _pictures)
+      _images[file] = [.. versions.Select(image => Locate(image, places[next++], size))];
 
     _image = new ImageData(size, size, pixels);
     DrawnScale = Scale;
   }
+
+  private static UiImage Locate(ImageData image, Point place, float size)
+    => new(new RectangleF(place.X / size, place.Y / size, image.Width / size, image.Height / size),
+      new Vector2(image.Width, image.Height));
 
   private static string GetPath(string path)
     => Path.Combine(AppContext.BaseDirectory, path);
