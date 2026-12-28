@@ -109,6 +109,16 @@ public sealed class TextInputTests {
     Assert.Equal(2, _stack.Frame().Count);
   }
 
+  [Theory]
+  [InlineData("")]
+  [InlineData("abc")]
+  public void AStillFieldCreatesNoGarbageWhileItHasTheFocus(string text) {
+    _text.Value = text;
+    _stack.Open(CreateField, true);
+    Assert.True(_stack.Screens.IsEditing);
+    Assert.Equal(0, TestLook.MeasureGarbage(_ => _stack.Draw(0.01f)));
+  }
+
   private void Type(string text)
     => _stack.Frame(() => _stack.Input.AddText(text));
 

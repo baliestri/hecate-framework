@@ -97,7 +97,8 @@ public abstract class Element {
   /// <summary>How much the characters stretch while the fonts are not drawn for the new size of the window.</summary>
   private protected float Stretch => Scale / Screen!.Atlas.DrawnScale;
 
-  private protected bool IsFocused => States.HasFlag(ElementStates.Focused);
+  /// <remarks>It is read in every frame, and HasFlag creates garbage where the runtime does not optimize it.</remarks>
+  private protected bool IsFocused => (States & ElementStates.Focused) != ElementStates.None;
 
   private protected ElementStates States { get; private set; }
 
