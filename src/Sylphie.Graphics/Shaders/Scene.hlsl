@@ -27,7 +27,7 @@ struct VertexInput {
   float4 world1 : TEXCOORD4;
   float4 world2 : TEXCOORD5;
   float4 world3 : TEXCOORD6;
-  float4 tint : TEXCOORD7;
+  float4 tint : TEXCOORD7; // a: opacity
 };
 
 struct VertexOutput {
@@ -36,6 +36,12 @@ struct VertexOutput {
   float3 normal : TEXCOORD1;
   float4 color : TEXCOORD2;
   float4 shadow : TEXCOORD3;
+  nointerpolation float opacity : TEXCOORD4;
+};
+
+struct ThinOutput {
+  float4 position : SV_Position;
+  nointerpolation float opacity : TEXCOORD0;
 };
 
 VertexOutput VSMain(VertexInput input) {
@@ -49,6 +55,7 @@ VertexOutput VSMain(VertexInput input) {
   output.normal = mul(input.normal / squaredScale, (float3x3)model);
   output.color = float4(input.color.rgb * input.tint.rgb, input.color.a);
   output.shadow = mul(world, LightViewProjection);
+  output.opacity = saturate(input.tint.a);
   return output;
 }
 
@@ -58,6 +65,28 @@ float4 VSDepth(VertexInput input) : SV_Position {
 }
 
 void PSDepth() {
+}
+
+ThinOutput VSThin(VertexInput input) {
+  ThinOutput output;
+  output.position = VSDepth(input);
+  output.opacity = input.tint.a;
+  return output;
+}
+
+// Leaves out a part of the texels, as large as what is missing in the opacity. Each square of 5 by 5 has every threshold
+// once, wherever it starts. The filter of the shadows is as large, so it finds the same amount in every position.
+void PSThinShadow(ThinOutput input) {
+  uint2 place = (uint2)input.position.xy;
+  uint threshold = (place.x + place.y * 2) % 5 * 5 + (place.x * 2 + place.y) % 5;
+  clip(input.opacity - (threshold + 0.5) / 25);
+}
+
+// The same for what the occlusion reads. It compares neighbor pixels, which stay together in blocks of 2 by 2.
+void PSThinOcclusion(ThinOutput input) {
+  static const uint THRESHOLDS[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+  uint2 place = (uint2)input.position.xy / 2 % 4;
+  clip(input.opacity - (THRESHOLDS[place.y * 4 + place.x] + 0.5) / 16);
 }
 
 float SampleShadow(float4 position, float3 normal) {
@@ -97,5 +126,6 @@ float4 PSMain(VertexOutput input) : SV_Target0 {
     float attenuation = falloff * falloff / (1 + distance * distance);
     light += color * saturate(dot(normal, offset / max(distance, 0.001))) * attenuation * occlusion;
   }
-  return float4(input.color.rgb * (light + input.color.a), 1);
+  // The only place where the color is multiplied by the opacity.
+  return float4(input.color.rgb * (light + input.color.a), 1) * input.opacity;
 }

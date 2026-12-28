@@ -19,6 +19,9 @@
     <Shader Include="Scene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="Depth.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSDepth" />
     <Shader Include="Depth.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSDepth" />
+    <Shader Include="Thin.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSThin" />
+    <Shader Include="ThinShadow.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSThinShadow" />
+    <Shader Include="ThinOcclusion.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSThinOcclusion" />
     <Shader Include="Post.vert" Source="Shaders/Post.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Occlusion.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSOcclusion" />
     <Shader Include="Bright.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSBright" />

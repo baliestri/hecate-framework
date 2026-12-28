@@ -20,6 +20,9 @@ public sealed class LightingScene {
   /// <summary>Lamps of <see cref="LightPreset.Lamps" /> when no other number is asked for.</summary>
   public const int DEFAULT_LAMPS = 64;
 
+  /// <summary>Seconds that the shapes of <see cref="LightPreset.Fade" /> take to vanish and come back.</summary>
+  public const float FADE_SECONDS = 8;
+
   private const float LAMP_HEIGHT = 1.4f;
   private const float RING_RADIUS = 4.2f;
 
@@ -34,17 +37,21 @@ public sealed class LightingScene {
   private readonly MeshId _box;
   private readonly MeshId _bulb;
   private readonly MeshId _column;
+  private readonly MeshId _ring;
 
   /// <summary>Creates the scene from the meshes of <see cref="CreateMeshes" />, in the same order.</summary>
   public LightingScene(IReadOnlyList<MeshId> meshes) {
     ArgumentNullException.ThrowIfNull(meshes);
-    if (meshes.Count != 4) { throw new ArgumentException("The scene has four meshes.", nameof(meshes)); }
+    if (meshes.Count != 5) { throw new ArgumentException("The scene has five meshes.", nameof(meshes)); }
 
-    (_box, _column, _ball, _bulb) = (meshes[0], meshes[1], meshes[2], meshes[3]);
+    (_box, _column, _ball, _bulb, _ring) = (meshes[0], meshes[1], meshes[2], meshes[3], meshes[4]);
   }
 
   /// <summary>Lamps that <see cref="LightPreset.Lamps" /> has.</summary>
   public int LampCount { get; init; } = DEFAULT_LAMPS;
+
+  /// <summary>Opacity that the shapes of <see cref="LightPreset.Fade" /> keep, or null to follow the time.</summary>
+  public float? Opacity { get; init; }
 
   /// <summary>Returns the target of the camera after a move over the screen, which stops at the end of the ground.</summary>
   /// <param name="target">Where the camera looks.</param>
@@ -56,17 +63,18 @@ public sealed class LightingScene {
     return Vector3.Clamp(moved, -half, half) with { Y = target.Y };
   }
 
-  /// <summary>Returns the meshes to send to the renderer: a box, a column, a ball, and a bulb that glows.</summary>
+  /// <summary>Returns the meshes to send to the renderer: a box, a column, a ball, a bulb that glows, and a ring.</summary>
   public static MeshData[] CreateMeshes()
     => [
       Shapes.CreateBox("Box"), Shapes.CreateColumn("Column", 32), Shapes.CreateBall("Ball", 16, 32, 0),
-      Shapes.CreateBall("Bulb", 8, 16, 4)
+      Shapes.CreateBall("Bulb", 8, 16, 4), Shapes.CreateRing("Ring", 48, 24)
     ];
 
   /// <summary>Adds the shapes and the lights of a moment to the frame, which the caller clears.</summary>
   public void Fill(RenderFrame frame, LightPreset preset, float seconds) {
     ArgumentNullException.ThrowIfNull(frame);
     if (preset is LightPreset.Wide or LightPreset.Lamps) { AddColumns(frame); }
+    else if (preset is LightPreset.Fade) { AddFading(frame, seconds); }
     else { AddShapes(frame); }
 
     switch (preset) {
@@ -80,7 +88,7 @@ public sealed class LightingScene {
         SetNight(frame);
         AddRing(frame, seconds);
         break;
-      case LightPreset.Wide:
+      case LightPreset.Wide or LightPreset.Fade:
         SetDay(frame, seconds + DAY_SECONDS / 4); // From the side of the screen, where the shadows are easier to see.
         break;
       case LightPreset.Lamps:
@@ -92,10 +100,57 @@ public sealed class LightingScene {
     }
   }
 
-  private void AddShapes(RenderFrame frame) {
+  /// <summary>Starts whole, vanishes in the middle, and comes back.</summary>
+  private static float GetOpacity(float seconds)
+    => (1 + MathF.Cos(MathF.Tau * seconds / FADE_SECONDS)) / 2;
+
+  /// <summary>Adds what vanishes, and what does not and is behind it or in front of it.</summary>
+  private void AddFading(RenderFrame frame, float seconds) {
+    var opacity = Opacity ?? GetOpacity(seconds);
+    AddGround(frame);
+    // Between the ground and two walls, where the occlusion is strong.
+    Place(frame, _box, new Vector3(2), new Vector3(-5.9f, 0, -5.9f), 0xC2543B, opacity);
+
+    // A plane, with something behind it.
+    Place(frame, _ball, new Vector3(1.4f), new Vector3(3.2f, 0.7f, -5.6f), 0xE8E8E8);
+    Place(frame, _column, new Vector3(0.6f, 2.2f, 0.6f), new Vector3(4.6f, 0, -5.8f), 0xD9A441);
+    Place(frame, _box, new Vector3(3.6f, 2.6f, 0.12f), new Vector3(3.8f, 0, -4), 0x3F7FBF, opacity);
+
+    // A closed shape that hides a part of itself.
+    Place(frame, _ring, new Vector3(3, 4, 3), new Vector3(-4.8f, 0, 4.4f), 0x5FD9B4, opacity);
+
+    // Different meshes, one behind the other.
+    Place(frame, _column, new Vector3(1.1f, 2.4f, 1.1f), new Vector3(-1.6f, 0, -1.6f), 0xC2543B, opacity);
+    Place(frame, _box, new Vector3(1.2f, 1.6f, 1.2f), new Vector3(0, 0, 0), 0xD9A441, opacity);
+    Place(frame, _ball, new Vector3(1.3f), new Vector3(1.5f, 0.65f, 1.5f), 0x3F7FBF, opacity);
+
+    // Two that cross each other, with the same center.
+    Place(frame, _box, new Vector3(2.6f, 1.2f, 0.6f), new Vector3(5, 0, 0.6f), 0x5FD9B4, opacity);
+    Place(frame, _column, new Vector3(1.1f, 1.6f, 2.8f), new Vector3(5, 0, 0.6f), 0xC2543B, opacity);
+
+    // Behind something opaque.
+    Place(frame, _ball, new Vector3(1.6f), new Vector3(-5.4f, 0.8f, -0.6f), 0xD9A441, opacity);
+    Place(frame, _column, new Vector3(0.7f, 2.2f, 0.7f), new Vector3(-4.4f, 0, 0.4f), 0xE6E1D6);
+
+    // Something that glows.
+    Place(frame, _bulb, new Vector3(0.9f), new Vector3(-0.6f, 0.6f, 4.6f), 0xFFB45A, opacity);
+
+    // Copies of the same mesh, from large to small, that go from one side to the other.
+    var move = MathF.Sin(seconds * 0.8f) / 2;
+    for (var index = 0; index < 5; index++)
+      Place(frame, _box, new Vector3(0.9f / (1 + index)), new Vector3(2 + index * 0.9f + move, 0, 5.4f), 0xA366FF,
+        opacity);
+  }
+
+  /// <summary>Adds the ground and the two walls that the camera sees.</summary>
+  private void AddGround(RenderFrame frame) {
     Place(frame, _box, new Vector3(14, 0.2f, 14), new Vector3(0, -0.2f, 0), 0x8C8F99);
     Place(frame, _box, new Vector3(0.3f, 3.4f, 14.3f), new Vector3(-7.15f, 0, -0.15f), 0xB9B4A8);
     Place(frame, _box, new Vector3(14, 3.4f, 0.3f), new Vector3(0, 0, -7.15f), 0xB9B4A8);
+  }
+
+  private void AddShapes(RenderFrame frame) {
+    AddGround(frame);
     Place(frame, _box, new Vector3(1.2f, 3, 1.2f), new Vector3(-4.5f, 0, -4.5f), 0xC2543B);
     Place(frame, _box, new Vector3(3, 1, 1.5f), new Vector3(2.5f, 0, -3.5f), 0x3F7FBF);
     Place(frame, _column, new Vector3(0.7f, 2.6f, 0.7f), new Vector3(-5, 0, 1.5f), 0xE6E1D6);
@@ -180,7 +235,8 @@ public sealed class LightingScene {
       new MeshInstance(Matrix4x4.CreateScale(0.3f) * Matrix4x4.CreateTranslation(position), color));
   }
 
-  private static void Place(RenderFrame frame, MeshId mesh, Vector3 size, Vector3 position, uint rgb)
+  private static void Place(RenderFrame frame, MeshId mesh, Vector3 size, Vector3 position, uint rgb, float opacity = 1)
     => frame.AddInstance(mesh,
-      new MeshInstance(Matrix4x4.CreateScale(size) * Matrix4x4.CreateTranslation(position), LinearColor.FromRgb(rgb)));
+      new MeshInstance(Matrix4x4.CreateScale(size) * Matrix4x4.CreateTranslation(position),
+        LinearColor.FromRgb(rgb) with { W = opacity }));
 }

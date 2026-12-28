@@ -12,6 +12,8 @@ namespace Sylphie.Graphics;
 internal readonly record struct Bounds(Vector3 Minimum, Vector3 Maximum) {
   internal static Bounds Empty => new(new Vector3(float.PositiveInfinity), new Vector3(float.NegativeInfinity));
 
+  internal Vector3 Center => (Minimum + Maximum) / 2;
+
   internal bool IsEmpty => Minimum.X > Maximum.X;
 
   internal static Bounds Of(ReadOnlySpan<MeshVertex> vertices) {
@@ -27,7 +29,7 @@ internal readonly record struct Bounds(Vector3 Minimum, Vector3 Maximum) {
 
   /// <summary>Returns a box around this one after a transform, which turning can make larger than needed.</summary>
   internal Bounds Transform(in Matrix4x4 matrix) {
-    var center = Vector3.Transform((Minimum + Maximum) / 2, matrix);
+    var center = Vector3.Transform(Center, matrix);
     var half = (Maximum - Minimum) / 2;
     var reach = Vector3.Abs(new Vector3(matrix.M11, matrix.M12, matrix.M13)) * half.X +
                 Vector3.Abs(new Vector3(matrix.M21, matrix.M22, matrix.M23)) * half.Y +

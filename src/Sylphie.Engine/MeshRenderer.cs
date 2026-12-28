@@ -16,7 +16,8 @@ public struct MeshRenderer : IComponent {
   public MeshId Mesh;
 
   /// <summary>
-  ///   Linear color that multiplies the ones of the mesh. One keeps them, and zero makes everything black.
+  ///   Linear color that multiplies the ones of the mesh, with the opacity in W. One keeps them, and zero, which is where
+  ///   it starts, shows nothing.
   /// </summary>
   public Vector4 Tint;
 }

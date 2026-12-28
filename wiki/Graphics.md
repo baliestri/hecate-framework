@@ -20,7 +20,7 @@ using var window = new SdlWindow(640, 360, "Capture");
 using var device = new GpuDevice(window);
 using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
 
-var white = new Vector4(1, 1, 1, 0); // W is emission, not transparency.
+var white = new Vector4(1, 1, 1, 0); // W of a vertex is emission.
 var triangle = renderer.AddMesh(new MeshData("Triangle", [
   new MeshVertex(new Vector3(-1, -1, 0), Vector3.UnitZ, white),
   new MeshVertex(new Vector3(1, -1, 0), Vector3.UnitZ, white),
@@ -87,19 +87,19 @@ below 4 ms.
 `RenderFrame` is made to be reused: `Clear` empties the instances, the lights, and the overlay, and keeps the memory,
 the matrices, and the colors. It only forgets the meshes that the last frame did not draw.
 
-| Member                        | Meaning                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| `View`, `Projection`          | The camera; [`OrbitCamera`](Engine.md#camera) provides both               |
-| `AddInstance`                 | One copy of a mesh, with its matrix and a tint that multiplies its colors |
-| `AddLight`                    | A point light with a position, a radius, and a color; at most 256         |
-| `SunDirection`, `SunColor`    | The sun; the direction is a unit vector from the scene **to** the sun     |
-| `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere                    |
-| `AddOverlay`                  | A rectangle over the scene; [UI](UI.md) produces them                     |
+| Member                        | Meaning                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `View`, `Projection`          | The camera; [`OrbitCamera`](Engine.md#camera) provides both                             |
+| `AddInstance`                 | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency) |
+| `AddLight`                    | A point light with a position, a radius, and a color; at most 256                       |
+| `SunDirection`, `SunColor`    | The sun; the direction is a unit vector from the scene **to** the sun                   |
+| `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere                                  |
+| `AddOverlay`                  | A rectangle over the scene; [UI](UI.md) produces them                                   |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
 
-- Instances of the same mesh are drawn together, whatever the order in which they were added.
+- Opaque instances of the same mesh are drawn together, whatever the order in which they were added.
 - Colors of lights can go above 1.
 - A light has no effect from its radius on. Only the sun casts shadows.
 
@@ -115,14 +115,57 @@ A frame accepts `RenderFrame.MAXIMUM_LIGHTS` point lights, which is 256, and one
 - The height does not count. Lights on several floors of a building, one over the other, are all calculated in each of
   the floors.
 
+### Transparency
+
+The W of the tint of an instance is its opacity. It makes a solid object vanish little by little, such as a wall that
+hides the scene, or shows the ghost of something that is being placed:
+
+```csharp
+var ghost = LinearColor.FromRgb(0x5FD9B4) with { W = 0.4f };
+frame.AddInstance(mesh, new MeshInstance(place, ghost));
+```
+
+| W                    | Result          |
+| -------------------- | --------------- |
+| 1 or more            | Opaque          |
+| Between 0 and 1      | Transparent     |
+| 0 or less, and `NaN` | Does not appear |
+
+What is transparent is drawn after everything opaque, from the farthest to the closest:
+
+- **Itself:** only the closest surface of the instance appears. A piece of furniture that vanishes does not show what it
+  has inside, and a model made of several instances shows each one through the others.
+- **Order:** the distance is the one of the center of the box around the instance, in the direction that the camera
+  looks. Equal distances follow the number of the mesh, and then the order in which the instances were added.
+- **Light:** it receives light and shadows as if it were opaque. Emission vanishes with the color, and the glow around
+  it before that, because bloom only takes what is bright enough.
+- **Shadow and ambient occlusion:** both get weaker together with the opacity, in 25 and in 16 steps. In a slow change
+  the steps of a dark shadow can be noticed. Where the shadows of two transparent instances meet, they do not add up.
+- **Opacity of 0:** the instance casts no shadow, but still counts for [the area with
+  shadows](#the-area-with-shadows) while it is in the frame, so that the other shadows stay as they are. Do not add
+  what will not come back.
+
+The order is of whole instances, which has limits:
+
+- Where two transparent instances cross, one can hide the other instead of showing it.
+- The center of something large, or much larger than what is next to it, can be farther than the part that is seen. What
+  should appear through it is hidden.
+
+The final color is multiplied by the opacity once, in linear space, at the end of the shader, and is blended before bloom
+and tone mapping.
+
+Each transparent instance is drawn by itself, twice, while the opaque ones are drawn together for each mesh. With 2000
+instances on an RTX 3060, at 1920 × 1080, a frame takes 0.5 ms of the CPU when all of them are opaque, 1.4 ms with 10%
+transparent, and 3 ms when all of them are.
+
 ## Rendering
 
 - `Render` draws and presents. It returns false when there was nothing to show, such as with the window minimized.
   Nothing waits for VSync in that case, so the loop should pause by itself.
 - `Capture` draws outside the window, at any size, waits for the GPU, and writes a PNG file. The window may stay
   hidden behind others.
-- Each frame goes through the shadow map of the sun, ambient occlusion, the scene with 4× MSAA, bloom, and tone
-  mapping. The overlay comes last and none of them changes its colors.
+- Each frame goes through the shadow map of the sun, ambient occlusion, the scene with 4× MSAA, what is transparent in
+  it, bloom, and tone mapping. The overlay comes last and none of them changes its colors.
 
 ### The area with shadows
 

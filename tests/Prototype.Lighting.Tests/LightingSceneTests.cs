@@ -9,7 +9,7 @@ namespace Prototype.Lighting.Tests;
 
 public sealed class LightingSceneTests {
   private readonly static MeshId _bulb = new(3);
-  private readonly LightingScene _scene = new([new MeshId(0), new MeshId(1), new MeshId(2), _bulb]);
+  private readonly LightingScene _scene = new([new MeshId(0), new MeshId(1), new MeshId(2), _bulb, new MeshId(4)]);
 
   [Theory]
   [InlineData(LightPreset.Day, 0)]
@@ -55,6 +55,7 @@ public sealed class LightingSceneTests {
   [InlineData(LightPreset.Night)]
   [InlineData(LightPreset.Wide)]
   [InlineData(LightPreset.Lamps)]
+  [InlineData(LightPreset.Fade)]
   public void TheSameMomentGivesTheSameFrame(LightPreset preset) {
     var (first, second) = (Fill(preset, 4.25f), Fill(preset, 4.25f));
     Assert.Equal(first.SunDirection, second.SunDirection);
@@ -76,6 +77,42 @@ public sealed class LightingSceneTests {
   }
 
   [Fact]
+  public void TheShapesVanishAndComeBack() {
+    Assert.Equal(1, GetOpacities(0).Min(), 5);
+    Assert.Equal(0, GetOpacities(LightingScene.FADE_SECONDS / 2).Min(), 5);
+    Assert.Equal(1, GetOpacities(LightingScene.FADE_SECONDS).Min(), 5);
+    Assert.All(Enumerable.Range(0, 100).SelectMany(step => GetOpacities(step * 0.1f)),
+      opacity => Assert.InRange(opacity, 0, 1));
+  }
+
+  [Fact]
+  public void SomethingStaysBehindAndInFrontOfWhatVanishes() {
+    var opacities = GetOpacities(LightingScene.FADE_SECONDS / 2);
+    Assert.Equal(2, opacities.Distinct().Count());
+    Assert.True(opacities.Count(opacity => opacity >= 1) > 3); // More than the ground and the walls.
+  }
+
+  [Fact]
+  public void AFixedOpacityDoesNotFollowTheTime() {
+    var scene = new LightingScene([new MeshId(0), new MeshId(1), new MeshId(2), _bulb, new MeshId(4)])
+      { Opacity = 0.3f };
+    foreach (var seconds in new[] { 0, 1.7f, 4 }) {
+      var frame = new RenderFrame();
+      scene.Fill(frame, LightPreset.Fade, seconds);
+      Assert.Equal([0.3f, 1], GetOpacities(frame).Distinct().Order());
+    }
+  }
+
+  [Theory]
+  [InlineData(LightPreset.Day)]
+  [InlineData(LightPreset.Dusk)]
+  [InlineData(LightPreset.Night)]
+  [InlineData(LightPreset.Wide)]
+  [InlineData(LightPreset.Lamps)]
+  public void OnlyOnePresetIsTransparent(LightPreset preset)
+    => Assert.All(GetOpacities(Fill(preset, 4)), opacity => Assert.Equal(1, opacity));
+
+  [Fact]
   public void TheWideGroundIsFullOfColumns() {
     var frame = Fill(LightPreset.Wide, 0);
     var ground = frame.GetInstances(new MeshId(0)).ToArray().Max(box => box.World.M11);
@@ -93,7 +130,8 @@ public sealed class LightingSceneTests {
   [InlineData(100)]
   [InlineData(RenderFrame.MAXIMUM_LIGHTS)]
   public void TheLampsAreAllOverTheWideGround(int count) {
-    var scene = new LightingScene([new MeshId(0), new MeshId(1), new MeshId(2), _bulb]) { LampCount = count };
+    var scene = new LightingScene([new MeshId(0), new MeshId(1), new MeshId(2), _bulb, new MeshId(4)])
+      { LampCount = count };
     var frame = new RenderFrame();
     scene.Fill(frame, LightPreset.Lamps, 3.5f);
     Assert.Equal(count, frame.Lights.Count);
@@ -124,6 +162,14 @@ public sealed class LightingSceneTests {
   [Fact]
   public void RefusesAnotherNumberOfMeshes()
     => Assert.Throws<ArgumentException>(() => new LightingScene([new MeshId(0)]));
+
+  private float[] GetOpacities(float seconds)
+    => GetOpacities(Fill(LightPreset.Fade, seconds));
+
+  private static float[] GetOpacities(RenderFrame frame)
+    => [
+      .. frame.Meshes.SelectMany(mesh => frame.GetInstances(mesh).ToArray()).Select(instance => instance.Tint.W)
+    ];
 
   private RenderFrame Fill(LightPreset preset, float seconds) {
     var frame = new RenderFrame();

@@ -63,6 +63,32 @@ public static class Shapes {
     return new MeshData(name, [.. vertices], [.. indices]);
   }
 
+  /// <summary>Creates a ring that lies on the ground, as thick as the hole is wide.</summary>
+  public static MeshData CreateRing(string name, int segments, int sides) {
+    const float TUBE = 1 / 6f;
+    ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3);
+    ArgumentOutOfRangeException.ThrowIfLessThan(sides, 3);
+    var color = new Vector4(1, 1, 1, 0);
+    var vertices = new List<MeshVertex>();
+    var indices = new List<uint>();
+    for (var segment = 0; segment < segments; segment++) {
+      var (sine, cosine) = MathF.SinCos(MathF.Tau * segment / segments);
+      var outward = new Vector3(cosine, 0, sine);
+      for (var side = 0; side < sides; side++) {
+        var (height, reach) = MathF.SinCos(MathF.Tau * side / sides);
+        var normal = outward * reach + Vector3.UnitY * height;
+        vertices.Add(new MeshVertex(outward * (0.5f - TUBE) + Vector3.UnitY * TUBE + normal * TUBE, normal, color));
+        var here = (uint)(segment * sides + side);
+        var above = (uint)(segment * sides + (side + 1) % sides);
+        var next = (uint)((segment + 1) % segments * sides + side);
+        var nextAbove = (uint)((segment + 1) % segments * sides + (side + 1) % sides);
+        indices.AddRange([here, above, nextAbove, here, nextAbove, next]);
+      }
+    }
+
+    return new MeshData(name, [.. vertices], [.. indices]);
+  }
+
   /// <summary>Creates a sphere around the origin, which glows when the emission is above zero.</summary>
   public static MeshData CreateBall(string name, int rings, int segments, float emission) {
     ArgumentOutOfRangeException.ThrowIfLessThan(rings, 2);

@@ -31,7 +31,7 @@ A showcase demonstrates one capability of the framework by itself: it is an exam
 | [Authentication](prototypes/authentication/Home.md) | Showcase of accounts in a server, passwords, and tickets                              |
 | [Input](prototypes/input/Home.md)                   | Showcase of actions, controllers, and changing the bindings                           |
 | [Interface](prototypes/interface/Home.md)           | Showcase of controls, layout, text, dragging, and a HUD                               |
-| [Lighting](prototypes/lighting/Home.md)             | Showcase of the sun, point lights, shadows, and glow                                  |
+| [Lighting](prototypes/lighting/Home.md)             | Showcase of the sun, point lights, shadows, glow, and transparency                    |
 | [Network](prototypes/network/Home.md)               | Showcase of a server, its clients, and why connections end                            |
 | [Scene](prototypes/scene/Home.md)                   | Showcase of models, entities, the isometric camera, and picking                       |
 | [Coverage](prototypes/Coverage.md)                  | Each capability of the modules, and the showcase that has it                          |
