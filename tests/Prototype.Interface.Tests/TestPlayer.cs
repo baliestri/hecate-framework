@@ -15,7 +15,7 @@ internal sealed class TestPlayer {
   private readonly Canvas _canvas = new(_atlas);
 
   public TestPlayer(Page page) {
-    Stage = new InterfaceStage(_atlas, Input, page) { IsAnimated = false };
+    Stage = new InterfaceStage(_atlas, Input, (button, _) => button.ToString(), page) { IsAnimated = false };
     Run();
   }
 

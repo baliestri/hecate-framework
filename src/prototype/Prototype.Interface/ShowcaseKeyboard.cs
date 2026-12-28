@@ -15,11 +15,19 @@ public static class ShowcaseKeyboard {
         new KeyboardPage("ABC", "1234567890", "QWERTYUIOP", "ASDFGHJKL\"", "ZXCVBNM;:!"),
         new KeyboardPage("áé", "áàâãéêíóôõ", "úüçÁÀÂÃÉÊÍ", "ÓÔÕÚÜÇ")
       ],
-      Help = "X deletes   Y space   LB/RB move   Start writes   B hides",
+      Help = ComposeHelp,
       KeySize = 60,
       Panel = ShowcaseTheme.Dialog,
       Transition = ShowcaseTheme.Rise,
       Line = ShowcaseTheme.Field,
       Key = ShowcaseTheme.Key
     };
+
+  /// <summary>Shows the buttons of the keyboard, with the symbols of the controller in use.</summary>
+  private static Element ComposeHelp()
+    => Compose.Row(18, Compose.InputHint("deletes", InterfaceActions.Delete),
+      Compose.InputHint("space", InterfaceActions.Space),
+      Compose.Row(6, Compose.InputPrompt(InterfaceActions.CaretBack),
+        Compose.InputHint("move", InterfaceActions.CaretForward)),
+      Compose.InputHint("writes", InterfaceActions.Submit), Compose.InputHint("hides", InterfaceActions.Back));
 }

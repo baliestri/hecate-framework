@@ -38,13 +38,13 @@ The menu separates them in what everything uses, the controls, and examples made
 | Keep a list apart from the screen that shows it                      | `ShapeList.cs`                                             |
 | Give an element an action of its own, such as removing a row         | `ComposeRow` in `LayoutPage.cs`                            |
 | Write in a field, with a limit and a counter                         | `TextPage.cs`                                              |
-| Give a keyboard to who uses a controller                             | `ShowcaseKeyboard.cs`                                      |
+| Give a keyboard to who uses a controller, with its commands          | `ShowcaseKeyboard.cs`                                      |
 | Ask the window for typed text                                        | The loop in `Program.cs`                                   |
 | Carry something from one place to another                            | `ComposeSlot` in `DragPage.cs`                             |
 | Keep the state of a game apart from the interface                    | `HudState.cs`                                              |
 | Show a bar, notices that end, and a name over a place of the window  | `HudPage.cs`                                               |
 | Draw a game behind the interface                                     | `Draw` in `InterfaceStage.cs` and `HudPage.cs`             |
-| Load fonts and pictures                                              | `CreateAtlas` in `ShowcaseTheme.cs` and `ShapePictures.cs` |
+| Load fonts, pictures, and symbols                                    | `CreateAtlas` in `ShowcaseTheme.cs` and `ShapePictures.cs` |
 | Test a screen without a window                                       | `TestPlayer.cs` in the tests                               |
 
 ## Modules

@@ -11,8 +11,14 @@ public sealed record VirtualKeyboard {
   /// <summary>Width and height of a key, in pixels of a screen that is 1080 pixels tall.</summary>
   public float KeySize { get; init; } = 64;
 
-  /// <summary>Explanation of the buttons of the controller, below the keys, or null.</summary>
-  public string? Help { get; init; }
+  /// <summary>
+  ///   Composes the explanation of the buttons of the controller, below the keys, each time that the keyboard appears.
+  /// </summary>
+  /// <remarks>
+  ///   <see cref="Compose.InputHint" /> shows the actions of <see cref="InterfaceActions.TextMap" /> with the symbols of
+  ///   the controller.
+  /// </remarks>
+  public Func<Element>? Help { get; init; }
 
   /// <summary>Look of the whole keyboard.</summary>
   public Style Panel { get; init; } = Style.Empty;

@@ -130,6 +130,24 @@ public sealed class VirtualKeyboardTests {
     Assert.True(IsShown());
   }
 
+  [Fact]
+  public void TheHelpFollowsTheController() {
+    var test = new TestPrompts(keyboard: _keyboard with {
+      Help = () => Compose.Row(Compose.InputHint("a", InterfaceActions.Delete),
+        Compose.InputHint("b", InterfaceActions.Space))
+    });
+    test.Stack.Open(CreateField, true);
+    test.UseGamepad(GamepadFamily.PlayStation);
+    Assert.EndsWith("(Squarea(Triangleb", test.Read(), StringComparison.Ordinal);
+    test.UseGamepad();
+    Assert.EndsWith("(XWesta(XNorthb", test.Read(), StringComparison.Ordinal);
+    // It is composed again each time that the keyboard appears.
+    test.Stack.Press(Key.LeftShift);
+    Assert.DoesNotContain("(", test.Read(), StringComparison.Ordinal);
+    test.UseGamepad(GamepadFamily.PlayStation);
+    Assert.EndsWith("(Squarea(Triangleb", test.Read(), StringComparison.Ordinal);
+  }
+
   private Screen Open(Func<Element> compose) {
     var screen = _stack.Open(compose, true);
     // Any button makes the controller the device in use.

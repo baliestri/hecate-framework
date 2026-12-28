@@ -27,7 +27,7 @@ internal sealed class KeyboardView {
         _keyboard.Pages.Count > 1 ? Compose.Row(SPACING, _keyboard.Pages.Select(ComposeButton)) : null,
         Compose.Column(_keyboard.Pages.Select((_, index) => Compose.When(() => _page.Value == index,
           () => ComposePage(index)))),
-        _keyboard.Help is { } help ? Compose.Text(help).Align(Alignment.Top) : null)
+        _keyboard.Help is { } help ? Compose.Stack(help()).Align(Alignment.Top) : null)
       .Style(_keyboard.Panel).Align(Alignment.Bottom);
     return _keyboard.Transition is { } transition ? keyboard.Transition(transition) : keyboard;
   }

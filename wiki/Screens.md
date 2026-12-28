@@ -408,13 +408,16 @@ Who writes with a controller needs keys on the screen. The game gives the charac
 var screens = new ScreenStack(atlas) {
   Keyboard = new VirtualKeyboard {
     Pages = [new KeyboardPage("abc", "qwertyuiop", "asdfghjklç", "zxcvbnm,."), new KeyboardPage("áé", "áàâãéêíóôõú")],
-    Panel = panel, Key = key, Help = "X apaga   Y espaço   LB/RB cursor   Start envia   B volta"
+    Panel = panel, Key = key,
+    Help = () => Compose.Row(16, Compose.InputHint("apaga", InterfaceActions.Delete),
+      Compose.InputHint("espaço", InterfaceActions.Space), Compose.InputHint("envia", InterfaceActions.Submit))
   }
 };
 ```
 
 - It appears when a field has the focus and the controller was the last device used, and disappears when the player
   uses the keyboard or the mouse. It shows the text being written, because it may cover the field.
+- `Help` composes any content below the keys, such as its [commands](#commands) with the symbols of the controller.
 - With a `Transition`, it enters and leaves like any other element.
 - X deletes, Y writes a space, the shoulder buttons move the caret, and Start runs `onSubmit` and hides it. Holding X,
   Y, or a shoulder button repeats it.
