@@ -17,9 +17,10 @@ internal struct LightingUniforms {
   internal LightVectors LightPositions;
   internal LightVectors LightColors;
 
-  internal static LightingUniforms Create(RenderFrame frame, uint width, uint height, uint shadowSize) {
+  internal static LightingUniforms Create(RenderFrame frame, uint width, uint height, uint shadowSize,
+    in ShadowArea shadow) {
     var result = new LightingUniforms {
-      SunDirection = new Vector4(frame.SunDirection, 0),
+      SunDirection = new Vector4(frame.SunDirection, shadow.Texel / shadow.Depth),
       SunColor = new Vector4(frame.SunColor, 0),
       AmbientSky = new Vector4(frame.AmbientSky, 0),
       AmbientGround = new Vector4(frame.AmbientGround, 0),

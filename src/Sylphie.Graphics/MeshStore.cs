@@ -23,6 +23,18 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
     _meshes.Clear();
   }
 
+  /// <summary>Returns a box around every instance of a frame.</summary>
+  internal Bounds GetBounds(RenderFrame frame) {
+    var result = Bounds.Empty;
+    foreach (var mesh in frame.Meshes) {
+      var bounds = _meshes[mesh.Index].Bounds;
+      foreach (ref readonly var instance in frame.GetInstances(mesh))
+        result = result.Union(bounds.Transform(instance.World));
+    }
+
+    return result;
+  }
+
   internal MeshId Add(MeshData mesh) {
     if (mesh.Vertices.Length == 0 ||
         mesh.Indices.Length == 0) {
@@ -36,7 +48,7 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
         SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
       indices = CreateFilled(MemoryMarshal.AsBytes(mesh.Indices.AsSpan()),
         SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX);
-      _meshes.Add(new GpuMesh(vertices, indices, (uint)mesh.Indices.Length));
+      _meshes.Add(new GpuMesh(vertices, indices, (uint)mesh.Indices.Length, Bounds.Of(mesh.Vertices)));
       return new MeshId(_meshes.Count - 1);
     }
     catch {
