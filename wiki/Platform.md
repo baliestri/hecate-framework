@@ -77,9 +77,14 @@ using var output = new AudioOutput(window, mixer.Read);
 ```csharp
 Console.WriteLine(window.GetLabel(Key.C.With(Modifiers.Control))); // Ctrl+C
 Console.WriteLine(window.GetLabel(GamepadButton.South));           // A, or Cross on PlayStation
+Console.WriteLine(window.GetLabel(GamepadButton.South, GamepadFamily.Nintendo)); // B
 ```
 
-Keys follow the layout of the player's keyboard. The names are in English, so a game replaces the ones that it wants to
+Without a [family](Input.md#families-of-controllers), it uses the one of the controller in use. The other form is for the
+choice of the player, and for the [commands on the screen](Screens.md#commands).
+
+Keys follow the layout of the player's keyboard. When the player changes it with the window open, `PumpEvents` calls
+`InputState.ChangeLayout`. The names are in English, so a game replaces the ones that it wants to
 translate. Unlike the key names of SDL, they do not change while an accent is pending in another program.
 
 ## Rules of use
