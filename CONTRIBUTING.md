@@ -135,5 +135,4 @@ the smallest steps that reproduce the problem.
 
 ## License
 
-Sylphie is [proprietary](LICENSE.md). By contributing, you allow its owner to use, change, and distribute your
-contribution as part of it, under the current license or any other one chosen later.
+By contributing, you agree that your contributions are licensed under the [zlib/libpng License](LICENSE.md).

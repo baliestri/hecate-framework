@@ -136,7 +136,7 @@ blocks.
 
 ## License
 
-Sylphie Framework is proprietary software, with all rights reserved. See the [license](LICENSE.md).
+Sylphie Framework is released under the [zlib/libpng License](LICENSE.md).
 
 The libraries that it uses keep their own licenses.
 
