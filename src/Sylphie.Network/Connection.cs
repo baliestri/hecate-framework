@@ -131,7 +131,10 @@ public sealed class Connection {
   }
 
   private async Task<DisconnectReason> ReceiveAsync(ChannelWriter<NetworkEvent> events, CancellationToken stop) {
-    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
+    // The deadline keeps its reason before it aborts the socket. A token given to the socket would abort it first, and
+    // who found it like that, sending or receiving, would say that the connection was closed.
+    using var timeout = new CancellationTokenSource();
+    await using var expiry = timeout.Token.Register(() => Close(DisconnectReason.TimedOut)).ConfigureAwait(false);
     try {
       // One more byte than the limit shows that a message is larger, whether or not it has ended.
       var buffer = new byte[_options.MaximumFrame + 1];
@@ -141,7 +144,7 @@ public sealed class Connection {
       while (true) {
         var size = 0;
         for (var isComplete = false; !isComplete;) {
-          var part = await _socket.ReceiveAsync(buffer.AsMemory(size), timeout.Token).ConfigureAwait(false);
+          var part = await _socket.ReceiveAsync(buffer.AsMemory(size), stop).ConfigureAwait(false);
           if (part.MessageType == WebSocketMessageType.Close) { return DisconnectReason.Closed; }
 
           size += part.Count;
@@ -167,7 +170,6 @@ public sealed class Connection {
       }
     }
     catch (ProtocolException) { return DisconnectReason.InvalidData; }
-    catch (OperationCanceledException) when (!stop.IsCancellationRequested) { return DisconnectReason.TimedOut; }
     // Once the connection ended here, what the socket throws depends on what it was doing.
     catch (Exception error) when (error is WebSocketException || Reason != DisconnectReason.None) {
       return DisconnectReason.Closed;

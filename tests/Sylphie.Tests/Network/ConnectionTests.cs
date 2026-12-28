@@ -38,6 +38,19 @@ public sealed class ConnectionTests {
     Assert.Equal(DisconnectReason.TimedOut, connection.Reason);
   }
 
+  [Theory]
+  // A ping, which is answered, and a message.
+  [InlineData(new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 })]
+  [InlineData(new byte[] { 7, 1, 0, 0, 0, 0, 0 })]
+  public async Task TheDeadlineIsTheReasonEvenWhenSomethingArrivesAsItPasses(byte[] incoming) {
+    var events = Channel.CreateUnbounded<NetworkEvent>();
+    var options = new NetworkOptions { IdleTimeout = TimeSpan.FromMilliseconds(100) };
+    var connection = new Connection(1, new LateSocket(incoming), _catalog, options, false);
+    await connection.RunAsync(events.Writer, TestContext.Current.CancellationToken)
+      .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+    Assert.Equal(DisconnectReason.TimedOut, connection.Reason);
+  }
+
   [Fact]
   public async Task WhoAsksForPingsWithoutReadingTheAnswersIsDisconnected() {
     var events = Channel.CreateUnbounded<NetworkEvent>();
