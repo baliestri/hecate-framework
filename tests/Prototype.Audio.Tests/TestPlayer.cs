@@ -50,9 +50,12 @@ internal sealed class TestPlayer {
       if (state.IsDown(PointerButton.Left) != isDown) { state.SetButton(PointerButton.Left, isDown); }
     });
 
-  /// <summary>Lets the sounds go on for 0.6 s.</summary>
-  public void Read()
-    => Board.Mixer.Read(new float[57600]);
+  /// <summary>Lets the sounds go on for 0.6 s, and returns them.</summary>
+  public float[] Read() {
+    var samples = new float[57600];
+    Board.Mixer.Read(samples);
+    return samples;
+  }
 
   public IReadOnlyList<UiQuad> Draw() {
     _canvas.Begin(Size);

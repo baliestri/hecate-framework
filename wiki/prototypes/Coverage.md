@@ -103,6 +103,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Controls](../Screens.md#controls) of the interface, and the stack of screens                       | [Interface](interface/Home.md) |
 | [Focus](../Screens.md#focus) with the keyboard and the controller                                   | [Interface](interface/Home.md) |
 | [Values](../Screens.md#values): sliders, steppers, toggles, and progress bars                       | [Interface](interface/Home.md) |
+| Values without [signals](../Screens.md#bindings), and what happens at the end of a change           | [Audio](audio/Home.md)         |
 | [Text fields](../Screens.md#text-fields) and the [virtual keyboard](../Screens.md#virtual-keyboard) | [Interface](interface/Home.md) |
 
 ## Network

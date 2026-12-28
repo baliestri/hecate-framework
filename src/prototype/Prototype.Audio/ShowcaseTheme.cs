@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Numerics;
 using Sylphie.UI;
 
 namespace Prototype.Audio;
@@ -33,6 +34,19 @@ public static class ShowcaseTheme {
     Hovered = new StyleVariation { Background = Fill.Color(0x5B688E, 10) },
     Focused = new StyleVariation { Background = Fill.Color(0xF0C460, 10), TextColor = 0x20242F },
     Pressed = new StyleVariation { Background = Fill.Color(0xD29A3C, 10), TextColor = 0x20242F }
+  };
+
+  /// <summary>Volume that slides.</summary>
+  public static SliderStyle Slider { get; } = new() {
+    Track = new Style { Background = Fill.Color(0x10131C, 5) },
+    Fill = new Style { Background = Fill.Color(0x7F96E8, 5) },
+    Thumb = new Style {
+      Background = Fill.Color(0xF2F4F8, 13), Motion = Motion.Smooth(0.1f),
+      Hovered = new StyleVariation { Scale = 1.12f },
+      Focused = new StyleVariation { Background = Fill.Color(0xF0C460, 13), Scale = 1.12f },
+      Pressed = new StyleVariation { Background = Fill.Color(0xD29A3C, 13), Scale = 1.2f }
+    },
+    Thickness = 10, ThumbSize = new Vector2(26, 26)
   };
 
   /// <summary>Loads the font.</summary>
