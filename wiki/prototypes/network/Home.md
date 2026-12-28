@@ -13,7 +13,7 @@ and everyone shows what it decided. It runs in a terminal, on Linux and on Windo
 | Change the state in fixed steps, whatever the speed of the loop    | `Update` and `ChangeCounter` in `CounterServer.cs` |
 | Refuse a client and explain why                                    | `Join` in `CounterServer.cs`                       |
 | Follow a server that falls and comes back                          | `CounterClient.cs`                                 |
-| Measure the delay and keep a quiet connection                      | `Update` and `Handle` in `CounterClient.cs`        |
+| Show the delay, and why there is no connection                     | `Latency` and `Update` in `CounterClient.cs`       |
 | Keep the rules apart from the connections                          | `Counter.cs`                                       |
 | Run a server and its clients in one process                        | `Tour.cs`                                          |
 | Set limits, such as how many clients fit                           | `OpenServer` in `Tour.cs`                          |
@@ -35,10 +35,10 @@ Without arguments, the program runs a server and its clients by itself, checks e
 dotnet run --project src/prototype/Prototype.Network
 ```
 
-It shows how clients join, are refused, change the counter, stay when quiet, and leave for each reason, and what happens
-when the server falls or has no place left. It takes a few seconds and always writes the same lines, so it plays the
-role that `--capture` has in the other showcases. When something does not go as expected, it stops there with `FAILED`
-and exit code 1.
+It shows how clients join, are refused, change the counter, stay when quiet, and leave for each reason, and what the
+clients know when the server falls or has no place left. It takes a few seconds and always writes the same lines, so it
+plays the role that `--capture` has in the other showcases. When something does not go as expected, it stops there with
+`FAILED` and exit code 1.
 
 ## A server and its clients
 
@@ -55,7 +55,7 @@ dotnet run --project src/prototype/Prototype.Network -- client
 | Command of the client | Effect                                                                     |
 | --------------------- | -------------------------------------------------------------------------- |
 | `add 5`               | Asks to add an amount from -50 to 50. The counter stays from 0 to 100      |
-| `ping`                | Shows how long the last question and its answer took                       |
+| `ping`                | Shows how long the last ping took to go and come back                      |
 | `bad`                 | Sends an amount that the server refuses to read, which ends the connection |
 | `quit`                | Ends the client                                                            |
 
@@ -64,8 +64,10 @@ dotnet run --project src/prototype/Prototype.Network -- client
 | `kick 1`              | Closes the connection of a player, who comes back after two seconds |
 | `stop`                | Ends the server. The clients wait for another one                   |
 
-The server applies the requests ten times in a second, and sends the value only when it changed. It answers a ping at
-once.
+The server applies the requests ten times in a second, and sends the value only when it changed.
+
+A client that cannot connect says why, once for each reason, and keeps trying: `Unreachable` without a server, or
+`Refused` when it is full. [Network](../../Network.md#client) has the complete list.
 
 ## Options
 
@@ -78,7 +80,7 @@ code 1.
 | `--address 0.0.0.0`                | `127.0.0.1`            | Address that the server listens on                                             |
 | `--port 5000`                      | `47800`                | Port that the server listens on. With 0, it uses any free one and shows it     |
 | `--server ws://192.168.0.10:47800` | `ws://127.0.0.1:47800` | Address that the client connects to                                            |
-| `--version 2`                      | `1`                    | Version that a client says to speak. The server refuses any other than its own |
+| `--version 1`                      | `2`                    | Version that a client says to speak. The server refuses any other than its own |
 
 ## With encryption
 
@@ -91,8 +93,8 @@ podman run --rm --network host --name caddy \
   --volume ./src/prototype/Prototype.Network/Caddyfile:/etc/caddy/Caddyfile:ro docker.io/library/caddy:2
 ```
 
-Nobody trusts that certificate yet, so a client that connects now keeps trying. Copy the certificate of who issued it,
-and tell only this client to trust it, which works on Linux:
+Nobody trusts that certificate yet, so a client that connects now says `Untrusted` and keeps trying. Copy the
+certificate of who issued it, and tell only this client to trust it, which works on Linux:
 
 ```bash
 podman cp caddy:/data/caddy/pki/authorities/local/root.crt artifacts/caddy.crt

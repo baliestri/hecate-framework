@@ -58,6 +58,16 @@ public sealed class CommandTests : IDisposable {
   }
 
   [Fact]
+  public void ExplainsThatThereIsNoOneToAsk() {
+    _loopback.Server.Dispose();
+    _loopback.Until(() => _client.LastFailure == ConnectionFailure.Unreachable, false);
+    Assert.True(_clientCommands.Run("add 5"));
+    Assert.True(_clientCommands.Run("ping"));
+    Assert.Matches("^There is no one to ask now\\. The client is (Waiting|Connecting)\\.$", _answers[0]);
+    Assert.Equal("There is no ping yet.", _answers[1]);
+  }
+
+  [Fact]
   public void SendsInvalidData() {
     Assert.True(_clientCommands.Run("bad"));
     _loopback.Until(() => _loopback.Server.LastReason == DisconnectReason.InvalidData);

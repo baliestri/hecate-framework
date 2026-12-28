@@ -101,6 +101,17 @@ public sealed class CounterServerTests {
   }
 
   [Fact]
+  public void EndsAConnectionThatNeverSaysHello() {
+    using var loopback = new Loopback(new NetworkOptions { IdleTimeout = TimeSpan.FromMilliseconds(300) });
+    using var stranger = new NetworkClient(new Uri($"ws://{loopback.Server.EndPoint}"), CounterProtocol.CreateCatalog(),
+      new NetworkOptions { PingInterval = TimeSpan.FromMilliseconds(50), RetryDelay = TimeSpan.FromMinutes(1) });
+    loopback.UntilEnded(DisconnectReason.TimedOut);
+    // It was there, and the server answered it.
+    Assert.True(stranger.TryRead(out var _));
+    Assert.Empty(loopback.Lines);
+  }
+
+  [Fact]
   public void SaysWhoCameAndLeft() {
     using var loopback = new Loopback();
     var client = loopback.Join();

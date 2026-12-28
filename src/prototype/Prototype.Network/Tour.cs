@@ -15,9 +15,11 @@ public sealed class Tour(Action<string> write, TimeSpan patience) {
   private const int PLACES = 2;
 
   private readonly static TimeSpan _idleTimeout = TimeSpan.FromSeconds(1);
-  private readonly static TimeSpan _pingInterval = TimeSpan.FromMilliseconds(200);
 
-  private readonly static NetworkOptions _clientOptions = new() { RetryDelay = TimeSpan.FromMilliseconds(100) };
+  private readonly static NetworkOptions _clientOptions = new() {
+    RetryDelay = TimeSpan.FromMilliseconds(100), PingInterval = TimeSpan.FromMilliseconds(200)
+  };
+
   private readonly List<CounterClient> _clients = [];
   private readonly List<string> _said = [];
   private CounterServer? _server;
@@ -80,7 +82,7 @@ public sealed class Tour(Action<string> write, TimeSpan patience) {
 
   private bool End() {
     write("Ending");
-    var silent = Open(pingInterval: Timeout.InfiniteTimeSpan);
+    var silent = Open(options: _clientOptions with { PingInterval = Timeout.InfiniteTimeSpan });
     if (!Check("A client that never pings joins", () => silent.Player is not null)) { return false; }
 
     var quiet = silent.Player!.Value;
@@ -109,9 +111,10 @@ public sealed class Tour(Action<string> write, TimeSpan patience) {
     var endPoint = _server!.EndPoint;
     _server.Dispose();
     _server = null;
-    if (!Check("The server is gone, and both clients notice", () => first.Player is null && second.Player is null)) {
-      return false;
-    }
+    if (!Check("The server is gone, and both clients notice", () => first.Player is null && second.Player is null) ||
+        !Check("Both know that nobody is there",
+          () => first.LastFailure == ConnectionFailure.Unreachable &&
+                second.LastFailure == ConnectionFailure.Unreachable)) { return false; }
 
     _server = OpenServer(endPoint, PLACES);
     return Check($"Another one takes its place, and both come back to {Counter.START}",
@@ -120,9 +123,9 @@ public sealed class Tour(Action<string> write, TimeSpan patience) {
 
   private bool Fill(CounterClient first, CounterClient second) {
     write("Filling");
-    var (third, start) = (Open(), Stopwatch.GetTimestamp());
-    return Check("The server has two places, so a third client waits",
-             () => third.Player is null && Stopwatch.GetElapsedTime(start) > _idleTimeout) &&
+    var third = Open();
+    return Check("The server has two places, so a third client is refused",
+             () => third.LastFailure == ConnectionFailure.Refused) &&
            Leave(second) &&
            Check("One leaves, and the third takes its place",
              () => third.Player is not null && first.Player is not null);
@@ -131,10 +134,9 @@ public sealed class Tour(Action<string> write, TimeSpan patience) {
   private CounterServer OpenServer(IPEndPoint endPoint, int places)
     => new(endPoint, new NetworkOptions { IdleTimeout = _idleTimeout, MaximumConnections = places }, _said.Add);
 
-  private CounterClient Open(uint version = CounterProtocol.VERSION, TimeSpan? pingInterval = null) {
-    var client = new CounterClient(new Uri($"ws://{_server!.EndPoint}"), _clientOptions, _ => { }) {
-      Version = version, PingInterval = pingInterval ?? _pingInterval
-    };
+  private CounterClient Open(uint version = CounterProtocol.VERSION, NetworkOptions? options = null) {
+    var address = new Uri($"ws://{_server!.EndPoint}");
+    var client = new CounterClient(address, options ?? _clientOptions, _ => { }) { Version = version };
     _clients.Add(client);
     return client;
   }
@@ -168,7 +170,7 @@ public sealed class Tour(Action<string> write, TimeSpan patience) {
       var seconds = Stopwatch.GetElapsedTime(previous, now).TotalSeconds;
       previous = now;
       _server?.Update(seconds);
-      foreach (var client in _clients) client.Update(seconds);
+      foreach (var client in _clients) client.Update();
     }
 
     write($"  ok      {what}");

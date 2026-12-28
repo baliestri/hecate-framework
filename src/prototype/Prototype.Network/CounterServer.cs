@@ -85,9 +85,6 @@ public sealed class CounterServer : IDisposable {
       case Add add when isPlayer:
         _requests.Enqueue(add.Amount);
         break;
-      case Ping ping when isPlayer:
-        connection.Send(new Pong(ping.Timestamp));
-        break;
       default:
         connection.Close(DisconnectReason.InvalidData);
         break;

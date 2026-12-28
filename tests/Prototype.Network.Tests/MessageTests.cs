@@ -12,7 +12,7 @@ public sealed class MessageTests {
   public static TheoryData<IMessage> Messages
     => [
       new Hello(7), new Welcome(3, 42), new Goodbye("Até logo"), new Add(-CounterProtocol.LARGEST_ADD),
-      new CounterChanged(1L << 40, 99), new Ping(long.MaxValue), new Pong(long.MinValue)
+      new CounterChanged(1L << 40, 99)
     ];
 
   [Theory]

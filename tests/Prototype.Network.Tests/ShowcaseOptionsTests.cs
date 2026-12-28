@@ -20,8 +20,8 @@ public sealed class ShowcaseOptionsTests {
 
   [Fact]
   public void ReadsEveryOption() {
-    var client = ShowcaseOptions.Parse(["client", "--server", "wss://example.org/play", "--version", "2"]);
-    Assert.Equal((new Uri("wss://example.org/play"), 2u), (client.Server, client.Version));
+    var client = ShowcaseOptions.Parse(["client", "--server", "wss://example.org/play", "--version", "3"]);
+    Assert.Equal((new Uri("wss://example.org/play"), 3u), (client.Server, client.Version));
     var server = ShowcaseOptions.Parse(["server", "--address", "0.0.0.0", "--port", "0"]);
     Assert.Equal(("0.0.0.0", 0), (server.Address, server.Port));
   }

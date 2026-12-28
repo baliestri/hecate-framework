@@ -44,6 +44,6 @@ public sealed class ClientCommands(CounterClient client, Action<string> write) {
   }
 
   private void Add(int amount) {
-    if (!client.Add(amount)) { write("There is no connection now."); }
+    if (!client.Add(amount)) { write($"There is no one to ask now. The client is {client.State}."); }
   }
 }

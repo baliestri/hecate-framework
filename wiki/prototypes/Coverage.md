@@ -108,6 +108,8 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Events](../Network.md#events) read by one thread                                        | [Network](network/Home.md)                 |
 | [Connections](../Network.md#connections): sending, closing, and the reason why one ended | [Network](network/Home.md)                 |
 | [Client](../Network.md#client) that connects and comes back after a fall                 | [Network](network/Home.md)                 |
+| [State and failures](../Network.md#client) of a client, explained to who plays           | [Network](network/Home.md)                 |
+| [Pings](../Network.md#pings) that measure the latency and keep a quiet connection        | [Network](network/Home.md)                 |
 | [Server](../Network.md#server) on a chosen address and port                              | [Network](network/Home.md)                 |
 | [Encryption](../Network.md#on-the-internet) by a proxy in front of the server            | [Network](network/Home.md#with-encryption) |
 | [Limits](../Network.md#limits) set by `NetworkOptions`                                   | [Network](network/Home.md)                 |
