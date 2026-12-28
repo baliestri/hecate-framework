@@ -10,6 +10,10 @@ change them.
 
 ![Every key, button of the mouse, and button of the controller, with the symbols of PlayStation](symbols.png)
 
+![Four scenes of games: a command near a door, a tutorial, a fight, and a menu](examples.png)
+
+![The same commands over dark, light, and red backgrounds, in a theme, and over many colors](backgrounds.png)
+
 ## Where each thing is
 
 | To learn how to                                                       | Read                                                |
@@ -21,6 +25,8 @@ change them.
 | Show the button of an action, for the device in use                   | `ComposePanels` in `InputStage.cs`                  |
 | Show every button of an action, and let the player choose the symbols | `BindingsList.cs`                                   |
 | Show many bindings that belong to no action of the game               | `GalleryActions.cs` and `PromptGallery.cs`          |
+| Show commands in the HUD, a tutorial, and a menu                      | `PromptExamples.cs`                                 |
+| Give the commands colors that fit what is behind them                 | `PromptBackgrounds.cs`                              |
 | Define the look of the keys and buttons, and load their symbols       | `ShowcaseTheme.cs`                                  |
 | Name a key or a button                                                | `PressedButtons.cs`                                 |
 | Turn off the actions of the game while a screen is open               | `Update` in `InputStage.cs`                         |
@@ -70,8 +76,8 @@ the binding of that device. `Escape` and Start cancel.
 
 - When another action already uses the key, the list asks before taking it. `Move` and `Resize` cannot lose theirs.
 - `Reset` gives an action its defaults back, and `Reset all` does the same for every action.
-- `Symbols: Automatic` changes the family of the controller that every command shows: the one that was found, or a chosen one. It is
-  not saved.
+- `Symbols: Automatic` changes the family of the controller that every command shows: the one that was found, or a
+  chosen one. It is not saved.
 - `Escape` closes the list and does not quit, because the map of the interface is above the general one.
 
 The choices are kept in `%LOCALAPPDATA%\Sylphie\Showcases\input.json`. When the file is not valid, a message appears
@@ -80,8 +86,14 @@ at the bottom of the window and the defaults are used. The file only changes whe
 ## Every symbol
 
 `F2`, or a click of the right stick, opens a screen with every key, button, and stick that can be bound, and with
-combinations and alternatives. What has no symbol appears by its name, and the keys follow the layout of the keyboard. Its
-first button changes the family of the controller, like the one of the list.
+combinations and alternatives. What has no symbol appears by its name, and the keys follow the layout of the keyboard.
+Its first button changes the family of the controller, like the one of the list, and the second one goes to the next
+page:
+
+- `Catalog` has everything that can be bound.
+- `Examples` has the commands in places where games show them.
+- `Backgrounds` has the same commands over different colors. One of them has nothing behind, to show what is lost.
+- `Sizes` has some of each kind with 16, 24, 32, and 48 pixels, in a window that is 1080 pixels tall.
 
 These commands belong to a map that the player does not have, so they are only shown and trigger nothing.
 
@@ -90,13 +102,15 @@ These commands belong to a map that the player does not have, so they are only s
 Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
 program with exit code 1.
 
-| Option               | Default    | Effect                                                           |
-| -------------------- | ---------- | ---------------------------------------------------------------- |
-| `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                             |
-| `--capture file.png` |            | Saves one frame and exits                                        |
-| `--device gamepad`   | `keyboard` | Device that the capture pretends to use: `keyboard` or `gamepad` |
-| `--view bindings`    | `piece`    | What the capture shows: `piece`, `bindings`, or `symbols`        |
-| `--family xbox`      |            | Symbols to show: `generic`, `xbox`, `playstation`, or `nintendo` |
+| Option               | Default    | Effect                                                                   |
+| -------------------- | ---------- | ------------------------------------------------------------------------ |
+| `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                                     |
+| `--capture file.png` |            | Saves one frame and exits                                                |
+| `--device gamepad`   | `keyboard` | Device that the capture pretends to use: `keyboard` or `gamepad`         |
+| `--view bindings`    | `piece`    | What the capture shows: `piece`, `bindings`, or `symbols`                |
+| `--page examples`    | `catalog`  | Page of the symbols: `catalog`, `examples`, `backgrounds`, or `sizes`    |
+| `--look custom`      | `default`  | Look of the keys and buttons: the lines of the framework, or full colors |
+| `--family xbox`      |            | Symbols to show: `generic`, `xbox`, `playstation`, or `nintendo`         |
 
 ### Capture
 

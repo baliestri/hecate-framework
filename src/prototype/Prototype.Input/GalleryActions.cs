@@ -48,6 +48,18 @@ public static class GalleryActions {
     ])
   ];
 
+  /// <summary>Some of each kind, to compare their sizes.</summary>
+  public static IReadOnlyList<InputAction> Samples { get; } = [
+    Add(Key.E, GamepadButton.South), Add(Key.LeftShift, GamepadButton.North),
+    Add(Key.Space, GamepadButton.LeftShoulder),
+    Add(Key.PageDown, GamepadButton.LeftTrigger), Add(Key.F12, GamepadButton.RightTrigger),
+    Add(Key.Up, GamepadButton.DpadUp), Add(Key.Left, GamepadButton.DpadLeft),
+    _map.Stick(NextName(), StickBinding.Stick(GamepadStick.Left)),
+    _map.Axis(NextName(), AxisBinding.Wheel, AxisBinding.Gamepad(GamepadAxis.RightX, 1)),
+    Add(PointerButton.Left, GamepadButton.LeftStick), Add(PointerButton.Middle, GamepadButton.LeftPaddle1),
+    Add(PointerButton.Back, GamepadButton.Start), Add(Key.C.With(Modifiers.Control))
+  ];
+
   private static PromptGroup CreateKeys(string name, Key first, Key last, int columns)
     => new(name, InputDevice.KeyboardAndMouse, [
       .. Enum.GetValues<Key>().Where(key => key >= first && key <= last).Select(key => Add(key)).Chunk(columns)

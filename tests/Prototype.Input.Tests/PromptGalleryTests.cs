@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using Sylphie.Input;
+using Sylphie.UI;
 
 namespace Prototype.Input.Tests;
 
@@ -51,6 +52,55 @@ public sealed class PromptGalleryTests {
     _player.Press(Key.Escape);
     Assert.False(_player.Stage.IsGalleryOpen);
     Assert.False(_player.Stage.IsQuitting);
+  }
+
+  [Fact]
+  public void TheSecondButtonGoesThroughThePages() {
+    _player.Press(Key.F2);
+    _player.Press(Key.Right);
+    var drawings = new List<UiQuad[]>();
+    foreach (var page in Enum.GetValues<GalleryPage>().Append(GalleryPage.Catalog)) {
+      Assert.Equal(page, _player.Stage.GalleryPage);
+      drawings.Add([.. _player.Draw()]);
+      _player.Press(Key.Enter);
+    }
+
+    Assert.Equal(drawings[0], drawings[^1]);
+    Assert.All(drawings.Zip(drawings.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+  }
+
+  [Theory]
+  [InlineData(PromptLook.Default)]
+  [InlineData(PromptLook.Custom)]
+  public void WhatHasNoShapeIsAsTallAsTheOthers(PromptLook look) {
+    var prompts = ShowcaseTheme.CreatePrompts((_, _) => "", look);
+    Assert.Equal(prompts.Key.Padding.Top, prompts.Button.Padding.Top);
+    Assert.All(Enum.GetValues<GamepadButton>(),
+      button => Assert.Equal(prompts.Key.Padding.Top,
+        (prompts.GetButtonStyle(button) ?? prompts.Button).Padding.Top));
+  }
+
+  [Fact]
+  public void EveryExampleAndSampleHasBothDevices() {
+    InputAction[] examples = [
+      ExampleActions.Open, ExampleActions.Talk, ExampleActions.Map, ExampleActions.Run, ExampleActions.Move,
+      ExampleActions.Jump, ExampleActions.Crouch, ExampleActions.Aim, ExampleActions.Throw, ExampleActions.Zoom,
+      ExampleActions.Previous, ExampleActions.Next, ExampleActions.Confirm, ExampleActions.Back, ExampleActions.Save
+    ];
+    _player.Run(state => state.SetGamepad(true));
+    foreach (var button in new ButtonBinding[] { Key.J, GamepadButton.LeftPaddle2 }) {
+      _player.Press(button);
+      Assert.All(examples, action => Assert.True(IsBound(action), $"{action} on {_player.Input.Device}"));
+    }
+
+    bool IsBound(InputAction action) {
+      return action switch {
+        ButtonAction press => _player.Input.GetBinding(press) is not null,
+        AxisAction axis => _player.Input.GetBinding(axis) is not null,
+        StickAction stick => _player.Input.GetBinding(stick) is not null,
+        var _ => false
+      };
+    }
   }
 
   [Fact]

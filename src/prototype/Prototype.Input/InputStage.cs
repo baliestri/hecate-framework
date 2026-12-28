@@ -28,10 +28,11 @@ public sealed class InputStage {
   /// <param name="player">Input of the player.</param>
   /// <param name="getLabel">Names a key or a button, such as <c>SdlWindow.GetLabel</c>.</param>
   /// <param name="save">Keeps the bindings after each change, and returns what went wrong, or null.</param>
+  /// <param name="look">Look of the keys and buttons.</param>
   public InputStage(Atlas atlas, PlayerInput player, Func<ButtonBinding, GamepadFamily, string> getLabel,
-    Func<string?> save) {
+    Func<string?> save, PromptLook look = PromptLook.Default) {
     (_player, _pressed, _screens) = (player, new PressedButtons(player, getLabel),
-      new ScreenStack(atlas) { Prompts = ShowcaseTheme.CreatePrompts(getLabel) });
+      new ScreenStack(atlas) { Prompts = ShowcaseTheme.CreatePrompts(getLabel, look) });
     _gallery = new PromptGallery(_screens, player);
     _list = new BindingsList(_screens, player, () => Notify(save()));
     _screens.Open(new Screen(ComposePanels));
@@ -48,6 +49,12 @@ public sealed class InputStage {
 
   /// <summary>Whether the player is looking at every symbol.</summary>
   public bool IsGalleryOpen => _gallery.IsOpen;
+
+  /// <summary>What the screen of symbols shows.</summary>
+  public GalleryPage GalleryPage {
+    get => _gallery.Page;
+    init => _gallery.Page = value;
+  }
 
   /// <summary>Whether the player asked to close the program.</summary>
   public bool IsQuitting { get; private set; }

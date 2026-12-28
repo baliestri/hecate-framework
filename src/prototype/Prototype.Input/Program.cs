@@ -22,8 +22,8 @@ try {
   var player = ShowcaseActions.CreatePlayer(new InputState());
   player.PreferredGamepadFamily = options.Family;
   var file = new BindingsFile(BindingsFile.DefaultPath);
-  var stage = new InputStage(atlas, player, window.GetLabel, () => file.Save(player.Bindings)) {
-    IsAnimated = options.Capture is null
+  var stage = new InputStage(atlas, player, window.GetLabel, () => file.Save(player.Bindings), options.Look) {
+    IsAnimated = options.Capture is null, GalleryPage = options.Page
   };
 
   if (options.Capture is { } path) {

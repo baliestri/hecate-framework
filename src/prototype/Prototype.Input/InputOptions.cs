@@ -17,6 +17,12 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
   /// <summary>What a capture shows.</summary>
   public CaptureView View { get; private init; }
 
+  /// <summary>Page of the screen of symbols.</summary>
+  public GalleryPage Page { get; private init; }
+
+  /// <summary>Look of the keys and buttons.</summary>
+  public PromptLook Look { get; private init; }
+
   /// <summary>Symbols of the controller that the player prefers, or null for the ones of the controller.</summary>
   public GamepadFamily? Family { get; private init; }
 
@@ -33,7 +39,9 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
         "--size" => ParseSize(options, value),
         "--capture" => options with { Capture = value },
         "--view" => options with { View = ParseView(value) },
-        "--family" => options with { Family = ParseFamily(value) },
+        "--page" => options with { Page = ParseName<GalleryPage>(name, value) },
+        "--look" => options with { Look = ParseName<PromptLook>(name, value) },
+        "--family" => options with { Family = ParseName<GamepadFamily>(name, value) },
         "--device" => options with { Device = ParseDevice(value) },
         var _ => throw Invalid(name, "a known option")
       };
@@ -56,11 +64,11 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
       var _ => throw Invalid("--device", "keyboard or gamepad")
     };
 
-  private static GamepadFamily ParseFamily(string value) {
-    foreach (var family in Enum.GetValues<GamepadFamily>())
-      if (string.Equals(family.ToString(), value, StringComparison.OrdinalIgnoreCase)) { return family; }
+  private static T ParseName<T>(string name, string value) where T : struct, Enum {
+    foreach (var known in Enum.GetValues<T>())
+      if (string.Equals(known.ToString(), value, StringComparison.OrdinalIgnoreCase)) { return known; }
 
-    throw Invalid("--family", string.Join(", ", Enum.GetNames<GamepadFamily>()));
+    throw Invalid(name, string.Join(", ", Enum.GetNames<T>()));
   }
 
   private static CaptureView ParseView(string value)

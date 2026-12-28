@@ -9,6 +9,7 @@ namespace Prototype.Interface;
 
 /// <summary>Look of the showcase. Every style and every motion is here.</summary>
 public static class ShowcaseTheme {
+  private readonly static Style _cap = new() { Padding = new Padding(8, 3) };
   private readonly static string _font = Path.Combine(AppContext.BaseDirectory, "Assets", "VarelaRound-Regular.ttf");
   private readonly static FontFace _body = new(_font, 24);
   private readonly static FontFace _title = new(_font, 34);
@@ -153,16 +154,23 @@ public static class ShowcaseTheme {
   /// <summary>Content that follows the wheel and the focus.</summary>
   public static Motion Scroll { get; } = Motion.Smooth(0.15f);
 
-  /// <summary>Shows the commands of the player: light keys, and dark and round buttons.</summary>
+  /// <summary>Shows the commands of the player, where each kind of button has its shape.</summary>
   /// <param name="getLabel">Names a key or a button.</param>
   public static InputPrompts CreatePrompts(Func<ButtonBinding, GamepadFamily, string> getLabel)
     => new(getLabel) {
-      Key = new Style { Background = Fill.Color(0xDDE1EC, 6), Padding = new Padding(8, 2), TextColor = 0x20242F },
-      Button = new Style { Background = Fill.Color(0x10131C, 14), Padding = new Padding(8, 2), TextColor = 0xF2F4F8 },
+      Key = _cap with { Background = PromptFrames.Key },
+      Button = _cap,
+      GetButtonStyle = button => _cap with {
+        Background = PromptFrames.GetButton(button),
+        Padding = button is GamepadButton.South or GamepadButton.East or GamepadButton.West or GamepadButton.North
+          ? 3
+          : _cap.Padding
+      },
       Spacing = 6
     };
 
   /// <summary>Loads the font, in its sizes, the pictures, and the symbols of the commands.</summary>
   public static Atlas CreateAtlas()
-    => new([_body, _title, _small], [.. ShapePictures.All, .. PromptSymbols.Default.Images]);
+    => new([_body, _title, _small],
+      [.. ShapePictures.All, .. PromptSymbols.Default.Images, .. PromptFrames.Images]);
 }

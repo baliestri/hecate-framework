@@ -16,6 +16,14 @@ public sealed class InputOptionsTests {
       InputOptions.Parse(["--size", "1920x1080", "--capture", "input.png", "--device", "gamepad"]));
 
   [Fact]
+  public void ReadsThePageAndTheLook() {
+    Assert.Equal((GalleryPage.Catalog, PromptLook.Default),
+      (InputOptions.Parse([]).Page, InputOptions.Parse([]).Look));
+    var options = InputOptions.Parse(["--page", "examples", "--look", "custom"]);
+    Assert.Equal((GalleryPage.Examples, PromptLook.Custom), (options.Page, options.Look));
+  }
+
+  [Fact]
   public void ReadsTheView() {
     Assert.Equal(CaptureView.Piece, InputOptions.Parse([]).View);
     Assert.Equal(CaptureView.Piece, InputOptions.Parse(["--view", "piece"]).View);
@@ -33,6 +41,8 @@ public sealed class InputOptionsTests {
   [InlineData("--family", "sega")]
   [InlineData("--family", "1")]
   [InlineData("--view", "list")]
+  [InlineData("--page", "2")]
+  [InlineData("--look", "flat")]
   [InlineData("--size", "1920")]
   [InlineData("--size", "0x1080")]
   [InlineData("--device", "mouse")]
