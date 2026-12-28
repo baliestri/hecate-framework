@@ -1,0 +1,11 @@
+# Encrypts the connections to a server of the showcase on the same computer, with a certificate that Caddy makes.
+{
+  admin off
+  auto_https disable_redirects
+  skip_install_trust
+}
+
+https://localhost:8443 {
+  tls internal
+  reverse_proxy 127.0.0.1:47801
+}

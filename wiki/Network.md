@@ -165,6 +165,25 @@ and the protocol has to keep the connection by itself.
 `Send` throws `ArgumentException` for a message larger than `MaximumFrame`, and the connection stays open. Both sides
 need the same limit: one that is accepted here and not there ends the connection with `InvalidData`.
 
+## Authentication
+
+The module does not know who is on the other side. Accounts, passwords, tokens, and bans depend on each game and on
+where it is published, so the game authenticates, with messages of its own:
+
+- The client sends its credential in its first message, at each `Connected`, because every new connection starts
+  unknown.
+- The server takes no other message from a connection that it has not accepted.
+- To refuse, the server sends why and calls `Finish`. The client keeps connecting by itself, so a game that has no other
+  credential to try disposes it.
+- The server gives each connection a deadline to authenticate, and calls `Close` on the ones that miss it. `IdleTimeout`
+  is not enough: after the first message, pings keep the connection, and it holds one of the `MaximumConnections`.
+- Outside a network that you trust, a credential only travels with `wss://`.
+
+The server does not tell the address of who connected, nor the path and headers of the request that opened the
+WebSocket. A limit of attempts by address belongs to the proxy, which sees it.
+
+The [authentication showcase](prototypes/authentication/Home.md) does all of this with accounts that its server keeps.
+
 ## On the internet
 
 The server has no encryption. On the internet, it stays behind a reverse proxy, which must:
@@ -179,4 +198,5 @@ Listen on `IPAddress.Loopback` when the proxy is on the same computer, so that n
 the connections when it restarts, and the clients come back by themselves.
 
 > [!WARNING]
-> There is no authentication, and `ws://` has no encryption. Use it only on a network that you trust.
+> The module does no [authentication](#authentication), and `ws://` has no encryption. Without the two, use it only on a
+> network that you trust.
