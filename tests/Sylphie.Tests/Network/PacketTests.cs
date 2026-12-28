@@ -50,4 +50,8 @@ public sealed class PacketTests {
   [Fact]
   public void UnregisteredMessagesCannotBeSent()
     => Assert.Throws<ArgumentException>(() => new MessageCatalog().Encode(new Note(1, "")));
+
+  [Fact]
+  public void TheNumberZeroIsOfTheModule()
+    => Assert.Throws<ArgumentOutOfRangeException>(() => new MessageCatalog().Register<Note>(0));
 }

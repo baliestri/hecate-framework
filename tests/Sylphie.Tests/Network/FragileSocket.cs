@@ -5,8 +5,9 @@ using System.Net.WebSockets;
 
 namespace Sylphie.Tests.Network;
 
-/// <summary>Never receives anything and, once aborted, throws what the one of a client does.</summary>
-internal sealed class FragileSocket : WebSocket {
+/// <summary>Never finishes sending and, once aborted, throws what the one of a client does.</summary>
+/// <param name="incoming">Message that arrives again and again, or null when nothing arrives.</param>
+internal sealed class FragileSocket(byte[]? incoming = null) : WebSocket {
   private readonly TaskCompletionSource _aborted = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
   public override WebSocketCloseStatus? CloseStatus => null;
@@ -21,23 +22,26 @@ internal sealed class FragileSocket : WebSocket {
     => Abort();
 
   public override Task CloseAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken token)
-    => ThrowOnceAbortedAsync();
+    => ThrowOnceAbortedAsync(token);
 
   public override Task CloseOutputAsync(WebSocketCloseStatus closeStatus, string? statusDescription,
     CancellationToken token)
-    => ThrowOnceAbortedAsync();
+    => ThrowOnceAbortedAsync(token);
 
   public override async Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> buffer, CancellationToken token) {
-    await ThrowOnceAbortedAsync().ConfigureAwait(false);
-    return new WebSocketReceiveResult(0, WebSocketMessageType.Close, true);
+    if (incoming is null ||
+        _aborted.Task.IsCompleted) { await ThrowOnceAbortedAsync(token).ConfigureAwait(false); }
+
+    incoming.CopyTo(buffer.AsSpan());
+    return new WebSocketReceiveResult(incoming!.Length, WebSocketMessageType.Binary, true);
   }
 
   public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType messageType, bool endOfMessage,
     CancellationToken token)
-    => ThrowOnceAbortedAsync();
+    => ThrowOnceAbortedAsync(token);
 
-  private async Task ThrowOnceAbortedAsync() {
-    await _aborted.Task.ConfigureAwait(false);
+  private async Task ThrowOnceAbortedAsync(CancellationToken token) {
+    await _aborted.Task.WaitAsync(token).ConfigureAwait(false);
     throw new InvalidOperationException("The WebSocket is not connected.");
   }
 }

@@ -6,11 +6,16 @@ namespace Sylphie.Network;
 /// <summary>Message types of a protocol. Register all of them before opening connections.</summary>
 /// <remarks>A frame is the message type (uint8) and its content.</remarks>
 public sealed class MessageCatalog {
+  /// <summary>Number of the pings and their answers, which never reach a game.</summary>
+  internal const byte PING = 0;
+
   private readonly Dictionary<Type, byte> _ids = [];
   private readonly Dictionary<byte, MessageReader> _readers = [];
 
   /// <summary>Gives a number to a type of message. Both sides must use the same one.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">The number is 0, which the module uses.</exception>
   public MessageCatalog Register<T>(byte id) where T : IReadableMessage<T> {
+    ArgumentOutOfRangeException.ThrowIfEqual(id, PING);
     _readers.Add(id, static (ref reader) => T.Read(ref reader));
     _ids.Add(typeof(T), id);
     return this;

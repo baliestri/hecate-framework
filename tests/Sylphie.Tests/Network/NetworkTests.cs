@@ -128,6 +128,17 @@ public sealed class NetworkTests {
   }
 
   [Fact]
+  public async Task NothingArrivesAfterFinish() {
+    using var server = new NetworkServer(_anyPort, _catalog, _options);
+    using var peer = await OpenAsync(server);
+    var accepted = await WaitAsync(server.TryRead, NetworkEventKind.Connected);
+    accepted.Connection.Finish();
+    await SendAsync(peer, _catalog.Encode(new Note(1, "too late")), true);
+    await peer.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, TestContext.Current.CancellationToken);
+    Assert.Equal(NetworkEventKind.Disconnected, (await NextAsync(server.TryRead)).Kind);
+  }
+
+  [Fact]
   public async Task PeersThatDoNotReadAreDisconnected() {
     using var server = new NetworkServer(_anyPort, _catalog, _options with { OutgoingLimit = 4 });
     using var slow = await OpenAsync(server);
@@ -200,14 +211,19 @@ public sealed class NetworkTests {
 
   /// <summary>Reads events until one of the given kind arrives.</summary>
   private static async Task<NetworkEvent> WaitAsync(TryRead read, NetworkEventKind kind) {
+    while (true) {
+      var item = await NextAsync(read).ConfigureAwait(false);
+      if (item.Kind == kind) { return item; }
+    }
+  }
+
+  private static async Task<NetworkEvent> NextAsync(TryRead read) {
     using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
     limit.CancelAfter(TimeSpan.FromSeconds(10));
-    while (true) {
-      while (read(out var item))
-        if (item.Kind == kind) { return item; }
+    NetworkEvent item;
+    while (!read(out item)) await Task.Delay(5, limit.Token).ConfigureAwait(false);
 
-      await Task.Delay(5, limit.Token).ConfigureAwait(false);
-    }
+    return item;
   }
 
   private delegate bool TryRead(out NetworkEvent item);

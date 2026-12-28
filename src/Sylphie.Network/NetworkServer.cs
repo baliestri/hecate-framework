@@ -85,7 +85,8 @@ public sealed class NetworkServer : IDisposable {
     // Lets the caller store this task before the connection can end and remove it.
     await Task.Yield();
     if (await OpenAsync(socket, isFull).ConfigureAwait(false) is { } open) {
-      await new Connection(id, open, _catalog, _options).RunAsync(_events.Writer, _stop.Token).ConfigureAwait(false);
+      await new Connection(id, open, _catalog, _options, false).RunAsync(_events.Writer, _stop.Token)
+        .ConfigureAwait(false);
     }
 
     Interlocked.Decrement(ref isFull ? ref _refusals : ref _places);

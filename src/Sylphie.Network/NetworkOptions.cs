@@ -17,8 +17,17 @@ public sealed record NetworkOptions {
   /// <summary>Connections that a server keeps open at the same time. Others are closed at once.</summary>
   public int MaximumConnections { get; init; } = 32;
 
-  /// <summary>Longest time without a complete message from the peer.</summary>
+  /// <summary>
+  ///   Longest time without a complete message or ping from the peer. In a server, pings only count after the first
+  ///   message.
+  /// </summary>
   public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromSeconds(15);
+
+  /// <summary>
+  ///   Time between two pings of a client, or <see cref="Timeout.InfiniteTimeSpan" /> for none. It must be shorter than
+  ///   the <see cref="IdleTimeout" /> of both sides.
+  /// </summary>
+  public TimeSpan PingInterval { get; init; } = TimeSpan.FromSeconds(5);
 
   /// <summary>How long a client waits before connecting again.</summary>
   public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(2);

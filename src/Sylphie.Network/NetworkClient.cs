@@ -57,6 +57,9 @@ public sealed class NetworkClient : IDisposable {
   /// <summary>Why the last attempt to connect failed, or None since one that succeeded.</summary>
   public ConnectionFailure LastFailure => _failure;
 
+  /// <summary>Time that the last ping took to go and come back, or null while no answer came in this connection.</summary>
+  public TimeSpan? Latency => _connection?.Latency;
+
   /// <summary>Closes the connection and stops trying to connect.</summary>
   public void Dispose() {
     if (_isDisposed) { return; }
@@ -94,7 +97,7 @@ public sealed class NetworkClient : IDisposable {
       for (var id = 1;; id++) {
         _isConnecting = true;
         var socket = await ConnectAsync(http).ConfigureAwait(false);
-        var connection = socket is null ? null : new Connection(id, socket, _catalog, _options);
+        var connection = socket is null ? null : new Connection(id, socket, _catalog, _options, true);
         _connection = connection;
         _isConnecting = false;
         if (connection is not null) {

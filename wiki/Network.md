@@ -50,8 +50,9 @@ public sealed record Text(string Value) : IReadableMessage<Text> {
   order.
 - `PacketWriter` and `PacketReader` handle bytes, integers of 16, 32, and 64 bits, and text. Integers are little-endian,
   and text is its size in bytes (`uint16`) followed by UTF-8.
-- A `MessageCatalog` gives a number from 0 to 255 to each type. Both sides need the same catalog, complete before the
-  first connection opens. Repeating a number or a type throws `ArgumentException`.
+- A `MessageCatalog` gives a number from 1 to 255 to each type. Both sides need the same catalog, complete before the
+  first connection opens. Repeating a number or a type throws `ArgumentException`, and so does the number 0, which is of
+  the [pings](#pings).
 - On the wire, each message is a binary message of the WebSocket: the number of the type (`uint8`) and the content.
 - `Read` should throw `ProtocolException` for values that make no sense, such as an unknown option. The reader already
   does it for data that ends too early, is left over, or is not valid UTF-8.
@@ -95,8 +96,6 @@ The module has no version number. A protocol that will change should send one in
 - When the name has more than one address, the client tries the next one after 250 ms without giving up on the others,
   and stays with the first that answers.
 - An attempt takes `ConnectTimeout` at most. A failed one produces no event, and `LastFailure` tells why.
-- `IdleTimeout` also applies to a healthy connection. Protocols without constant traffic need a message sent from time
-  to time in both directions, such as a ping and its answer.
 
 `State` and `LastFailure` can be read at any time, such as to draw the screen of who is waiting:
 
@@ -115,6 +114,23 @@ The module has no version number. A protocol that will change should send one in
 
 Losing a connection is not a failure: `Reason` of the connection tells about it, and `LastFailure` changes only if the
 next attempt fails.
+
+## Pings
+
+- The client sends a ping when it connects and then at each `PingInterval`, and the server returns it. Neither reaches
+  the events.
+- `Latency` of the client is the time that the last one took to go and come back. It is null before the first answer and
+  without a connection.
+- The answer does not wait for the loop of the game, so `Latency` measures the network and not the time of a tick. It
+  does wait for the messages that are already in the queue.
+- Pings count for `IdleTimeout`, so a protocol needs no message of its own to keep a quiet connection.
+- In a server, they only count after the first message. Who connects and never says anything leaves after `IdleTimeout`.
+- A game that stopped responding stays connected, until its events fill the queue. A protocol that needs to notice it has
+  to use a message of its own.
+- On the wire, both are the number 0 followed by the same 8 bytes, which only the client understands.
+
+`PingInterval` must be shorter than the `IdleTimeout` of both sides. With `Timeout.InfiniteTimeSpan`, there are no pings,
+and the protocol has to keep the connection by itself.
 
 ## Server
 
@@ -140,7 +156,8 @@ next attempt fails.
 | `OutgoingLimit`      | 256     | Messages waiting to be sent before the peer counts as slow                           |
 | `EventLimit`         | 1024    | Events waiting to be read; when full, connections stop receiving until there is room |
 | `MaximumConnections` | 32      | Connections open at the same time in a server                                        |
-| `IdleTimeout`        | 15 s    | Longest time without a complete message                                              |
+| `IdleTimeout`        | 15 s    | Longest time without a complete message or a ping                                    |
+| `PingInterval`       | 5 s     | Time between two pings of a client                                                   |
 | `RetryDelay`         | 2 s     | How long a client waits before connecting again                                      |
 | `HandshakeTimeout`   | 5 s     | Longest time that a server waits for the request that opens a connection             |
 | `ConnectTimeout`     | 10 s    | Longest time of one attempt of a client                                              |
@@ -156,7 +173,7 @@ The server has no encryption. On the internet, it stays behind a reverse proxy, 
 - Pass on the request that opens a WebSocket. Some proxies only do it when configured.
 - Be on the same computer as the server, or on a private network with it, because nothing is encrypted between them.
 - Allow connections with little traffic. The time that it accepts without any must be longer than the time between two
-  messages of the protocol.
+  pings, which is `PingInterval`.
 
 Listen on `IPAddress.Loopback` when the proxy is on the same computer, so that nobody goes around it. A proxy may end
 the connections when it restarts, and the clients come back by themselves.
