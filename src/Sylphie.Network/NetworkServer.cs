@@ -44,6 +44,9 @@ public sealed class NetworkServer : IDisposable {
   /// <summary>Address in use, with the real port when the requested one was zero.</summary>
   public IPEndPoint EndPoint { get; }
 
+  /// <summary>Places that are taken, by connections and by who may still become one.</summary>
+  internal int Places => Volatile.Read(ref _places);
+
   /// <summary>Stops listening and closes every connection.</summary>
   public void Dispose() {
     if (_isDisposed) { return; }
@@ -65,7 +68,7 @@ public sealed class NetworkServer : IDisposable {
       try {
         var socket = await _listener.AcceptSocketAsync(_stop.Token).ConfigureAwait(false);
         // Only this loop takes places, so there cannot be fewer than it sees.
-        var isFull = Volatile.Read(ref _places) >= _options.MaximumConnections;
+        var isFull = Places >= _options.MaximumConnections;
         if (isFull && Volatile.Read(ref _refusals) >= MAXIMUM_REFUSALS) {
           socket.Dispose();
           continue;

@@ -111,14 +111,24 @@ public sealed class PingTests {
 
   [Fact]
   public async Task PingsKeepBothSidesOfAQuietConnection() {
-    var options = _options with { IdleTimeout = TimeSpan.FromMilliseconds(400) };
+    // With the time of the computer, a pause of this process would be a silence of both sides, which ends connections.
+    var time = new ManualTime();
+    var options = _options with { IdleTimeout = TimeSpan.FromMilliseconds(400), Time = time };
     using var server = new NetworkServer(_anyPort, _catalog, options);
     using var client = Connect(server, options);
-    NetworkEvent connected = default;
-    await UntilAsync(() => client.TryRead(out connected));
-    connected.Connection.Send(new Note(1, "hello"));
-    await Task.Delay(options.IdleTimeout * 3, Token);
-    Assert.Equal([NetworkEventKind.Connected, NetworkEventKind.Message], Drain(server.TryRead));
+    (await ReadConnectionAsync(client.TryRead)).Send(new Note(1, "hello"));
+    await ReadConnectionAsync(server.TryRead);
+    NetworkEvent message = default;
+    await UntilAsync(() => server.TryRead(out message));
+    Assert.Equal(NetworkEventKind.Message, message.Kind);
+    await UntilAsync(() => time.CountDueIn(options.IdleTimeout) == 2);
+    for (var passed = TimeSpan.Zero; passed < options.IdleTimeout * 3; passed += options.PingInterval) {
+      time.Advance(options.PingInterval);
+      // The ping and its answer start the deadlines of both sides again.
+      await UntilAsync(() => time.CountDueIn(options.IdleTimeout) == 2);
+    }
+
+    Assert.Empty(Drain(server.TryRead));
     Assert.Empty(Drain(client.TryRead));
     Assert.Equal(ClientState.Connected, client.State);
   }

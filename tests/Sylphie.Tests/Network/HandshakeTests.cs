@@ -144,6 +144,7 @@ public sealed class HandshakeTests {
   public async Task WhoIsStillAskingAlreadyHasAPlace() {
     using var server = Open(_options with { MaximumConnections = 1 });
     using var asking = await ConnectAsync(server);
+    await UntilItHasAPlaceAsync(server);
     Assert.StartsWith("HTTP/1.1 503 ", await AskAsync(server, $"{START}{UPGRADE}{KEY}{VERSION}\r\n"),
       StringComparison.Ordinal);
     await asking.SendAsync(Encoding.Latin1.GetBytes($"{START}{UPGRADE}{KEY}{VERSION}\r\n"),
@@ -170,9 +171,7 @@ public sealed class HandshakeTests {
   public async Task AServerStopsWhileSomeoneAsks() {
     var server = Open(_options with { MaximumConnections = 1, HandshakeTimeout = TimeSpan.FromMinutes(1) });
     using var asking = await ConnectAsync(server);
-    // Another one only finds the server full after it accepted the first.
-    Assert.StartsWith("HTTP/1.1 503 ", await AskAsync(server, $"{START}{UPGRADE}{KEY}{VERSION}\r\n"),
-      StringComparison.Ordinal);
+    await UntilItHasAPlaceAsync(server);
     await Task.Run(server.Dispose, TestContext.Current.CancellationToken)
       .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
   }
@@ -193,6 +192,15 @@ public sealed class HandshakeTests {
     var peer = new Socket(SocketType.Stream, ProtocolType.Tcp);
     await peer.ConnectAsync(server.EndPoint, TestContext.Current.CancellationToken).ConfigureAwait(false);
     return peer;
+  }
+
+  /// <summary>
+  ///   Waits for the server to accept who connected. The system may connect one peer first and deliver another first.
+  /// </summary>
+  private static async Task UntilItHasAPlaceAsync(NetworkServer server) {
+    using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+    limit.CancelAfter(TimeSpan.FromSeconds(10));
+    while (server.Places == 0) await Task.Delay(1, limit.Token).ConfigureAwait(false);
   }
 
   /// <summary>Sends a request and returns the answer, up to the empty line that ends it.</summary>

@@ -37,4 +37,7 @@ public sealed record NetworkOptions {
 
   /// <summary>Longest time of one attempt of a client to connect.</summary>
   public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(10);
+
+  /// <summary>Measures <see cref="IdleTimeout" /> and <see cref="PingInterval" />.</summary>
+  internal TimeProvider Time { get; init; } = TimeProvider.System;
 }
