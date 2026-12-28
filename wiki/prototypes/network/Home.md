@@ -18,6 +18,7 @@ and everyone shows what it decided. It runs in a terminal, on Linux and on Windo
 | Run a server and its clients in one process | `Tour.cs` |
 | Set limits, such as how many clients fit | `OpenServer` in `Tour.cs` |
 | Test a server and its clients | `Loopback.cs` in the tests |
+| Encrypt the connections | [With encryption](#with-encryption) |
 
 ## Modules
 
@@ -74,9 +75,35 @@ code 1.
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `--address 0.0.0.0` | `127.0.0.1` | Address that the server listens on, or name or address that the client connects to |
-| `--port 5000` | `47800` | Port of the server. With 0, a server uses any free one and shows it |
+| `--address 0.0.0.0` | `127.0.0.1` | Address that the server listens on |
+| `--port 5000` | `47800` | Port that the server listens on. With 0, it uses any free one and shows it |
+| `--server ws://192.168.0.10:47800` | `ws://127.0.0.1:47800` | Address that the client connects to |
 | `--version 2` | `1` | Version that a client says to speak. The server refuses any other than its own |
 
+## With encryption
+
+The server has none, so it needs a proxy in front of it, as [Network](../../Network.md#on-the-internet) explains. To see
+one working on the same computer, open the server of the showcase, and [Caddy](https://caddyserver.com) with
+the `Caddyfile` of the showcase, which makes a certificate for itself:
+
+```bash
+podman run --rm --network host --name caddy \
+  --volume ./src/prototype/Prototype.Network/Caddyfile:/etc/caddy/Caddyfile:ro docker.io/library/caddy:2
+```
+
+Nobody trusts that certificate yet, so a client that connects now keeps trying. Copy the certificate of who issued it,
+and tell only this client to trust it, which works on Linux:
+
+```bash
+podman cp caddy:/data/caddy/pki/authorities/local/root.crt artifacts/caddy.crt
+```
+
+```bash
+SSL_CERT_FILE=artifacts/caddy.crt dotnet run --project src/prototype/Prototype.Network -- client --server wss://localhost:8443
+```
+
+On the internet, the proxy has a certificate that every computer trusts, and the client needs only `--server`.
+
 > [!WARNING]
-> There is no encryption and no authentication. Use another address than the default only on a network that you trust.
+> There is no authentication, and `ws://` has no encryption. Use another address than the default only on a network that
+> you trust.

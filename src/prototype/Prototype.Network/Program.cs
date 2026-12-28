@@ -29,11 +29,10 @@ static int RunServer(ShowcaseOptions options) {
 }
 
 static int RunClient(ShowcaseOptions options) {
-  var server = new UriBuilder(Uri.UriSchemeWs, options.Address, options.Port).Uri;
-  using var client = new CounterClient(server, new NetworkOptions(), Console.WriteLine) {
+  using var client = new CounterClient(options.Server, new NetworkOptions(), Console.WriteLine) {
     Version = options.Version
   };
-  Console.WriteLine($"Connecting to {server}. {ClientCommands.Help}");
+  Console.WriteLine($"Connecting to {options.Server}. {ClientCommands.Help}");
   RunLoop(client.Update, new ClientCommands(client, Console.WriteLine).Run, client);
   return client.Refusal is null ? 0 : 1;
 }

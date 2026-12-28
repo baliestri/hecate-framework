@@ -109,6 +109,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Connections](../Network.md#connections): sending, closing, and the reason why one ended | [Network](network/Home.md) |
 | [Client](../Network.md#client) that connects and comes back after a fall | [Network](network/Home.md) |
 | [Server](../Network.md#server) on a chosen address and port | [Network](network/Home.md) |
+| [Encryption](../Network.md#on-the-internet) by a proxy in front of the server | [Network](network/Home.md#with-encryption) |
 | [Limits](../Network.md#limits) set by `NetworkOptions` | [Network](network/Home.md) |
 
 ## Engine
