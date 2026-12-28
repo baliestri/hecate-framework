@@ -46,7 +46,8 @@ Console.WriteLine(frame.GetInstances(new MeshId(0)).Length); // 1
 
 - Add `EngineModule` to the runtime to register them.
 - There is no hierarchy between entities. What follows something else has its matrix calculated by a system.
-- A `MeshRenderer` without a tint is black, because its fields start at zero.
+- A `MeshRenderer` without a tint does not appear, because its fields start at zero, and the W of the tint is the
+  [opacity](Graphics.md#transparency).
 
 ## Extraction
 

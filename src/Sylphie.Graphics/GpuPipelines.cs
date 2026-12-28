@@ -13,6 +13,17 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   internal const SDL_GPUTextureFormat OCCLUSION_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM;
   internal const SDL_GPUTextureFormat OVERLAY_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
   internal const SDL_GPUSampleCount SAMPLES = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
+
+  /// <summary>Puts a color over another one. The shaders already multiply the colors by the alpha.</summary>
+  private readonly static SDL_GPUColorTargetBlendState _premultiplied = new() {
+    enable_blend = true, color_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
+    src_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE,
+    dst_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+    alpha_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
+    src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE,
+    dst_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA
+  };
+
   private readonly GpuDevice _device;
   private readonly string _directory;
 
@@ -20,8 +31,16 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     _device = device;
     _directory = directory;
     try {
-      Depth = CreateGeometry("Depth.vert", "VSDepth\0"u8, "Depth.frag", "PSDepth\0"u8, false);
-      Scene = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, true);
+      Depth = CreateGeometry("Depth.vert", "VSDepth\0"u8, "Depth.frag", "PSDepth\0"u8, GeometryKind.Depth);
+      Scene = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, GeometryKind.Opaque);
+      ThinShadow = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinShadow.frag", "PSThinShadow\0"u8,
+        GeometryKind.Depth);
+      ThinOcclusion = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinOcclusion.frag", "PSThinOcclusion\0"u8,
+        GeometryKind.Depth);
+      // Both use the vertex shader of the scene, because the color only appears where the depths are equal.
+      TransparentDepth = CreateGeometry("Scene.vert", "VSMain\0"u8, "Depth.frag", "PSDepth\0"u8,
+        GeometryKind.TransparentDepth);
+      Transparent = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, GeometryKind.Transparent);
       Occlusion = CreateFullscreen("Occlusion.frag", "PSOcclusion\0"u8, 1, OCCLUSION_FORMAT);
       OcclusionBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, OCCLUSION_FORMAT);
       Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
@@ -40,6 +59,19 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   internal SDL_GPUGraphicsPipeline* Depth { get; private set; }
   internal SDL_GPUGraphicsPipeline* Scene { get; private set; }
+
+  /// <summary>Same as <see cref="Depth" />, leaving out a part of the texels of the shadow map.</summary>
+  internal SDL_GPUGraphicsPipeline* ThinShadow { get; private set; }
+
+  /// <summary>Same as <see cref="Depth" />, leaving out a part of the pixels that the occlusion reads.</summary>
+  internal SDL_GPUGraphicsPipeline* ThinOcclusion { get; private set; }
+
+  /// <summary>Writes the closest surface of a transparent instance, without changing the color.</summary>
+  internal SDL_GPUGraphicsPipeline* TransparentDepth { get; private set; }
+
+  /// <summary>Blends the surface that <see cref="TransparentDepth" /> found.</summary>
+  internal SDL_GPUGraphicsPipeline* Transparent { get; private set; }
+
   internal SDL_GPUGraphicsPipeline* Occlusion { get; private set; }
   internal SDL_GPUGraphicsPipeline* OcclusionBlur { get; private set; }
   internal SDL_GPUGraphicsPipeline* Bright { get; private set; }
@@ -57,6 +89,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   public void Dispose() {
     Release(Depth);
     Release(Scene);
+    Release(ThinShadow);
+    Release(ThinOcclusion);
+    Release(TransparentDepth);
+    Release(Transparent);
     Release(Occlusion);
     Release(OcclusionBlur);
     Release(Bright);
@@ -66,16 +102,18 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(Overlay);
     Release(CaptureOverlay);
     Depth = Scene = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = null;
-    Overlay = CaptureOverlay = null;
+    Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = TransparentDepth = Transparent = null;
   }
 
   private void Release(SDL_GPUGraphicsPipeline* pipeline) {
     if (pipeline is not null) { SDL3.SDL_ReleaseGPUGraphicsPipeline(_device.Handle, pipeline); }
   }
 
-  /// <summary>Pipeline for instanced meshes, either lit with multisampling or writing only depth.</summary>
+  /// <summary>Pipeline for instanced meshes. Only <see cref="GeometryKind.Depth" /> has no multisampling.</summary>
   private SDL_GPUGraphicsPipeline* CreateGeometry(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
-    ReadOnlySpan<byte> fragmentEntry, bool isLit) {
+    ReadOnlySpan<byte> fragmentEntry, GeometryKind kind) {
+    var isLit = kind is GeometryKind.Opaque or GeometryKind.Transparent;
+    var hasColor = kind is not GeometryKind.Depth;
     var buffers = stackalloc SDL_GPUVertexBufferDescription[2];
     buffers[0] = new SDL_GPUVertexBufferDescription {
       slot = 0, pitch = 40, input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX
@@ -94,7 +132,15 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         location = 3 + row, buffer_slot = 1, format = FLOAT4, offset = row * 16
       };
 
-    var target = new SDL_GPUColorTargetDescription { format = COLOR_FORMAT };
+    var target = new SDL_GPUColorTargetDescription {
+      format = COLOR_FORMAT,
+      blend_state = kind switch {
+        GeometryKind.Transparent => _premultiplied,
+        // A mask of zero, so that the color stays as it is.
+        GeometryKind.TransparentDepth => new SDL_GPUColorTargetBlendState { enable_color_write_mask = true },
+        var _ => default
+      }
+    };
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = buffers, num_vertex_buffers = 2, vertex_attributes = attributes,
@@ -105,13 +151,16 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE, enable_depth_clip = true
       },
       multisample_state = new SDL_GPUMultisampleState {
-        sample_count = isLit ? SAMPLES : SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1
+        sample_count = hasColor ? SAMPLES : SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1
       },
       depth_stencil_state = new SDL_GPUDepthStencilState {
-        enable_depth_test = true, enable_depth_write = true, compare_op = SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS
+        enable_depth_test = true, enable_depth_write = kind is not GeometryKind.Transparent,
+        compare_op = kind is GeometryKind.Transparent
+          ? SDL_GPUCompareOp.SDL_GPU_COMPAREOP_EQUAL
+          : SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS
       },
       target_info = new SDL_GPUGraphicsPipelineTargetInfo {
-        color_target_descriptions = &target, num_color_targets = isLit ? 1u : 0, has_depth_stencil_target = true,
+        color_target_descriptions = &target, num_color_targets = hasColor ? 1u : 0, has_depth_stencil_target = true,
         depth_stencil_format = DEPTH_FORMAT
       }
     };
@@ -148,16 +197,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       };
 
     var target = new SDL_GPUColorTargetDescription {
-      format = format,
-      blend_state = new SDL_GPUColorTargetBlendState {
-        enable_blend = true, color_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
-        // The shader already multiplies the colors by the alpha.
-        src_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE,
-        dst_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
-        alpha_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
-        src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE,
-        dst_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA
-      }
+      format = format, blend_state = _premultiplied
     };
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {

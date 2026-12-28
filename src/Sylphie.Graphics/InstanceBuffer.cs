@@ -6,33 +6,25 @@ using SDL;
 
 namespace Sylphie.Graphics;
 
-/// <summary>Holds the instances of the current frame, grouped by mesh.</summary>
-internal sealed unsafe class InstanceBuffer(GpuDevice device) : IDisposable {
+/// <summary>Holds the instances of the current frame, in the order in which they are drawn.</summary>
+internal sealed unsafe class InstanceBuffer(GpuDevice device, Func<MeshId, Bounds> getBounds) : IDisposable {
   private readonly StreamBuffer _buffer = new(device, Unsafe.SizeOf<MeshInstance>(),
     SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
 
-  private readonly List<InstanceRange> _ranges = [];
-
   internal SDL_GPUBuffer* Handle => _buffer.Handle;
-  internal IReadOnlyList<InstanceRange> Ranges => _ranges;
+
+  /// <summary>Where the instances of the last frame are.</summary>
+  internal DrawList List { get; } = new(getBounds);
 
   public void Dispose()
     => _buffer.Dispose();
 
   internal void Upload(SDL_GPUCommandBuffer* command, RenderFrame frame) {
-    _ranges.Clear();
-    var count = 0u;
-    foreach (var mesh in frame.Meshes) {
-      var length = (uint)frame.GetInstances(mesh).Length;
-      _ranges.Add(new InstanceRange(mesh, count, length));
-      count += length;
-    }
+    List.Build(frame);
+    if (List.Count == 0) { return; }
 
-    if (count == 0) { return; }
-
-    var instances = new Span<MeshInstance>(_buffer.Map(count), (int)count);
-    foreach (var range in _ranges) frame.GetInstances(range.Mesh).CopyTo(instances[(int)range.First..]);
-
+    var count = (uint)List.Count;
+    List.CopyTo(frame, new Span<MeshInstance>(_buffer.Map(count), List.Count));
     _buffer.Upload(command, count);
   }
 }

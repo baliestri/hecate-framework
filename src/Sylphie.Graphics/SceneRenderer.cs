@@ -33,9 +33,9 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     ArgumentNullException.ThrowIfNull(device);
     ArgumentException.ThrowIfNullOrWhiteSpace(shaderDirectory);
     _device = device;
-    _instances = new InstanceBuffer(device);
     _lights = new LightBuffer(device);
     _meshes = new MeshStore(device);
+    _instances = new InstanceBuffer(device, mesh => _meshes[mesh].Bounds);
     _overlay = new OverlayPass(device);
     _targets = new RenderTargets(device);
     _device.AttachRenderer();

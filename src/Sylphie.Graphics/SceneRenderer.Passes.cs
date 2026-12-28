@@ -20,8 +20,8 @@ public sealed unsafe partial class SceneRenderer {
       ViewProjection = frame.View * frame.Projection, LightViewProjection = shadow.ViewProjection
     };
     var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE, shadow, _lights.Grid);
-    DrawDepth(command, _shadow, shadow.ViewProjection);
-    DrawDepth(command, _targets.SampledDepth, camera.ViewProjection);
+    DrawDepth(command, _shadow, shadow.ViewProjection, _pipelines!.ThinShadow);
+    DrawDepth(command, _targets.SampledDepth, camera.ViewProjection, _pipelines.ThinOcclusion);
     if (!Matrix4x4.Invert(frame.Projection, out var inverse)) {
       throw new ArgumentException("The projection cannot be inverted.", nameof(frame));
     }
@@ -30,20 +30,28 @@ public sealed unsafe partial class SceneRenderer {
     DrawOcclusion(command, post, width, height);
     DrawScene(command, camera, lighting);
     DrawBloom(command, post);
-    var composite = isCapture ? _pipelines!.CaptureComposite : _pipelines!.Composite;
+    var composite = isCapture ? _pipelines.CaptureComposite : _pipelines.Composite;
     DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear, _targets.Bloom);
     _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _linear, width, height);
   }
 
-  /// <summary>Writes only the depth of the scene, seen through the given matrix.</summary>
-  private void DrawDepth(SDL_GPUCommandBuffer* command, SDL_GPUTexture* target, Matrix4x4 viewProjection) {
+  /// <summary>
+  ///   Writes only the depth of the scene, seen through the given matrix. The pipeline is for what is transparent, and
+  ///   leaves out a part of it.
+  /// </summary>
+  private void DrawDepth(SDL_GPUCommandBuffer* command, SDL_GPUTexture* target, Matrix4x4 viewProjection,
+    SDL_GPUGraphicsPipeline* thin) {
     var camera = new CameraUniforms { ViewProjection = viewProjection };
     var depth = ClearedDepth(target, SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE);
     SDL3.SDL_PushGPUVertexUniformData(command, 0, (nint)(&camera), (uint)sizeof(CameraUniforms));
     var pass = BeginPass(command, null, &depth);
     try {
       SDL3.SDL_BindGPUGraphicsPipeline(pass, _pipelines!.Depth);
-      DrawInstances(pass);
+      DrawInstances(pass, _instances.List.Opaque);
+      if (_instances.List.TransparentRuns.IsEmpty) { return; }
+
+      SDL3.SDL_BindGPUGraphicsPipeline(pass, thin);
+      DrawInstances(pass, _instances.List.TransparentRuns);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
   }
@@ -65,7 +73,8 @@ public sealed unsafe partial class SceneRenderer {
       samplers[1] = new SDL_GPUTextureSamplerBinding { texture = _targets.Occlusion, sampler = _linear };
       SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, 2);
       _lights.Bind(pass);
-      DrawInstances(pass);
+      DrawInstances(pass, _instances.List.Opaque);
+      DrawTransparent(pass);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
   }
@@ -91,17 +100,34 @@ public sealed unsafe partial class SceneRenderer {
     DrawFullscreen(command, pipeline, texture, post, scratch, _linear);
   }
 
-  private void DrawInstances(SDL_GPURenderPass* pass) {
-    var vertices = stackalloc SDL_GPUBufferBinding[2];
-    foreach (var range in _instances.Ranges) {
-      var mesh = _meshes[range.Mesh];
-      vertices[0] = new SDL_GPUBufferBinding { buffer = mesh.Vertices };
-      vertices[1] = new SDL_GPUBufferBinding { buffer = _instances.Handle };
-      SDL3.SDL_BindGPUVertexBuffers(pass, 0, vertices, 2);
-      var indices = new SDL_GPUBufferBinding { buffer = mesh.Indices };
-      SDL3.SDL_BindGPUIndexBuffer(pass, &indices, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
-      SDL3.SDL_DrawGPUIndexedPrimitives(pass, mesh.IndexCount, range.Count, 0, 0, range.First);
+  /// <summary>
+  ///   Draws what is transparent, from back to front. Each instance writes its depth before its color, so only its closest
+  ///   surface appears.
+  /// </summary>
+  private void DrawTransparent(SDL_GPURenderPass* pass) {
+    foreach (var range in _instances.List.Transparent) {
+      var mesh = Bind(pass, range.Mesh);
+      SDL3.SDL_BindGPUGraphicsPipeline(pass, _pipelines!.TransparentDepth);
+      SDL3.SDL_DrawGPUIndexedPrimitives(pass, mesh.IndexCount, 1, 0, 0, range.First);
+      SDL3.SDL_BindGPUGraphicsPipeline(pass, _pipelines.Transparent);
+      SDL3.SDL_DrawGPUIndexedPrimitives(pass, mesh.IndexCount, 1, 0, 0, range.First);
     }
+  }
+
+  private void DrawInstances(SDL_GPURenderPass* pass, ReadOnlySpan<InstanceRange> ranges) {
+    foreach (var range in ranges)
+      SDL3.SDL_DrawGPUIndexedPrimitives(pass, Bind(pass, range.Mesh).IndexCount, range.Count, 0, 0, range.First);
+  }
+
+  private GpuMesh Bind(SDL_GPURenderPass* pass, MeshId id) {
+    var mesh = _meshes[id];
+    var vertices = stackalloc SDL_GPUBufferBinding[2];
+    vertices[0] = new SDL_GPUBufferBinding { buffer = mesh.Vertices };
+    vertices[1] = new SDL_GPUBufferBinding { buffer = _instances.Handle };
+    SDL3.SDL_BindGPUVertexBuffers(pass, 0, vertices, 2);
+    var indices = new SDL_GPUBufferBinding { buffer = mesh.Indices };
+    SDL3.SDL_BindGPUIndexBuffer(pass, &indices, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
+    return mesh;
   }
 
   /// <summary>Runs a fragment shader over a whole target. The second texture is optional.</summary>
