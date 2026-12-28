@@ -94,9 +94,27 @@ The module has no version number. A protocol that will change should send one in
   attempt that succeeds produces a new `Connected`, with another connection.
 - When the name has more than one address, the client tries the next one after 250 ms without giving up on the others,
   and stays with the first that answers.
-- An attempt takes `ConnectTimeout` at most. A failed one produces no event.
+- An attempt takes `ConnectTimeout` at most. A failed one produces no event, and `LastFailure` tells why.
 - `IdleTimeout` also applies to a healthy connection. Protocols without constant traffic need a message sent from time
   to time in both directions, such as a ping and its answer.
+
+`State` and `LastFailure` can be read at any time, such as to draw the screen of who is waiting:
+
+| `State`      | When                                                        |
+| ------------ | ----------------------------------------------------------- |
+| `Connecting` | An attempt is in progress                                   |
+| `Connected`  | The connection is open                                      |
+| `Waiting`    | There is no connection, and the next attempt is not due yet |
+
+| `LastFailure` | When                                                                                |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `None`        | The last attempt succeeded, or none has ended yet                                   |
+| `Unreachable` | The name does not exist, or nobody answered in time                                 |
+| `Untrusted`   | The encryption could not start, such as with a certificate that expired             |
+| `Refused`     | Something is there and opened no WebSocket, such as a full server, or a proxy alone |
+
+Losing a connection is not a failure: `Reason` of the connection tells about it, and `LastFailure` changes only if the
+next attempt fails.
 
 ## Server
 

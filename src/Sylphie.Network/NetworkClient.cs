@@ -15,6 +15,9 @@ public sealed class NetworkClient : IDisposable {
   private readonly Task _running;
   private readonly Uri _server;
   private readonly CancellationTokenSource _stop = new();
+  private volatile Connection? _connection;
+  private volatile ConnectionFailure _failure;
+  private volatile bool _isConnecting = true;
   private bool _isDisposed;
 
   /// <summary>Starts connecting in the background.</summary>
@@ -39,6 +42,21 @@ public sealed class NetworkClient : IDisposable {
     _running = RunAsync();
   }
 
+  /// <summary>What the client is doing now.</summary>
+  public ClientState State {
+    get
+    {
+      // The connection is there before this changes, so the order of the two readings matters.
+      var isConnecting = _isConnecting;
+      if (_connection is { Reason: DisconnectReason.None }) { return ClientState.Connected; }
+
+      return isConnecting ? ClientState.Connecting : ClientState.Waiting;
+    }
+  }
+
+  /// <summary>Why the last attempt to connect failed, or None since one that succeeded.</summary>
+  public ConnectionFailure LastFailure => _failure;
+
   /// <summary>Closes the connection and stops trying to connect.</summary>
   public void Dispose() {
     if (_isDisposed) { return; }
@@ -53,6 +71,18 @@ public sealed class NetworkClient : IDisposable {
   public bool TryRead(out NetworkEvent item)
     => _events.Reader.TryRead(out item);
 
+  /// <summary>Tells what an attempt that ended in an error means to who plays.</summary>
+  internal static ConnectionFailure Classify(Exception error)
+    => error switch {
+      OperationCanceledException => ConnectionFailure.Unreachable,
+      WebSocketException { InnerException: HttpRequestException request } => request.HttpRequestError switch {
+        HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError => ConnectionFailure.Unreachable,
+        HttpRequestError.SecureConnectionError => ConnectionFailure.Untrusted,
+        var _ => ConnectionFailure.Refused
+      },
+      var _ => ConnectionFailure.Refused
+    };
+
   private async Task RunAsync() {
     using var handler = new SocketsHttpHandler();
     handler.AllowAutoRedirect = false;
@@ -62,9 +92,13 @@ public sealed class NetworkClient : IDisposable {
     using var http = new HttpMessageInvoker(handler, false);
     try {
       for (var id = 1;; id++) {
-        if (await ConnectAsync(http).ConfigureAwait(false) is { } socket) {
-          await new Connection(id, socket, _catalog, _options).RunAsync(_events.Writer, _stop.Token)
-            .ConfigureAwait(false);
+        _isConnecting = true;
+        var socket = await ConnectAsync(http).ConfigureAwait(false);
+        var connection = socket is null ? null : new Connection(id, socket, _catalog, _options);
+        _connection = connection;
+        _isConnecting = false;
+        if (connection is not null) {
+          await connection.RunAsync(_events.Writer, _stop.Token).ConfigureAwait(false);
         }
 
         await Task.Delay(_options.RetryDelay, _stop.Token).ConfigureAwait(false);
@@ -81,10 +115,12 @@ public sealed class NetworkClient : IDisposable {
     var socket = new ClientWebSocket();
     try {
       await socket.ConnectAsync(_server, http, limit.Token).ConfigureAwait(false);
+      _failure = ConnectionFailure.None;
       return socket;
     }
     catch (Exception error) when (error is WebSocketException or OperationCanceledException) {
       socket.Dispose();
+      _failure = Classify(error);
       return null;
     }
   }
