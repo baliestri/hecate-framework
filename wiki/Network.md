@@ -182,6 +182,8 @@ where it is published, so the game authenticates, with messages of its own:
 The server does not tell the address of who connected, nor the path and headers of the request that opened the
 WebSocket. A limit of attempts by address belongs to the proxy, which sees it.
 
+The [authentication showcase](prototypes/authentication/Home.md) does all of this with accounts that its server keeps.
+
 ## On the internet
 
 The server has no encryption. On the internet, it stays behind a reverse proxy, which must:

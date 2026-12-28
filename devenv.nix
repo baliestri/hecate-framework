@@ -73,6 +73,7 @@ in
       ]
     );
     "prototype:animation" = task "Open the animation showcase on Windows, from WSL" "./eng/run-showcase.sh animation";
+    "prototype:authentication" = task "Run the tour of the authentication showcase" "dotnet run --project src/prototype/Prototype.Authentication";
     "prototype:audio" = task "Open the audio showcase on Windows, from WSL" "./eng/run-showcase.sh audio";
     "prototype:input" = task "Open the input showcase on Windows, from WSL" "./eng/run-showcase.sh input";
     "prototype:interface" = task "Open the interface showcase on Windows, from WSL" "./eng/run-showcase.sh interface";
