@@ -11,7 +11,10 @@ public enum DisconnectReason {
   /// <summary>One of the sides closed the connection, or it was lost.</summary>
   Closed,
 
-  /// <summary>The peer was silent for longer than <see cref="NetworkOptions.IdleTimeout" />.</summary>
+  /// <summary>
+  ///   The peer was silent for longer than <see cref="NetworkOptions.IdleTimeout" />, or only pinged a server for that long
+  ///   without a first message.
+  /// </summary>
   TimedOut,
 
   /// <summary>The peer sent data that does not follow the protocol.</summary>

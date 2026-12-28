@@ -24,20 +24,20 @@ static int RunServer(ShowcaseOptions options) {
   using var server = new CounterServer(new IPEndPoint(IPAddress.Parse(options.Address), options.Port),
     new NetworkOptions(), Console.WriteLine);
   Console.WriteLine($"Listening on {server.EndPoint}. {ServerCommands.HELP}");
-  RunLoop(server.Update, new ServerCommands(server, Console.WriteLine).Run);
+  RunLoop(new ServerCommands(server, Console.WriteLine).Run, server);
   return 0;
 }
 
 static int RunClient(ShowcaseOptions options) {
-  using var client = new CounterClient(options.Address, options.Port, new NetworkOptions(), Console.WriteLine) {
+  using var client = new CounterClient(options.Server, new NetworkOptions(), Console.WriteLine) {
     Version = options.Version
   };
-  Console.WriteLine($"Connecting to {options.Address}:{options.Port}. {ClientCommands.Help}");
-  RunLoop(client.Update, new ClientCommands(client, Console.WriteLine).Run, client);
+  Console.WriteLine($"Connecting to {options.Server}. {ClientCommands.Help}");
+  RunLoop(new ClientCommands(client, Console.WriteLine).Run, client: client);
   return client.Refusal is null ? 0 : 1;
 }
 
-static void RunLoop(Action<double> update, Func<string, bool> run, CounterClient? client = null) {
+static void RunLoop(Func<string, bool> run, CounterServer? server = null, CounterClient? client = null) {
   var input = new ConsoleInput();
   var previous = Stopwatch.GetTimestamp();
   // A refused client has nothing else to do.
@@ -46,7 +46,8 @@ static void RunLoop(Action<double> update, Func<string, bool> run, CounterClient
       if (!run(line)) { return; }
 
     var now = Stopwatch.GetTimestamp();
-    update(Stopwatch.GetElapsedTime(previous, now).TotalSeconds);
+    server?.Update(Stopwatch.GetElapsedTime(previous, now).TotalSeconds);
+    client?.Update();
     previous = now;
     Thread.Sleep(5);
   }

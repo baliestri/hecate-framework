@@ -58,14 +58,14 @@ Console.WriteLine(File.Exists("triangle.png")); // True
 `RenderFrame` is made to be reused: `Clear` empties the instances, the lights, and the overlay, and keeps the memory,
 the matrices, and the colors.
 
-| Member | Meaning |
-| --- | --- |
-| `View`, `Projection` | The camera; [`OrbitCamera`](Engine.md#camera) provides both |
-| `AddInstance` | One copy of a mesh, with its matrix and a tint that multiplies its colors |
-| `AddLight` | A point light with a position, a radius, and a color; at most 8 |
-| `SunDirection`, `SunColor` | The sun; the direction is a unit vector from the scene **to** the sun |
-| `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere |
-| `AddOverlay` | A rectangle over the scene; [UI](UI.md) produces them |
+| Member                        | Meaning                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `View`, `Projection`          | The camera; [`OrbitCamera`](Engine.md#camera) provides both               |
+| `AddInstance`                 | One copy of a mesh, with its matrix and a tint that multiplies its colors |
+| `AddLight`                    | A point light with a position, a radius, and a color; at most 8           |
+| `SunDirection`, `SunColor`    | The sun; the direction is a unit vector from the scene **to** the sun     |
+| `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere                    |
+| `AddOverlay`                  | A rectangle over the scene; [UI](UI.md) produces them                     |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.

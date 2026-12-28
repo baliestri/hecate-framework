@@ -28,13 +28,13 @@ public sealed class PacketTests {
   }
 
   [Fact]
-  public void FrameStartsWithSizeAndType()
-    => Assert.Equal<byte>([8, 0, 7, 1, 0, 0, 0, 1, 0, (byte)'a'], _catalog.Encode(new Note(1, "a")));
+  public void FrameStartsWithItsType()
+    => Assert.Equal<byte>([7, 1, 0, 0, 0, 1, 0, (byte)'a'], _catalog.Encode(new Note(1, "a")));
 
   [Fact]
   public void CatalogReadsItsOwnFrames() {
     var note = new Note(42, "ação");
-    Assert.Equal(note, _catalog.Decode(_catalog.Encode(note).AsSpan(2)));
+    Assert.Equal(note, _catalog.Decode(_catalog.Encode(note)));
   }
 
   [Theory]
@@ -50,4 +50,8 @@ public sealed class PacketTests {
   [Fact]
   public void UnregisteredMessagesCannotBeSent()
     => Assert.Throws<ArgumentException>(() => new MessageCatalog().Encode(new Note(1, "")));
+
+  [Fact]
+  public void TheNumberZeroIsOfTheModule()
+    => Assert.Throws<ArgumentOutOfRangeException>(() => new MessageCatalog().Register<Note>(0));
 }

@@ -39,10 +39,10 @@ internal sealed class Loopback : IDisposable {
 
   /// <summary>Opens a client that comes back quickly.</summary>
   public CounterClient Open(uint version = CounterProtocol.VERSION, TimeSpan? pingInterval = null) {
-    var options = new NetworkOptions { RetryDelay = TimeSpan.FromMilliseconds(50) };
-    var client = new CounterClient("127.0.0.1", Server.EndPoint.Port, options, ClientLines.Add) {
-      Version = version, PingInterval = pingInterval ?? TimeSpan.FromMilliseconds(50)
+    var options = new NetworkOptions {
+      RetryDelay = TimeSpan.FromMilliseconds(50), PingInterval = pingInterval ?? TimeSpan.FromMilliseconds(50)
     };
+    var client = new CounterClient(new Uri($"ws://{Server.EndPoint}"), options, ClientLines.Add) { Version = version };
     _clients.Add(client);
     return client;
   }
@@ -60,11 +60,11 @@ internal sealed class Loopback : IDisposable {
     client.Dispose();
   }
 
-  /// <summary>Puts another server in the same port.</summary>
+  /// <summary>Puts another server in the same port, after every client knows that there is none.</summary>
   public void Restart() {
     var endPoint = Server.EndPoint;
     Server.Dispose();
-    Until(() => _clients.TrueForAll(client => client.Player is null), false);
+    Until(() => _clients.TrueForAll(client => client.LastFailure == ConnectionFailure.Unreachable), false);
     Server = new CounterServer(endPoint, new NetworkOptions(), Lines.Add);
   }
 
@@ -102,7 +102,7 @@ internal sealed class Loopback : IDisposable {
       previous = now;
       if (updatesServer) { Server.Update(seconds); }
 
-      foreach (var client in _clients) client.Update(seconds);
+      foreach (var client in _clients) client.Update();
     }
   }
 }

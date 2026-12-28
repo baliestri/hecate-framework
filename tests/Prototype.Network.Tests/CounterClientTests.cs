@@ -30,6 +30,31 @@ public sealed class CounterClientTests {
     Assert.False(client.Add(1));
     loopback.Until(() => client.Player is not null);
     Assert.Equal(Counter.START, client.Value);
+    Assert.Equal(ConnectionFailure.None, client.LastFailure);
+  }
+
+  [Fact]
+  public void SaysOnceWhyItCannotConnect() {
+    using var loopback = new Loopback(new NetworkOptions { MaximumConnections = 1 });
+    var first = loopback.Join();
+    var second = loopback.Open();
+    loopback.Until(() => second.LastFailure == ConnectionFailure.Refused);
+    // Enough for more than one attempt.
+    loopback.Wait(TimeSpan.FromMilliseconds(400));
+    Assert.Equal([
+      $"Joined as player {first.Player}. The counter is {Counter.START}.", "Could not connect: Refused. Trying again."
+    ], loopback.ClientLines, StringComparer.Ordinal);
+    Assert.Equal(DisconnectReason.None, second.LastReason);
+  }
+
+  [Fact]
+  public void SaysThatTheServerIsGone() {
+    using var loopback = new Loopback();
+    var client = loopback.Join();
+    loopback.Restart();
+    loopback.Until(() => client.Player is not null);
+    Assert.Equal(["The connection ended: Closed. Trying again.", "Could not connect: Unreachable. Trying again."],
+      loopback.ClientLines[1..3], StringComparer.Ordinal);
   }
 
   [Fact]

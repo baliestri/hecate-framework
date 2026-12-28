@@ -2,24 +2,36 @@
 
 let
   solution = "Sylphie.slnx";
-  scripts = "docs/brand src/prototype/Prototype.Animation/Assets src/prototype/Prototype.Audio/Assets src/prototype/Prototype.Interface/Assets src/prototype/Prototype.Scene/Assets tests/Sylphie.Tests/Assets/Music";
+
+  # Runs a ReSharper command on the C# files that changed since the branch left develop, committed or not, and on the
+  # untracked ones, as `$changed`. CleanupCode fails when it finds nothing to clean.
+  onChangedFiles = command: ''
+    base="$(git merge-base HEAD develop 2>/dev/null || echo HEAD)"
+    tracked="$(git diff --name-only --diff-filter=d "$base" -- '*.cs')"
+    untracked="$(git ls-files --others --exclude-standard -- '*.cs')"
+    changed="$(printf '%s\n' "$tracked" "$untracked" | sed '/^$/d' | paste -sd ';')"
+    if [[ -n $changed ]]; then
+      dotnet tool restore
+      ${command}
+    else
+      echo "No modified or new C# files."
+    fi
+  '';
 
   commands = {
     build = "dotnet build ${solution}";
     test = "dotnet test --solution ${solution}";
     format = ''
-      dotnet tool restore
-      dotnet jb cleanupcode --profile="Built-in: Full Cleanup" ${solution}
+      ${onChangedFiles ''dotnet jb cleanupcode --profile="Built-in: Full Cleanup" --include="$changed" ${solution}''}
+      git ls-files -z '*.md' ':(exclude)CHANGELOG.md' | xargs -0 -r oxfmt --write
     '';
-    inspect = ''
-      dotnet tool restore
-      dotnet jb inspectcode ${solution} --stdout --format=Text
-    '';
+    inspect = onChangedFiles ''dotnet jb inspectcode ${solution} --include="$changed" --stdout --format=Text'';
     lint = ''
-      shellcheck eng/*.sh
-      shfmt --diff --indent 2 eng/*.sh
-      ruff check --no-cache ${scripts}
-      ruff format --no-cache --check --line-length 120 ${scripts}
+      git ls-files -z '*.sh' | xargs -0 -r shellcheck
+      git ls-files -z '*.sh' | xargs -0 -r shfmt --diff --indent 2
+      git ls-files -z '*.py' | xargs -0 -r ruff check --no-cache
+      git ls-files -z '*.py' | xargs -0 -r ruff format --no-cache --check --line-length 120
+      git ls-files -z '*.md' ':(exclude)CHANGELOG.md' | xargs -0 -r oxfmt --check
     '';
   };
 
@@ -39,6 +51,7 @@ in
 
   packages = [
     pkgs.directx-shader-compiler
+    pkgs.oxfmt
     pkgs.ruff
     pkgs.shellcheck
     pkgs.shfmt
@@ -47,9 +60,9 @@ in
   tasks = {
     "sylphie:build" = task "Build the solution" commands.build;
     "sylphie:test" = task "Run all tests" commands.test;
-    "sylphie:format" = task "Clean up the code of the solution" commands.format;
-    "sylphie:inspect" = task "Inspect the code of the solution" commands.inspect;
-    "sylphie:lint" = task "Check the shell and Python scripts" commands.lint;
+    "sylphie:format" = task "Clean up the modified and new C# files, and format Markdown" commands.format;
+    "sylphie:inspect" = task "Inspect the modified and new C# files" commands.inspect;
+    "sylphie:lint" = task "Check the shell and Python scripts, and the format of Markdown" commands.lint;
     "sylphie:validate" = task "Format, inspect, lint, build, and test, in this order" (
       lib.concatStringsSep "\n" [
         commands.format

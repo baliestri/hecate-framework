@@ -12,7 +12,7 @@ public sealed class MessageTests {
   public static TheoryData<IMessage> Messages
     => [
       new Hello(7), new Welcome(3, 42), new Goodbye("Até logo"), new Add(-CounterProtocol.LARGEST_ADD),
-      new CounterChanged(1L << 40, 99), new Ping(long.MaxValue), new Pong(long.MinValue)
+      new CounterChanged(1L << 40, 99)
     ];
 
   [Theory]
@@ -28,7 +28,6 @@ public sealed class MessageTests {
   public void RefusesAnAmountThatMakesNoSense(int amount)
     => Assert.Throws<ProtocolException>(() => Decode(new Add(amount)));
 
-  // The first two bytes are the size, which the connection reads.
   private static IMessage Decode(IMessage message)
-    => _catalog.Decode(_catalog.Encode(message).AsSpan(2));
+    => _catalog.Decode(_catalog.Encode(message));
 }

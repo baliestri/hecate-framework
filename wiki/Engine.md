@@ -39,9 +39,9 @@ Console.WriteLine(frame.GetInstances(new MeshId(0)).Length); // 1
 
 ## Components
 
-| Component | Holds |
-| --- | --- |
-| `Transform` | The matrix of the entity in the world |
+| Component      | Holds                                                                                |
+| -------------- | ------------------------------------------------------------------------------------ |
+| `Transform`    | The matrix of the entity in the world                                                |
 | `MeshRenderer` | Which mesh it shows, and a tint that multiplies its colors; `Vector4.One` keeps them |
 
 - Add `EngineModule` to the runtime to register them.

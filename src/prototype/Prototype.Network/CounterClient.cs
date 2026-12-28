@@ -1,27 +1,22 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
-using System.Diagnostics;
 using Prototype.Network.Messages;
 using Sylphie.Network;
 
 namespace Prototype.Network;
 
 /// <summary>Shows what the server decides. It has no thread of its own.</summary>
-/// <param name="host">Name or address of the server.</param>
-/// <param name="port">Port of the server.</param>
+/// <param name="server">Address of the server, such as <c>ws://127.0.0.1:47800</c>.</param>
 /// <param name="options">Limits of the connection, and how long to wait before trying again.</param>
 /// <param name="write">Receives what to tell the player.</param>
-public sealed class CounterClient(string host, int port, NetworkOptions options, Action<string> write) : IDisposable {
-  private readonly NetworkClient _network = new(host, port, CounterProtocol.CreateCatalog(), options);
+public sealed class CounterClient(Uri server, NetworkOptions options, Action<string> write) : IDisposable {
+  private readonly NetworkClient _network = new(server, CounterProtocol.CreateCatalog(), options);
   private Connection? _connection;
-  private double _sincePing;
+  private ConnectionFailure _explained;
 
   /// <summary>Version that the client says to speak.</summary>
   public uint Version { get; init; } = CounterProtocol.VERSION;
-
-  /// <summary>Time between two pings, or <see cref="Timeout.InfiniteTimeSpan" /> for none.</summary>
-  public TimeSpan PingInterval { get; init; } = TimeSpan.FromSeconds(2);
 
   /// <summary>Number that the server gave, or null while the client is out.</summary>
   public int? Player { get; private set; }
@@ -29,8 +24,8 @@ public sealed class CounterClient(string host, int port, NetworkOptions options,
   /// <summary>Value of the counter, or null while the client is out.</summary>
   public int? Value { get; private set; }
 
-  /// <summary>Time of the last question and its answer, or null before the first one of a connection.</summary>
-  public TimeSpan? Latency { get; private set; }
+  /// <summary>Time that a ping takes to go and come back, or null before the first one of a connection.</summary>
+  public TimeSpan? Latency => _network.Latency;
 
   /// <summary>Why the server does not want this client, or null. There are no more attempts after it.</summary>
   public string? Refusal { get; private set; }
@@ -38,13 +33,18 @@ public sealed class CounterClient(string host, int port, NetworkOptions options,
   /// <summary>Why the last connection ended, or None before the first end.</summary>
   public DisconnectReason LastReason { get; private set; }
 
+  /// <summary>What the client is doing now.</summary>
+  public ClientState State => _network.State;
+
+  /// <summary>Why the last attempt to connect failed, or None since one that succeeded.</summary>
+  public ConnectionFailure LastFailure => _network.LastFailure;
+
   /// <summary>Closes the connection and stops trying.</summary>
   public void Dispose()
     => _network.Dispose();
 
-  /// <summary>Handles what arrived and asks for a ping when it is time.</summary>
-  /// <param name="seconds">Time since the previous call.</param>
-  public void Update(double seconds) {
+  /// <summary>Handles what arrived, and tells why there is no connection.</summary>
+  public void Update() {
     while (_network.TryRead(out var item))
       switch (item.Kind) {
         case NetworkEventKind.Connected:
@@ -58,13 +58,12 @@ public sealed class CounterClient(string host, int port, NetworkOptions options,
           break;
       }
 
-    _sincePing += seconds;
-    if (_connection is null ||
-        PingInterval == Timeout.InfiniteTimeSpan ||
-        _sincePing < PingInterval.TotalSeconds) { return; }
+    // Every attempt may fail for the same reason, which is told once.
+    var failure = LastFailure;
+    if (failure == _explained) { return; }
 
-    _sincePing = 0;
-    _connection.Send(new Ping(Stopwatch.GetTimestamp()));
+    _explained = failure;
+    if (failure != ConnectionFailure.None) { write($"Could not connect: {failure}. Trying again."); }
   }
 
   /// <summary>Asks for a change. It appears in <see cref="Value" /> only if the server agrees.</summary>
@@ -86,9 +85,6 @@ public sealed class CounterClient(string host, int port, NetworkOptions options,
         Value = changed.Value;
         write($"The counter is {Value}.");
         break;
-      case Pong pong:
-        Latency = Stopwatch.GetElapsedTime(pong.Timestamp);
-        break;
       case Goodbye goodbye:
         Refusal = goodbye.Explanation;
         write(Refusal);
@@ -103,7 +99,7 @@ public sealed class CounterClient(string host, int port, NetworkOptions options,
 
   private void Leave(Connection connection) {
     LastReason = connection.Reason;
-    (_connection, Player, Value, Latency) = (null, null, null, null);
+    (_connection, Player, Value) = (null, null, null);
     if (Refusal is null) { write($"The connection ended: {LastReason}. Trying again."); }
   }
 }

@@ -1,19 +1,21 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
-using System.Buffers.Binary;
-
 namespace Sylphie.Network;
 
 /// <summary>Message types of a protocol. Register all of them before opening connections.</summary>
-/// <remarks>A frame is the size of the rest (uint16), the message type (uint8) and its content.</remarks>
+/// <remarks>A frame is the message type (uint8) and its content.</remarks>
 public sealed class MessageCatalog {
-  internal const int HEADER_SIZE = sizeof(ushort);
+  /// <summary>Number of the pings and their answers, which never reach a game.</summary>
+  internal const byte PING = 0;
+
   private readonly Dictionary<Type, byte> _ids = [];
   private readonly Dictionary<byte, MessageReader> _readers = [];
 
   /// <summary>Gives a number to a type of message. Both sides must use the same one.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">The number is 0, which the module uses.</exception>
   public MessageCatalog Register<T>(byte id) where T : IReadableMessage<T> {
+    ArgumentOutOfRangeException.ThrowIfEqual(id, PING);
     _readers.Add(id, static (ref reader) => T.Read(ref reader));
     _ids.Add(typeof(T), id);
     return this;
@@ -27,15 +29,12 @@ public sealed class MessageCatalog {
     }
 
     var writer = new PacketWriter();
-    writer.WriteUInt16(0);
     writer.WriteByte(id);
     message.Write(writer);
-    var frame = writer.Written.ToArray();
-    BinaryPrimitives.WriteUInt16LittleEndian(frame, checked((ushort)(frame.Length - HEADER_SIZE)));
-    return frame;
+    return writer.Written.ToArray();
   }
 
-  /// <summary>Reads the type and content of a frame, without its size.</summary>
+  /// <summary>Reads a complete frame.</summary>
   public IMessage Decode(ReadOnlySpan<byte> frame) {
     var reader = new PacketReader(frame);
     var id = reader.ReadByte();

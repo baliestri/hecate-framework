@@ -8,30 +8,30 @@ change them.
 
 ## Where each thing is
 
-| To learn how to | Read |
-| --- | --- |
-| Declare buttons, axes, sticks, and a combination, with their defaults | `PieceActions.cs` |
-| Create the input of a player and activate maps | `ShowcaseActions.cs` |
-| Use actions in the rules of a game | `Update` in `Piece.cs` |
-| Read the pointer, the sticks, and the triggers directly | `ComposePanels` and `DrawGauges` in `InputStage.cs` |
-| Name the button of an action, for the device in use | `ActionLabels.cs` |
-| Turn off the actions of the game while a screen is open | `Update` in `InputStage.cs` |
-| Wait for a key, handle conflicts, and go back to the defaults | `BindingsList.cs` |
-| Save and load the choices of the player | `BindingsFile.cs` |
-| Vibrate the controller | The loop in `Program.cs` |
-| Test actions without a window | `TestPlayer.cs` in the tests |
+| To learn how to                                                       | Read                                                |
+| --------------------------------------------------------------------- | --------------------------------------------------- |
+| Declare buttons, axes, sticks, and a combination, with their defaults | `PieceActions.cs`                                   |
+| Create the input of a player and activate maps                        | `ShowcaseActions.cs`                                |
+| Use actions in the rules of a game                                    | `Update` in `Piece.cs`                              |
+| Read the pointer, the sticks, and the triggers directly               | `ComposePanels` and `DrawGauges` in `InputStage.cs` |
+| Name the button of an action, for the device in use                   | `ActionLabels.cs`                                   |
+| Turn off the actions of the game while a screen is open               | `Update` in `InputStage.cs`                         |
+| Wait for a key, handle conflicts, and go back to the defaults         | `BindingsList.cs`                                   |
+| Save and load the choices of the player                               | `BindingsFile.cs`                                   |
+| Vibrate the controller                                                | The loop in `Program.cs`                            |
+| Test actions without a window                                         | `TestPlayer.cs` in the tests                        |
 
 ## Modules
 
-| Module | Used for |
-| --- | --- |
-| [Input](../../Input.md) | The devices, the actions, the maps, and the bindings |
+| Module                        | Used for                                                           |
+| ----------------------------- | ------------------------------------------------------------------ |
+| [Input](../../Input.md)       | The devices, the actions, the maps, and the bindings               |
 | [Platform](../../Platform.md) | The window, the controllers, and the names of the keys and buttons |
-| [UI](../../UI.md) | The panels, the list of bindings, and the drawing of the field |
-| [Core](../../Core.md) | The signals that tell the interface what changed |
-| [Graphics](../../Graphics.md) | The renderer and the capture |
-| [Engine](../../Engine.md) | Sending the interface to the renderer |
-| [Assets](../../Assets.md) | The error of a missing font |
+| [UI](../../UI.md)             | The panels, the list of bindings, and the drawing of the field     |
+| [Core](../../Core.md)         | The signals that tell the interface what changed                   |
+| [Graphics](../../Graphics.md) | The renderer and the capture                                       |
+| [Engine](../../Engine.md)     | Sending the interface to the renderer                              |
+| [Assets](../../Assets.md)     | The error of a missing font                                        |
 
 ## Running
 
@@ -41,16 +41,16 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 ./eng/run-showcase.sh input
 ```
 
-| Action | Keyboard and mouse | Controller |
-| --- | --- | --- |
-| Move | `W`, `A`, `S`, `D` | Left stick |
-| Resize | Wheel, `Page Up`, `Page Down` | Right stick |
-| Run | `Shift` | Right trigger |
-| Jump | `Space` | A |
-| Paint | `C` | X |
-| Center | `Ctrl+R` | Y |
-| Bindings | `F1` | Start |
-| Quit | `Escape` | Back |
+| Action   | Keyboard and mouse            | Controller    |
+| -------- | ----------------------------- | ------------- |
+| Move     | `W`, `A`, `S`, `D`            | Left stick    |
+| Resize   | Wheel, `Page Up`, `Page Down` | Right stick   |
+| Run      | `Shift`                       | Right trigger |
+| Jump     | `Space`                       | A             |
+| Paint    | `C`                           | X             |
+| Center   | `Ctrl+R`                      | Y             |
+| Bindings | `F1`                          | Start         |
+| Quit     | `Escape`                      | Back          |
 
 A controller can be turned on or off at any time. It vibrates a little when the disc lands.
 
@@ -71,12 +71,12 @@ at the bottom of the window and the defaults are used. The file only changes whe
 Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
 program with exit code 1.
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `--size 1920x1080` | `1600x900` | Size of the window or of the capture |
-| `--capture file.png` | | Saves one frame and exits |
-| `--device gamepad` | `keyboard` | Device that the capture pretends to use: `keyboard` or `gamepad` |
-| `--view bindings` | `piece` | What the capture shows: `piece` or `bindings`, which opens the list |
+| Option               | Default    | Effect                                                              |
+| -------------------- | ---------- | ------------------------------------------------------------------- |
+| `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                                |
+| `--capture file.png` |            | Saves one frame and exits                                           |
+| `--device gamepad`   | `keyboard` | Device that the capture pretends to use: `keyboard` or `gamepad`    |
+| `--view bindings`    | `piece`    | What the capture shows: `piece` or `bindings`, which opens the list |
 
 ### Capture
 

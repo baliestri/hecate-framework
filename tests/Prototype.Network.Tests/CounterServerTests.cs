@@ -85,7 +85,7 @@ public sealed class CounterServerTests {
   [Fact]
   public void EndsAConnectionThatIsNotPolite() {
     using var loopback = new Loopback();
-    using var stranger = new NetworkClient("127.0.0.1", loopback.Server.EndPoint.Port, CounterProtocol.CreateCatalog(),
+    using var stranger = new NetworkClient(new Uri($"ws://{loopback.Server.EndPoint}"), CounterProtocol.CreateCatalog(),
       new NetworkOptions());
     loopback.Connect(stranger).Send(new Add(5));
     loopback.UntilEnded(DisconnectReason.InvalidData);
@@ -98,6 +98,17 @@ public sealed class CounterServerTests {
     var silent = loopback.Open(pingInterval: Timeout.InfiniteTimeSpan);
     loopback.UntilEnded(DisconnectReason.TimedOut);
     Assert.Null(silent.Latency);
+  }
+
+  [Fact]
+  public void EndsAConnectionThatNeverSaysHello() {
+    using var loopback = new Loopback(new NetworkOptions { IdleTimeout = TimeSpan.FromMilliseconds(300) });
+    using var stranger = new NetworkClient(new Uri($"ws://{loopback.Server.EndPoint}"), CounterProtocol.CreateCatalog(),
+      new NetworkOptions { PingInterval = TimeSpan.FromMilliseconds(50), RetryDelay = TimeSpan.FromMinutes(1) });
+    loopback.UntilEnded(DisconnectReason.TimedOut);
+    // It was there, and the server answered it.
+    Assert.True(stranger.TryRead(out var _));
+    Assert.Empty(loopback.Lines);
   }
 
   [Fact]

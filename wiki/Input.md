@@ -38,21 +38,21 @@ Console.WriteLine(input.Pointer);         // <0.5, 0.25>
 
 ## Reading
 
-| Member | Meaning |
-| --- | --- |
-| `IsDown(button)` | The key or the button of the mouse or the controller is down now |
-| `Modifiers` | Which of Ctrl, Shift, and Alt are down now |
-| `WasPressed(button)` | It went down in this frame; for actions |
-| `WasReleased(button)` | The player released it in this frame |
-| `WasTyped(key)` | Like `WasPressed`, and again each time a held key repeats; for editing text |
-| `WasDoubleClicked(button)` | The second press of a double click, at the speed set in the system |
-| `Pointer` | From (0, 0) at the top left of the window to (1, 1) at the bottom right |
-| `PointerDelta` | How much `Pointer` moved in this frame |
-| `Wheel` | Steps in this frame, positive when the wheel turns away from the player |
-| `Text` | What was typed in this frame, while [text input](Platform.md#text-input) is enabled |
-| `IsGamepadConnected` | There is a controller to use |
-| `LeftStick`, `RightStick` | Tilt of a stick, with X to the right, Y to the top, and a length of up to 1 |
-| `LeftTrigger`, `RightTrigger` | How far a trigger is pressed, from 0 to 1 |
+| Member                        | Meaning                                                                             |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| `IsDown(button)`              | The key or the button of the mouse or the controller is down now                    |
+| `Modifiers`                   | Which of Ctrl, Shift, and Alt are down now                                          |
+| `WasPressed(button)`          | It went down in this frame; for actions                                             |
+| `WasReleased(button)`         | The player released it in this frame                                                |
+| `WasTyped(key)`               | Like `WasPressed`, and again each time a held key repeats; for editing text         |
+| `WasDoubleClicked(button)`    | The second press of a double click, at the speed set in the system                  |
+| `Pointer`                     | From (0, 0) at the top left of the window to (1, 1) at the bottom right             |
+| `PointerDelta`                | How much `Pointer` moved in this frame                                              |
+| `Wheel`                       | Steps in this frame, positive when the wheel turns away from the player             |
+| `Text`                        | What was typed in this frame, while [text input](Platform.md#text-input) is enabled |
+| `IsGamepadConnected`          | There is a controller to use                                                        |
+| `LeftStick`, `RightStick`     | Tilt of a stick, with X to the right, Y to the top, and a length of up to 1         |
+| `LeftTrigger`, `RightTrigger` | How far a trigger is pressed, from 0 to 1                                           |
 
 A key or button that goes down and up in the same frame was both pressed and released, so quick taps are not lost.
 
@@ -112,7 +112,7 @@ Console.WriteLine(player.Bindings.Get(copy)[0]); // Key.F5
   has been down, and still tells it in the frame of the release.
 - An **axis action** has `Read`, which returns how much to change a value in this frame. A step of the wheel is worth
   1. Buttons, sticks, and triggers are worth a speed per second, so the result does not depend on the frame
-  rate. When several of its bindings act together, the strongest one counts.
+     rate. When several of its bindings act together, the strongest one counts.
 - A **stick action** has `Read`, which returns a direction like the one of a stick. Its bindings are a stick,
   `StickBinding.Stick(GamepadStick.Left)`, or four buttons, `StickBinding.Buttons(Key.W, Key.S, Key.A, Key.D)`.
 - Names of maps and actions go to the files of the players. Changing one loses what they chose for it.
