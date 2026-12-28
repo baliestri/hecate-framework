@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Globalization;
+using System.Numerics;
 using System.Runtime.InteropServices;
 
 namespace Prototype.Lighting;
@@ -21,6 +22,12 @@ public readonly record struct LightingOptions(
   int Turns,
   string? Capture,
   int CaptureMilliseconds) {
+  /// <summary>Point of the ground that the camera starts looking at, as X and Z.</summary>
+  public Vector2 Target { get; private init; }
+
+  /// <summary>How much the camera starts zoomed in, or out when it is negative.</summary>
+  public float Zoom { get; private init; }
+
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
   public static LightingOptions Parse(ReadOnlySpan<string> arguments) {
@@ -34,6 +41,8 @@ public readonly record struct LightingOptions(
         "--size" => ParseSize(options, value),
         "--preset" => options with { Preset = ParsePreset(value) },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
+        "--target" => options with { Target = ParseTarget(value) },
+        "--zoom" => options with { Zoom = ParseDecimal(value) ?? throw Invalid(name, "a number") },
         "--capture" => options with { Capture = value },
         "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
         var _ => throw Invalid(name, "a known option")
@@ -55,8 +64,23 @@ public readonly record struct LightingOptions(
       "day" => LightPreset.Day,
       "dusk" => LightPreset.Dusk,
       "night" => LightPreset.Night,
-      var _ => throw Invalid("--preset", "day, dusk, or night")
+      "wide" => LightPreset.Wide,
+      var _ => throw Invalid("--preset", "day, dusk, night, or wide")
     };
+
+  private static Vector2 ParseTarget(string value) {
+    var parts = value.Split(',');
+    return parts.Length == 2 && ParseDecimal(parts[0]) is { } x && ParseDecimal(parts[1]) is { } z
+      ? new Vector2(x, z)
+      : throw Invalid("--target", "X,Z in meters");
+  }
+
+  private static float? ParseDecimal(string value) {
+    const NumberStyles STYLE = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign;
+    return float.TryParse(value, STYLE, CultureInfo.InvariantCulture, out var number) && float.IsFinite(number)
+      ? number
+      : null;
+  }
 
   private static int ParseNumber(string name, string value, int minimum)
     => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= minimum

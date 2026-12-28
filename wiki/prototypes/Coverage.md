@@ -79,6 +79,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Meshes](../Graphics.md#meshes) and their instances with a tint                      | [Lighting](lighting/Home.md)   |
 | Point lights, up to the limit of a [frame](../Graphics.md#frames)                    | [Lighting](lighting/Home.md)   |
 | The sun, its shadows, and the ambient colors                                         | [Lighting](lighting/Home.md)   |
+| [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen    | [Lighting](lighting/Home.md)   |
 | Emission, bloom, ambient occlusion, and tone mapping                                 | [Lighting](lighting/Home.md)   |
 | The overlay and its image                                                            | [Interface](interface/Home.md) |
 | [Capture](../Graphics.md#rendering) to PNG                                           | [Lighting](lighting/Home.md)   |

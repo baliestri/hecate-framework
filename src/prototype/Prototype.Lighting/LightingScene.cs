@@ -8,17 +8,22 @@ using Sylphie.Graphics;
 
 namespace Prototype.Lighting;
 
-/// <summary>The shapes of the showcase and the three ways of lighting them.</summary>
+/// <summary>The shapes of the showcase and the ways of lighting them.</summary>
 /// <remarks>It only writes to a frame, so everything here runs without a window.</remarks>
 public sealed class LightingScene {
   /// <summary>Seconds that the sun takes to go around the shapes by day.</summary>
   public const float DAY_SECONDS = 60;
+
+  /// <summary>Meters on each side of the ground of <see cref="LightPreset.Wide" />.</summary>
+  public const float WIDE_SIDE = 60;
 
   private const float LAMP_HEIGHT = 1.4f;
   private const float RING_RADIUS = 4.2f;
 
   private readonly static uint[] _nightColors =
     [0xFF4D4D, 0xFF9F40, 0xFFE14D, 0x66E066, 0x40D9D9, 0x4D7CFF, 0xA366FF, 0xFF66C4];
+
+  private readonly static uint[] _columnColors = [0xC2543B, 0x3F7FBF, 0xE6E1D6, 0x5FD9B4, 0xD9A441];
 
   private readonly static Vector3[] _duskLamps = [new(-2, 2.1f, -5), new(4.5f, 2.1f, -1), new(-5.5f, 2.1f, -1)];
 
@@ -35,6 +40,16 @@ public sealed class LightingScene {
     (_box, _column, _ball, _bulb) = (meshes[0], meshes[1], meshes[2], meshes[3]);
   }
 
+  /// <summary>Returns the target of the camera after a move over the screen, which stops at the end of the ground.</summary>
+  /// <param name="target">Where the camera looks.</param>
+  /// <param name="right">Direction of the right of the screen, along the ground.</param>
+  /// <param name="move">Meters to the right and to the top of the screen.</param>
+  public static Vector3 Move(Vector3 target, Vector3 right, Vector2 move) {
+    var half = new Vector3(WIDE_SIDE / 2);
+    var moved = target + right * move.X + Vector3.Cross(Vector3.UnitY, right) * move.Y;
+    return Vector3.Clamp(moved, -half, half) with { Y = target.Y };
+  }
+
   /// <summary>Returns the meshes to send to the renderer: a box, a column, a ball, and a bulb that glows.</summary>
   public static MeshData[] CreateMeshes()
     => [
@@ -45,7 +60,9 @@ public sealed class LightingScene {
   /// <summary>Adds the shapes and the lights of a moment to the frame, which the caller clears.</summary>
   public void Fill(RenderFrame frame, LightPreset preset, float seconds) {
     ArgumentNullException.ThrowIfNull(frame);
-    AddShapes(frame);
+    if (preset is LightPreset.Wide) { AddColumns(frame); }
+    else { AddShapes(frame); }
+
     switch (preset) {
       case LightPreset.Day:
         SetDay(frame, seconds);
@@ -55,6 +72,9 @@ public sealed class LightingScene {
         break;
       case LightPreset.Night:
         SetNight(frame, seconds);
+        break;
+      case LightPreset.Wide:
+        SetDay(frame, seconds + DAY_SECONDS / 4); // From the side of the screen, where the shadows are easier to see.
         break;
       default:
         throw new ArgumentOutOfRangeException(nameof(preset), preset, "Not a preset.");
@@ -72,6 +92,22 @@ public sealed class LightingScene {
     Place(frame, _box, new Vector3(0.9f, 0.5f, 4), new Vector3(-5, 2.6f, 3), 0xE6E1D6);
     Place(frame, _ball, new Vector3(1.6f), new Vector3(0.5f, 0.8f, 0.5f), 0xE8E8E8);
     Place(frame, _ball, new Vector3(0.8f), new Vector3(3, 0.4f, 2), 0x5FD9B4);
+  }
+
+  /// <summary>Adds columns of several heights and colors over the whole ground, and a tower taller than them.</summary>
+  private void AddColumns(RenderFrame frame) {
+    const int COUNT = 10;
+    const float SPACE = WIDE_SIDE / COUNT;
+    Place(frame, _box, new Vector3(WIDE_SIDE, 0.2f, WIDE_SIDE), new Vector3(0, -0.2f, 0), 0x8C8F99);
+    Place(frame, _box, new Vector3(1.5f, 7, 1.5f), new Vector3(0, 0, -SPACE), 0xB9B4A8);
+    for (var row = 0; row < COUNT; row++) {
+      for (var column = 0; column < COUNT; column++) {
+        var place = new Vector3(column - (COUNT - 1) / 2f, 0, row - (COUNT - 1) / 2f) * SPACE;
+        var height = 1 + (row * 3 + column * 7) % 5 * 0.7f;
+        Place(frame, _column, new Vector3(0.9f, height, 0.9f), place, _columnColors[(row + column * 2) % 5]);
+        Place(frame, _ball, new Vector3(1), place + new Vector3(SPACE / 2, 0.5f, 0), 0xE8E8E8);
+      }
+    }
   }
 
   /// <summary>The sun goes around at 50° above the ground, and its shadows go with it.</summary>

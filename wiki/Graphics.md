@@ -86,5 +86,15 @@ Every rectangle of the overlay shows a part of one image, which `SceneRenderer.S
 
 ### The area with shadows
 
-The shadow map covers a square of 20 × 20 meters around the origin, seen from the sun. That fits a room, and a larger
-world will need it to follow the camera.
+The shadow map is a square of 4096 × 4096 texels seen from the sun. In every frame, the renderer places it over what the
+camera sees, so a scene can have any size and be anywhere, and a game sets nothing.
+
+- The area surrounds the part of the view between the lowest and the highest point of all the instances. With
+  [`OrbitCamera`](Engine.md#camera) at its initial height and a scene 4 meters tall, that is about 40 meters, with 1 cm
+  for each texel.
+- It follows the zoom: the closer the camera, the sharper the shadows. Moving or turning the camera keeps the edges of
+  still shadows as they are, because the area moves in whole texels.
+- Something outside the screen casts its shadow into it, however far it is.
+- The taller the scene, the larger the area and the softer the shadows, even when what is tall is not on the screen. A
+  scene 30 meters tall has about 2 cm for each texel.
+- With a perspective, the area surrounds everything up to the far plane, so keep that plane as near as the scene allows.

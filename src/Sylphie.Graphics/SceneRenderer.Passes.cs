@@ -13,11 +13,13 @@ public sealed unsafe partial class SceneRenderer {
     _targets.Resize(width, height);
     _instances.Upload(command, frame);
     _overlay.Upload(command, frame);
-    var light = Matrix4x4.CreateLookAt(frame.SunDirection * 20, Vector3.Zero, Vector3.UnitY) *
-                Matrix4x4.CreateOrthographic(20, 20, 0.1f, 40);
-    var camera = new CameraUniforms { ViewProjection = frame.View * frame.Projection, LightViewProjection = light };
-    var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE);
-    DrawDepth(command, _shadow, light);
+    var shadow = ShadowArea.Create(frame.View, frame.Projection, frame.SunDirection, _meshes.GetBounds(frame),
+      SHADOW_SIZE);
+    var camera = new CameraUniforms {
+      ViewProjection = frame.View * frame.Projection, LightViewProjection = shadow.ViewProjection
+    };
+    var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE, shadow);
+    DrawDepth(command, _shadow, shadow.ViewProjection);
     DrawDepth(command, _targets.SampledDepth, camera.ViewProjection);
     if (!Matrix4x4.Invert(frame.Projection, out var inverse)) {
       throw new ArgumentException("The projection cannot be inverted.", nameof(frame));

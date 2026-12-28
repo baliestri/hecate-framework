@@ -1,6 +1,8 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Numerics;
+
 namespace Prototype.Lighting.Tests;
 
 public sealed class LightingOptionsTests {
@@ -16,10 +18,18 @@ public sealed class LightingOptionsTests {
         "--size", "1920x1080", "--preset", "night", "--turns", "3", "--capture", "night.png", "--time", "700"
       ]));
 
+  [Fact]
+  public void ReadsWhereTheCameraLooks() {
+    var options = LightingOptions.Parse(["--target", "12.5,-8", "--zoom", "-3"]);
+    Assert.Equal(new Vector2(12.5f, -8), options.Target);
+    Assert.Equal(-3, options.Zoom);
+  }
+
   [Theory]
   [InlineData("day", LightPreset.Day)]
   [InlineData("dusk", LightPreset.Dusk)]
   [InlineData("night", LightPreset.Night)]
+  [InlineData("wide", LightPreset.Wide)]
   public void ReadsEachPreset(string value, LightPreset expected)
     => Assert.Equal(expected, LightingOptions.Parse(["--preset", value]).Preset);
 
@@ -29,6 +39,10 @@ public sealed class LightingOptionsTests {
   [InlineData("--preset", "noon")]
   [InlineData("--preset", "Day")]
   [InlineData("--turns", "x")]
+  [InlineData("--target", "12")]
+  [InlineData("--target", "1,x")]
+  [InlineData("--target", "NaN,0")]
+  [InlineData("--zoom", "far")]
   [InlineData("--time", "-1")]
   [InlineData("--capture")]
   [InlineData("--unknown")]

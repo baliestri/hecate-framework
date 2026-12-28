@@ -1,15 +1,17 @@
 # Lighting showcase
 
-`Prototype.Lighting` lights the same ten shapes in three ways, to show what a [frame](../../Graphics.md#frames) says
-about light and what the renderer does with it. It has no model file: the shapes are built in code.
+`Prototype.Lighting` lights the same ten shapes in three ways, and a ground larger than the screen, to show what a
+[frame](../../Graphics.md#frames) says about light and what the renderer does with it. It has no model file: the shapes
+are built in code.
 
 ![The shapes at night, lit by eight lamps of different colors](night.png)
 
-| Preset  | Shows                                            | Look at                                                                                  |
-| ------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `day`   | The sun and the two ambient colors               | The shadows that go around with the sun, and the darker corners where shapes meet        |
-| `dusk`  | A low sun together with three lamps              | The long shadows, and how far each lamp reaches before its radius ends                   |
-| `night` | No sun, and the eight lamps that a frame accepts | The colors that mix on the ground, the glow around each bulb, and the absence of shadows |
+| Preset  | Shows                                            | Look at                                                                                     |
+| ------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `day`   | The sun and the two ambient colors               | The shadows that go around with the sun, and the darker corners where shapes meet           |
+| `dusk`  | A low sun together with three lamps              | The long shadows, and how far each lamp reaches before its radius ends                      |
+| `night` | No sun, and the eight lamps that a frame accepts | The colors that mix on the ground, the glow around each bulb, and the absence of shadows    |
+| `wide`  | The sun over a ground of 60 × 60 meters          | The shadows that are everywhere the camera goes, and the ones of columns outside the screen |
 
 ## Where each thing is
 
@@ -18,6 +20,7 @@ about light and what the renderer does with it. It has no model file: the shapes
 | Set the sun and the ambient colors             | `SetDay` in `LightingScene.cs`                                    |
 | Add a point light, and give it a color above 1 | `AddLamp` in `LightingScene.cs`                                   |
 | Make a surface glow, which is what blooms      | `CreateBall` in `Shapes.cs`, where W of the color is the emission |
+| Move the camera over the ground                | `Move` in `LightingScene.cs`, and the loop in `Program.cs`        |
 | Build a mesh without a file                    | `Shapes.cs`                                                       |
 | Place, size, and tint a copy of a mesh         | `Place` in `LightingScene.cs`                                     |
 | Open the window, draw, and capture             | `Program.cs`                                                      |
@@ -43,26 +46,29 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 ./eng/run-showcase.sh lighting --preset night
 ```
 
-| Key           | Does                     |
-| ------------- | ------------------------ |
-| `1`, `2`, `3` | Day, dusk, night         |
-| `Q`, `E`      | Turn the camera          |
-| Wheel         | Zoom                     |
-| `Space`       | Stop and resume the time |
-| `Escape`      | Close                    |
+| Key                | Does                     |
+| ------------------ | ------------------------ |
+| `1`, `2`, `3`, `4` | Day, dusk, night, wide   |
+| Arrows             | Move the camera          |
+| `Q`, `E`           | Turn the camera          |
+| Wheel              | Zoom                     |
+| `Space`            | Stop and resume the time |
+| `Escape`           | Close                    |
 
 ## Options
 
 Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
 program with exit code 1.
 
-| Option               | Default    | Effect                                              |
-| -------------------- | ---------- | --------------------------------------------------- |
-| `--preset night`     | `day`      | Lighting to start with: `day`, `dusk`, or `night`   |
-| `--turns 1`          | `0`        | How many 90° turns the camera starts with           |
-| `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                |
-| `--capture file.png` |            | Saves one frame and exits                           |
-| `--time 700`         | `0`        | Milliseconds since the start that the capture shows |
+| Option               | Default    | Effect                                                                       |
+| -------------------- | ---------- | ---------------------------------------------------------------------------- |
+| `--preset night`     | `day`      | Lighting to start with: `day`, `dusk`, `night`, or `wide`                    |
+| `--turns 1`          | `0`        | How many 90° turns the camera starts with                                    |
+| `--target 12,-8`     | `0,0`      | Point of the ground, as X and Z in meters, that the camera starts looking at |
+| `--zoom -3`          | `0`        | Meters that the camera starts zoomed in, or out when negative                |
+| `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                                         |
+| `--capture file.png` |            | Saves one frame and exits                                                    |
+| `--time 700`         | `0`        | Milliseconds since the start that the capture shows                          |
 
 ### Capture
 

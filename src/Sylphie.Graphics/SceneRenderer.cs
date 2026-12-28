@@ -10,7 +10,7 @@ namespace Sylphie.Graphics;
 
 /// <summary>Draws a <see cref="RenderFrame" /> to the window of a device.</summary>
 public sealed unsafe partial class SceneRenderer : IDisposable {
-  private const uint SHADOW_SIZE = 2048;
+  private const uint SHADOW_SIZE = 4096;
   private readonly static Vector4 _settings = new(0.6f, 1.3f, 1.1f, 0.35f);
   private readonly GpuDevice _device;
   private readonly InstanceBuffer _instances;

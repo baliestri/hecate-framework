@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
+using Sylphie.Engine;
 using Sylphie.Graphics;
 
 namespace Prototype.Lighting.Tests;
@@ -14,6 +15,7 @@ public sealed class LightingSceneTests {
   [InlineData(LightPreset.Day, 0)]
   [InlineData(LightPreset.Dusk, 3)]
   [InlineData(LightPreset.Night, RenderFrame.MAXIMUM_LIGHTS)]
+  [InlineData(LightPreset.Wide, 0)]
   public void EachPresetHasItsLamps(LightPreset preset, int lamps) {
     var frame = Fill(preset, 12.5f);
     Assert.Equal(lamps, frame.Lights.Count);
@@ -50,6 +52,7 @@ public sealed class LightingSceneTests {
   [InlineData(LightPreset.Day)]
   [InlineData(LightPreset.Dusk)]
   [InlineData(LightPreset.Night)]
+  [InlineData(LightPreset.Wide)]
   public void TheSameMomentGivesTheSameFrame(LightPreset preset) {
     var (first, second) = (Fill(preset, 4.25f), Fill(preset, 4.25f));
     Assert.Equal(first.SunDirection, second.SunDirection);
@@ -68,6 +71,34 @@ public sealed class LightingSceneTests {
     Assert.Empty(frame.Lights);
     Assert.Equal(shapes, frame.Meshes.Sum(mesh => frame.GetInstances(mesh).Length));
     Assert.NotEqual(Vector3.Zero, frame.SunColor);
+  }
+
+  [Fact]
+  public void TheWideGroundIsFullOfColumns() {
+    var frame = Fill(LightPreset.Wide, 0);
+    var ground = frame.GetInstances(new MeshId(0)).ToArray().Max(box => box.World.M11);
+    Assert.Equal(LightingScene.WIDE_SIDE, ground);
+    var places = frame.GetInstances(new MeshId(1)).ToArray().Select(column => column.World.Translation).ToArray();
+    foreach (var corner in new[] { new(-1, 0, -1), new(1, 0, -1), new(-1, 0, 1), new(1, 0, 1), Vector3.Zero })
+      Assert.Contains(places, place => Vector3.Distance(place, corner * ground / 2) < 8);
+
+    Assert.All(places, place => Assert.InRange(MathF.Max(MathF.Abs(place.X), MathF.Abs(place.Z)), 0, ground / 2));
+  }
+
+  [Fact]
+  public void TheCameraMovesOverTheScreen() {
+    var camera = new OrbitCamera { Target = new Vector3(3, 1, -2) };
+    camera.Turn(1);
+    camera.Update(0.1f);
+    var place = camera.Project(LightingScene.Move(camera.Target, camera.Right, new Vector2(2, 3)), 1);
+    Assert.Equal(0.5f + 2 / camera.Height, place.X, 4);
+    Assert.Equal(0.5f - 3 * 0.5f / camera.Height, place.Y, 4); // The camera sees the ground at 30°.
+  }
+
+  [Fact]
+  public void TheCameraStopsAtTheEndOfTheGround() {
+    var target = LightingScene.Move(new Vector3(0, 1, 0), Vector3.UnitX, new Vector2(500, -500));
+    Assert.Equal(new Vector3(LightingScene.WIDE_SIDE / 2, 1, LightingScene.WIDE_SIDE / 2), target);
   }
 
   [Fact]

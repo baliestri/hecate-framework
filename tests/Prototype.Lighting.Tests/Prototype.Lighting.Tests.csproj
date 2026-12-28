@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/prototype/Prototype.Lighting/Prototype.Lighting.csproj" />
     <ProjectReference Include="../../src/Sylphie.Assets/Sylphie.Assets.csproj" />
+    <ProjectReference Include="../../src/Sylphie.Engine/Sylphie.Engine.csproj" />
     <ProjectReference Include="../../src/Sylphie.Graphics/Sylphie.Graphics.csproj" />
   </ItemGroup>
 </Project>

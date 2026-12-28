@@ -4,7 +4,7 @@ cbuffer Camera : register(b0, space1) {
 };
 
 cbuffer Lighting : register(b0, space3) {
-  float4 SunDirection; // xyz: from surface to sun
+  float4 SunDirection; // xyz: from surface to sun, w: side of a texel of the shadow map, as a depth of it
   float4 SunColor;
   float4 AmbientSky;
   float4 AmbientGround;
@@ -61,7 +61,8 @@ void PSDepth() {
 
 float SampleShadow(float4 position, float3 normal) {
   float2 uv = position.xy * float2(0.5, -0.5) + 0.5;
-  float bias = lerp(0.0028, 0.0005, saturate(dot(normal, SunDirection.xyz)));
+  // In texels, because a larger one covers more of a slope.
+  float bias = lerp(11.4, 2, saturate(dot(normal, SunDirection.xyz))) * SunDirection.w;
   float light = 0;
   for (int y = -2; y <= 2; y++) {
     for (int x = -2; x <= 2; x++) {
