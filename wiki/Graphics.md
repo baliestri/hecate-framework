@@ -48,15 +48,19 @@ Console.WriteLine(File.Exists("triangle.png")); // True
 
 ## Meshes
 
-- `AddMesh` sends a mesh to the GPU and returns the `MeshId` used in frames. Meshes stay until the renderer is
-  disposed; there is no way to remove one.
+- `AddMesh` sends a mesh to the GPU and returns the `MeshId` used in frames.
+- `RemoveMesh` releases a mesh, even right after a frame that uses it. The meshes that are left are released with the
+  renderer.
+- The number of a `MeshId` never comes back. A frame with a mesh that was removed throws `ArgumentException` in `Render`
+  and in `Capture`, before anything is drawn, and so does removing it again. Destroy the entities that use a mesh before
+  removing it.
 - Triangles are visible from the side where their vertices run counterclockwise, as in glTF.
 - A mesh without vertices or indices throws `ArgumentException`.
 
 ## Frames
 
 `RenderFrame` is made to be reused: `Clear` empties the instances, the lights, and the overlay, and keeps the memory,
-the matrices, and the colors.
+the matrices, and the colors. It only forgets the meshes that the last frame did not draw.
 
 | Member                        | Meaning                                                                   |
 | ----------------------------- | ------------------------------------------------------------------------- |

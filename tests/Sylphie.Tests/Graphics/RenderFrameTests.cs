@@ -19,6 +19,34 @@ public sealed class RenderFrameTests {
     Assert.Equal([Lamp(7)], frame.Lights);
   }
 
+  [Fact]
+  public void ForgetsTheMeshesThatItNoLongerDraws() {
+    var frame = new RenderFrame();
+    for (var mesh = 0; mesh < 1000; mesh++) {
+      frame.Clear();
+      frame.AddInstance(new MeshId(mesh), default);
+      Assert.Equal([new MeshId(mesh)], frame.Meshes);
+      Assert.InRange(frame.KnownMeshes, 1, 2);
+    }
+  }
+
+  [Fact]
+  public void KeepsTheMemoryOfTheMeshesThatItDrawsAgain() {
+    const int INSTANCES = 1000;
+    var frame = new RenderFrame();
+    Draw();
+    Draw();
+    var before = GC.GetAllocatedBytesForCurrentThread();
+    Draw();
+    // Going through the meshes takes a little. The instances alone would take 80 KB for each one.
+    Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 2000);
+
+    void Draw() {
+      frame.Clear();
+      for (var index = 0; index < INSTANCES; index++) frame.AddInstance(new MeshId(index % 2), default);
+    }
+  }
+
   private static PointLight Lamp(float x)
     => new(new Vector3(x, 0, 0), 1, Vector3.One);
 }

@@ -75,11 +75,19 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _isDisposed = true;
   }
 
-  /// <summary>Sends a mesh to the GPU, where it stays until the renderer is disposed.</summary>
+  /// <summary>Sends a mesh to the GPU, where it stays until it is removed or the renderer is disposed.</summary>
   public MeshId AddMesh(MeshData mesh) {
     ArgumentNullException.ThrowIfNull(mesh);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
     return _meshes.Add(mesh);
+  }
+
+  /// <summary>Releases a mesh. What was already drawn is not affected, and the next frames cannot use it.</summary>
+  /// <exception cref="ArgumentException">The mesh was already removed, or is not of this renderer.</exception>
+  public void RemoveMesh(MeshId mesh) {
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    _meshes.Remove(mesh);
   }
 
   /// <summary>Sets the image used by the overlay of every frame, in place of the previous one.</summary>
@@ -91,9 +99,11 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>Draws and presents a frame. Returns false when the window has nothing to show, such as when minimized.</summary>
+  /// <exception cref="ArgumentException">The frame uses a mesh that was removed.</exception>
   public bool Render(RenderFrame frame) {
     ArgumentNullException.ThrowIfNull(frame);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
+    _meshes.Verify(frame);
     if (_device.IsMinimized) { return false; }
 
     var command = _device.AcquireCommand();
@@ -117,12 +127,14 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>Draws a frame outside the window and saves it as a PNG file.</summary>
+  /// <exception cref="ArgumentException">The frame uses a mesh that was removed.</exception>
   public void Capture(RenderFrame frame, int width, int height, string path) {
     ArgumentNullException.ThrowIfNull(frame);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
+    _meshes.Verify(frame);
     using var capture = new FrameCapture(_device, (uint)width, (uint)height);
     var command = _device.AcquireCommand();
     try {

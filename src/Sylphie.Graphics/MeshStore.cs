@@ -10,15 +10,12 @@ namespace Sylphie.Graphics;
 
 /// <summary>Keeps the buffers of every mesh sent to the GPU.</summary>
 internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
-  private readonly List<GpuMesh> _meshes = [];
+  private readonly MeshRegistry<GpuMesh> _meshes = new();
 
-  internal GpuMesh this[MeshId mesh] => _meshes[mesh.Index];
+  internal GpuMesh this[MeshId mesh] => _meshes[mesh];
 
   public void Dispose() {
-    foreach (var mesh in _meshes) {
-      SDL3.SDL_ReleaseGPUBuffer(device.Handle, mesh.Vertices);
-      SDL3.SDL_ReleaseGPUBuffer(device.Handle, mesh.Indices);
-    }
+    foreach (var mesh in _meshes.Values) Release(mesh);
 
     _meshes.Clear();
   }
@@ -27,7 +24,7 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
   internal Bounds GetBounds(RenderFrame frame) {
     var result = Bounds.Empty;
     foreach (var mesh in frame.Meshes) {
-      var bounds = _meshes[mesh.Index].Bounds;
+      var bounds = _meshes[mesh].Bounds;
       foreach (ref readonly var instance in frame.GetInstances(mesh))
         result = result.Union(bounds.Transform(instance.World));
     }
@@ -48,8 +45,7 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
         SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
       indices = CreateFilled(MemoryMarshal.AsBytes(mesh.Indices.AsSpan()),
         SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX);
-      _meshes.Add(new GpuMesh(vertices, indices, (uint)mesh.Indices.Length, Bounds.Of(mesh.Vertices)));
-      return new MeshId(_meshes.Count - 1);
+      return _meshes.Add(new GpuMesh(vertices, indices, (uint)mesh.Indices.Length, Bounds.Of(mesh.Vertices)));
     }
     catch {
       Release(vertices);
@@ -57,6 +53,13 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
       throw;
     }
   }
+
+  /// <summary>Releases a mesh. SDL waits for the frames that still use its buffers.</summary>
+  internal void Remove(MeshId mesh)
+    => Release(_meshes.Remove(mesh));
+
+  internal void Verify(RenderFrame frame)
+    => _meshes.Verify(frame);
 
   private SDL_GPUBuffer* CreateFilled(ReadOnlySpan<byte> data, SDL_GPUBufferUsageFlags usage) {
     var size = (uint)data.Length;
@@ -85,6 +88,11 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
     finally {
       if (transfer is not null) { SDL3.SDL_ReleaseGPUTransferBuffer(device.Handle, transfer); }
     }
+  }
+
+  private void Release(in GpuMesh mesh) {
+    Release(mesh.Vertices);
+    Release(mesh.Indices);
   }
 
   private void Release(SDL_GPUBuffer* buffer) {
