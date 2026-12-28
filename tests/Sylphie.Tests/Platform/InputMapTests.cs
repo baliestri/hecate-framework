@@ -1,7 +1,6 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
-using SDL;
 using Sylphie.Input;
 using Sylphie.Platform;
 
@@ -64,13 +63,4 @@ public sealed class InputMapTests {
   [InlineData('\0', "Menu", "Menu")]
   public void LabelsFollowTheLayout(char character, string name, string expected)
     => Assert.Equal(expected, KeyLabels.Get(character, name));
-
-  [Fact]
-  public void LabelsFollowTheBrand() {
-    Assert.Equal("LB",
-      GamepadLabels.Get(GamepadButton.LeftShoulder, default, SDL_GamepadType.SDL_GAMEPAD_TYPE_STANDARD));
-    Assert.Equal("L1", GamepadLabels.Get(GamepadButton.LeftShoulder, default, SDL_GamepadType.SDL_GAMEPAD_TYPE_PS5));
-    Assert.Equal("Cross", GamepadLabels.Get(GamepadButton.South,
-      SDL_GamepadButtonLabel.SDL_GAMEPAD_BUTTON_LABEL_CROSS, SDL_GamepadType.SDL_GAMEPAD_TYPE_PS5));
-  }
 }

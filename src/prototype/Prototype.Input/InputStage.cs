@@ -15,21 +15,26 @@ public sealed class InputStage {
   private const float PANEL_WIDTH = 440;
   private const float NAME_WIDTH = 150;
   private const float GAUGE = 180;
-  private readonly ActionLabels _labels;
+  private readonly PromptGallery _gallery;
   private readonly BindingsList _list;
   private readonly Signal<string> _notice = new("");
   private readonly PlayerInput _player;
+  private readonly PressedButtons _pressed;
   private readonly ScreenStack _screens;
   private Vector2 _size;
 
   /// <summary>Opens the panels.</summary>
   /// <param name="atlas">Font of the showcase.</param>
   /// <param name="player">Input of the player.</param>
-  /// <param name="labels">Names of the keys and buttons.</param>
+  /// <param name="getLabel">Names a key or a button, such as <c>SdlWindow.GetLabel</c>.</param>
   /// <param name="save">Keeps the bindings after each change, and returns what went wrong, or null.</param>
-  public InputStage(Atlas atlas, PlayerInput player, ActionLabels labels, Func<string?> save) {
-    (_player, _labels, _screens) = (player, labels, new ScreenStack(atlas));
-    _list = new BindingsList(_screens, player, labels, () => Notify(save()));
+  /// <param name="look">Look of the keys and buttons.</param>
+  public InputStage(Atlas atlas, PlayerInput player, Func<ButtonBinding, GamepadFamily, string> getLabel,
+    Func<string?> save, PromptLook look = PromptLook.Default) {
+    (_player, _pressed, _screens) = (player, new PressedButtons(player, getLabel),
+      new ScreenStack(atlas) { Prompts = ShowcaseTheme.CreatePrompts(getLabel, look) });
+    _gallery = new PromptGallery(_screens, player);
+    _list = new BindingsList(_screens, player, () => Notify(save()));
     _screens.Open(new Screen(ComposePanels));
   }
 
@@ -41,6 +46,15 @@ public sealed class InputStage {
 
   /// <summary>Whether the player is changing the bindings.</summary>
   public bool IsListOpen => _list.IsOpen;
+
+  /// <summary>Whether the player is looking at every symbol.</summary>
+  public bool IsGalleryOpen => _gallery.IsOpen;
+
+  /// <summary>What the screen of symbols shows.</summary>
+  public GalleryPage GalleryPage {
+    get => _gallery.Page;
+    init => _gallery.Page = value;
+  }
 
   /// <summary>Whether the player asked to close the program.</summary>
   public bool IsQuitting { get; private set; }
@@ -55,7 +69,11 @@ public sealed class InputStage {
   public void Update(Vector2 size, float seconds) {
     _size = size;
     IsQuitting |= _player.WasPressed(GeneralActions.Quit);
-    if (_player.WasPressed(GeneralActions.ShowBindings)) { _list.Open(); }
+    // One at a time, because the general map is still active under a screen.
+    if (!_screens.HasFocus) {
+      if (_player.WasPressed(GeneralActions.ShowBindings)) { _list.Open(); }
+      else if (_player.WasPressed(GeneralActions.ShowSymbols)) { _gallery.Open(); }
+    }
 
     Piece.Update(_player, seconds);
     _screens.Update(_player, size, seconds);
@@ -77,28 +95,32 @@ public sealed class InputStage {
     => Compose.Stack(
         Compose.Column(12, Compose.Text("Devices").Style(ShowcaseTheme.Title),
             ComposeRow("In use", () => _player.Device == InputDevice.Gamepad ? "Controller" : "Keyboard and mouse"),
-            ComposeRow("Controller", () => _player.State.IsGamepadConnected ? "Connected" : "Not connected"),
+            ComposeRow("Controller",
+              () => _player.State.IsGamepadConnected ? $"{_player.State.GamepadFamily}" : "Not connected"),
             ComposeRow("Pointer", () => Describe(_player.State.Pointer)),
             ComposeRow("Left stick", () => Describe(_player.State.LeftStick)),
             ComposeRow("Right stick", () => Describe(_player.State.RightStick)),
             ComposeRow("Triggers", () => Describe(new Vector2(_player.State.LeftTrigger, _player.State.RightTrigger))),
-            ComposeRow("Pressed", _labels.GetPressed),
+            ComposeRow("Pressed", _pressed.Describe),
             ComposeRow("Maps", () => _screens.HasFocus ? "General, Interface" : "General, Piece")).Width(PANEL_WIDTH)
           .Style(ShowcaseTheme.Panel)
           .Align(Alignment.TopLeft),
         Compose.Column(12, [
           Compose.Text("Actions").Style(ShowcaseTheme.Title),
           .. PieceActions.Map.Actions.Concat(GeneralActions.Map.Actions)
-            .Select(action => ComposeRow(action.Name, () => _labels.GetCurrent(action)))
+            .Select(action => ComposeRow(action.Name, Compose.InputPrompt(action)))
         ]).Width(PANEL_WIDTH).Style(ShowcaseTheme.Panel).Align(Alignment.TopRight),
         Compose.When(() => _notice.Value.Length > 0,
           () => Compose.Text(Bind.OneWay(_notice)).Style(ShowcaseTheme.Panel).Align(Alignment.Bottom)))
       .Style(ShowcaseTheme.Margin);
 
-  // The devices and the bindings have no signals, so these texts are read in every frame.
+  // The devices have no signals, so these texts are read in every frame.
   private static Element ComposeRow(string name, Func<string> read)
-    => Compose.Row(12, Compose.Text(name).Style(ShowcaseTheme.Caption).Width(NAME_WIDTH),
-      Compose.Text(Bind.EachFrame(read)).Grow());
+    => ComposeRow(name, Compose.Text(Bind.EachFrame(read)));
+
+  private static Element ComposeRow(string name, Element value)
+    => Compose.Row(12, Compose.Text(name).Style(ShowcaseTheme.Caption).Width(NAME_WIDTH).Align(Alignment.Left),
+      value.Grow());
 
   private static string Describe(Vector2 value)
     => string.Create(CultureInfo.InvariantCulture, $"{value.X:0.00}, {value.Y:0.00}");

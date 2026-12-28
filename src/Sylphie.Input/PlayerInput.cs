@@ -36,6 +36,14 @@ public sealed class PlayerInput {
   /// <summary>Device that the player used last. Without a controller, it is the keyboard and the mouse.</summary>
   public InputDevice Device => State.IsGamepadConnected ? _device : InputDevice.KeyboardAndMouse;
 
+  /// <summary>
+  ///   Brand whose names and symbols the player prefers, or null for the one of the controller. It changes no binding.
+  /// </summary>
+  public GamepadFamily? PreferredGamepadFamily { get; set; }
+
+  /// <summary>Brand whose names and symbols to show.</summary>
+  public GamepadFamily EffectiveGamepadFamily => PreferredGamepadFamily ?? State.GamepadFamily;
+
   /// <summary>Whether it is waiting for the player to choose a button. No action responds meanwhile.</summary>
   public bool IsCapturing => _capture is not null;
 
@@ -118,6 +126,15 @@ public sealed class PlayerInput {
     return null;
   }
 
+  /// <summary>Returns the binding to show to the player, for the current <see cref="Device" />, or null.</summary>
+  /// <remarks>One whose buttons are of different devices only counts when there is no other.</remarks>
+  public AxisBinding? GetBinding(AxisAction action)
+    => FindBinding(Bindings.Get(action), static (binding, device) => binding.Uses(device));
+
+  /// <inheritdoc cref="GetBinding(AxisAction)" />
+  public StickBinding? GetBinding(StickAction action)
+    => FindBinding(Bindings.Get(action), static (binding, device) => binding.Uses(device));
+
   /// <summary>Waits for the next button, which appears in <see cref="Captured" />. Esc or Start cancels.</summary>
   public void StartCapture(ButtonAction action) {
     ArgumentNullException.ThrowIfNull(action);
@@ -127,6 +144,14 @@ public sealed class PlayerInput {
   /// <summary>Stops waiting for a button.</summary>
   public void CancelCapture()
     => _capture = null;
+
+  private T? FindBinding<T>(IReadOnlyList<T> bindings, Func<T, InputDevice, bool> uses) where T : class {
+    var (device, other) = Device == InputDevice.Gamepad
+      ? (InputDevice.Gamepad, InputDevice.KeyboardAndMouse)
+      : (InputDevice.KeyboardAndMouse, InputDevice.Gamepad);
+    return bindings.FirstOrDefault(binding => uses(binding, device) && !uses(binding, other)) ??
+           bindings.FirstOrDefault(binding => uses(binding, device));
+  }
 
   private void Continue(BindingCapture capture) {
     if (capture.Update(State) is { } binding) {

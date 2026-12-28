@@ -17,6 +17,15 @@ public sealed record Fill {
   public static Fill Color(uint rgb, float radius = 0, float opacity = 1)
     => new(new FillLook(null, UiColor.FromRgb(rgb, opacity), radius, 0));
 
+  /// <summary>White image stretched over the element, in the color of its text.</summary>
+  /// <param name="image">Image to show.</param>
+  /// <param name="border">Pixels of the image, from each edge, that keep their size instead of stretching.</param>
+  /// <param name="opacity">From 0, invisible, to 1.</param>
+  public static Fill Mask(ImageFile image, float border = 0, float opacity = 1) {
+    var fill = Image(image, border, opacity: opacity);
+    return new Fill(fill.Look with { IsMask = true });
+  }
+
   /// <summary>Image stretched over the element.</summary>
   /// <param name="image">Image to show.</param>
   /// <param name="border">Pixels of the image, from each edge, that keep their size instead of stretching.</param>

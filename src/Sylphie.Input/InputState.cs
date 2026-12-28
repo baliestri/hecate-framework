@@ -40,6 +40,12 @@ public sealed class InputState {
   /// <summary>Whether there is a controller to use.</summary>
   public bool IsGamepadConnected { get; private set; }
 
+  /// <summary>Brand of the controller, or <see cref="GamepadFamily.Generic" /> without one.</summary>
+  public GamepadFamily GamepadFamily { get; private set; }
+
+  /// <summary>Changes when the layout of the keyboard does, so that the names of the keys are read again.</summary>
+  public int LayoutRevision { get; private set; }
+
   /// <summary>Tilt of the left stick, with X to the right, Y to the top, and a length of up to 1.</summary>
   public Vector2 LeftStick => GetStick(GamepadAxis.LeftX, GamepadAxis.LeftY);
 
@@ -204,8 +210,11 @@ public sealed class InputState {
   }
 
   /// <summary>Records that there is another controller to use, or none. It starts with nothing pressed.</summary>
-  public void SetGamepad(bool isConnected) {
+  /// <param name="isConnected">Whether there is a controller.</param>
+  /// <param name="family">Brand of the controller, which only matters to show its buttons.</param>
+  public void SetGamepad(bool isConnected, GamepadFamily family = GamepadFamily.Generic) {
     IsGamepadConnected = isConnected;
+    GamepadFamily = isConnected ? family : GamepadFamily.Generic;
     ReleaseGamepad();
   }
 
@@ -223,6 +232,10 @@ public sealed class InputState {
     if (value >= TRIGGER_PRESS) { SetButton(button, true); }
     else if (value <= TRIGGER_RELEASE) { SetButton(button, false); }
   }
+
+  /// <summary>Records that the keys may have other names, because the player changed the layout of the keyboard.</summary>
+  public void ChangeLayout()
+    => LayoutRevision++;
 
   /// <summary>Records typed text, after the text already typed in this frame.</summary>
   public void AddText(string text)

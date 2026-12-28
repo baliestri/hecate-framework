@@ -7,7 +7,7 @@ using Sylphie.UI.Elements;
 namespace Sylphie.UI;
 
 /// <summary>Shows what the player is dragging, one thing at a time, and finds where it may be dropped.</summary>
-internal sealed class DragView(Atlas atlas, MotionClock clock) {
+internal sealed class DragView(Atlas atlas, MotionClock clock, Func<PromptState> getPrompts) {
   private readonly List<Element> _leaving = [];
   private Vector2 _point;
   private Screen? _screen;
@@ -72,7 +72,7 @@ internal sealed class DragView(Atlas atlas, MotionClock clock) {
 
   private Screen Open(DragSource source, object value) {
     var screen = new Screen(() => new DragElement(() => _point, source.Compose(value)));
-    screen.Open(atlas, clock);
+    screen.Open(atlas, clock, getPrompts());
     return screen;
   }
 }

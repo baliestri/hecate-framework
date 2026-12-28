@@ -1,6 +1,8 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using Sylphie.Input;
+
 namespace Prototype.Input.Tests;
 
 public sealed class InputOptionsTests {
@@ -14,13 +16,33 @@ public sealed class InputOptionsTests {
       InputOptions.Parse(["--size", "1920x1080", "--capture", "input.png", "--device", "gamepad"]));
 
   [Fact]
+  public void ReadsThePageAndTheLook() {
+    Assert.Equal((GalleryPage.Catalog, PromptLook.Default),
+      (InputOptions.Parse([]).Page, InputOptions.Parse([]).Look));
+    var options = InputOptions.Parse(["--page", "examples", "--look", "custom"]);
+    Assert.Equal((GalleryPage.Examples, PromptLook.Custom), (options.Page, options.Look));
+  }
+
+  [Fact]
   public void ReadsTheView() {
-    Assert.True(InputOptions.Parse(["--view", "bindings"]).ShowsBindings);
-    Assert.False(InputOptions.Parse(["--view", "piece"]).ShowsBindings);
+    Assert.Equal(CaptureView.Piece, InputOptions.Parse([]).View);
+    Assert.Equal(CaptureView.Piece, InputOptions.Parse(["--view", "piece"]).View);
+    Assert.Equal(CaptureView.Bindings, InputOptions.Parse(["--view", "bindings"]).View);
+    Assert.Equal(CaptureView.Symbols, InputOptions.Parse(["--view", "symbols"]).View);
+  }
+
+  [Fact]
+  public void ReadsTheFamily() {
+    Assert.Null(InputOptions.Parse([]).Family);
+    Assert.Equal(GamepadFamily.PlayStation, InputOptions.Parse(["--family", "playstation"]).Family);
   }
 
   [Theory]
+  [InlineData("--family", "sega")]
+  [InlineData("--family", "1")]
   [InlineData("--view", "list")]
+  [InlineData("--page", "2")]
+  [InlineData("--look", "flat")]
   [InlineData("--size", "1920")]
   [InlineData("--size", "0x1080")]
   [InlineData("--device", "mouse")]

@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using SDL;
@@ -123,11 +124,22 @@ public sealed unsafe class SdlWindow : IDisposable {
 
   /// <summary>Returns the name of a binding in the layout of the keyboard and in the brand of the controller.</summary>
   /// <remarks>Names are in English. A game replaces the ones that it wants to translate.</remarks>
+  [SuppressMessage("ReSharper", "UnusedMember.Global",
+    Justification = "For a game that names a button by itself. The showcases follow the choice of the player.")]
   public string GetLabel(ButtonBinding binding) {
     Verify();
+    return GetLabel(binding, _gamepads.Family);
+  }
+
+  /// <summary>Returns the name of a binding in the layout of the keyboard and in a brand of controllers.</summary>
+  /// <remarks>Names are in English. A game replaces the ones that it wants to translate.</remarks>
+  /// <param name="binding">Key or button, with its modifiers.</param>
+  /// <param name="family">Brand, such as <see cref="PlayerInput.EffectiveGamepadFamily" />.</param>
+  public string GetLabel(ButtonBinding binding, GamepadFamily family) {
+    Verify();
     var button = binding.Key is { } key ? KeyMap.GetLabel(key)
-      : binding.GamepadButton is { } gamepad ? _gamepads.GetLabel(gamepad)
-      : $"{binding.PointerButton} click";
+      : binding.GamepadButton is { } gamepad ? GamepadLabels.Get(gamepad, family)
+      : KeyNames.Get(binding.PointerButton!.Value);
     return string.Concat(Name(Modifiers.Control, "Ctrl+"), Name(Modifiers.Shift, "Shift+"),
       Name(Modifiers.Alt, "Alt+"), button);
 
@@ -150,6 +162,9 @@ public sealed unsafe class SdlWindow : IDisposable {
         case SDL_EventType.SDL_EVENT_KEY_DOWN or SDL_EventType.SDL_EVENT_KEY_UP:
           if (KeyMap.Keys.TryGetValue(current.key.scancode, out var key)) { input.SetKey(key, current.key.down); }
 
+          break;
+        case SDL_EventType.SDL_EVENT_KEYMAP_CHANGED:
+          input.ChangeLayout();
           break;
         case SDL_EventType.SDL_EVENT_TEXT_INPUT:
           input.AddText(current.text.GetText() ?? "");

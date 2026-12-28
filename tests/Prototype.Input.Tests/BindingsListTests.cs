@@ -122,6 +122,24 @@ public sealed class BindingsListTests {
       Assert.Equal(action.Defaults, Bindings.Get(action));
   }
 
+  [Fact]
+  public void TheSymbolsGoThroughEveryFamilyAndBackWithoutSaving() {
+    _player.Press(Key.F1);
+    for (var row = 0; row < 4; row++) _player.Press(Key.Down);
+
+    for (var step = 0; step < 3; step++) _player.Press(Key.Right);
+
+    var seen = new List<GamepadFamily?>();
+    for (var step = 0; step < 5; step++) {
+      _player.Press(Key.Enter);
+      seen.Add(_player.Input.PreferredGamepadFamily);
+    }
+
+    Assert.Equal([GamepadFamily.Generic, GamepadFamily.Xbox, GamepadFamily.PlayStation, GamepadFamily.Nintendo, null],
+      seen);
+    Assert.Equal(0, _player.Changes);
+  }
+
   private void Choose(ButtonBinding button, bool opensList = true) {
     if (opensList) { _player.Press(Key.F1); }
 

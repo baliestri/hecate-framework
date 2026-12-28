@@ -51,6 +51,7 @@ Console.WriteLine(input.Pointer);         // <0.5, 0.25>
 | `Wheel`                       | Steps in this frame, positive when the wheel turns away from the player             |
 | `Text`                        | What was typed in this frame, while [text input](Platform.md#text-input) is enabled |
 | `IsGamepadConnected`          | There is a controller to use                                                        |
+| `GamepadFamily`               | The [brand](#families-of-controllers) of that controller                            |
 | `LeftStick`, `RightStick`     | Tilt of a stick, with X to the right, Y to the top, and a length of up to 1         |
 | `LeftTrigger`, `RightTrigger` | How far a trigger is pressed, from 0 to 1                                           |
 
@@ -146,8 +147,22 @@ var wave = room.Button("Wave", Key.Digit1, GamepadButton.DpadUp);
 
 - `Device` is the one that the player used last. A pressed button, the wheel, a stick out of its dead zone, or a
   movement of more than 4 units of the mouse in a frame changes it.
-- `GetBinding(action)` returns the binding to show for that device, or null when the action has none there.
-  [`SdlWindow.GetLabel`](Platform.md#labels) turns it into text.
+- `GetBinding(action)` returns the binding to show for that device, or null when the action has none there. One that
+  mixes the two devices, such as two keys and two buttons, only counts when there is no other.
+- [Commands on the screen](Screens.md#commands) draws it as keys and buttons that follow every change, and
+  [`SdlWindow.GetLabel`](Platform.md#labels) turns one button into text.
+
+### Families of controllers
+
+`GamepadFamily` says which names and symbols are on the buttons: `Xbox`, `PlayStation`, `Nintendo`, or `Generic` for a
+brand that is not known. A family is what its controllers usually have, and not what each model has.
+
+- The bindings are positions, so a family changes none of them. `South` is the button at the bottom in all of them.
+- `InputState.GamepadFamily` is the one that the platform found. A controller in the X-input mode says that it is an
+  Xbox one, whatever it has on its buttons, so let the player choose: `PlayerInput.PreferredGamepadFamily` wins over it
+  until it is null again.
+- `PlayerInput.EffectiveGamepadFamily` is the one to show. The game saves the choice, because `Bindings.Save` has only
+  the bindings.
 
 ### Changing bindings
 
@@ -162,6 +177,9 @@ var wave = room.Button("Wave", Key.Digit1, GamepadButton.DpadUp);
 - `Bindings.Load` ignores actions and buttons that no longer exist. Invalid text throws `FormatException` and changes
   nothing.
 
+- `Bindings.Revision` changes with every one of these changes. Who keeps something made from the bindings compares it to
+  know when to make it again.
+
 The [input showcase](prototypes/input/Home.md) has a list where the player changes the bindings.
 
 ## Writing
@@ -169,8 +187,9 @@ The [input showcase](prototypes/input/Home.md) has a list where the player chang
 - `BeginFrame` clears what belongs to a single frame, such as what was pressed, the wheel, and the text. Call it before
   `SdlWindow.PumpEvents`.
 - `MovePointer` receives the position and the size of the window in the same units.
-- `SetGamepad` tells whether there is a controller, and starts it with nothing pressed. `SetAxis` receives positions
+- `SetGamepad` tells whether there is a controller, and of which family, and starts it with nothing pressed. `SetAxis` receives positions
   that already grow to the right and to the top.
+- `ChangeLayout` tells that the player changed the layout of the keyboard, so the keys may have other names.
 - `ReleaseAll` forgets every key, button, stick, and drag. The window calls it when it loses focus, because the system
   does not report what goes up while another window is active. It does not count as a release by the player, so
   switching windows triggers nothing.

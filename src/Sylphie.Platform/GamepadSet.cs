@@ -14,6 +14,10 @@ internal sealed unsafe class GamepadSet : IDisposable {
   private readonly Dictionary<SDL_JoystickID, nint> _open = [];
   private SDL_JoystickID? _current;
 
+  /// <summary>Brand of the controller in use.</summary>
+  internal GamepadFamily Family
+    => _current is null ? GamepadFamily.Generic : GamepadLabels.GetFamily(SDL3.SDL_GetGamepadType(Current));
+
   private SDL_Gamepad* Current => _current is { } id ? (SDL_Gamepad*)_open[id] : null;
 
   /// <inheritdoc />
@@ -69,17 +73,9 @@ internal sealed unsafe class GamepadSet : IDisposable {
     if (_current is not null) { SDL3.SDL_RumbleGamepad(Current, strong, weak, milliseconds); }
   }
 
-  internal string GetLabel(GamepadButton button) {
-    var source = GamepadMap.Buttons.Where(pair => pair.Value == button).Select(pair => pair.Key)
-      .FirstOrDefault(SDL_GamepadButton.SDL_GAMEPAD_BUTTON_INVALID);
-    return _current is null
-      ? GamepadLabels.Get(button, default, default)
-      : GamepadLabels.Get(button, SDL3.SDL_GetGamepadButtonLabel(Current, source), SDL3.SDL_GetGamepadType(Current));
-  }
-
   private void Use(SDL_JoystickID id, InputState input) {
     _current = id;
-    input.SetGamepad(true);
+    input.SetGamepad(true, Family);
     // SDL only reports changes, and the other axes may already be away from the center.
     foreach (var (source, axis) in GamepadMap.Axes)
       input.SetAxis(axis, GamepadMap.GetValue(axis, SDL3.SDL_GetGamepadAxis(Current, source)));

@@ -7,8 +7,10 @@ using System.Numerics;
 namespace Sylphie.UI.Elements;
 
 /// <summary>Places its children in a column or in a row.</summary>
-internal sealed class LinearElement(bool isColumn, float spacing, IEnumerable<Element?> children)
+internal class LinearElement(bool isColumn, float spacing, IEnumerable<Element?> children)
   : ContainerElement(children) {
+  private protected virtual float Spacing => spacing;
+
   private protected override Vector2 MeasureContent(float width) {
     var gaps = GetGaps();
     var size = isColumn ? new Vector2(0, gaps) : new Vector2(gaps, 0);
@@ -43,12 +45,12 @@ internal sealed class LinearElement(bool isColumn, float spacing, IEnumerable<El
       item.Arrange(isColumn
         ? area with { Y = position, Height = length }
         : area with { X = position, Width = length });
-      position += length + spacing * Scale;
+      position += length + Spacing * Scale;
     }
   }
 
   private float GetGaps()
-    => MathF.Max(0, Items.Count - 1) * spacing * Scale;
+    => MathF.Max(0, Items.Count - 1) * Spacing * Scale;
 
   private float GetWeight() {
     var weight = 0f;

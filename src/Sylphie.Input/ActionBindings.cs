@@ -26,6 +26,9 @@ public sealed class ActionBindings {
     }
   }
 
+  /// <summary>Changes with the bindings of any action, for who shows them and needs to know when to read them again.</summary>
+  public int Revision { get; private set; }
+
   /// <summary>Returns the current bindings of an action.</summary>
   public IReadOnlyList<ButtonBinding> Get(ButtonAction action) {
     ArgumentNullException.ThrowIfNull(action);
@@ -62,24 +65,28 @@ public sealed class ActionBindings {
 
     _buttons[action] =
       [.. Get(action).Where(kept => !Array.Exists(taken, binding => binding.Device == kept.Device)), .. taken];
+    Revision++;
   }
 
   /// <summary>Leaves an action without bindings in a device.</summary>
   public void Unbind(ButtonAction action, InputDevice device) {
     Verify(action);
     _buttons[action] = [.. Get(action).Where(binding => binding.Device != device)];
+    Revision++;
   }
 
   /// <summary>Replaces the bindings of an action. <see cref="Save" /> does not include them.</summary>
   public void Bind(AxisAction action, params ReadOnlySpan<AxisBinding> bindings) {
     Verify(action);
     _axes[action] = bindings.ToArray();
+    Revision++;
   }
 
   /// <summary>Replaces the bindings of an action. <see cref="Save" /> does not include them.</summary>
   public void Bind(StickAction action, params ReadOnlySpan<StickBinding> bindings) {
     Verify(action);
     _sticks[action] = bindings.ToArray();
+    Revision++;
   }
 
   /// <summary>Returns another action of the same map that uses a binding, or null.</summary>
@@ -93,6 +100,8 @@ public sealed class ActionBindings {
     if (action is ButtonAction button) { _buttons.Remove(button); }
     else if (action is AxisAction axis) { _axes.Remove(axis); }
     else if (action is StickAction stick) { _sticks.Remove(stick); }
+
+    Revision++;
   }
 
   /// <summary>Gives every action its default bindings.</summary>
@@ -100,6 +109,7 @@ public sealed class ActionBindings {
     _buttons.Clear();
     _axes.Clear();
     _sticks.Clear();
+    Revision++;
   }
 
   /// <summary>Returns, as JSON, the button actions that differ from the defaults.</summary>

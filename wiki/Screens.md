@@ -88,6 +88,9 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 | `Stepper`       | Whole number between two buttons that change it                            |
 | `Toggle`        | Choice between on and off                                                  |
 | `Progress`      | Bar that shows how much there is of something, from 0 to 1                 |
+| `InputPrompt`   | What to press for an [action](#commands)                                   |
+| `InputHint`     | What to press for an action, with a text after it                          |
+| `InputBindings` | Everything that triggers an action in one device                           |
 
 - An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
@@ -146,6 +149,7 @@ white.
 
 - `Fill.Color` is a plain color with rounded corners.
 - `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
+- `Fill.Mask` does the same with a white image, in the color of the text.
 - `Selected`, `Hovered`, `Focused`, `Pressed`, `Disabled`, and `Targeted` change parts of the style while the element is
   in that state. When two of them change the same part, the last one in this order wins.
 - `Outline` is a line inside the edges, such as `new Outline(0xF0C460, 3)`. It follows the corners of a plain
@@ -266,6 +270,102 @@ to the `PlayerInput`, and the stack activates it, over the other maps, while a s
 - The `Focused` style appears with the keyboard and the controller, and `Hovered` with the mouse. Moving the mouse does
   not change the focus, but a click does. After using the mouse, the first confirmation only shows the focus.
 
+## Commands
+
+These elements show the keys and the buttons of an [action](Input.md#actions). They change by themselves with the
+device in use, the family of the controller, the bindings, and the layout of the keyboard:
+
+```csharp
+var screens = new ScreenStack(atlas) {
+  Prompts = new InputPrompts(window.GetLabel) {
+    Key = new Style { Background = PromptFrames.Key, Padding = new Padding(7, 3) },
+    Button = new Style { Padding = new Padding(10, 3) },
+    GetButtonStyle = button => new Style {
+      Background = PromptFrames.GetButton(button), Padding = new Padding(7, 3)
+    }
+  }
+};
+
+Compose.InputHint("Sentar", GameActions.Sit); // [E] Sentar, or (A) Sentar with a controller
+Compose.InputPrompt(GameActions.Walk); // [W] [A] [S] [D], or the left stick
+Compose.InputBindings(GameActions.Walk, InputDevice.KeyboardAndMouse); // [W] [A] [S] [D] / [↑] [←] [↓] [→]
+```
+
+- `Prompts` belongs to the stack, and opening a screen that has these elements without it throws. The
+  [atlas](UI.md#atlas) needs the images of the symbols and of the frames:
+  `new Atlas(fonts, [.. PromptSymbols.Default.Images, .. PromptFrames.Images])`.
+- `InputPrompt` and `InputHint` show the first binding for the device in use. `InputBindings` is for a screen of
+  controls: it shows all of them in one device, separated by a slash, and those that look the same only once.
+- When there is nothing to press in the device, the element leaves with its text, and takes no space.
+- A combination shows each modifier, a plus sign, and the button. `GetModifierLabel` translates the names of the
+  modifiers, and the function given to `InputPrompts` the other ones.
+- Four buttons appear in the order up, left, down, and right, with the names that the keys have for the player. With
+  `PromptLayout.Spatial`, `InputPrompt` puts the first one over the others, like on the keyboard, which suits a
+  tutorial.
+- `Key` is the look of keys and of the mouse, and `Button` the one of a controller, which `GetButtonStyle` replaces for
+  the buttons where it does not return null. None is narrower than tall, so a round one is a circle around a letter, and
+  a longer name makes it wider.
+- `PromptFrames` has a shape for keys, round buttons, shoulders, triggers, and paddles. They are only lines, in the
+  color of the text. A game may use any other `Fill` in their place, such as a full color.
+
+### Colors and sizes
+
+Names, frames, and symbols follow the `TextColor` around them, and nothing changes by itself with what is behind. Over a
+light scene, use a dark color. Over a scene with many colors, lines are lost in any color, so put a background behind:
+
+```csharp
+var panel = new Style {
+  Background = Fill.Color(0x10131C, 12, 0.8f), Padding = new Padding(16, 10), TextColor = 0xF2F4F8
+};
+Compose.InputHint("Sentar", GameActions.Sit).Style(panel);
+```
+
+The height is the one of the font plus the padding of the look:
+
+| Pixels | For                                              |
+| ------ | ------------------------------------------------ |
+| 16     | Compact interfaces, for what matters less        |
+| 24     | Commands with a text beside them, over a scene   |
+| 32     | Lists of controls, and commands that matter more |
+| 48     | Tutorials                                        |
+
+At 16 pixels, shapes and directions are clear, but names are hard to read, and so is the letter of a stick that goes up
+and down. Lines are sharp at 16, 32, and 48 pixels, and a little soft at the sizes between them.
+
+### Symbols
+
+A `PromptSymbols` has the drawings in the place of names. What it does not have appears by its name, so a set does not
+need to be complete. `PromptSymbols.Default` has the arrows, the mouse, the directional pad, the sticks, the four shapes
+of PlayStation, and the position of the four buttons for a brand that is not known. A stick that moves is a circle, with
+arrows for a single axis, and one that is pressed is full.
+
+`With` returns another set with one drawing changed, or removed when it is null:
+
+```csharp
+var symbols = PromptSymbols.Default
+  .With(Key.Space, new InputSymbol(new ImageFile("Assets/space.png"), IsMask: true))
+  .With(GamepadFamily.Xbox, GamepadButton.South, new InputSymbol(new ImageFile("Assets/xbox-a.png")))
+  .With(GamepadFamily.Xbox, GamepadStick.Left, null);
+var atlas = new Atlas(fonts, symbols.Images);
+```
+
+- With `IsMask`, the image is white and takes the color of the text. Without it, the image keeps its colors.
+- A mask stays inside the look of the key or the button, as tall as a line of text. An image with its own colors is
+  already a complete key or button: it has no look around it, and is as tall as the other ones. `IsWhole` changes that,
+  for a mask that is complete, such as a mouse.
+- Use an image of 128 pixels of height, or another power of two, to have the smaller versions of the atlas.
+- A trigger has one symbol, for when it is a button and an axis. A modifier uses the one of its left key.
+- `InputPrompts.Symbols` can change while the game runs, and the screens follow it. `With` gives nothing to the atlas:
+  its images must be there since the start. If one is missing, `ScreenStack.Update` throws and the previous set stays on
+  the screen.
+
+`src/Sylphie.UI/Symbols/build_symbols.py` draws the ones of the framework with the standard library of Python, and
+always writes the same files. They go to the output of every project that uses `Sylphie.UI`:
+
+```bash
+python3 src/Sylphie.UI/Symbols/build_symbols.py
+```
+
 ## Values
 
 ```csharp
@@ -343,13 +443,16 @@ Who writes with a controller needs keys on the screen. The game gives the charac
 var screens = new ScreenStack(atlas) {
   Keyboard = new VirtualKeyboard {
     Pages = [new KeyboardPage("abc", "qwertyuiop", "asdfghjklç", "zxcvbnm,."), new KeyboardPage("áé", "áàâãéêíóôõú")],
-    Panel = panel, Key = key, Help = "X apaga   Y espaço   LB/RB cursor   Start envia   B volta"
+    Panel = panel, Key = key,
+    Help = () => Compose.Row(16, Compose.InputHint("apaga", InterfaceActions.Delete),
+      Compose.InputHint("espaço", InterfaceActions.Space), Compose.InputHint("envia", InterfaceActions.Submit))
   }
 };
 ```
 
 - It appears when a field has the focus and the controller was the last device used, and disappears when the player
   uses the keyboard or the mouse. It shows the text being written, because it may cover the field.
+- `Help` composes any content below the keys, such as its [commands](#commands) with the symbols of the controller.
 - With a `Transition`, it enters and leaves like any other element.
 - X deletes, Y writes a space, the shoulder buttons move the caret, and Start runs `onSubmit` and hides it. Holding X,
   Y, or a shoulder button repeats it.

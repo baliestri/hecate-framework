@@ -27,10 +27,13 @@ public static class Simulation {
     state.SetAxis(GamepadAxis.RightTrigger, 0.7f);
   }
 
-  /// <summary>Presses what opens the list of bindings.</summary>
-  public static void OpenBindings(InputState state, SimulatedDevice device) {
+  /// <summary>Presses what opens a screen. The piece is always there.</summary>
+  public static void Open(InputState state, SimulatedDevice device, CaptureView view) {
     ArgumentNullException.ThrowIfNull(state);
-    if (device == SimulatedDevice.Keyboard) { state.SetKey(Key.F1, true); }
-    else { state.SetButton(GamepadButton.Start, true); }
+    if (view == CaptureView.Piece) { return; }
+
+    var isList = view == CaptureView.Bindings;
+    if (device == SimulatedDevice.Keyboard) { state.SetKey(isList ? Key.F1 : Key.F2, true); }
+    else { state.SetButton(isList ? GamepadButton.Start : GamepadButton.RightStick, true); }
   }
 }

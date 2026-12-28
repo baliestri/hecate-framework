@@ -26,6 +26,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Combinations](../Input.md#combinations) with modifiers                                            | [Input](input/Home.md)         |
 | [Maps](../Input.md#maps) that are turned on and off                                                | [Input](input/Home.md)         |
 | [The current device](../Input.md#the-current-device)                                               | [Input](input/Home.md)         |
+| [Families of controllers](../Input.md#families-of-controllers), and the choice of the player       | [Input](input/Home.md)         |
 | [Changing bindings](../Input.md#changing-bindings): capture, conflicts, reset, saving, and loading | [Input](input/Home.md)         |
 | [Writing](../Input.md#writing) text                                                                | [Interface](interface/Home.md) |
 
@@ -102,6 +103,10 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller              | [Interface](interface/Home.md) |
 | [Controls](../Screens.md#controls) of the interface, and the stack of screens                       | [Interface](interface/Home.md) |
 | [Focus](../Screens.md#focus) with the keyboard and the controller                                   | [Interface](interface/Home.md) |
+| [Commands](../Screens.md#commands) of the player, in the device in use and in a screen of controls  | [Input](input/Home.md)         |
+| [Symbols](../Screens.md#symbols) of the commands                                                    | [Input](input/Home.md)         |
+| [Colors and sizes](../Screens.md#colors-and-sizes) of the commands                                  | [Input](input/Home.md)         |
+| [Commands](../Screens.md#commands) of the virtual keyboard                                          | [Interface](interface/Home.md) |
 | [Values](../Screens.md#values): sliders, steppers, toggles, and progress bars                       | [Interface](interface/Home.md) |
 | Values without [signals](../Screens.md#bindings), and what happens at the end of a change           | [Audio](audio/Home.md)         |
 | [Text fields](../Screens.md#text-fields) and the [virtual keyboard](../Screens.md#virtual-keyboard) | [Interface](interface/Home.md) |

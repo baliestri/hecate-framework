@@ -23,6 +23,19 @@ public sealed class InputStageTests {
     Assert.NotEqual(before, _player.Draw());
   }
 
+  [Fact]
+  public void TheCommandsFollowTheFamilyThatThePlayerPrefers() {
+    _player.Run(state => state.SetGamepad(true, GamepadFamily.Xbox));
+    _player.Press(GamepadButton.LeftStick);
+    var before = _player.Draw().ToArray();
+    _player.Input.PreferredGamepadFamily = GamepadFamily.PlayStation;
+    _player.Run();
+    Assert.NotEqual(before, _player.Draw());
+    _player.Input.PreferredGamepadFamily = null;
+    _player.Run();
+    Assert.Equal(before, _player.Draw());
+  }
+
   [Theory]
   [InlineData(SimulatedDevice.Keyboard, InputDevice.KeyboardAndMouse)]
   [InlineData(SimulatedDevice.Gamepad, InputDevice.Gamepad)]
@@ -30,6 +43,5 @@ public sealed class InputStageTests {
     _player.Run(state => Simulation.Press(state, device), 10);
     Assert.Equal(expected, _player.Input.Device);
     Assert.True(_player.Stage.Piece.Position.X > 0);
-    Assert.NotEqual(ActionLabels.NONE, _player.Labels.GetPressed(), StringComparer.Ordinal);
   }
 }

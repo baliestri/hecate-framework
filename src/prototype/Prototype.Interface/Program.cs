@@ -20,7 +20,7 @@ try {
   var canvas = new Canvas(atlas);
   var frame = new RenderFrame();
   var player = ShowcaseActions.CreatePlayer(new InputState());
-  var stage = new InterfaceStage(atlas, player, options.Page);
+  var stage = new InterfaceStage(atlas, player, window.GetLabel, options.Page);
 
   if (options.Capture is { } path) {
     for (var step = 0; step < Simulation.FRAMES; step++) {

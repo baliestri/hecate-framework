@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Runtime.InteropServices;
+using Sylphie.Input;
 
 namespace Prototype.Input;
 
@@ -13,8 +14,17 @@ namespace Prototype.Input;
 /// <param name="Device">Device that a capture pretends to use.</param>
 [StructLayout(LayoutKind.Auto)]
 public readonly record struct InputOptions(int Width, int Height, string? Capture, SimulatedDevice Device) {
-  /// <summary>Whether a capture shows the list of bindings.</summary>
-  public bool ShowsBindings { get; private init; }
+  /// <summary>What a capture shows.</summary>
+  public CaptureView View { get; private init; }
+
+  /// <summary>Page of the screen of symbols.</summary>
+  public GalleryPage Page { get; private init; }
+
+  /// <summary>Look of the keys and buttons.</summary>
+  public PromptLook Look { get; private init; }
+
+  /// <summary>Symbols of the controller that the player prefers, or null for the ones of the controller.</summary>
+  public GamepadFamily? Family { get; private init; }
 
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
@@ -28,7 +38,10 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
       options = name switch {
         "--size" => ParseSize(options, value),
         "--capture" => options with { Capture = value },
-        "--view" => options with { ShowsBindings = ParseView(value) },
+        "--view" => options with { View = ParseView(value) },
+        "--page" => options with { Page = ParseName<GalleryPage>(name, value) },
+        "--look" => options with { Look = ParseName<PromptLook>(name, value) },
+        "--family" => options with { Family = ParseName<GamepadFamily>(name, value) },
         "--device" => options with { Device = ParseDevice(value) },
         var _ => throw Invalid(name, "a known option")
       };
@@ -51,11 +64,19 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
       var _ => throw Invalid("--device", "keyboard or gamepad")
     };
 
-  private static bool ParseView(string value)
+  private static T ParseName<T>(string name, string value) where T : struct, Enum {
+    foreach (var known in Enum.GetValues<T>())
+      if (string.Equals(known.ToString(), value, StringComparison.OrdinalIgnoreCase)) { return known; }
+
+    throw Invalid(name, string.Join(", ", Enum.GetNames<T>()));
+  }
+
+  private static CaptureView ParseView(string value)
     => value switch {
-      "piece" => false,
-      "bindings" => true,
-      var _ => throw Invalid("--view", "piece or bindings")
+      "piece" => CaptureView.Piece,
+      "bindings" => CaptureView.Bindings,
+      "symbols" => CaptureView.Symbols,
+      var _ => throw Invalid("--view", "piece, bindings, or symbols")
     };
 
   private static int ParseNumber(string name, string value, int minimum)

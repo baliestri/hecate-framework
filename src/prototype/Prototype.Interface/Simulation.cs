@@ -21,7 +21,7 @@ public static class Simulation {
   /// <param name="frame">Number of the frame, from zero.</param>
   public static void Play(InputState state, Page page, InputDevice device, int frame) {
     ArgumentNullException.ThrowIfNull(state);
-    if (device == InputDevice.Gamepad) { state.SetGamepad(true); }
+    if (device == InputDevice.Gamepad) { state.SetGamepad(true, GamepadFamily.Xbox); }
 
     if (page == Page.Text &&
         device == InputDevice.KeyboardAndMouse &&

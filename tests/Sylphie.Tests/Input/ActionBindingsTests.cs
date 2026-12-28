@@ -10,6 +10,7 @@ public sealed class ActionBindingsTests {
   private readonly static ButtonAction _wave = _room.Button("Wave", Key.Digit1);
   private readonly static ButtonAction _chat = _room.Button("Chat", Key.Enter, Key.NumpadEnter);
   private readonly static AxisAction _zoom = _room.Axis("Zoom", AxisBinding.Buttons(Key.Down, Key.Up, 1));
+  private readonly static StickAction _move = _room.Stick("Move", StickBinding.Stick(GamepadStick.Left));
   private readonly static ActionMap _menu = new("Menu");
   private readonly static ButtonAction _mark = _menu.Button("Mark", Key.Digit1);
 
@@ -112,6 +113,35 @@ public sealed class ActionBindingsTests {
   [Fact]
   public void AnotherMapIsRefused()
     => Assert.Throws<ArgumentException>(() => _bindings.Bind(new ActionMap("Other").Button("Jump"), Key.Space));
+
+  [Fact]
+  public void EveryChangeHasAnotherRevision() {
+    var saved = _bindings.Save();
+    Action[] changes = [
+      () => _bindings.Bind(_wave, Key.G),
+      () => _bindings.Bind(_zoom, AxisBinding.Wheel),
+      () => _bindings.Bind(_move, StickBinding.Stick(GamepadStick.Right)),
+      () => _bindings.Unbind(_wave, InputDevice.KeyboardAndMouse),
+      () => _bindings.Reset(_wave),
+      () => _bindings.ResetAll(),
+      () => _bindings.Load(saved)
+    ];
+    foreach (var change in changes) {
+      var before = _bindings.Revision;
+      change();
+      Assert.NotEqual(before, _bindings.Revision);
+    }
+  }
+
+  [Fact]
+  public void WhatFailsOrOnlyReadsKeepsTheRevision() {
+    var before = _bindings.Revision;
+    Assert.Throws<FormatException>(() => _bindings.Load("{"));
+    Assert.Throws<ArgumentException>(() => _bindings.Bind(_wave));
+    _ = _bindings.Save();
+    _ = _bindings.Get(_wave);
+    Assert.Equal(before, _bindings.Revision);
+  }
 
   private static ActionBindings Create()
     => new PlayerInput(new InputState(), _room, _menu).Bindings;

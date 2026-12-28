@@ -119,16 +119,11 @@ internal static class KeyMap {
 
   /// <summary>Returns what a key types or does in the layout of the keyboard.</summary>
   internal static string GetLabel(Key key) {
-    var source = Keys.First(pair => pair.Value == key).Key;
-    var name = KeyLabels.ScanCodes.TryGetValue(key, out var scanCode)
-      ? KeyLabels.Get(KeyLabels.GetCharacter(scanCode), GetName())
-      : key is Key.Enter or Key.Escape or Key.Space or Key.Tab or Key.Backspace
-        ? SDL3.SDL_GetScancodeName(source) // The same in every layout, and their key codes may be wrong too.
-        : GetName();
-    return string.IsNullOrEmpty(name) ? key.ToString() : name;
+    if (!KeyLabels.ScanCodes.TryGetValue(key, out var scanCode)) { return KeyNames.Get(key); }
 
-    string? GetName() {
-      return SDL3.SDL_GetKeyName(SDL3.SDL_GetKeyFromScancode(source, SDL_Keymod.SDL_KMOD_NONE, false));
-    }
+    var source = Keys.First(pair => pair.Value == key).Key;
+    var name = KeyLabels.Get(KeyLabels.GetCharacter(scanCode),
+      SDL3.SDL_GetKeyName(SDL3.SDL_GetKeyFromScancode(source, SDL_Keymod.SDL_KMOD_NONE, false)));
+    return string.IsNullOrEmpty(name) ? key.ToString() : name;
   }
 }
