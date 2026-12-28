@@ -5,46 +5,46 @@ using Sylphie.Input;
 
 namespace Prototype.Interface.Tests;
 
-public sealed class ControlsPageTests {
-  private readonly TestPlayer _player = new(Page.Controls);
+public sealed class ButtonsPageTests {
+  private readonly TestPlayer _player = new(Page.Buttons);
 
-  private ControlsPage Controls => _player.Stage.Controls;
+  private ButtonsPage Buttons => _player.Stage.Buttons;
 
   [Fact]
   public void CountsThePresses() {
-    _player.Press(Key.Right, Key.Enter, Key.Enter);
-    Assert.Equal(2, Controls.Count);
+    _player.Press(Key.Right, Key.Up, Key.Enter, Key.Enter);
+    Assert.Equal(2, Buttons.Count);
   }
 
   [Fact]
   public void ALockedButtonDoesNotCount() {
-    _player.Press(Key.Right, Key.Enter, Key.Right, Key.Enter);
-    Assert.True(Controls.IsLocked);
+    _player.Press(Key.Right, Key.Up, Key.Enter, Key.Right, Key.Enter);
+    Assert.True(Buttons.IsLocked);
     // The focus does not stop at the locked button, so this goes to the menu, where it changes nothing.
     _player.Press(Key.Left, Key.Enter);
-    Assert.Equal(1, Controls.Count);
+    Assert.Equal(1, Buttons.Count);
   }
 
   [Fact]
   public void StartingAgainNeedsAnAnswer() {
-    _player.Press(Key.Right, Key.Enter, Key.Right, Key.Right, Key.Enter);
-    Assert.Equal(1, Controls.Count);
+    _player.Press(Key.Right, Key.Up, Key.Enter, Key.Right, Key.Right, Key.Enter);
+    Assert.Equal(1, Buttons.Count);
     _player.Press(Key.Enter);
-    Assert.Equal(1, Controls.Count);
+    Assert.Equal(1, Buttons.Count);
     _player.Press(Key.Enter, Key.Right, Key.Enter);
-    Assert.Equal(0, Controls.Count);
+    Assert.Equal(0, Buttons.Count);
   }
 
   [Fact]
   public void ChoosesAShape() {
-    var before = Controls.Choice;
-    _player.Press(Key.Right, Key.Down, Key.Right, Key.Enter);
-    Assert.NotEqual(before, Controls.Choice);
+    var before = Buttons.Choice;
+    _player.Press(Key.Right, Key.Right, Key.Enter);
+    Assert.NotEqual(before, Buttons.Choice);
   }
 
   [Fact]
   public void ExplainsTheShapeWhereThePlayerStays() {
-    _player.Press(Key.Right, Key.Down);
+    _player.Press(Key.Right);
     var before = _player.Draw();
     _player.Run(frames: 10);
     Assert.True(_player.Draw().Count > before.Count);

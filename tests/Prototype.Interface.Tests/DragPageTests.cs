@@ -49,7 +49,8 @@ public sealed class DragPageTests {
   [Fact]
   public void TheControllerCarriesAPiece() {
     _player.Run(state => state.SetGamepad(true));
-    _player.Press(GamepadButton.DpadRight, GamepadButton.West, GamepadButton.DpadRight, GamepadButton.West);
+    _player.Press(GamepadButton.DpadRight, GamepadButton.DpadUp, GamepadButton.West, GamepadButton.DpadRight,
+      GamepadButton.West);
     Assert.Equal((Shape.Square, Shape.Circle), (Shelves[0], Shelves[1]));
     _player.Press(GamepadButton.West, GamepadButton.DpadRight, GamepadButton.East);
     Assert.Equal((Shape.Square, Shape.Circle), (Shelves[0], Shelves[1]));

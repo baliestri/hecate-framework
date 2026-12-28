@@ -18,7 +18,7 @@ public readonly record struct InterfaceOptions(int Width, int Height, string? Ca
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
   public static InterfaceOptions Parse(ReadOnlySpan<string> arguments) {
-    var options = new InterfaceOptions(1600, 900, null, Page.Controls, InputDevice.KeyboardAndMouse);
+    var options = new InterfaceOptions(1600, 900, null, Page.Buttons, InputDevice.KeyboardAndMouse);
     for (var index = 0; index < arguments.Length; index += 2) {
       var name = arguments[index];
       if (index + 1 == arguments.Length) { throw Invalid(name, "a known option followed by a value"); }

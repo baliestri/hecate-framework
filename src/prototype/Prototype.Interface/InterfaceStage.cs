@@ -27,7 +27,7 @@ public sealed class InterfaceStage {
   public InterfaceStage(Atlas atlas, PlayerInput player, Page page) {
     (_atlas, _player, _page, _screens) = (atlas, player, new Signal<Page>(page),
       new ScreenStack(atlas) { Keyboard = ShowcaseKeyboard.Create() });
-    Controls = new ControlsPage(_screens);
+    Buttons = new ButtonsPage(_screens);
     Drag = new DragPage(_screens);
     Layout = new LayoutPage(new Random(SEED));
     // There is no game behind this screen, so it always has the focus.
@@ -40,8 +40,14 @@ public sealed class InterfaceStage {
   /// <summary>Page that is open.</summary>
   public Page Page => _page.Value;
 
-  /// <summary>State of the page with the controls.</summary>
-  public ControlsPage Controls { get; }
+  /// <summary>State of the page with the buttons.</summary>
+  public ButtonsPage Buttons { get; }
+
+  /// <summary>State of the page with the controls that have a value.</summary>
+  public ValuesPage Values { get; } = new();
+
+  /// <summary>State of the page with the options.</summary>
+  public SettingsPage Settings { get; } = new();
 
   /// <summary>State of the page with the list.</summary>
   public LayoutPage Layout { get; }
@@ -83,7 +89,8 @@ public sealed class InterfaceStage {
 
   private Element ComposeScreen()
     => Compose.Row(SPACE, ComposeMenu(),
-        Compose.Stack(ComposeWhen(Page.Controls, Controls.ComposePage), ComposeWhen(Page.Layout, Layout.ComposePage),
+        Compose.Stack(ComposeWhen(Page.Buttons, Buttons.ComposePage), ComposeWhen(Page.Layout, Layout.ComposePage),
+          ComposeWhen(Page.Values, Values.ComposePage), ComposeWhen(Page.Settings, Settings.ComposePage),
           ComposeWhen(Page.Text, Text.ComposePage), ComposeWhen(Page.Drag, Drag.ComposePage),
           Compose.When(() => _page.Value == Page.Hud, Hud.ComposePage)).Grow())
       .Style(ShowcaseTheme.Margin);
@@ -91,11 +98,16 @@ public sealed class InterfaceStage {
   private Element ComposeMenu()
     => Compose.Column(10, [
       Compose.Text("Interface").Style(ShowcaseTheme.Title),
-      .. Enum.GetValues<Page>().Select(ComposeOption),
+      .. ComposeGroup("Foundation", Page.Layout, Page.Text),
+      .. ComposeGroup("Controls", Page.Buttons, Page.Values, Page.Drag),
+      .. ComposeGroup("Examples", Page.Settings, Page.Hud),
       Compose.Text("Options").Style(ShowcaseTheme.Caption),
       Compose.Button(Bind.OneWay(() => _isAnimated.Value ? "Motion: on" : "Motion: off"),
         () => IsAnimated = !IsAnimated).Style(ShowcaseTheme.Button)
     ]).Width(MENU_WIDTH).Style(ShowcaseTheme.Panel);
+
+  private IEnumerable<Element> ComposeGroup(string name, params IEnumerable<Page> pages)
+    => [Compose.Text(name).Style(ShowcaseTheme.Caption), .. pages.Select(ComposeOption)];
 
   private Element ComposeOption(Page page) {
     var option = Compose.Button(page == Page.Hud ? "HUD" : page.ToString(), () => _page.Value = page)

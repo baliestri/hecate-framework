@@ -8,7 +8,7 @@ namespace Prototype.Interface.Tests;
 public sealed class InterfaceOptionsTests {
   [Fact]
   public void UsesDefaults()
-    => Assert.Equal(new InterfaceOptions(1600, 900, null, Page.Controls, InputDevice.KeyboardAndMouse),
+    => Assert.Equal(new InterfaceOptions(1600, 900, null, Page.Buttons, InputDevice.KeyboardAndMouse),
       InterfaceOptions.Parse([]));
 
   [Fact]

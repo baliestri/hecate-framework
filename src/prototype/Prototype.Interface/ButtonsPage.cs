@@ -9,7 +9,7 @@ namespace Prototype.Interface;
 
 /// <summary>Buttons that change what others show, a choice, explanations, and a dialog.</summary>
 /// <param name="screens">Screens of the showcase, where the dialog opens.</param>
-public sealed class ControlsPage(ScreenStack screens) {
+public sealed class ButtonsPage(ScreenStack screens) {
   private const float SHAPE_SIZE = 104;
   private readonly Signal<Shape> _choice = new(Shape.Circle);
   private readonly Signal<int> _count = new(0);
@@ -26,7 +26,7 @@ public sealed class ControlsPage(ScreenStack screens) {
 
   /// <summary>Composes the page.</summary>
   public Element ComposePage()
-    => Compose.Column(20, Compose.Text("Controls").Style(ShowcaseTheme.Title),
+    => Compose.Column(20, Compose.Text("Buttons").Style(ShowcaseTheme.Title),
       Compose.Text("A button that another one disables, and a dialog").Style(ShowcaseTheme.Caption),
       Compose.Row(12,
         Compose.Button(
