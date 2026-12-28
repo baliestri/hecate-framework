@@ -100,9 +100,10 @@ public sealed class Connection {
   }
 
   /// <summary>Sends a ping now and then, until the result is disposed. In a server, it never does.</summary>
-  private Timer StartPings() {
+  private ITimer StartPings() {
     var isOn = _isClient && _options.PingInterval != Timeout.InfiniteTimeSpan;
-    return new Timer(_ => Ping(), null, isOn ? TimeSpan.Zero : Timeout.InfiniteTimeSpan, _options.PingInterval);
+    return _options.Time.CreateTimer(_ => Ping(), null, isOn ? TimeSpan.Zero : Timeout.InfiniteTimeSpan,
+      _options.PingInterval);
   }
 
   private void Ping() {
@@ -133,7 +134,7 @@ public sealed class Connection {
   private async Task<DisconnectReason> ReceiveAsync(ChannelWriter<NetworkEvent> events, CancellationToken stop) {
     // The deadline keeps its reason before it aborts the socket. A token given to the socket would abort it first, and
     // who found it like that, sending or receiving, would say that the connection was closed.
-    using var timeout = new CancellationTokenSource();
+    using var timeout = new CancellationTokenSource(Timeout.InfiniteTimeSpan, _options.Time);
     await using var expiry = timeout.Token.Register(() => Close(DisconnectReason.TimedOut)).ConfigureAwait(false);
     try {
       // One more byte than the limit shows that a message is larger, whether or not it has ended.
