@@ -32,6 +32,9 @@ public readonly record struct LightingOptions(
   /// <summary>Lamps that <see cref="LightPreset.Lamps" /> has.</summary>
   public int Lamps { get; private init; } = LightingScene.DEFAULT_LAMPS;
 
+  /// <summary>Opacity that the shapes of <see cref="LightPreset.Fade" /> keep, or null to follow the time.</summary>
+  public float? Opacity { get; private init; }
+
   /// <summary>Seconds to measure before closing, or null to stay open.</summary>
   public int? BenchmarkSeconds { get; private init; }
 
@@ -53,6 +56,7 @@ public readonly record struct LightingOptions(
         "--capture" => options with { Capture = value },
         "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
         "--lamps" => options with { Lamps = ParseNumber(name, value, 1, RenderFrame.MAXIMUM_LIGHTS) },
+        "--opacity" => options with { Opacity = ParseOpacity(value) },
         "--benchmark" => options with { BenchmarkSeconds = ParseNumber(name, value, 1) },
         var _ => throw Invalid(name, "a known option")
       };
@@ -75,7 +79,8 @@ public readonly record struct LightingOptions(
       "night" => LightPreset.Night,
       "wide" => LightPreset.Wide,
       "lamps" => LightPreset.Lamps,
-      var _ => throw Invalid("--preset", "day, dusk, night, wide, or lamps")
+      "fade" => LightPreset.Fade,
+      var _ => throw Invalid("--preset", "day, dusk, night, wide, lamps, or fade")
     };
 
   private static Vector2 ParseTarget(string value) {
@@ -84,6 +89,11 @@ public readonly record struct LightingOptions(
       ? new Vector2(x, z)
       : throw Invalid("--target", "X,Z in meters");
   }
+
+  private static float ParseOpacity(string value)
+    => ParseDecimal(value) is >= 0 and <= 1 and var opacity
+      ? opacity
+      : throw Invalid("--opacity", "a number from 0 to 1");
 
   private static float? ParseDecimal(string value) {
     const NumberStyles STYLE = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign;

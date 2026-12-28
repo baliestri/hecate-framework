@@ -7,7 +7,7 @@ using Sylphie.Assets;
 namespace Prototype.Lighting.Tests;
 
 public sealed class ShapesTests {
-  public static TheoryData<string> Names => ["Box", "Column", "Ball", "Bulb"];
+  public static TheoryData<string> Names => ["Box", "Column", "Ball", "Bulb", "Ring"];
 
   [Theory]
   [MemberData(nameof(Names))]
@@ -34,6 +34,7 @@ public sealed class ShapesTests {
   [InlineData("Box", 0, 1)]
   [InlineData("Column", 0, 1)]
   [InlineData("Ball", -0.5f, 0.5f)]
+  [InlineData("Ring", 0, 1 / 3f)]
   public void EveryShapeIsOneMeterWide(string name, float bottom, float top) {
     var positions = Find(name).Vertices.Select(vertex => vertex.Position).ToArray();
     Assert.Equal(new Vector3(-0.5f, bottom, -0.5f), positions.Aggregate(Vector3.Min),
@@ -45,7 +46,7 @@ public sealed class ShapesTests {
   [Fact]
   public void OnlyTheBulbGlows() {
     Assert.All(Find("Bulb").Vertices, vertex => Assert.Equal(4, vertex.Color.W));
-    Assert.All(new[] { "Box", "Column", "Ball" }.SelectMany(name => Find(name).Vertices),
+    Assert.All(new[] { "Box", "Column", "Ball", "Ring" }.SelectMany(name => Find(name).Vertices),
       vertex => Assert.Equal(new Vector4(1, 1, 1, 0), vertex.Color));
   }
 
@@ -54,6 +55,8 @@ public sealed class ShapesTests {
     Assert.Throws<ArgumentOutOfRangeException>(() => Shapes.CreateColumn("Column", 2));
     Assert.Throws<ArgumentOutOfRangeException>(() => Shapes.CreateBall("Ball", 1, 8, 0));
     Assert.Throws<ArgumentOutOfRangeException>(() => Shapes.CreateBall("Ball", 4, 2, 0));
+    Assert.Throws<ArgumentOutOfRangeException>(() => Shapes.CreateRing("Ring", 2, 8));
+    Assert.Throws<ArgumentOutOfRangeException>(() => Shapes.CreateRing("Ring", 8, 2));
   }
 
   private static MeshData Find(string name)

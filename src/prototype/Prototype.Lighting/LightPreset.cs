@@ -18,5 +18,8 @@ public enum LightPreset {
   Wide,
 
   /// <summary>The same ground without the sun, with lamps all over it.</summary>
-  Lamps
+  Lamps,
+
+  /// <summary>Shapes that vanish and come back, under the same sun.</summary>
+  Fade
 }

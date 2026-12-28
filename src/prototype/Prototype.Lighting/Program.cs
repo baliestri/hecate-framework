@@ -19,7 +19,7 @@ try {
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var meshes = LightingScene.CreateMeshes().Select(renderer.AddMesh).ToArray();
-  var scene = new LightingScene(meshes) { LampCount = options.Lamps };
+  var scene = new LightingScene(meshes) { LampCount = options.Lamps, Opacity = options.Opacity };
   var frame = new RenderFrame();
   var camera = new OrbitCamera { Target = new Vector3(options.Target.X, 1, options.Target.Y) };
   camera.Zoom(options.Zoom);
@@ -33,8 +33,8 @@ try {
   }
 
   Console.WriteLine(
-    "1, 2, 3, 4, 5: day, dusk, night, wide, lamps. Arrows: move. Q, E: turn. Wheel: zoom. Space: stop the time. " +
-    "Escape: close.");
+    "1, 2, 3, 4, 5, 6: day, dusk, night, wide, lamps, fade. Arrows: move. Q, E: turn. Wheel: zoom. " +
+    "Space: stop the time. Escape: close.");
   var input = new InputState();
   var preset = options.Preset;
   var isStopped = false;
@@ -71,6 +71,8 @@ try {
     if (input.WasPressed(Key.Digit4)) { preset = LightPreset.Wide; }
 
     if (input.WasPressed(Key.Digit5)) { preset = LightPreset.Lamps; }
+
+    if (input.WasPressed(Key.Digit6)) { preset = LightPreset.Fade; }
 
     if (input.WasPressed(Key.Space)) { isStopped = !isStopped; }
 

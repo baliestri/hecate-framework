@@ -1,8 +1,8 @@
 # Lighting showcase
 
-`Prototype.Lighting` lights the same ten shapes in three ways, and a ground larger than the screen, to show what a
-[frame](../../Graphics.md#frames) says about light and what the renderer does with it. It has no model file: the shapes
-are built in code.
+`Prototype.Lighting` lights the same ten shapes in three ways, a ground larger than the screen, and shapes that vanish.
+It shows what a [frame](../../Graphics.md#frames) says about light and what the renderer does with it. It has no model
+file: the shapes are built in code.
 
 ![The shapes at night, lit by eight lamps of different colors](night.png)
 
@@ -13,22 +13,42 @@ are built in code.
 | `night` | No sun, and eight lamps of different colors        | The colors that mix on the ground, the glow around each bulb, and the absence of shadows    |
 | `wide`  | The sun over a ground of 60 × 60 meters            | The shadows that are everywhere the camera goes, and the ones of columns outside the screen |
 | `lamps` | The same ground without the sun, and with 64 lamps | The lamps that all light what is around them, and the time of a frame with more of them     |
+| `fade`  | Shapes that vanish and come back in 8 seconds      | What is described [below](#shapes-that-vanish)                                              |
 
 ## Where each thing is
 
-| To learn how to                                | Read                                                              |
-| ---------------------------------------------- | ----------------------------------------------------------------- |
-| Set the sun and the ambient colors             | `SetDay` in `LightingScene.cs`                                    |
-| Add a point light, and give it a color above 1 | `AddLamp` in `LightingScene.cs`                                   |
-| Make a surface glow, which is what blooms      | `CreateBall` in `Shapes.cs`, where W of the color is the emission |
-| Add many point lights                          | `AddLamps` in `LightingScene.cs`                                  |
-| Measure how long the frames take               | `FrameStatistics.cs`, and the loop in `Program.cs`                |
-| Move the camera over the ground                | `Move` in `LightingScene.cs`, and the loop in `Program.cs`        |
-| Build a mesh without a file                    | `Shapes.cs`                                                       |
-| Place, size, and tint a copy of a mesh         | `Place` in `LightingScene.cs`                                     |
-| Open the window, draw, and capture             | `Program.cs`                                                      |
+| To learn how to                                                | Read                                                              |
+| -------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Set the sun and the ambient colors                             | `SetDay` in `LightingScene.cs`                                    |
+| Add a point light, and give it a color above 1                 | `AddLamp` in `LightingScene.cs`                                   |
+| Make a surface glow, which is what blooms                      | `CreateBall` in `Shapes.cs`, where W of the color is the emission |
+| Add many point lights                                          | `AddLamps` in `LightingScene.cs`                                  |
+| Measure how long the frames take                               | `FrameStatistics.cs`, and the loop in `Program.cs`                |
+| Move the camera over the ground                                | `Move` in `LightingScene.cs`, and the loop in `Program.cs`        |
+| Build a mesh without a file                                    | `Shapes.cs`                                                       |
+| Place, size, and tint a copy of a mesh                         | `Place` in `LightingScene.cs`                                     |
+| Make an instance [transparent](../../Graphics.md#transparency) | `Place` and `AddFading` in `LightingScene.cs`                     |
+| Open the window, draw, and capture                             | `Program.cs`                                                      |
 
 Ambient occlusion, bloom, and tone mapping have no settings: the renderer applies them to every frame.
+
+## Shapes that vanish
+
+The `fade` preset shows what the [transparency](../../Graphics.md#transparency) of an instance does, and its limits. Stop
+the time, turn the camera with `Q` and `E`, and compare the same shapes from each side.
+
+![Shapes with half of the opacity, with weaker shadows and what is behind them in sight](fade.png)
+
+| Shape                      | Look at                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| The red box in the corner  | The shadow and the dark edges next to the walls, which vanish together with it |
+| The blue plane             | The ball and the column behind it                                              |
+| The green ring             | The part that is hidden by the ring itself, which never appears                |
+| The three shapes in a line | The order, which is right from the four sides                                  |
+| The two shapes that cross  | A limit: one hides a part of the other instead of showing it                   |
+| The ball behind a column   | The column is opaque, and hides it                                             |
+| The ball that glows        | The glow, which ends before the ball does                                      |
+| The purple boxes that move | The shadows of small objects, and copies of the same mesh over each other      |
 
 ## Modules
 
@@ -49,14 +69,14 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 ./eng/run-showcase.sh lighting --preset night
 ```
 
-| Key                     | Does                          |
-| ----------------------- | ----------------------------- |
-| `1`, `2`, `3`, `4`, `5` | Day, dusk, night, wide, lamps |
-| Arrows                  | Move the camera               |
-| `Q`, `E`                | Turn the camera               |
-| Wheel                   | Zoom                          |
-| `Space`                 | Stop and resume the time      |
-| `Escape`                | Close                         |
+| Key                          | Does                                |
+| ---------------------------- | ----------------------------------- |
+| `1`, `2`, `3`, `4`, `5`, `6` | Day, dusk, night, wide, lamps, fade |
+| Arrows                       | Move the camera                     |
+| `Q`, `E`                     | Turn the camera                     |
+| Wheel                        | Zoom                                |
+| `Space`                      | Stop and resume the time            |
+| `Escape`                     | Close                               |
 
 ## Options
 
@@ -65,8 +85,9 @@ program with exit code 1.
 
 | Option               | Default    | Effect                                                                       |
 | -------------------- | ---------- | ---------------------------------------------------------------------------- |
-| `--preset night`     | `day`      | Lighting to start with: `day`, `dusk`, `night`, `wide`, or `lamps`           |
+| `--preset night`     | `day`      | Lighting to start with: `day`, `dusk`, `night`, `wide`, `lamps`, or `fade`   |
 | `--lamps 256`        | `64`       | How many lamps the `lamps` preset has, up to the limit of a frame            |
+| `--opacity 0.5`      |            | Opacity, from 0 to 1, that the shapes of `fade` keep instead of vanishing    |
 | `--turns 1`          | `0`        | How many 90° turns the camera starts with                                    |
 | `--target 12,-8`     | `0,0`      | Point of the ground, as X and Z in meters, that the camera starts looking at |
 | `--zoom -3`          | `0`        | Meters that the camera starts zoomed in, or out when negative                |
@@ -91,7 +112,8 @@ measured. On a GeForce RTX 3060, at 3840 × 2160, the 50th percentile was:
 ### Capture
 
 The same options always give the same image, which makes it possible to compare the renderer before and after a
-change. The path must be a Windows one:
+change. The exception is `fade` with an opacity between 0 and 1, where the GPU can round a few pixels to the next of the
+256 levels of a color. The path must be a Windows one:
 
 ```bash
 artifacts/prototype-lighting/Prototype.Lighting.exe --preset night --capture "$(wslpath -w .)\\night.png"
