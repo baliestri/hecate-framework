@@ -43,21 +43,25 @@ eng/                         scripts
 
 With devenv, the usual commands are tasks:
 
-| Task                                   | Does                                                                 |
-| -------------------------------------- | -------------------------------------------------------------------- |
-| `devenv tasks run sylphie:build`       | Builds the solution                                                  |
-| `devenv tasks run sylphie:test`        | Runs all tests                                                       |
-| `devenv tasks run sylphie:format`      | Runs the ReSharper cleanup and formats Markdown, which changes files |
-| `devenv tasks run sylphie:inspect`     | Runs the ReSharper inspection                                        |
-| `devenv tasks run sylphie:lint`        | Checks the shell and Python scripts, and the format of Markdown      |
-| `devenv tasks run sylphie:validate`    | Does all of the above, in the right order                            |
-| `devenv tasks run prototype:animation` | Opens the animation showcase on Windows                              |
-| `devenv tasks run prototype:audio`     | Opens the audio showcase on Windows                                  |
-| `devenv tasks run prototype:input`     | Opens the input showcase on Windows                                  |
-| `devenv tasks run prototype:interface` | Opens the interface showcase on Windows                              |
-| `devenv tasks run prototype:lighting`  | Opens the lighting showcase on Windows                               |
-| `devenv tasks run prototype:network`   | Runs the tour of the network showcase in the terminal                |
-| `devenv tasks run prototype:scene`     | Opens the scene showcase on Windows                                  |
+| Task                                   | Does                                                                |
+| -------------------------------------- | ------------------------------------------------------------------- |
+| `devenv tasks run sylphie:build`       | Builds the solution                                                 |
+| `devenv tasks run sylphie:test`        | Runs all tests                                                      |
+| `devenv tasks run sylphie:format`      | Runs the ReSharper cleanup on changed C# files and formats Markdown |
+| `devenv tasks run sylphie:inspect`     | Runs the ReSharper inspection on changed C# files                   |
+| `devenv tasks run sylphie:lint`        | Checks the shell and Python scripts, and the format of Markdown     |
+| `devenv tasks run sylphie:validate`    | Does all of the above, in the right order                           |
+| `devenv tasks run prototype:animation` | Opens the animation showcase on Windows                             |
+| `devenv tasks run prototype:audio`     | Opens the audio showcase on Windows                                 |
+| `devenv tasks run prototype:input`     | Opens the input showcase on Windows                                 |
+| `devenv tasks run prototype:interface` | Opens the interface showcase on Windows                             |
+| `devenv tasks run prototype:lighting`  | Opens the lighting showcase on Windows                              |
+| `devenv tasks run prototype:network`   | Runs the tour of the network showcase in the terminal               |
+| `devenv tasks run prototype:scene`     | Opens the scene showcase on Windows                                 |
+
+`format` and `inspect` look at the C# files that changed since the branch left `develop`, committed or not, and at the
+new ones. A change can also cause a finding in a file that it did not touch, such as a member that lost its last use, and
+only the inspection of the whole solution shows it.
 
 The plain commands work everywhere:
 
@@ -70,7 +74,7 @@ Tests run on **Microsoft.Testing.Platform**, not VSTest, with xUnit v3. VSTest f
 
 ## Before you submit
 
-Run `devenv tasks run sylphie:validate`, or these commands in order:
+Run `devenv tasks run sylphie:validate`, or these commands in order, which look at the whole solution:
 
 ```bash
 dotnet tool restore
