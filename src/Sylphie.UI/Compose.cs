@@ -80,6 +80,77 @@ public static class Compose {
     return new TextFieldElement(text, maximumLength, onSubmit);
   }
 
+  /// <summary>
+  ///   Value that the player changes by dragging, or with the left and right directions. It fills the width.
+  /// </summary>
+  /// <param name="value">Value. One outside the limits appears at the closest one, and the game keeps it as it is.</param>
+  /// <param name="minimum">Value at the left.</param>
+  /// <param name="maximum">Value at the right, which the player reaches even when the last step is shorter.</param>
+  /// <param name="step">Distance between the values that the player can choose, from the minimum.</param>
+  /// <param name="style">Look of the parts.</param>
+  /// <param name="onCommit">
+  ///   Runs once after the player finishes a change, such as by letting go. It may open and close screens.
+  /// </param>
+  /// <param name="navigation">What the left and right directions do.</param>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   The step is not positive, the limits are not in order, or one of them is not finite.
+  /// </exception>
+  public static Element Slider(TwoWayBinding<float> value, float minimum, float maximum, float step,
+    Binding<SliderStyle> style, Action? onCommit = null, ValueNavigation navigation = ValueNavigation.Direct) {
+    ArgumentNullException.ThrowIfNull(value);
+    ArgumentNullException.ThrowIfNull(style);
+    if (!float.IsFinite(minimum)) { throw new ArgumentOutOfRangeException(nameof(minimum), minimum, null); }
+
+    if (!float.IsFinite(maximum)) { throw new ArgumentOutOfRangeException(nameof(maximum), maximum, null); }
+
+    if (!float.IsFinite(step)) { throw new ArgumentOutOfRangeException(nameof(step), step, null); }
+
+    ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(minimum, maximum);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(step);
+    return new SliderElement(value, StepRange.Create(minimum, maximum, step), style, onCommit, navigation);
+  }
+
+  /// <summary>Whole number that the player changes with two buttons, or with the left and right directions.</summary>
+  /// <param name="value">Number. One outside the limits appears as the closest one, and the game keeps it as it is.</param>
+  /// <param name="minimum">Smallest number.</param>
+  /// <param name="maximum">Largest number, which the player reaches even when the last step is shorter.</param>
+  /// <param name="step">Distance between the numbers that the player can choose, from the minimum.</param>
+  /// <param name="style">Look of the parts.</param>
+  /// <param name="onCommit">
+  ///   Runs once after the player finishes a change, such as by letting go. It may open and close screens.
+  /// </param>
+  /// <param name="navigation">What the left and right directions do.</param>
+  /// <exception cref="ArgumentOutOfRangeException">The step is not positive, or the limits are not in order.</exception>
+  public static Element Stepper(TwoWayBinding<int> value, int minimum, int maximum, int step,
+    Binding<StepperStyle> style, Action? onCommit = null, ValueNavigation navigation = ValueNavigation.Direct) {
+    ArgumentNullException.ThrowIfNull(value);
+    ArgumentNullException.ThrowIfNull(style);
+    ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(minimum, maximum);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(step);
+    return new StepperElement(value, new StepRange(minimum, maximum, step), style, onCommit, navigation);
+  }
+
+  /// <summary>Choice between on and off, which changes when the player presses it.</summary>
+  /// <param name="value">Whether it is on, which is also when it is <see cref="Style.Selected" />.</param>
+  /// <param name="style">Look of the parts.</param>
+  public static Element Toggle(TwoWayBinding<bool> value, Binding<ToggleStyle> style) {
+    ArgumentNullException.ThrowIfNull(value);
+    ArgumentNullException.ThrowIfNull(style);
+    return new ToggleElement(value, style);
+  }
+
+  /// <summary>Bar that shows how much of something there is. The player does not change it.</summary>
+  /// <remarks>One that grows to a side fills the width, and one that grows up or down fills the height.</remarks>
+  /// <param name="value">From 0 to 1. What is outside appears at the closest one.</param>
+  /// <param name="style">Look of the parts.</param>
+  /// <param name="direction">Where the bar grows to.</param>
+  public static Element Progress(Binding<float> value, Binding<ProgressStyle> style,
+    FillDirection direction = FillDirection.Right) {
+    ArgumentNullException.ThrowIfNull(value);
+    ArgumentNullException.ThrowIfNull(style);
+    return new ProgressElement(value, style, direction);
+  }
+
   /// <summary>Shows a part of a content that is taller than the space. The wheel and the focus move it.</summary>
   /// <remarks>Without a height or <see cref="Element.Grow" /> in a column, it shows everything.</remarks>
   /// <param name="content">Element to show.</param>

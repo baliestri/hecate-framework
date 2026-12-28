@@ -6,8 +6,7 @@ using System.Numerics;
 namespace Sylphie.UI;
 
 /// <summary>Follows an element that slides when its place inside another one changes.</summary>
-/// <param name="motion">How to go to the new place.</param>
-internal sealed class PlaceMotion(Motion motion) {
+internal sealed class PlaceMotion {
   /// <summary>Smaller changes, in pixels, only come from the calculations.</summary>
   private const float TOLERANCE = 0.5f;
 
@@ -16,8 +15,12 @@ internal sealed class PlaceMotion(Motion motion) {
   private Vector2 _place;
   private Vector2 _start;
 
+  /// <summary>How to go to the new place, or null to go at once.</summary>
+  internal Motion? Motion { get; set; }
+
   /// <summary>Distance, in whole pixels, from where the element is drawn to its place.</summary>
-  internal Vector2 Shift => _isMoving ? Vector2.Round(_start * (1 - motion.GetProgress(_elapsed))) : Vector2.Zero;
+  internal Vector2 Shift
+    => _isMoving && Motion is not null ? Vector2.Round(_start * (1 - Motion.GetProgress(_elapsed))) : Vector2.Zero;
 
   /// <summary>Goes at once to a place.</summary>
   internal void Set(Vector2 place)
@@ -27,8 +30,8 @@ internal sealed class PlaceMotion(Motion motion) {
   internal bool Go(Vector2 place) {
     if (Vector2.Distance(place, _place) < TOLERANCE) { return false; }
 
-    (_start, _place, _elapsed, _isMoving) = (Shift + _place - place, place, 0, true);
-    return true;
+    (_start, _place, _elapsed, _isMoving) = (Shift + _place - place, place, 0, Motion is not null);
+    return _isMoving;
   }
 
   /// <summary>Goes to the end.</summary>
@@ -38,7 +41,7 @@ internal sealed class PlaceMotion(Motion motion) {
   /// <summary>Returns whether there is still something to move.</summary>
   internal bool Advance(float seconds) {
     _elapsed += seconds;
-    _isMoving = _isMoving && _elapsed < motion.Seconds;
+    _isMoving = _isMoving && _elapsed < Motion?.Seconds;
     return _isMoving;
   }
 }

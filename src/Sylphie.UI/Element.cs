@@ -11,6 +11,7 @@ namespace Sylphie.UI;
 /// <summary>Part of a screen, made by <see cref="Compose" />. It has one place on one screen.</summary>
 /// <remarks>Its methods only work before the screen opens. After that, bindings make the changes.</remarks>
 public abstract class Element {
+  private readonly Dictionary<ElementStates, Style> _resolved = [];
   private readonly List<Shortcut> _shortcuts = [];
   private readonly List<Slot> _slots = [];
   private Alignment? _alignment;
@@ -24,7 +25,6 @@ public abstract class Element {
   private ElementMotion? _motion;
   private RectangleF _place;
   private PlaceMotion? _placeMotion;
-  private ElementStates _states;
   private Style _style = UI.Style.Empty;
   private StyleMotion? _styleMotion;
   private Slot? _styleSlot;
@@ -58,6 +58,9 @@ public abstract class Element {
 
   /// <summary>What the player may drop on the element, or null.</summary>
   internal DropTarget? DropTarget { get; private set; }
+
+  /// <summary>Control that receives the focus when the player presses this one.</summary>
+  internal virtual Element FocusTarget => this;
 
   /// <summary>What a click does.</summary>
   internal virtual Action? Action => null;
@@ -94,7 +97,9 @@ public abstract class Element {
   /// <summary>How much the characters stretch while the fonts are not drawn for the new size of the window.</summary>
   private protected float Stretch => Scale / Screen!.Atlas.DrawnScale;
 
-  private protected bool IsFocused => _states.HasFlag(ElementStates.Focused);
+  private protected bool IsFocused => States.HasFlag(ElementStates.Focused);
+
+  private protected ElementStates States { get; private set; }
 
   /// <summary>Sets the look.</summary>
   public Element Style(Binding<Style> style) {
@@ -102,7 +107,7 @@ public abstract class Element {
     VerifyEditable();
     if (_styleSlot is not null) { _slots.Remove(_styleSlot); }
 
-    _styleSlot = AddSlot(style, ApplyStyle);
+    _styleSlot = AddSlot(style, SetStyle);
     return this;
   }
 
@@ -149,11 +154,7 @@ public abstract class Element {
   public Element Enabled(Binding<bool> isEnabled) {
     ArgumentNullException.ThrowIfNull(isEnabled);
     VerifyEditable();
-    AddSlot(isEnabled, value =>
-    {
-      _isEnabled = value;
-      UpdateEnabled();
-    });
+    AddSlot(isEnabled, SetEnabled);
     return this;
   }
 
@@ -161,6 +162,7 @@ public abstract class Element {
   public Element Selected(Binding<bool> isSelected) {
     ArgumentNullException.ThrowIfNull(isSelected);
     VerifyEditable();
+    VerifySelectable();
     AddSlot(isSelected, value => SetState(ElementStates.Selected, value));
     return this;
   }
@@ -239,7 +241,7 @@ public abstract class Element {
   public Element Move(Motion motion) {
     ArgumentNullException.ThrowIfNull(motion);
     VerifyEditable();
-    _placeMotion = new PlaceMotion(motion);
+    Slide(motion);
     return this;
   }
 
@@ -259,7 +261,7 @@ public abstract class Element {
     }
 
     (Screen, Parent, Depth) = (screen, parent, parent is null ? 0 : parent.Depth + 1);
-    (_isMeasured, _isArranged, _states) = (false, false, ElementStates.None);
+    (_isMeasured, _isArranged, States) = (false, false, ElementStates.None);
     (_isPlaced, IsDrawn) = (false, false);
     UpdateEnabled();
     foreach (var slot in _slots) slot.Open(screen);
@@ -405,15 +407,34 @@ public abstract class Element {
     if (IsControl && IsEnabled) { controls.Add(this); }
   }
 
-  internal void SetState(ElementStates state, bool isActive) {
+  internal virtual void SetState(ElementStates state, bool isActive) {
     // Who leaves keeps the look that it had.
     if (IsLeaving) { return; }
 
-    var states = isActive ? _states | state : _states & ~state;
-    if (states == _states) { return; }
+    var states = isActive ? States | state : States & ~state;
+    if (states == States) { return; }
 
-    _states = states;
+    States = states;
     RefreshStyle();
+  }
+
+  /// <summary>Changes the look of a part, which can happen while its screen is open.</summary>
+  internal void SetStyle(Style style) {
+    _style = style;
+    _resolved.Clear();
+    RefreshStyle();
+  }
+
+  /// <summary>Sets how the element goes to another place, or null to go at once.</summary>
+  internal void Slide(Motion? motion) {
+    if (motion is not null ||
+        _placeMotion is not null) { (_placeMotion ??= new PlaceMotion()).Motion = motion; }
+  }
+
+  /// <summary>Sets whether the player can use this element, as long as the ones outside it let them.</summary>
+  internal void SetEnabled(bool isEnabled) {
+    _isEnabled = isEnabled;
+    UpdateEnabled();
   }
 
   /// <summary>Follows whether the element outside is enabled.</summary>
@@ -483,6 +504,8 @@ public abstract class Element {
   private protected virtual void SetRevealSpeed(float speed)
     => throw new InvalidOperationException("Only a text shows its characters one after another.");
 
+  private protected virtual void VerifySelectable() { }
+
   private protected virtual void VerifyEditable() {
     if (Screen is not null) {
       throw new InvalidOperationException("The screen is already open. Use a binding for what changes.");
@@ -496,17 +519,21 @@ public abstract class Element {
   private Vector4 FindOuterTextColor()
     => Parent?.FindTextColor() ?? Vector4.One;
 
-  private void ApplyStyle(Style style) {
-    _style = style;
-    RefreshStyle();
-  }
-
   private void RefreshStyle() {
     var previous = CurrentStyle;
-    CurrentStyle = _style.Resolve(_states);
+    CurrentStyle = ResolveStyle();
     MoveStyle(previous);
     if (CurrentStyle.Font != previous.Font) { InvalidateTree(); }
     else if (CurrentStyle.Padding != previous.Padding) { InvalidateMeasure(); }
+  }
+
+  /// <summary>Returns the style of the current states. A state that comes back creates no garbage.</summary>
+  private Style ResolveStyle() {
+    if (States == ElementStates.None) { return _style; }
+
+    if (!_resolved.TryGetValue(States, out var style)) { _resolved.Add(States, style = _style.Resolve(States)); }
+
+    return style;
   }
 
   /// <summary>Slides to a new place inside the element around, if the player already saw the previous one.</summary>
