@@ -38,6 +38,18 @@ public sealed class GamepadLabelsTests {
     Assert.Equal(expected, string.Join(", ", buttons.Select(button => GamepadLabels.Get(button, family))));
   }
 
+  [Theory]
+  [InlineData(GamepadFamily.Generic, "L Paddle 1, L Paddle 2, R Paddle 1, R Paddle 2")]
+  [InlineData(GamepadFamily.Xbox, "P3, P4, P1, P2")]
+  [InlineData(GamepadFamily.PlayStation, "LB, L Fn, RB, R Fn")]
+  [InlineData(GamepadFamily.Nintendo, "L SL, L SR, R SR, R SL")]
+  public void PaddlesHaveTheNamesOfTheirModels(GamepadFamily family, string expected) {
+    GamepadButton[] paddles = [
+      GamepadButton.LeftPaddle1, GamepadButton.LeftPaddle2, GamepadButton.RightPaddle1, GamepadButton.RightPaddle2
+    ];
+    Assert.Equal(expected, string.Join(", ", paddles.Select(paddle => GamepadLabels.Get(paddle, family))));
+  }
+
   [Fact]
   public void EveryButtonOfABrandHasItsOwnName() {
     foreach (var family in Enum.GetValues<GamepadFamily>()) {

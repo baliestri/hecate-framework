@@ -139,7 +139,7 @@ public sealed unsafe class SdlWindow : IDisposable {
     Verify();
     var button = binding.Key is { } key ? KeyMap.GetLabel(key)
       : binding.GamepadButton is { } gamepad ? GamepadLabels.Get(gamepad, family)
-      : $"{binding.PointerButton} click";
+      : KeyNames.Get(binding.PointerButton!.Value);
     return string.Concat(Name(Modifiers.Control, "Ctrl+"), Name(Modifiers.Shift, "Shift+"),
       Name(Modifiers.Alt, "Alt+"), button);
 

@@ -27,9 +27,21 @@ internal static class GamepadLabels {
       GamepadFamily.Xbox => GetXbox(button),
       GamepadFamily.PlayStation => GetPlayStation(button),
       GamepadFamily.Nintendo => GetNintendo(button),
-      // Most of the other brands copy these names, but not the ones of the buttons in the middle.
-      var _ => button is GamepadButton.Start or GamepadButton.Back ? null : GetXbox(button)
+      var _ => GetGeneric(button)
     } ?? button.ToString();
+
+  /// <summary>
+  ///   Most of the other brands copy the names of Xbox, but not in the middle and behind, where each model has its own.
+  /// </summary>
+  private static string? GetGeneric(GamepadButton button)
+    => button switch {
+      GamepadButton.Start or GamepadButton.Back => null,
+      GamepadButton.LeftPaddle1 => "L Paddle 1",
+      GamepadButton.LeftPaddle2 => "L Paddle 2",
+      GamepadButton.RightPaddle1 => "R Paddle 1",
+      GamepadButton.RightPaddle2 => "R Paddle 2",
+      var _ => GetXbox(button)
+    };
 
   private static string? GetXbox(GamepadButton button)
     => button switch {
@@ -45,6 +57,10 @@ internal static class GamepadLabels {
       GamepadButton.RightStick => "RS",
       GamepadButton.Start => "Menu",
       GamepadButton.Back => "View",
+      GamepadButton.LeftPaddle1 => "P3",
+      GamepadButton.LeftPaddle2 => "P4",
+      GamepadButton.RightPaddle1 => "P1",
+      GamepadButton.RightPaddle2 => "P2",
       var _ => null
     };
 
@@ -62,6 +78,10 @@ internal static class GamepadLabels {
       GamepadButton.RightStick => "R3",
       GamepadButton.Start => "Options",
       GamepadButton.Back => "Create",
+      GamepadButton.LeftPaddle1 => "LB",
+      GamepadButton.LeftPaddle2 => "L Fn",
+      GamepadButton.RightPaddle1 => "RB",
+      GamepadButton.RightPaddle2 => "R Fn",
       var _ => null
     };
 
@@ -79,6 +99,10 @@ internal static class GamepadLabels {
       GamepadButton.RightStick => "RS",
       GamepadButton.Start => "+",
       GamepadButton.Back => "-",
+      GamepadButton.LeftPaddle1 => "L SL",
+      GamepadButton.LeftPaddle2 => "L SR",
+      GamepadButton.RightPaddle1 => "R SR",
+      GamepadButton.RightPaddle2 => "R SL",
       var _ => null
     };
 }
