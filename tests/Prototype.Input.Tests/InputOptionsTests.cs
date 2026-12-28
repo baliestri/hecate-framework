@@ -17,8 +17,10 @@ public sealed class InputOptionsTests {
 
   [Fact]
   public void ReadsTheView() {
-    Assert.True(InputOptions.Parse(["--view", "bindings"]).ShowsBindings);
-    Assert.False(InputOptions.Parse(["--view", "piece"]).ShowsBindings);
+    Assert.Equal(CaptureView.Piece, InputOptions.Parse([]).View);
+    Assert.Equal(CaptureView.Piece, InputOptions.Parse(["--view", "piece"]).View);
+    Assert.Equal(CaptureView.Bindings, InputOptions.Parse(["--view", "bindings"]).View);
+    Assert.Equal(CaptureView.Symbols, InputOptions.Parse(["--view", "symbols"]).View);
   }
 
   [Fact]

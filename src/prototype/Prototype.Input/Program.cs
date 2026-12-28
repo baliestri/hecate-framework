@@ -32,8 +32,7 @@ try {
       player.State.BeginFrame();
       if (step == 0) { Simulation.Press(player.State, options.Device); }
 
-      if (step == FRAMES - 2 &&
-          options.ShowsBindings) { Simulation.OpenBindings(player.State, options.Device); }
+      if (step == FRAMES - 2) { Simulation.Open(player.State, options.Device, options.View); }
 
       PrepareFrame(new Vector2(options.Width, options.Height), 1f / 60);
     }

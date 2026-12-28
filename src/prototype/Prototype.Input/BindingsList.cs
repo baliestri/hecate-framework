@@ -15,7 +15,6 @@ public sealed class BindingsList(ScreenStack screens, PlayerInput player, Action
   private const float NAME_WIDTH = 160;
   private const float LABEL_WIDTH = 300;
   private const float RESET_WIDTH = 120;
-  private const float FAMILY_WIDTH = 260;
 
   /// <summary>Changes with the bindings, which are not signals, so that the state of the buttons is read again.</summary>
   private readonly Signal<int> _version = new(0);
@@ -50,9 +49,7 @@ public sealed class BindingsList(ScreenStack screens, PlayerInput player, Action
       Compose.Column(8, PieceActions.Map.Actions.Select(ComposeAction)),
       Compose.Row(12, Compose.Button("Close", () => screens.Close(_list!)).Style(ShowcaseTheme.Button),
         Compose.Button("Reset all", ResetAll).Style(ShowcaseTheme.Button), Compose.Spacer(),
-        Compose.Button(Follow(() => $"Symbols: {player.PreferredGamepadFamily?.ToString() ?? "Automatic"}"),
-            ChangeFamily)
-          .Style(ShowcaseTheme.Button).Width(FAMILY_WIDTH)),
+        FamilyButton.Compose(player)),
       Compose.Row(24, Compose.InputHint("choose", InterfaceActions.Confirm),
         Compose.InputHint("close", InterfaceActions.Back)).Style(ShowcaseTheme.Caption));
 
@@ -106,14 +103,6 @@ public sealed class BindingsList(ScreenStack screens, PlayerInput player, Action
       player.Bindings.Bind(action, bindings);
       Refresh();
     }
-  }
-
-  /// <summary>Goes to the next family of symbols, and after the last one back to the one of the controller.</summary>
-  private void ChangeFamily() {
-    GamepadFamily?[] choices = [null, .. Enum.GetValues<GamepadFamily>()];
-    player.PreferredGamepadFamily =
-      choices[(Array.IndexOf(choices, player.PreferredGamepadFamily) + 1) % choices.Length];
-    _version.Value++;
   }
 
   private void ResetAll() {

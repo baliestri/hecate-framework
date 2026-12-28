@@ -14,8 +14,8 @@ namespace Prototype.Input;
 /// <param name="Device">Device that a capture pretends to use.</param>
 [StructLayout(LayoutKind.Auto)]
 public readonly record struct InputOptions(int Width, int Height, string? Capture, SimulatedDevice Device) {
-  /// <summary>Whether a capture shows the list of bindings.</summary>
-  public bool ShowsBindings { get; private init; }
+  /// <summary>What a capture shows.</summary>
+  public CaptureView View { get; private init; }
 
   /// <summary>Symbols of the controller that the player prefers, or null for the ones of the controller.</summary>
   public GamepadFamily? Family { get; private init; }
@@ -32,7 +32,7 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
       options = name switch {
         "--size" => ParseSize(options, value),
         "--capture" => options with { Capture = value },
-        "--view" => options with { ShowsBindings = ParseView(value) },
+        "--view" => options with { View = ParseView(value) },
         "--family" => options with { Family = ParseFamily(value) },
         "--device" => options with { Device = ParseDevice(value) },
         var _ => throw Invalid(name, "a known option")
@@ -63,11 +63,12 @@ public readonly record struct InputOptions(int Width, int Height, string? Captur
     throw Invalid("--family", string.Join(", ", Enum.GetNames<GamepadFamily>()));
   }
 
-  private static bool ParseView(string value)
+  private static CaptureView ParseView(string value)
     => value switch {
-      "piece" => false,
-      "bindings" => true,
-      var _ => throw Invalid("--view", "piece or bindings")
+      "piece" => CaptureView.Piece,
+      "bindings" => CaptureView.Bindings,
+      "symbols" => CaptureView.Symbols,
+      var _ => throw Invalid("--view", "piece, bindings, or symbols")
     };
 
   private static int ParseNumber(string name, string value, int minimum)

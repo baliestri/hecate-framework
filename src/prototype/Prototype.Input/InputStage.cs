@@ -15,6 +15,7 @@ public sealed class InputStage {
   private const float PANEL_WIDTH = 440;
   private const float NAME_WIDTH = 150;
   private const float GAUGE = 180;
+  private readonly PromptGallery _gallery;
   private readonly BindingsList _list;
   private readonly Signal<string> _notice = new("");
   private readonly PlayerInput _player;
@@ -31,6 +32,7 @@ public sealed class InputStage {
     Func<string?> save) {
     (_player, _pressed, _screens) = (player, new PressedButtons(player, getLabel),
       new ScreenStack(atlas) { Prompts = ShowcaseTheme.CreatePrompts(getLabel) });
+    _gallery = new PromptGallery(_screens, player);
     _list = new BindingsList(_screens, player, () => Notify(save()));
     _screens.Open(new Screen(ComposePanels));
   }
@@ -43,6 +45,9 @@ public sealed class InputStage {
 
   /// <summary>Whether the player is changing the bindings.</summary>
   public bool IsListOpen => _list.IsOpen;
+
+  /// <summary>Whether the player is looking at every symbol.</summary>
+  public bool IsGalleryOpen => _gallery.IsOpen;
 
   /// <summary>Whether the player asked to close the program.</summary>
   public bool IsQuitting { get; private set; }
@@ -57,7 +62,11 @@ public sealed class InputStage {
   public void Update(Vector2 size, float seconds) {
     _size = size;
     IsQuitting |= _player.WasPressed(GeneralActions.Quit);
-    if (_player.WasPressed(GeneralActions.ShowBindings)) { _list.Open(); }
+    // One at a time, because the general map is still active under a screen.
+    if (!_screens.HasFocus) {
+      if (_player.WasPressed(GeneralActions.ShowBindings)) { _list.Open(); }
+      else if (_player.WasPressed(GeneralActions.ShowSymbols)) { _gallery.Open(); }
+    }
 
     Piece.Update(_player, seconds);
     _screens.Update(_player, size, seconds);
