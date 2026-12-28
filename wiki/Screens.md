@@ -129,6 +129,9 @@ Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / s
 - A `OneWay` binding that reads no signal would never change, so opening the screen throws and suggests `EachFrame`.
 - Bindings only read, and changing a signal inside one throws. The exception is the second function of `TwoWay`, which
   keeps what the player changed.
+- `Bind.EachFrame` also takes that second function, for a control over state without signals, such as the
+  [volumes](Audio.md#volumes) of the mixer: `Bind.EachFrame(() => mixer.Volume, volume => mixer.Volume = volume)`. It
+  runs only when the player changes the value.
 - An error inside a binding reaches who called `Update`.
 
 ## Styles
