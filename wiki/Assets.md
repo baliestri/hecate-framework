@@ -115,6 +115,10 @@ the set lets other work run between two files, but each file is still decoded at
   load.
 - It includes the Latin letters with their accents, digits, punctuation, dashes, curved quotes, the bullet, the
   ellipsis, and the euro sign, as long as the font has them.
+- A font has a checksum of its own, which is checked first. One that was damaged or cut throws `AssetException`, and so
+  does a font of symbols, without Unicode.
+- The checksum does not protect from a file that was changed on purpose, which can end the program. Load only fonts that
+  you trust.
 - The image is 512 pixels wide, as tall as needed, and has a solid block at its corner, which lets
   [UI](UI.md) draw plain shapes with the same image.
 

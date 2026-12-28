@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Buffers.Binary;
 using System.Drawing;
 using System.Numerics;
 using StbTrueTypeSharp;
@@ -12,6 +13,8 @@ public static unsafe class FontLoader {
   private const int WIDTH = 512;
   private const int GAP = 1;
   private const int SOLID_SIZE = 3;
+  private const int HEADER = 12;
+  private const uint CHECKSUM = 0xB1B0AFBA; // Of any font: each file has a number that makes its sum end in this one.
 
   /// <summary>Latin letters with accents, digits and the punctuation used in texts.</summary>
   private readonly static int[] _characters = [
@@ -19,7 +22,7 @@ public static unsafe class FontLoader {
   ];
 
   /// <summary>Draws the characters of a TrueType font with the given line size in pixels.</summary>
-  /// <exception cref="AssetException">The file cannot be read or is not a font.</exception>
+  /// <exception cref="AssetException">The file cannot be read, is damaged, or is not a font.</exception>
   public static FontData Load(string path, float size) {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
     return Read(AssetFile.Read(path, "font"), path, size);
@@ -29,23 +32,24 @@ public static unsafe class FontLoader {
   /// <param name="content">Whole content of the file, which does not change.</param>
   /// <param name="name">Name of the file, for the message of an error.</param>
   /// <param name="size">Size of a line, in pixels.</param>
-  /// <exception cref="AssetException">The content is not a font.</exception>
+  /// <exception cref="AssetException">The content is damaged or is not a font.</exception>
   public static FontData Read(byte[] content, string name, float size) {
     ArgumentNullException.ThrowIfNull(content);
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
     try { return Draw(content, size); }
-    catch (InvalidDataException error) {
+    // The decoder reports what it does not support with a plain exception.
+    catch (Exception error) when (error is not OutOfMemoryException) {
       throw new AssetException($"Cannot load font '{name}': {error.Message}", error);
     }
   }
 
   private static FontData Draw(byte[] file, float size) {
+    Check(file);
     fixed (byte* data = file) {
       using var info = new StbTrueType.stbtt_fontinfo();
-      if (file.Length < 12 ||
-          StbTrueType.stbtt_InitFont(info, data, 0) == 0) {
-        throw new InvalidDataException("It is not a TrueType font.");
+      if (StbTrueType.stbtt_InitFont(info, data, 0) == 0) {
+        throw new InvalidDataException("It does not have what a TrueType font needs.");
       }
 
       var scale = StbTrueType.stbtt_ScaleForPixelHeight(info, size);
@@ -62,6 +66,27 @@ public static unsafe class FontLoader {
       }
 
       return new FontData(Whiten(WIDTH, height, pixels), ascent * scale, (ascent - descent + gap) * scale, glyphs);
+    }
+  }
+
+  /// <summary>
+  ///   Checks that the font is as it was written. The decoder trusts the file: a wrong byte can make it read outside the
+  ///   memory of the file, which ends the program without an exception that could be caught.
+  /// </summary>
+  private static void Check(ReadOnlySpan<byte> file) {
+    if (file.Length < HEADER ||
+        !(file.StartsWith("\0\u0001\0\0"u8) || file.StartsWith("true"u8) || file.StartsWith("OTTO"u8))) {
+      throw new InvalidDataException("It is not a TrueType font.");
+    }
+
+    var sum = 0u;
+    for (; file.Length >= sizeof(uint); file = file[sizeof(uint)..]) sum += BinaryPrimitives.ReadUInt32BigEndian(file);
+
+    Span<byte> last = stackalloc byte[sizeof(uint)]; // What is left, completed with zeros.
+    last.Clear();
+    file.CopyTo(last);
+    if (sum + BinaryPrimitives.ReadUInt32BigEndian(last) != CHECKSUM) {
+      throw new InvalidDataException("It is damaged or not complete.");
     }
   }
 
