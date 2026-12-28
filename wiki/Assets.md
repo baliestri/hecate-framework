@@ -29,6 +29,12 @@ try { ModelLoader.Load("missing.glb"); }
 catch (AssetException) { Console.WriteLine("missing model"); } // missing model
 ```
 
+## Reading from memory
+
+Every loader also has a `Read`, which takes the whole content of a file and a name for the message of an error. `Load`
+only reads the file and calls it. Use `Read` for what does not come from the disk, such as a download. It does not
+change the content that it receives.
+
 ## Models
 
 - `ModelData` has the nodes, meshes, and animations of a file, in the order of the file. Nodes point to their parent

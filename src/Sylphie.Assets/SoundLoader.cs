@@ -18,15 +18,23 @@ public static class SoundLoader {
   ///   The file cannot be read, has another format, or does not have <see cref="SoundData.SAMPLE_RATE" /> samples per
   ///   second.
   /// </exception>
-  public static SoundData Load(string path) {
-    ArgumentException.ThrowIfNullOrWhiteSpace(path);
-    try { return Read(File.ReadAllBytes(path)); }
-    catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException) {
-      throw new AssetException($"Cannot load sound '{path}': {error.Message}", error);
+  public static SoundData Load(string path)
+    => Read(AssetFile.Read(path, "sound"), path);
+
+  /// <summary>Reads a sound that is already in memory, with the same limits as <see cref="Load" />.</summary>
+  /// <param name="content">Whole content of the file, which does not change.</param>
+  /// <param name="name">Name of the file, for the message of an error.</param>
+  /// <exception cref="AssetException">The content is not a sound, or is not one that can be used.</exception>
+  public static SoundData Read(byte[] content, string name) {
+    ArgumentNullException.ThrowIfNull(content);
+    ArgumentException.ThrowIfNullOrWhiteSpace(name);
+    try { return Decode(content); }
+    catch (InvalidDataException error) {
+      throw new AssetException($"Cannot load sound '{name}': {error.Message}", error);
     }
   }
 
-  private static SoundData Read(ReadOnlySpan<byte> file) {
+  private static SoundData Decode(ReadOnlySpan<byte> file) {
     if (file.Length < HEADER ||
         !file[..4].SequenceEqual("RIFF"u8) ||
         !file[8..HEADER].SequenceEqual("WAVE"u8)) {

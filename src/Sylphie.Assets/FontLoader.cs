@@ -19,12 +19,24 @@ public static unsafe class FontLoader {
   ];
 
   /// <summary>Draws the characters of a TrueType font with the given line size in pixels.</summary>
+  /// <exception cref="AssetException">The file cannot be read or is not a font.</exception>
   public static FontData Load(string path, float size) {
-    ArgumentException.ThrowIfNullOrWhiteSpace(path);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
-    try { return Draw(File.ReadAllBytes(path), size); }
-    catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException) {
-      throw new AssetException($"Cannot load font '{path}': {error.Message}", error);
+    return Read(AssetFile.Read(path, "font"), path, size);
+  }
+
+  /// <summary>Draws the characters of a TrueType font that is already in memory.</summary>
+  /// <param name="content">Whole content of the file, which does not change.</param>
+  /// <param name="name">Name of the file, for the message of an error.</param>
+  /// <param name="size">Size of a line, in pixels.</param>
+  /// <exception cref="AssetException">The content is not a font.</exception>
+  public static FontData Read(byte[] content, string name, float size) {
+    ArgumentNullException.ThrowIfNull(content);
+    ArgumentException.ThrowIfNullOrWhiteSpace(name);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
+    try { return Draw(content, size); }
+    catch (InvalidDataException error) {
+      throw new AssetException($"Cannot load font '{name}': {error.Message}", error);
     }
   }
 
