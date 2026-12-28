@@ -7,7 +7,7 @@ namespace Sylphie.Tests.Assets;
 
 public sealed class ImageLoaderTests : IDisposable {
   /// <summary>Two pixels: red, and a half transparent (200, 100, 0).</summary>
-  private const string PNG =
+  internal const string PNG =
     "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR42mP4z8Dw/0QKQwMAEcgDq2RPKUAAAAAA" +
     "SUVORK5CYII=";
 

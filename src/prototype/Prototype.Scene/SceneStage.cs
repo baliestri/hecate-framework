@@ -11,6 +11,7 @@ namespace Prototype.Scene;
 /// <summary>Everything that moves in the showcase. It needs no window, so tests run it as it is.</summary>
 public sealed class SceneStage {
   private const float HALF_BOARD = 6; // From the center to each edge.
+  private const string RING = "_Ring"; // How the names of the shapes that turn end.
   private const float RING_SPEED = 1.2f;
 
   private readonly BlockSystem.Runner _blockSystem;
@@ -20,13 +21,16 @@ public sealed class SceneStage {
   private readonly World _world;
   private Entity? _marker;
 
-  /// <summary>Fills a world, which must have the <see cref="EngineModule" /> and the <see cref="SceneModule" />.</summary>
+  /// <summary>Fills a world, which must have <see cref="EngineModule" /> and <see cref="SceneModule" />.</summary>
   public SceneStage(World world, ShapeModel model) {
     ArgumentNullException.ThrowIfNull(world);
     ArgumentNullException.ThrowIfNull(model);
     _world = world;
-    var ring = model.Place(world)["Tower_Ring"];
-    world.Add(ring, new Spin { Rest = GetTransform(ring).World, Speed = RING_SPEED });
+    foreach (var (name, entity) in model.Place(world))
+      if (name.EndsWith(RING, StringComparison.Ordinal)) {
+        world.Add(entity, new Spin { Rest = GetTransform(entity).World, Speed = RING_SPEED });
+      }
+
     _field = new BlockField(world, model.GetMesh(ShapeModel.BLOCK));
     _markerMesh = model.GetMesh(ShapeModel.MARKER);
     _blockSystem = BlockSystem.Prepare(world);

@@ -14,6 +14,7 @@ public sealed class RenderFrame {
   private readonly List<PointLight> _lights = [];
   private readonly SortedDictionary<int, List<MeshInstance>> _meshes = [];
   private readonly List<OverlayQuad> _overlay = [];
+  private readonly List<int> _unused = [];
 
   /// <summary>Matrix that takes points from the world to the camera.</summary>
   public Matrix4x4 View { get; set; } = Matrix4x4.Identity;
@@ -41,6 +42,9 @@ public sealed class RenderFrame {
 
   /// <summary>Meshes with at least one instance in this frame, in a stable order.</summary>
   public IEnumerable<MeshId> Meshes => _meshes.Where(pair => pair.Value.Count > 0).Select(pair => new MeshId(pair.Key));
+
+  /// <summary>Number of meshes that take memory in this frame.</summary>
+  internal int KnownMeshes => _meshes.Count;
 
   /// <summary>Rectangles drawn over the scene, from back to front.</summary>
   public ReadOnlySpan<OverlayQuad> Overlay => CollectionsMarshal.AsSpan(_overlay);
@@ -70,10 +74,21 @@ public sealed class RenderFrame {
   public void AddOverlay(in OverlayQuad quad)
     => _overlay.Add(quad);
 
-  /// <summary>Removes instances, lights and overlay, keeping their memory.</summary>
+  /// <summary>
+  ///   Removes instances, lights and overlay, keeping their memory. A mesh without instances since the previous call is
+  ///   forgotten.
+  /// </summary>
   public void Clear() {
     _lights.Clear();
     _overlay.Clear();
-    foreach (var instances in _meshes.Values) instances.Clear();
+    foreach (var (mesh, instances) in _meshes) {
+      if (instances.Count == 0) { _unused.Add(mesh); }
+
+      instances.Clear();
+    }
+
+    foreach (var mesh in _unused) _meshes.Remove(mesh);
+
+    _unused.Clear();
   }
 }

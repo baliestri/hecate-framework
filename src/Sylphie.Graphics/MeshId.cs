@@ -4,5 +4,5 @@
 namespace Sylphie.Graphics;
 
 /// <summary>Identifies a mesh uploaded to a <c>SceneRenderer</c>.</summary>
-/// <param name="Index">Order in which the mesh was added.</param>
+/// <param name="Index">Number of the mesh, which no other one receives, even after it is removed.</param>
 public readonly record struct MeshId(int Index);

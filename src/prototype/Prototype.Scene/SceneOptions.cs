@@ -23,6 +23,15 @@ public readonly record struct SceneOptions(int Width, int Height, int Turns, str
   /// <summary>Where the pointer is in a capture, from (0, 0) to (1, 1), or null without one.</summary>
   public Vector2? Pointer { get; private init; }
 
+  /// <summary>Scene to start with.</summary>
+  public Landmark Landmark { get; private init; }
+
+  /// <summary>Milliseconds to wait before each file.</summary>
+  public int DelayMilliseconds { get; private init; }
+
+  /// <summary>How many times to change the scene before closing, or null to stay open.</summary>
+  public int? Reloads { get; private init; }
+
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
   public static SceneOptions Parse(ReadOnlySpan<string> arguments) {
@@ -39,6 +48,9 @@ public readonly record struct SceneOptions(int Width, int Height, int Turns, str
         "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
         "--benchmark" => options with { BenchmarkSeconds = ParseNumber(name, value, 1) },
         "--pointer" => options with { Pointer = ParsePointer(value) },
+        "--scene" => options with { Landmark = ParseLandmark(value) },
+        "--delay" => options with { DelayMilliseconds = ParseNumber(name, value, 0) },
+        "--reload" => options with { Reloads = ParseNumber(name, value, 1) },
         var _ => throw Invalid(name, "a known option")
       };
     }
@@ -52,6 +64,13 @@ public readonly record struct SceneOptions(int Width, int Height, int Turns, str
 
     return options with { Width = ParseNumber("--size", parts[0], 1), Height = ParseNumber("--size", parts[1], 1) };
   }
+
+  private static Landmark ParseLandmark(string value)
+    => value switch {
+      "tower" => Landmark.Tower,
+      "arch" => Landmark.Arch,
+      var _ => throw Invalid("--scene", "tower or arch")
+    };
 
   private static Vector2 ParsePointer(string value) {
     var parts = value.Split(',');

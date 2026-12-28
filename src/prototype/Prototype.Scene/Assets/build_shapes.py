@@ -58,28 +58,41 @@ def frame(half, width, height):
 
 
 def build():
+    """Returns the shapes of each file."""
     stone = material("Stone", "8C8F99")
     clay = material("Clay", "C2543B")
+    glow = material("Glow", "FFC46B", 3.0)
 
-    # These stay where they are. The ring belongs to the tower, so its place is relative to it.
-    shape("Board", [((-6, -0.4, -6), (6, 0, 6))], stone)
+    # These stay where they are. Each ring belongs to another shape, so its place is relative to it.
+    board = shape("Board", [((-6, -0.4, -6), (6, 0, 6))], stone)
     tower = shape("Tower", [((-0.4, 0, -0.4), (0.4, 2.6, 0.4))], clay, (-5.2, 0, -5.2))
-    shape("Tower_Ring", frame(0.75, 0.15, 0.2), material("Glow", "FFC46B", 3.0), (0, 2, 0), tower)
+    tower_ring = shape("Tower_Ring", frame(0.75, 0.15, 0.2), glow, (0, 2, 0), tower)
+    pillars = [((side - 0.3, 0, -0.3), (side + 0.3, 2.4, 0.3)) for side in (-1.5, 1.5)]
+    arch = shape("Arch", [*pillars, ((-2.1, 2.4, -0.35), (2.1, 2.9, 0.35))], clay, (0, 0, -5.2))
+    arch_ring = shape("Arch_Ring", frame(0.6, 0.12, 0.2), glow, (0, 1.2, 0), arch)
 
     # The program copies these, so they are at the origin.
-    shape("Block", [((-0.45, -1.2, -0.45), (0.45, 0.2, 0.45))], material("White", "FFFFFF"))
-    shape("Marker", frame(0.5, 0.06, 0.04), material("Mint", "5FD9B4", 1.5))
+    block = shape("Block", [((-0.45, -1.2, -0.45), (0.45, 0.2, 0.45))], material("White", "FFFFFF"))
+    marker = shape("Marker", frame(0.5, 0.06, 0.04), material("Mint", "5FD9B4", 1.5))
+    return {"board": [board], "blocks": [block, marker], "tower": [tower, tower_ring], "arch": [arch, arch_ring]}
+
+
+def export(path, shapes):
+    for item in bpy.context.scene.collection.objects:
+        item.select_set(item in shapes)
+    bpy.ops.export_scene.gltf(
+        filepath=str(path), export_format="GLB", export_apply=True, export_yup=True, use_selection=True
+    )
 
 
 def main():
     directory = Path(sys.argv[sys.argv.index("--") + 1])
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    build()
+    files = build()
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(directory / "shapes.blend"))
-    bpy.ops.export_scene.gltf(
-        filepath=str(directory / "shapes.glb"), export_format="GLB", export_apply=True, export_yup=True
-    )
+    for name, shapes in files.items():
+        export(directory / f"{name}.glb", shapes)
 
 
 main()

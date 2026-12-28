@@ -8,16 +8,16 @@ using Sylphie.Graphics;
 
 namespace Prototype.Scene.Tests;
 
-/// <summary>The model of the showcase in a world, without a renderer.</summary>
-internal sealed class TestScene : IDisposable {
-  public readonly static ModelData Data = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, "shapes.glb"));
+/// <summary>A scene of the showcase in a world, without a renderer.</summary>
+internal sealed class TestScene(Landmark landmark = Landmark.Tower) : IDisposable {
+  private readonly IReadOnlyList<ModelData> _files = Load(landmark);
 
   public World World { get; } =
     new RuntimeBuilder().AddModule<EngineModule>().AddModule<SceneModule>().Build().CreateWorld();
 
-  /// <summary>Its mesh identifiers are the positions in the file.</summary>
-  public ShapeModel Model { get; } =
-    new(Data, [.. Enumerable.Range(0, Data.Meshes.Count).Select(index => new MeshId(index))]);
+  /// <summary>Its mesh identifiers are the positions in the files, one after the other.</summary>
+  public ShapeModel Model
+    => new(_files, [.. Enumerable.Range(0, GetMeshes().Count).Select(index => new MeshId(index))]);
 
   public void Dispose()
     => World.Dispose();
@@ -27,6 +27,17 @@ internal sealed class TestScene : IDisposable {
     return read.Get<Transform>(entity);
   }
 
-  public static ModelNode GetNode(string name)
-    => Data.Nodes.Single(node => string.Equals(node.Name, name, StringComparison.Ordinal));
+  public IReadOnlyList<MeshData> GetMeshes()
+    => [.. _files.SelectMany(file => file.Meshes)];
+
+  /// <summary>Returns a node, and the file where it is.</summary>
+  public (ModelNode Node, ModelData File) Find(string name)
+    => _files.SelectMany(file => file.Nodes, (file, node) => (node, file))
+      .Single(found => string.Equals(found.node.Name, name, StringComparison.Ordinal));
+
+  private static IReadOnlyList<ModelData> Load(Landmark landmark) {
+    var files = new SceneFiles(AppContext.BaseDirectory, landmark, TimeSpan.Zero);
+    files.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+    return files.Models;
+  }
 }

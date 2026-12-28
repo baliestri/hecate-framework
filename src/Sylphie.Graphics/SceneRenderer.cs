@@ -75,11 +75,37 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _isDisposed = true;
   }
 
-  /// <summary>Sends a mesh to the GPU, where it stays until the renderer is disposed.</summary>
+  /// <summary>
+  ///   Sends a whole mesh to the GPU at once, where it stays until it is removed or the renderer is disposed.
+  /// </summary>
+  /// <exception cref="ArgumentException">The mesh is empty.</exception>
   public MeshId AddMesh(MeshData mesh) {
     ArgumentNullException.ThrowIfNull(mesh);
+    _device.Verify();
     ObjectDisposedException.ThrowIf(_isDisposed, this);
-    return _meshes.Add(mesh);
+    using var upload = _meshes.Begin([mesh], int.MaxValue);
+    upload.Advance();
+    return upload.Complete()[0];
+  }
+
+  /// <summary>Starts to send meshes to the GPU in parts, while the game goes on.</summary>
+  /// <param name="meshes">Meshes to send. They must not change until the end.</param>
+  /// <param name="bytesPerFrame">Most bytes that each call to <see cref="MeshUpload.Advance" /> sends.</param>
+  /// <exception cref="ArgumentException">A mesh is empty.</exception>
+  public MeshUpload BeginUpload(IEnumerable<MeshData> meshes, int bytesPerFrame = MeshUpload.DEFAULT_BYTES_PER_FRAME) {
+    ArgumentNullException.ThrowIfNull(meshes);
+    ArgumentOutOfRangeException.ThrowIfLessThan(bytesPerFrame, UploadPlan.ALIGNMENT);
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    return _meshes.Begin(meshes, bytesPerFrame);
+  }
+
+  /// <summary>Releases a mesh. What was already drawn is not affected, and the next frames cannot use it.</summary>
+  /// <exception cref="ArgumentException">The mesh was already removed, or is not of this renderer.</exception>
+  public void RemoveMesh(MeshId mesh) {
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    _meshes.Remove(mesh);
   }
 
   /// <summary>Sets the image used by the overlay of every frame, in place of the previous one.</summary>
@@ -91,9 +117,11 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>Draws and presents a frame. Returns false when the window has nothing to show, such as when minimized.</summary>
+  /// <exception cref="ArgumentException">The frame uses a mesh that was removed.</exception>
   public bool Render(RenderFrame frame) {
     ArgumentNullException.ThrowIfNull(frame);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
+    _meshes.Verify(frame);
     if (_device.IsMinimized) { return false; }
 
     var command = _device.AcquireCommand();
@@ -117,12 +145,14 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>Draws a frame outside the window and saves it as a PNG file.</summary>
+  /// <exception cref="ArgumentException">The frame uses a mesh that was removed.</exception>
   public void Capture(RenderFrame frame, int width, int height, string path) {
     ArgumentNullException.ThrowIfNull(frame);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
+    _meshes.Verify(frame);
     using var capture = new FrameCapture(_device, (uint)width, (uint)height);
     var command = _device.AcquireCommand();
     try {

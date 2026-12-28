@@ -30,7 +30,18 @@ public sealed class SceneOptionsTests {
     Assert.Null(SceneOptions.Parse([]).BenchmarkSeconds);
   }
 
+  [Fact]
+  public void ReadsHowToLoad() {
+    var options = SceneOptions.Parse(["--scene", "arch", "--delay", "500", "--reload", "200"]);
+    Assert.Equal((Landmark.Arch, 500, 200), (options.Landmark, options.DelayMilliseconds, options.Reloads));
+    options = SceneOptions.Parse([]);
+    Assert.Equal((Landmark.Tower, 0, null), (options.Landmark, options.DelayMilliseconds, options.Reloads));
+  }
+
   [Theory]
+  [InlineData("--scene", "castle")]
+  [InlineData("--delay", "-1")]
+  [InlineData("--reload", "0")]
   [InlineData("--size", "1920")]
   [InlineData("--size", "0x1080")]
   [InlineData("--turns", "x")]

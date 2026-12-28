@@ -18,16 +18,23 @@ public static class MusicLoader {
   ///   The file cannot be read, is damaged, has another format, or does not have
   ///   <see cref="SoundData.SAMPLE_RATE" /> samples per second.
   /// </exception>
-  public static MusicData Load(string path) {
-    ArgumentException.ThrowIfNullOrWhiteSpace(path);
-    try { return Read(path); }
-    catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException) {
-      throw new AssetException($"Cannot load music '{path}': {error.Message}", error);
+  public static MusicData Load(string path)
+    => Read(AssetFile.Read(path, "music"), path);
+
+  /// <summary>Copies music that is already in memory, with the same limits as <see cref="Load" />.</summary>
+  /// <param name="content">Whole content of the file, which does not change.</param>
+  /// <param name="name">Name of the file, for the message of an error.</param>
+  /// <exception cref="AssetException">The content is damaged, or is not music that can be used.</exception>
+  public static MusicData Read(byte[] content, string name) {
+    ArgumentNullException.ThrowIfNull(content);
+    ArgumentException.ThrowIfNullOrWhiteSpace(name);
+    try { return Open(content); }
+    catch (InvalidDataException error) {
+      throw new AssetException($"Cannot load music '{name}': {error.Message}", error);
     }
   }
 
-  private static MusicData Read(string path) {
-    var content = File.ReadAllBytes(path);
+  private static MusicData Open(byte[] content) {
     CheckPages(content);
 
     // The decoder needs an array that never moves.

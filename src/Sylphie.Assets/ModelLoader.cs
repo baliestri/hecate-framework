@@ -6,20 +6,28 @@ using SharpGLTF.Schema2;
 
 namespace Sylphie.Assets;
 
-/// <summary>Reads models from glTF files.</summary>
+/// <summary>Reads models from binary glTF files.</summary>
 public static class ModelLoader {
   /// <summary>Loads a model with its animations.</summary>
   /// <exception cref="AssetException">The file is missing, is not valid, or uses something not supported.</exception>
-  public static ModelData Load(string path) {
-    ArgumentException.ThrowIfNullOrWhiteSpace(path);
+  public static ModelData Load(string path)
+    => Read(AssetFile.Read(path, "model"), path);
+
+  /// <summary>Reads a model that is already in memory.</summary>
+  /// <param name="content">Whole content of the file, which does not change.</param>
+  /// <param name="name">Name of the file, for the message of an error.</param>
+  /// <exception cref="AssetException">The content is not valid, or uses something not supported.</exception>
+  public static ModelData Read(byte[] content, string name) {
+    ArgumentNullException.ThrowIfNull(content);
+    ArgumentException.ThrowIfNullOrWhiteSpace(name);
     try {
-      var root = ModelRoot.Load(path);
+      var root = ModelRoot.ParseGLB(content);
       return new ModelData(
         [.. root.LogicalNodes.Select(ReadNode)], [.. root.LogicalMeshes.Select(ReadMesh)],
         [.. root.LogicalAnimations.Select(ReadAnimation)]);
     }
     catch (Exception error) when (error is not OutOfMemoryException) {
-      throw new AssetException($"Cannot load model '{path}': {error.Message}", error);
+      throw new AssetException($"Cannot load model '{name}': {error.Message}", error);
     }
   }
 

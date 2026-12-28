@@ -12,26 +12,35 @@ public sealed class ShapeModelTests : IDisposable {
   public void Dispose()
     => _scene.Dispose();
 
-  [Fact]
-  public void PlacesOnlyTheShapesThatStayWhereTheFilePutsThem()
-    => Assert.Equal(["Board", "Tower", "Tower_Ring"],
-      _scene.Model.Place(_scene.World).Keys.Order(StringComparer.Ordinal), StringComparer.Ordinal);
+  [Theory]
+  [InlineData(Landmark.Tower, "Board", "Tower", "Tower_Ring")]
+  [InlineData(Landmark.Arch, "Arch", "Arch_Ring", "Board")]
+  public void PlacesOnlyTheShapesThatStayWhereTheirFilePutsThem(Landmark landmark, params string[] expected) {
+    using var scene = new TestScene(landmark);
+    Assert.Equal(expected, scene.Model.Place(scene.World).Keys.Order(StringComparer.Ordinal), StringComparer.Ordinal);
+  }
 
   [Fact]
   public void AShapeInsideAnotherIsPlacedInTheWorld() {
     var entities = _scene.Model.Place(_scene.World);
-    var ring = TestScene.GetNode("Tower_Ring");
-    Assert.Equal("Tower", TestScene.Data.Nodes[ring.Parent!.Value].Name);
+    var (ring, file) = _scene.Find("Tower_Ring");
+    Assert.Equal("Tower", file.Nodes[ring.Parent!.Value].Name);
     Assert.Equal(new Vector3(0, 2, 0), ring.Local.Translation);
     var place = _scene.GetTransform(entities["Tower_Ring"]).World.Translation;
     Assert.True(Vector3.Distance(new Vector3(-5.2f, 2, -5.2f), place) < 1e-4f);
   }
 
+  /// <summary>Every file counts its meshes from zero, and the renderer receives them all together.</summary>
   [Theory]
+  [InlineData("Board")]
   [InlineData(ShapeModel.BLOCK)]
   [InlineData(ShapeModel.MARKER)]
-  public void FindsTheShapesThatAreCopied(string name)
-    => Assert.Equal(TestScene.GetNode(name).Mesh, _scene.Model.GetMesh(name).Index);
+  [InlineData("Tower")]
+  [InlineData("Tower_Ring")]
+  public void FindsTheMeshOfAShapeInAnyFile(string name) {
+    var (node, file) = _scene.Find(name);
+    Assert.Same(file.Meshes[node.Mesh!.Value], _scene.GetMeshes()[_scene.Model.GetMesh(name).Index]);
+  }
 
   [Fact]
   public void NamesAShapeThatIsMissing()
@@ -40,7 +49,7 @@ public sealed class ShapeModelTests : IDisposable {
 
   [Fact]
   public void TheTopOfTheBoardIsTheGround() {
-    var positions = TestScene.Data.Meshes[TestScene.GetNode("Board").Mesh!.Value].Vertices;
+    var positions = _scene.GetMeshes()[_scene.Model.GetMesh("Board").Index].Vertices;
     Assert.Equal(0, positions.Max(vertex => vertex.Position.Y), 3);
     Assert.Equal(6, positions.Max(vertex => vertex.Position.X), 3);
   }

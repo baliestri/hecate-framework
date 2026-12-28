@@ -4,7 +4,6 @@
 using System.Diagnostics;
 using System.Numerics;
 using Prototype.Scene;
-using Roxy.Entities;
 using Sylphie.Assets;
 using Sylphie.Engine;
 using Sylphie.Graphics;
@@ -15,13 +14,12 @@ const double WARMUP_SECONDS = 2;
 
 try {
   var options = SceneOptions.Parse(args);
-  var data = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", "shapes.glb"));
   using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Scene");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  using var world = new RuntimeBuilder().AddModule<EngineModule>().AddModule<SceneModule>().Build().CreateWorld();
-  var stage = new SceneStage(world, new ShapeModel(data, [.. data.Meshes.Select(renderer.AddMesh)]));
-  var extractor = new RenderExtractor(world);
+  using var scene = new SceneLoader(renderer, TimeSpan.FromMilliseconds(options.DelayMilliseconds));
+  renderer.SetOverlayImage(LoadingBar.Image);
+  scene.Load(options.Landmark);
   var frame = new RenderFrame();
   var camera = new OrbitCamera();
   camera.Turn(options.Turns);
@@ -29,6 +27,7 @@ try {
 
   if (options.Capture is { } path) {
     const float STEP = 1f / 60;
+    scene.Finish();
     var aspect = options.Width / (float)options.Height;
     for (var step = 0; step <= options.CaptureMilliseconds * 60 / 1000; step++)
       PrepareFrame(options.Pointer, aspect, STEP);
@@ -37,10 +36,14 @@ try {
     return 0;
   }
 
-  Console.WriteLine("Click: paint a block. Q, E: turn. Wheel: zoom. Escape: close.");
+  Console.WriteLine("Click: paint a block. R: go to the other scene. Q, E: turn. Wheel: zoom. Escape: close.");
   var input = new InputState();
   var statistics = new FrameStatistics();
-  if (options.BenchmarkSeconds is not null) { device.SetVerticalSync(false); }
+  var reloads = options.Reloads is { } count ? new ReloadStatistics(count) : null;
+  if (options.BenchmarkSeconds is not null ||
+      reloads is not null) { device.SetVerticalSync(false); }
+
+  if (options.BenchmarkSeconds is not null) { scene.Finish(); }
 
   var start = Stopwatch.GetTimestamp();
   var previous = start;
@@ -67,21 +70,40 @@ try {
 
     if (input.WasPressed(Key.E)) { camera.Turn(1); }
 
+    if (input.WasPressed(Key.R)) { scene.Load(Other(scene.Landmark)); }
+
+    // Nobody would read the message and choose another scene while measuring.
+    try { scene.Update(); }
+    catch (AssetException error) when (reloads is null) { Console.Error.WriteLine(error.Message); }
+
     camera.Zoom(input.Wheel);
     camera.Update(seconds);
     var size = window.PixelSize;
     PrepareFrame(options.BenchmarkSeconds is null ? input.Pointer : Circle(total), size.X / size.Y, seconds);
-    if (input.WasPressed(PointerButton.Left)) { stage.Click(); }
+    if (input.WasPressed(PointerButton.Left)) { scene.Stage?.Click(); }
+
+    if (scene.Progress is { } progress) { LoadingBar.Draw(frame, size, progress); }
 
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
+
+    if (reloads is not null &&
+        scene.Stage is not null) {
+      if (!reloads.Count(Console.Out)) { return 0; }
+
+      scene.Load(Other(scene.Landmark));
+    }
   }
 
   void PrepareFrame(Vector2? pointer, float aspect, float seconds) {
-    stage.Update(camera, pointer, aspect, seconds);
+    scene.Stage?.Update(camera, pointer, aspect, seconds);
     frame.Clear();
     frame.View = camera.View;
     frame.Projection = camera.GetProjection(aspect);
-    extractor.Extract(frame);
+    scene.Extractor?.Extract(frame);
+  }
+
+  static Landmark Other(Landmark landmark) {
+    return landmark == Landmark.Tower ? Landmark.Arch : Landmark.Tower;
   }
 
   // The same path in every measurement, whatever the real pointer does.
