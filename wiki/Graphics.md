@@ -48,7 +48,8 @@ Console.WriteLine(File.Exists("triangle.png")); // True
 
 ## Meshes
 
-- `AddMesh` sends a mesh to the GPU and returns the `MeshId` used in frames.
+- `AddMesh` sends a mesh to the GPU at once and returns the `MeshId` used in frames. It suits a few meshes at the start
+  of a program; [sending in parts](#sending-in-parts) suits the others.
 - `RemoveMesh` releases a mesh, even right after a frame that uses it. The meshes that are left are released with the
   renderer.
 - The number of a `MeshId` never comes back. A frame with a mesh that was removed throws `ArgumentException` in `Render`
@@ -56,6 +57,30 @@ Console.WriteLine(File.Exists("triangle.png")); // True
   removing it.
 - Triangles are visible from the side where their vertices run counterclockwise, as in glTF.
 - A mesh without vertices or indices throws `ArgumentException`.
+
+### Sending in parts
+
+`BeginUpload` returns a `MeshUpload`, which sends many meshes without stopping a frame:
+
+```csharp
+using var upload = renderer.BeginUpload(model.Meshes);
+while (upload.Advance()) { DrawFrame(upload.Progress); } // One part in each frame.
+
+var meshes = upload.Complete(); // In the same order.
+```
+
+- Each call to `Advance` sends at most 4 MB, or what `bytesPerFrame` says, and divides a mesh that is larger than that.
+- It also starts at most 8 buffers, which is 4 meshes, because creating one takes time whatever its size. A game that
+  only shows a loading screen can call `Advance` more than once in a frame.
+- `Complete` gives the meshes to the renderer. From then on, the game is who removes them.
+- Disposing of an upload before `Complete` releases what it sent.
+
+On an RTX 3060, sending a mesh with 1 million vertices takes 0.6 ms in most frames, and 3 ms in the one that creates its
+buffer. A thousand small meshes take 250 calls of up to 3 ms.
+
+The first upload of a program takes longer, because .NET prepares code when it runs for the first time. In the
+[scene showcase](prototypes/scene/Home.md), the first scene has a frame of about 50 ms, and most of the others stay
+below 4 ms.
 
 ## Frames
 

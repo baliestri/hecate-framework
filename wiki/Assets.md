@@ -72,7 +72,8 @@ Console.WriteLine(font.Value.Glyphs.ContainsKey('ç'));    // True
 - **Each set loads once.** To load again, create another.
 
 A set has nothing to dispose of. When it ends, it no longer refers to what it loaded, which stays in memory while the
-game keeps the `Asset` that `Add` returned. What two scenes use can go in a set of its own, which is not loaded again.
+game keeps the `Asset` that `Add` returned. The meshes of a model are not needed after they are in the
+[GPU](Graphics.md#sending-in-parts). What two scenes use can go in a set of its own, which is not loaded again.
 
 ### Files from somewhere else
 
