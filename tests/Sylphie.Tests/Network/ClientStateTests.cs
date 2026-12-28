@@ -18,8 +18,14 @@ public sealed class ClientStateTests {
 
   private readonly static NetworkOptions _options = new() { RetryDelay = TimeSpan.FromMilliseconds(20) };
 
-  // Stays between two attempts for the rest of the test.
-  private readonly static NetworkOptions _patient = new() { RetryDelay = TimeSpan.FromMinutes(1) };
+  // An attempt ends only by its own outcome, and the next one does not come before the end of the test. With little CPU,
+  // starting the encryption takes longer than the default of ConnectTimeout, which would then be the failure.
+  private readonly static NetworkOptions _patient = new() {
+    ConnectTimeout = TimeSpan.FromHours(1), RetryDelay = TimeSpan.FromHours(1)
+  };
+
+  // Only ends a test that would never end by itself.
+  private readonly static TimeSpan _patience = TimeSpan.FromMinutes(2);
 
   [Fact]
   public async Task FollowsTheConnection() {
@@ -94,7 +100,7 @@ public sealed class ClientStateTests {
     using var other = Listen();
     using var client = new NetworkClient(new Uri($"ws://{other.LocalEndpoint}"), _catalog, _patient);
     using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-    limit.CancelAfter(TimeSpan.FromSeconds(10));
+    limit.CancelAfter(_patience);
     // One attempt asks again when who is there hangs up without a word.
     while (client.State == ClientState.Connecting) {
       if (!other.Pending()) {
@@ -173,7 +179,7 @@ public sealed class ClientStateTests {
 
   private static async Task UntilAsync(Func<bool> condition) {
     using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-    limit.CancelAfter(TimeSpan.FromSeconds(10));
+    limit.CancelAfter(_patience);
     while (!condition()) await Task.Delay(1, limit.Token).ConfigureAwait(false);
   }
 }
