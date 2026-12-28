@@ -18,7 +18,8 @@ try {
   using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Lighting");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var scene = new LightingScene([.. LightingScene.CreateMeshes().Select(renderer.AddMesh)]);
+  var meshes = LightingScene.CreateMeshes().Select(renderer.AddMesh).ToArray();
+  var scene = new LightingScene(meshes) { LampCount = options.Lamps };
   var frame = new RenderFrame();
   var camera = new OrbitCamera { Target = new Vector3(options.Target.X, 1, options.Target.Y) };
   camera.Zoom(options.Zoom);
@@ -32,7 +33,8 @@ try {
   }
 
   Console.WriteLine(
-    "1, 2, 3, 4: day, dusk, night, wide. Arrows: move. Q, E: turn. Wheel: zoom. Space: stop the time. Escape: close.");
+    "1, 2, 3, 4, 5: day, dusk, night, wide, lamps. Arrows: move. Q, E: turn. Wheel: zoom. Space: stop the time. " +
+    "Escape: close.");
   var input = new InputState();
   var preset = options.Preset;
   var isStopped = false;
@@ -67,6 +69,8 @@ try {
     if (input.WasPressed(Key.Digit3)) { preset = LightPreset.Night; }
 
     if (input.WasPressed(Key.Digit4)) { preset = LightPreset.Wide; }
+
+    if (input.WasPressed(Key.Digit5)) { preset = LightPreset.Lamps; }
 
     if (input.WasPressed(Key.Space)) { isStopped = !isStopped; }
 

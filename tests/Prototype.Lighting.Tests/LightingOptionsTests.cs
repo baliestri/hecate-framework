@@ -26,6 +26,12 @@ public sealed class LightingOptionsTests {
   }
 
   [Fact]
+  public void ReadsTheNumberOfLamps() {
+    Assert.Equal(LightingScene.DEFAULT_LAMPS, LightingOptions.Parse([]).Lamps);
+    Assert.Equal(256, LightingOptions.Parse(["--lamps", "256"]).Lamps);
+  }
+
+  [Fact]
   public void ReadsTheSecondsOfTheBenchmark() {
     Assert.Null(LightingOptions.Parse([]).BenchmarkSeconds);
     Assert.Equal(15, LightingOptions.Parse(["--benchmark", "15"]).BenchmarkSeconds);
@@ -36,6 +42,7 @@ public sealed class LightingOptionsTests {
   [InlineData("dusk", LightPreset.Dusk)]
   [InlineData("night", LightPreset.Night)]
   [InlineData("wide", LightPreset.Wide)]
+  [InlineData("lamps", LightPreset.Lamps)]
   public void ReadsEachPreset(string value, LightPreset expected)
     => Assert.Equal(expected, LightingOptions.Parse(["--preset", value]).Preset);
 
@@ -51,6 +58,8 @@ public sealed class LightingOptionsTests {
   [InlineData("--zoom", "far")]
   [InlineData("--time", "-1")]
   [InlineData("--benchmark", "0")]
+  [InlineData("--lamps", "0")]
+  [InlineData("--lamps", "257")]
   [InlineData("--capture")]
   [InlineData("--unknown")]
   public void RejectsInvalidArguments(params string[] arguments) {

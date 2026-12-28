@@ -17,6 +17,9 @@ public sealed class LightingScene {
   /// <summary>Meters on each side of the ground of <see cref="LightPreset.Wide" />.</summary>
   public const float WIDE_SIDE = 60;
 
+  /// <summary>Lamps of <see cref="LightPreset.Lamps" /> when no other number is asked for.</summary>
+  public const int DEFAULT_LAMPS = 64;
+
   private const float LAMP_HEIGHT = 1.4f;
   private const float RING_RADIUS = 4.2f;
 
@@ -40,6 +43,9 @@ public sealed class LightingScene {
     (_box, _column, _ball, _bulb) = (meshes[0], meshes[1], meshes[2], meshes[3]);
   }
 
+  /// <summary>Lamps that <see cref="LightPreset.Lamps" /> has.</summary>
+  public int LampCount { get; init; } = DEFAULT_LAMPS;
+
   /// <summary>Returns the target of the camera after a move over the screen, which stops at the end of the ground.</summary>
   /// <param name="target">Where the camera looks.</param>
   /// <param name="right">Direction of the right of the screen, along the ground.</param>
@@ -60,7 +66,7 @@ public sealed class LightingScene {
   /// <summary>Adds the shapes and the lights of a moment to the frame, which the caller clears.</summary>
   public void Fill(RenderFrame frame, LightPreset preset, float seconds) {
     ArgumentNullException.ThrowIfNull(frame);
-    if (preset is LightPreset.Wide) { AddColumns(frame); }
+    if (preset is LightPreset.Wide or LightPreset.Lamps) { AddColumns(frame); }
     else { AddShapes(frame); }
 
     switch (preset) {
@@ -71,10 +77,15 @@ public sealed class LightingScene {
         SetDusk(frame, seconds);
         break;
       case LightPreset.Night:
-        SetNight(frame, seconds);
+        SetNight(frame);
+        AddRing(frame, seconds);
         break;
       case LightPreset.Wide:
         SetDay(frame, seconds + DAY_SECONDS / 4); // From the side of the screen, where the shadows are easier to see.
+        break;
+      case LightPreset.Lamps:
+        SetNight(frame);
+        AddLamps(frame, seconds);
         break;
       default:
         throw new ArgumentOutOfRangeException(nameof(preset), preset, "Not a preset.");
@@ -134,14 +145,31 @@ public sealed class LightingScene {
     }
   }
 
-  /// <summary>Lamps of eight colors go around in a ring. Nothing casts a shadow, because only the sun does.</summary>
-  private void SetNight(RenderFrame frame, float seconds) {
+  /// <summary>Without the sun, nothing casts a shadow.</summary>
+  private static void SetNight(RenderFrame frame) {
     frame.SunColor = Vector3.Zero;
     frame.AmbientSky = new Vector3(0.05f, 0.06f, 0.12f);
     frame.AmbientGround = new Vector3(0.03f, 0.03f, 0.04f);
+  }
+
+  /// <summary>Lamps of eight colors go around in a ring.</summary>
+  private void AddRing(RenderFrame frame, float seconds) {
     for (var index = 0; index < _nightColors.Length; index++) {
       var (sine, cosine) = MathF.SinCos(MathF.Tau * index / _nightColors.Length + seconds * 0.25f);
       AddLamp(frame, new Vector3(RING_RADIUS * cosine, LAMP_HEIGHT, RING_RADIUS * sine), _nightColors[index], 6, 5);
+    }
+  }
+
+  /// <summary>Lamps over the whole wide ground, each one going around its place.</summary>
+  private void AddLamps(RenderFrame frame, float seconds) {
+    var side = (int)MathF.Ceiling(MathF.Sqrt(LampCount));
+    var space = WIDE_SIDE / side;
+    for (var index = 0; index < LampCount; index++) {
+      var (row, column) = Math.DivRem(index, side);
+      var (sine, cosine) = MathF.SinCos(index + seconds * 0.5f);
+      var place = new Vector3(column - (side - 1) / 2f, 0, row - (side - 1) / 2f) * space;
+      AddLamp(frame, place + new Vector3(cosine * space * 0.15f, LAMP_HEIGHT, sine * space * 0.15f),
+        _nightColors[(column + row * 3) % _nightColors.Length], 6, 5);
     }
   }
 
