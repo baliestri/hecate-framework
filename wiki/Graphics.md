@@ -62,7 +62,7 @@ the matrices, and the colors.
 | ----------------------------- | ------------------------------------------------------------------------- |
 | `View`, `Projection`          | The camera; [`OrbitCamera`](Engine.md#camera) provides both               |
 | `AddInstance`                 | One copy of a mesh, with its matrix and a tint that multiplies its colors |
-| `AddLight`                    | A point light with a position, a radius, and a color; at most 8           |
+| `AddLight`                    | A point light with a position, a radius, and a color; at most 256         |
 | `SunDirection`, `SunColor`    | The sun; the direction is a unit vector from the scene **to** the sun     |
 | `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere                    |
 | `AddOverlay`                  | A rectangle over the scene; [UI](UI.md) produces them                     |
@@ -71,9 +71,20 @@ Every rectangle of the overlay shows a part of one image, which `SceneRenderer.S
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
 
 - Instances of the same mesh are drawn together, whatever the order in which they were added.
-- A ninth light throws `InvalidOperationException`. Choose which ones matter before adding them.
 - Colors of lights can go above 1.
 - A light has no effect from its radius on. Only the sun casts shadows.
+
+### Many lights
+
+A frame accepts `RenderFrame.MAXIMUM_LIGHTS` point lights, which is 256, and one more throws
+`InvalidOperationException`. What they cost depends on how many reach the same place, not on how many there are:
+
+- The renderer divides the ground into square cells, and each part of the scene calculates only the lights whose radius
+  reaches its cell. A smaller radius is what makes a light cheaper.
+- A cell has 1 meter on each side while the lights are within about 30 meters. There are at most 32 × 32 cells, so they
+  grow when the lights are more spread.
+- The height does not count. Lights on several floors of a building, one over the other, are all calculated in each of
+  the floors.
 
 ## Rendering
 

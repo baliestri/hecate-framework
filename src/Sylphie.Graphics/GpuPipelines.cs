@@ -115,7 +115,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         depth_stencil_format = DEPTH_FORMAT
       }
     };
-    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, isLit ? 1u : 0, isLit ? 2u : 0);
+    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, isLit ? 1u : 0, isLit ? 2u : 0,
+      isLit ? 2u : 0);
   }
 
   /// <summary>Pipeline that covers the target with one triangle and reads the given number of textures.</summary>
@@ -173,12 +174,12 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   private SDL_GPUGraphicsPipeline* Create(SDL_GPUGraphicsPipelineCreateInfo info, string vertex,
     ReadOnlySpan<byte> vertexEntry, uint vertexUniforms, string fragment, ReadOnlySpan<byte> fragmentEntry,
-    uint fragmentUniforms, uint samplers) {
+    uint fragmentUniforms, uint samplers, uint buffers = 0) {
     try {
       info.vertex_shader = ShaderLoader.Load(_device, Path.Combine(_directory, vertex + ".dxil"),
-        SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, vertexEntry, vertexUniforms, 0);
+        SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX, vertexEntry, vertexUniforms, 0, 0);
       info.fragment_shader = ShaderLoader.Load(_device, Path.Combine(_directory, fragment + ".dxil"),
-        SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, fragmentEntry, fragmentUniforms, samplers);
+        SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_FRAGMENT, fragmentEntry, fragmentUniforms, samplers, buffers);
       info.primitive_type = SDL_GPUPrimitiveType.SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
       var pipeline = SDL3.SDL_CreateGPUGraphicsPipeline(_device.Handle, &info);
       return pipeline is not null

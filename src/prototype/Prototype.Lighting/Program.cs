@@ -11,13 +11,15 @@ using Sylphie.Input;
 using Sylphie.Platform;
 
 const float MOVE_SPEED = 10; // Meters per second.
+const double WARMUP_SECONDS = 2;
 
 try {
   var options = LightingOptions.Parse(args);
   using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Lighting");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var scene = new LightingScene([.. LightingScene.CreateMeshes().Select(renderer.AddMesh)]);
+  var meshes = LightingScene.CreateMeshes().Select(renderer.AddMesh).ToArray();
+  var scene = new LightingScene(meshes) { LampCount = options.Lamps };
   var frame = new RenderFrame();
   var camera = new OrbitCamera { Target = new Vector3(options.Target.X, 1, options.Target.Y) };
   camera.Zoom(options.Zoom);
@@ -31,18 +33,33 @@ try {
   }
 
   Console.WriteLine(
-    "1, 2, 3, 4: day, dusk, night, wide. Arrows: move. Q, E: turn. Wheel: zoom. Space: stop the time. Escape: close.");
+    "1, 2, 3, 4, 5: day, dusk, night, wide, lamps. Arrows: move. Q, E: turn. Wheel: zoom. Space: stop the time. " +
+    "Escape: close.");
   var input = new InputState();
   var preset = options.Preset;
   var isStopped = false;
   var time = 0f;
-  var previous = Stopwatch.GetTimestamp();
+  var statistics = new FrameStatistics();
+  if (options.BenchmarkSeconds is not null) { device.SetVerticalSync(false); }
+
+  var start = Stopwatch.GetTimestamp();
+  var previous = start;
   while (true) {
     input.BeginFrame();
     if (!window.PumpEvents(input) ||
         input.WasPressed(Key.Escape)) { return 0; }
 
     var now = Stopwatch.GetTimestamp();
+    if (options.BenchmarkSeconds is { } duration) {
+      var measured = Stopwatch.GetElapsedTime(start, now).TotalSeconds - WARMUP_SECONDS;
+      if (measured > 0) { statistics.Add(Stopwatch.GetElapsedTime(previous, now)); }
+
+      if (measured >= duration) {
+        Console.WriteLine(statistics);
+        return 0;
+      }
+    }
+
     var seconds = MathF.Min((float)Stopwatch.GetElapsedTime(previous, now).TotalSeconds, 0.1f);
     previous = now;
     if (input.WasPressed(Key.Digit1)) { preset = LightPreset.Day; }
@@ -52,6 +69,8 @@ try {
     if (input.WasPressed(Key.Digit3)) { preset = LightPreset.Night; }
 
     if (input.WasPressed(Key.Digit4)) { preset = LightPreset.Wide; }
+
+    if (input.WasPressed(Key.Digit5)) { preset = LightPreset.Lamps; }
 
     if (input.WasPressed(Key.Space)) { isStopped = !isStopped; }
 

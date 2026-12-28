@@ -1,0 +1,24 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. All rights reserved.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Numerics;
+using Sylphie.Graphics;
+
+namespace Sylphie.Tests.Graphics;
+
+public sealed class RenderFrameTests {
+  [Fact]
+  public void AcceptsLightsUpToTheMaximum() {
+    var frame = new RenderFrame();
+    for (var index = 0; index < RenderFrame.MAXIMUM_LIGHTS; index++) frame.AddLight(Lamp(index));
+
+    Assert.Throws<InvalidOperationException>(() => frame.AddLight(Lamp(0)));
+    Assert.Equal(RenderFrame.MAXIMUM_LIGHTS, frame.Lights.Count);
+    frame.Clear();
+    frame.AddLight(Lamp(7));
+    Assert.Equal([Lamp(7)], frame.Lights);
+  }
+
+  private static PointLight Lamp(float x)
+    => new(new Vector3(x, 0, 0), 1, Vector3.One);
+}

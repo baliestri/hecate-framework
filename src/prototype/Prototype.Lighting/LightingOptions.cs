@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Sylphie.Graphics;
 
 namespace Prototype.Lighting;
 
@@ -28,6 +29,12 @@ public readonly record struct LightingOptions(
   /// <summary>How much the camera starts zoomed in, or out when it is negative.</summary>
   public float Zoom { get; private init; }
 
+  /// <summary>Lamps that <see cref="LightPreset.Lamps" /> has.</summary>
+  public int Lamps { get; private init; } = LightingScene.DEFAULT_LAMPS;
+
+  /// <summary>Seconds to measure before closing, or null to stay open.</summary>
+  public int? BenchmarkSeconds { get; private init; }
+
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
   public static LightingOptions Parse(ReadOnlySpan<string> arguments) {
@@ -45,6 +52,8 @@ public readonly record struct LightingOptions(
         "--zoom" => options with { Zoom = ParseDecimal(value) ?? throw Invalid(name, "a number") },
         "--capture" => options with { Capture = value },
         "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
+        "--lamps" => options with { Lamps = ParseNumber(name, value, 1, RenderFrame.MAXIMUM_LIGHTS) },
+        "--benchmark" => options with { BenchmarkSeconds = ParseNumber(name, value, 1) },
         var _ => throw Invalid(name, "a known option")
       };
     }
@@ -65,7 +74,8 @@ public readonly record struct LightingOptions(
       "dusk" => LightPreset.Dusk,
       "night" => LightPreset.Night,
       "wide" => LightPreset.Wide,
-      var _ => throw Invalid("--preset", "day, dusk, night, or wide")
+      "lamps" => LightPreset.Lamps,
+      var _ => throw Invalid("--preset", "day, dusk, night, wide, or lamps")
     };
 
   private static Vector2 ParseTarget(string value) {
@@ -82,10 +92,12 @@ public readonly record struct LightingOptions(
       : null;
   }
 
-  private static int ParseNumber(string name, string value, int minimum)
-    => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= minimum
+  private static int ParseNumber(string name, string value, int minimum, int maximum = int.MaxValue)
+    => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= minimum &&
+       number <= maximum
       ? number
-      : throw Invalid(name, $"an integer of at least {minimum}");
+      : throw Invalid(name,
+        maximum == int.MaxValue ? $"an integer of at least {minimum}" : $"an integer from {minimum} to {maximum}");
 
   private static FormatException Invalid(string name, string expected)
     => new($"{name}: expected {expected}.");

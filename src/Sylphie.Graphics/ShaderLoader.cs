@@ -10,7 +10,7 @@ namespace Sylphie.Graphics;
 internal static unsafe class ShaderLoader {
   /// <summary>Loads a DXIL file. <paramref name="entrypoint" /> must end with a zero byte.</summary>
   internal static SDL_GPUShader* Load(GpuDevice device, string path, SDL_GPUShaderStage stage,
-    ReadOnlySpan<byte> entrypoint, uint uniforms, uint samplers) {
+    ReadOnlySpan<byte> entrypoint, uint uniforms, uint samplers, uint buffers) {
     byte[] code;
     try { code = File.ReadAllBytes(path); }
     catch (Exception error) when (error is IOException or UnauthorizedAccessException) {
@@ -25,7 +25,7 @@ internal static unsafe class ShaderLoader {
       var info = new SDL_GPUShaderCreateInfo {
         code = bytes, code_size = (nuint)code.Length, entrypoint = entry,
         format = SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_DXIL, stage = stage, num_uniform_buffers = uniforms,
-        num_samplers = samplers
+        num_samplers = samplers, num_storage_buffers = buffers
       };
       var shader = SDL3.SDL_CreateGPUShader(device.Handle, &info);
       return shader is not null ? shader : throw SdlException.FromLastError($"SDL_CreateGPUShader ({path})");

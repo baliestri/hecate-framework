@@ -14,24 +14,16 @@ internal struct LightingUniforms {
   internal Vector4 AmbientSky;
   internal Vector4 AmbientGround;
   internal Vector4 Screen;
-  internal LightVectors LightPositions;
-  internal LightVectors LightColors;
+  internal Vector4 Grid;
 
   internal static LightingUniforms Create(RenderFrame frame, uint width, uint height, uint shadowSize,
-    in ShadowArea shadow) {
-    var result = new LightingUniforms {
+    in ShadowArea shadow, LightGrid grid)
+    => new() {
       SunDirection = new Vector4(frame.SunDirection, shadow.Texel / shadow.Depth),
       SunColor = new Vector4(frame.SunColor, 0),
       AmbientSky = new Vector4(frame.AmbientSky, 0),
       AmbientGround = new Vector4(frame.AmbientGround, 0),
-      Screen = new Vector4(1f / width, 1f / height, frame.Lights.Count, 1f / shadowSize)
+      Screen = new Vector4(1f / width, 1f / height, grid.Rows, 1f / shadowSize),
+      Grid = new Vector4(grid.OriginX, grid.OriginZ, 1 / grid.CellSize, grid.Columns)
     };
-    for (var index = 0; index < frame.Lights.Count; index++) {
-      var light = frame.Lights[index];
-      result.LightPositions[index] = new Vector4(light.Position, light.Radius);
-      result.LightColors[index] = new Vector4(light.Color, 0);
-    }
-
-    return result;
-  }
 }

@@ -14,8 +14,9 @@ public sealed class LightingSceneTests {
   [Theory]
   [InlineData(LightPreset.Day, 0)]
   [InlineData(LightPreset.Dusk, 3)]
-  [InlineData(LightPreset.Night, RenderFrame.MAXIMUM_LIGHTS)]
+  [InlineData(LightPreset.Night, 8)]
   [InlineData(LightPreset.Wide, 0)]
+  [InlineData(LightPreset.Lamps, LightingScene.DEFAULT_LAMPS)]
   public void EachPresetHasItsLamps(LightPreset preset, int lamps) {
     var frame = Fill(preset, 12.5f);
     Assert.Equal(lamps, frame.Lights.Count);
@@ -53,6 +54,7 @@ public sealed class LightingSceneTests {
   [InlineData(LightPreset.Dusk)]
   [InlineData(LightPreset.Night)]
   [InlineData(LightPreset.Wide)]
+  [InlineData(LightPreset.Lamps)]
   public void TheSameMomentGivesTheSameFrame(LightPreset preset) {
     var (first, second) = (Fill(preset, 4.25f), Fill(preset, 4.25f));
     Assert.Equal(first.SunDirection, second.SunDirection);
@@ -65,7 +67,7 @@ public sealed class LightingSceneTests {
   [Fact]
   public void AFrameChangesPresetAfterBeingCleared() {
     var frame = Fill(LightPreset.Night, 0);
-    var shapes = frame.Meshes.Sum(mesh => frame.GetInstances(mesh).Length) - RenderFrame.MAXIMUM_LIGHTS;
+    var shapes = frame.Meshes.Sum(mesh => frame.GetInstances(mesh).Length) - frame.Lights.Count;
     frame.Clear();
     _scene.Fill(frame, LightPreset.Day, 0);
     Assert.Empty(frame.Lights);
@@ -83,6 +85,24 @@ public sealed class LightingSceneTests {
       Assert.Contains(places, place => Vector3.Distance(place, corner * ground / 2) < 8);
 
     Assert.All(places, place => Assert.InRange(MathF.Max(MathF.Abs(place.X), MathF.Abs(place.Z)), 0, ground / 2));
+  }
+
+  [Theory]
+  [InlineData(1)]
+  [InlineData(64)]
+  [InlineData(100)]
+  [InlineData(RenderFrame.MAXIMUM_LIGHTS)]
+  public void TheLampsAreAllOverTheWideGround(int count) {
+    var scene = new LightingScene([new MeshId(0), new MeshId(1), new MeshId(2), _bulb]) { LampCount = count };
+    var frame = new RenderFrame();
+    scene.Fill(frame, LightPreset.Lamps, 3.5f);
+    Assert.Equal(count, frame.Lights.Count);
+    Assert.Equal(Vector3.Zero, frame.SunColor);
+    Assert.All(frame.Lights, light => Assert.InRange(
+      MathF.Max(MathF.Abs(light.Position.X), MathF.Abs(light.Position.Z)), 0, LightingScene.WIDE_SIDE / 2));
+    var nearest = frame.Lights.Select(light => frame.Lights.Where(other => other != light)
+      .Select(other => Vector3.Distance(light.Position, other.Position)).DefaultIfEmpty(float.MaxValue).Min()).Min();
+    Assert.True(nearest > LightingScene.WIDE_SIDE / MathF.Ceiling(MathF.Sqrt(count)) / 2);
   }
 
   [Fact]

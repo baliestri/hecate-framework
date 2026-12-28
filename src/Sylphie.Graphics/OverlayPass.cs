@@ -11,7 +11,9 @@ namespace Sylphie.Graphics;
 
 /// <summary>Draws the rectangles of a frame over the finished scene, all of them with the same image.</summary>
 internal sealed unsafe class OverlayPass(GpuDevice device) : IDisposable {
-  private readonly StreamBuffer _quads = new(device, Unsafe.SizeOf<OverlayQuad>());
+  private readonly StreamBuffer _quads = new(device, Unsafe.SizeOf<OverlayQuad>(),
+    SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
+
   private uint _count;
   private SDL_GPUTexture* _image;
 

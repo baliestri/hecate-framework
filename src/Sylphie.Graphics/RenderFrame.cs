@@ -9,7 +9,7 @@ namespace Sylphie.Graphics;
 /// <summary>Everything the renderer needs for one frame. Reused between frames.</summary>
 public sealed class RenderFrame {
   /// <summary>Number of point lights that a frame can have.</summary>
-  public const int MAXIMUM_LIGHTS = 8;
+  public const int MAXIMUM_LIGHTS = 256;
 
   private readonly List<PointLight> _lights = [];
   private readonly SortedDictionary<int, List<MeshInstance>> _meshes = [];
@@ -35,6 +35,9 @@ public sealed class RenderFrame {
 
   /// <summary>Point lights of this frame.</summary>
   public IReadOnlyList<PointLight> Lights => _lights;
+
+  /// <summary>Same as <see cref="Lights" />, for the renderer.</summary>
+  internal ReadOnlySpan<PointLight> LightSpan => CollectionsMarshal.AsSpan(_lights);
 
   /// <summary>Meshes with at least one instance in this frame, in a stable order.</summary>
   public IEnumerable<MeshId> Meshes => _meshes.Where(pair => pair.Value.Count > 0).Select(pair => new MeshId(pair.Key));

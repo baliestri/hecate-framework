@@ -3,7 +3,7 @@
 
 namespace Prototype.Lighting;
 
-/// <summary>A way of lighting shapes, which are the same in all but the last one.</summary>
+/// <summary>A way of lighting shapes, which are the same in all but the last two.</summary>
 public enum LightPreset {
   /// <summary>The sun alone, going around the shapes.</summary>
   Day,
@@ -11,9 +11,12 @@ public enum LightPreset {
   /// <summary>A low sun and three lamps.</summary>
   Dusk,
 
-  /// <summary>No sun, and as many lamps as a frame accepts.</summary>
+  /// <summary>No sun, and eight lamps of different colors.</summary>
   Night,
 
   /// <summary>The sun over a ground much larger than the screen.</summary>
-  Wide
+  Wide,
+
+  /// <summary>The same ground without the sun, with lamps all over it.</summary>
+  Lamps
 }

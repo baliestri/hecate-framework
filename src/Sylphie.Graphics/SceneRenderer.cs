@@ -14,6 +14,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private readonly static Vector4 _settings = new(0.6f, 1.3f, 1.1f, 0.35f);
   private readonly GpuDevice _device;
   private readonly InstanceBuffer _instances;
+  private readonly LightBuffer _lights;
   private readonly MeshStore _meshes;
   private readonly OverlayPass _overlay;
   private readonly RenderTargets _targets;
@@ -33,6 +34,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     ArgumentException.ThrowIfNullOrWhiteSpace(shaderDirectory);
     _device = device;
     _instances = new InstanceBuffer(device);
+    _lights = new LightBuffer(device);
     _meshes = new MeshStore(device);
     _overlay = new OverlayPass(device);
     _targets = new RenderTargets(device);
@@ -59,6 +61,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
 
     _ = SDL3.SDL_WaitForGPUIdle(_device.Handle);
     _instances.Dispose();
+    _lights.Dispose();
     _meshes.Dispose();
     _overlay.Dispose();
     _targets.Dispose();
