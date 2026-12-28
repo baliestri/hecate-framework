@@ -417,9 +417,10 @@ public sealed class ScreenStack {
 
   /// <summary>Handles the buttons that work on every key of the virtual keyboard.</summary>
   private void UpdateWriting(PlayerInput player, TextFieldElement field, float seconds) {
-    if (_writing.Update(Choose(player.WasPressed), Choose(player.IsDown), seconds) is { } command) {
-      field.Edit(command);
-    }
+    // Passing the methods of the player would create garbage in every frame.
+    var pressed = Choose(player, static (player, action) => player.WasPressed(action));
+    var held = Choose(player, static (player, action) => player.IsDown(action));
+    if (_writing.Update(pressed, held, seconds) is { } command) { field.Edit(command); }
 
     if (!player.WasPressed(InterfaceActions.Submit)) { return; }
 
@@ -427,11 +428,11 @@ public sealed class ScreenStack {
     _dismissed = field;
   }
 
-  private static TextCommand? Choose(Func<ButtonAction, bool> isActive)
-    => isActive(InterfaceActions.Delete) ? TextCommand.Delete
-      : isActive(InterfaceActions.Space) ? TextCommand.Space
-      : isActive(InterfaceActions.CaretBack) ? TextCommand.Back
-      : isActive(InterfaceActions.CaretForward) ? TextCommand.Forward : null;
+  private static TextCommand? Choose(PlayerInput player, Func<PlayerInput, ButtonAction, bool> isActive)
+    => isActive(player, InterfaceActions.Delete) ? TextCommand.Delete
+      : isActive(player, InterfaceActions.Space) ? TextCommand.Space
+      : isActive(player, InterfaceActions.CaretBack) ? TextCommand.Back
+      : isActive(player, InterfaceActions.CaretForward) ? TextCommand.Forward : null;
 
   /// <summary>Shows the virtual keyboard while someone writes with a controller, until they dismiss it.</summary>
   private void UpdateKeyboard(PlayerInput player, Vector2 size) {

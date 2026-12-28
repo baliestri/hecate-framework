@@ -122,6 +122,14 @@ public sealed class VirtualKeyboardTests {
     Assert.Equal("", _text.Value);
   }
 
+  [Fact]
+  public void AStillKeyboardCreatesNoGarbage() {
+    Open(CreateField);
+    Assert.True(IsShown());
+    Assert.Equal(0, TestLook.MeasureGarbage(_ => _stack.Draw(0.01f)));
+    Assert.True(IsShown());
+  }
+
   private Screen Open(Func<Element> compose) {
     var screen = _stack.Open(compose, true);
     // Any button makes the controller the device in use.
