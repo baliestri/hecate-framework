@@ -28,7 +28,6 @@ public sealed class MessageTests {
   public void RefusesAnAmountThatMakesNoSense(int amount)
     => Assert.Throws<ProtocolException>(() => Decode(new Add(amount)));
 
-  // The first two bytes are the size, which the connection reads.
   private static IMessage Decode(IMessage message)
-    => _catalog.Decode(_catalog.Encode(message).AsSpan(2));
+    => _catalog.Decode(_catalog.Encode(message));
 }

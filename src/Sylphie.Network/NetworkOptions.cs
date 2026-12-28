@@ -5,7 +5,7 @@ namespace Sylphie.Network;
 
 /// <summary>Limits of a server or a client.</summary>
 public sealed record NetworkOptions {
-  /// <summary>Largest frame accepted from a peer, in bytes, without counting its size field.</summary>
+  /// <summary>Largest frame that is sent or accepted, in bytes: the type of the message and its content.</summary>
   public int MaximumFrame { get; init; } = 16 * 1024;
 
   /// <summary>Messages waiting to be sent before a slow peer is disconnected.</summary>

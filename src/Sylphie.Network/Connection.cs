@@ -9,6 +9,7 @@ namespace Sylphie.Network;
 
 /// <summary>TCP connection to one peer. Its public members never block.</summary>
 public sealed class Connection {
+  private const int HEADER_SIZE = sizeof(ushort);
   private readonly MessageCatalog _catalog;
   private readonly NetworkOptions _options;
   private readonly Channel<byte[]> _outgoing;
@@ -32,9 +33,21 @@ public sealed class Connection {
   public DisconnectReason Reason => (DisconnectReason)Volatile.Read(ref _reason);
 
   /// <summary>Queues a message. Does nothing when the connection already ended.</summary>
+  /// <exception cref="ArgumentException">
+  ///   The message is not registered, or is larger than <see cref="NetworkOptions.MaximumFrame" />.
+  /// </exception>
   public void Send(IMessage message) {
     var frame = _catalog.Encode(message);
-    if (!_outgoing.Writer.TryWrite(frame) &&
+    if (frame.Length > _options.MaximumFrame) {
+      throw new ArgumentException(
+        $"{message.GetType().Name} has {frame.Length} bytes, and the limit is {_options.MaximumFrame}.",
+        nameof(message));
+    }
+
+    var sized = new byte[HEADER_SIZE + frame.Length];
+    BinaryPrimitives.WriteUInt16LittleEndian(sized, checked((ushort)frame.Length));
+    frame.CopyTo(sized, HEADER_SIZE);
+    if (!_outgoing.Writer.TryWrite(sized) &&
         !_isFinishing) { Close(DisconnectReason.SlowPeer); }
   }
 
@@ -75,7 +88,7 @@ public sealed class Connection {
     try {
       var stream = new NetworkStream(_socket, false);
       await using var _ = stream.ConfigureAwait(false);
-      var header = new byte[MessageCatalog.HEADER_SIZE];
+      var header = new byte[HEADER_SIZE];
       while (true) {
         // A finishing connection keeps its last deadline, so the peer cannot hold it open.
         if (!_isFinishing) { timeout.CancelAfter(_options.IdleTimeout); }

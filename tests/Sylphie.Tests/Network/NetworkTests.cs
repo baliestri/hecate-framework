@@ -108,6 +108,19 @@ public sealed class NetworkTests {
     Assert.Equal(0, await second.GetStream().ReadAsync(new byte[1], TestContext.Current.CancellationToken));
   }
 
+  [Fact]
+  public async Task AMessageThatIsTooLargeIsNotSent() {
+    // The number of the type, the number of the note, and the size of the text take 7 bytes.
+    var options = _options with { MaximumFrame = 107 };
+    using var server = new NetworkServer(_anyPort, _catalog, options);
+    using var client = new NetworkClient("127.0.0.1", server.EndPoint.Port, _catalog, options);
+    var toServer = await WaitAsync(client.TryRead, NetworkEventKind.Connected);
+    Assert.Throws<ArgumentException>(() => toServer.Connection.Send(new Note(1, new string('x', 101))));
+    var largest = new Note(2, new string('x', 100));
+    toServer.Connection.Send(largest);
+    Assert.Equal(largest, (await WaitAsync(server.TryRead, NetworkEventKind.Message)).Message);
+  }
+
   /// <summary>Reads events until one of the given kind arrives.</summary>
   private static async Task<NetworkEvent> WaitAsync(TryRead read, NetworkEventKind kind) {
     using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

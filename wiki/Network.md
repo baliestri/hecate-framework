@@ -100,14 +100,15 @@ The module has no version number. A protocol that will change should send one in
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `MaximumFrame` | 16 KiB | Largest frame accepted, without its size field |
+| `MaximumFrame` | 16 KiB | Largest message that is sent or accepted: its type and content |
 | `OutgoingLimit` | 256 | Messages waiting to be sent before the peer counts as slow |
 | `EventLimit` | 1024 | Events waiting to be read; when full, connections stop receiving until there is room |
 | `MaximumConnections` | 32 | Connections open at the same time in a server |
 | `IdleTimeout` | 15 s | Longest time without a complete message |
 | `RetryDelay` | 2 s | How long a client waits before connecting again |
 
-`MaximumFrame` limits what is received. What is sent has the limit of the size field, 65,535 bytes.
+`Send` throws `ArgumentException` for a message larger than `MaximumFrame`, and the connection stays open. Both sides
+need the same limit: one that is accepted here and not there ends the connection with `InvalidData`.
 
 > [!WARNING]
 > There is no encryption and no authentication. Use it on a network that you trust.
