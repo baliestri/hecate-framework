@@ -12,13 +12,14 @@ public sealed unsafe partial class SceneRenderer {
     bool isCapture) {
     _targets.Resize(width, height);
     _instances.Upload(command, frame);
+    _lights.Upload(command, frame);
     _overlay.Upload(command, frame);
     var shadow = ShadowArea.Create(frame.View, frame.Projection, frame.SunDirection, _meshes.GetBounds(frame),
       SHADOW_SIZE);
     var camera = new CameraUniforms {
       ViewProjection = frame.View * frame.Projection, LightViewProjection = shadow.ViewProjection
     };
-    var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE, shadow);
+    var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE, shadow, _lights.Grid);
     DrawDepth(command, _shadow, shadow.ViewProjection);
     DrawDepth(command, _targets.SampledDepth, camera.ViewProjection);
     if (!Matrix4x4.Invert(frame.Projection, out var inverse)) {
@@ -63,6 +64,7 @@ public sealed unsafe partial class SceneRenderer {
       samplers[0] = new SDL_GPUTextureSamplerBinding { texture = _shadow, sampler = _shadowSampler };
       samplers[1] = new SDL_GPUTextureSamplerBinding { texture = _targets.Occlusion, sampler = _linear };
       SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, 2);
+      _lights.Bind(pass);
       DrawInstances(pass);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }

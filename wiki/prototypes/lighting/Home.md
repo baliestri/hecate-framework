@@ -6,12 +6,12 @@ are built in code.
 
 ![The shapes at night, lit by eight lamps of different colors](night.png)
 
-| Preset  | Shows                                            | Look at                                                                                     |
-| ------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `day`   | The sun and the two ambient colors               | The shadows that go around with the sun, and the darker corners where shapes meet           |
-| `dusk`  | A low sun together with three lamps              | The long shadows, and how far each lamp reaches before its radius ends                      |
-| `night` | No sun, and the eight lamps that a frame accepts | The colors that mix on the ground, the glow around each bulb, and the absence of shadows    |
-| `wide`  | The sun over a ground of 60 × 60 meters          | The shadows that are everywhere the camera goes, and the ones of columns outside the screen |
+| Preset  | Shows                                       | Look at                                                                                     |
+| ------- | ------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `day`   | The sun and the two ambient colors          | The shadows that go around with the sun, and the darker corners where shapes meet           |
+| `dusk`  | A low sun together with three lamps         | The long shadows, and how far each lamp reaches before its radius ends                      |
+| `night` | No sun, and eight lamps of different colors | The colors that mix on the ground, the glow around each bulb, and the absence of shadows    |
+| `wide`  | The sun over a ground of 60 × 60 meters     | The shadows that are everywhere the camera goes, and the ones of columns outside the screen |
 
 ## Where each thing is
 

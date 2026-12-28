@@ -11,7 +11,7 @@ public enum LightPreset {
   /// <summary>A low sun and three lamps.</summary>
   Dusk,
 
-  /// <summary>No sun, and as many lamps as a frame accepts.</summary>
+  /// <summary>No sun, and eight lamps of different colors.</summary>
   Night,
 
   /// <summary>The sun over a ground much larger than the screen.</summary>

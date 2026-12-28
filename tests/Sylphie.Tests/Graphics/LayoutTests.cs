@@ -13,7 +13,8 @@ public sealed class LayoutTests {
     Assert.Equal(40, Unsafe.SizeOf<MeshVertex>());
     Assert.Equal(80, Unsafe.SizeOf<MeshInstance>());
     Assert.Equal(128, Unsafe.SizeOf<CameraUniforms>());
-    Assert.Equal(336, Unsafe.SizeOf<LightingUniforms>());
+    Assert.Equal(32, Unsafe.SizeOf<LightData>());
+    Assert.Equal(96, Unsafe.SizeOf<LightingUniforms>());
     Assert.Equal(72, Unsafe.SizeOf<OverlayQuad>());
     Assert.Equal(160, Unsafe.SizeOf<PostUniforms>());
   }

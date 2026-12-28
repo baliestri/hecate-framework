@@ -14,7 +14,7 @@ public sealed class LightingSceneTests {
   [Theory]
   [InlineData(LightPreset.Day, 0)]
   [InlineData(LightPreset.Dusk, 3)]
-  [InlineData(LightPreset.Night, RenderFrame.MAXIMUM_LIGHTS)]
+  [InlineData(LightPreset.Night, 8)]
   [InlineData(LightPreset.Wide, 0)]
   public void EachPresetHasItsLamps(LightPreset preset, int lamps) {
     var frame = Fill(preset, 12.5f);
@@ -65,7 +65,7 @@ public sealed class LightingSceneTests {
   [Fact]
   public void AFrameChangesPresetAfterBeingCleared() {
     var frame = Fill(LightPreset.Night, 0);
-    var shapes = frame.Meshes.Sum(mesh => frame.GetInstances(mesh).Length) - RenderFrame.MAXIMUM_LIGHTS;
+    var shapes = frame.Meshes.Sum(mesh => frame.GetInstances(mesh).Length) - frame.Lights.Count;
     frame.Clear();
     _scene.Fill(frame, LightPreset.Day, 0);
     Assert.Empty(frame.Lights);

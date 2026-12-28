@@ -8,7 +8,9 @@ namespace Sylphie.Graphics;
 
 /// <summary>Holds the instances of the current frame, grouped by mesh.</summary>
 internal sealed unsafe class InstanceBuffer(GpuDevice device) : IDisposable {
-  private readonly StreamBuffer _buffer = new(device, Unsafe.SizeOf<MeshInstance>());
+  private readonly StreamBuffer _buffer = new(device, Unsafe.SizeOf<MeshInstance>(),
+    SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
+
   private readonly List<InstanceRange> _ranges = [];
 
   internal SDL_GPUBuffer* Handle => _buffer.Handle;

@@ -6,8 +6,8 @@ using Sylphie.Platform;
 
 namespace Sylphie.Graphics;
 
-/// <summary>Vertex buffer that is filled again every frame and grows as needed.</summary>
-internal sealed unsafe class StreamBuffer(GpuDevice device, int stride) : IDisposable {
+/// <summary>Buffer that is filled again every frame and grows as needed.</summary>
+internal sealed unsafe class StreamBuffer(GpuDevice device, int stride, SDL_GPUBufferUsageFlags usage) : IDisposable {
   private uint _capacity;
   private SDL_GPUTransferBuffer* _transfer;
 
@@ -48,7 +48,7 @@ internal sealed unsafe class StreamBuffer(GpuDevice device, int stride) : IDispo
 
     Dispose();
     var size = capacity * (uint)stride;
-    Handle = device.CreateBuffer(size, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX);
+    Handle = device.CreateBuffer(size, usage);
     _transfer = device.CreateTransferBuffer(size, SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD);
     _capacity = capacity;
   }
