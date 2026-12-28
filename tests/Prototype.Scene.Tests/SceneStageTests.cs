@@ -73,12 +73,16 @@ public sealed class SceneStageTests : IDisposable {
     Assert.Equal(before, GetTints());
   }
 
-  [Fact]
-  public void TheRingTurnsAroundTheTower() {
-    var ring = new MeshId(TestScene.GetNode("Tower_Ring").Mesh!.Value);
-    var before = Extract().GetInstances(ring)[0].World;
-    _stage.Update(_camera, null, ASPECT, 0.5f);
-    var after = Extract().GetInstances(ring)[0].World;
+  [Theory]
+  [InlineData(Landmark.Tower, "Tower_Ring")]
+  [InlineData(Landmark.Arch, "Arch_Ring")]
+  public void TheRingTurnsInItsPlace(Landmark landmark, string name) {
+    using var scene = new TestScene(landmark);
+    var stage = new SceneStage(scene.World, scene.Model);
+    var ring = scene.Model.GetMesh(name);
+    var before = Extract(scene).GetInstances(ring)[0].World;
+    stage.Update(_camera, null, ASPECT, 0.5f);
+    var after = Extract(scene).GetInstances(ring)[0].World;
     Assert.NotEqual(before, after);
     Assert.Equal(before.Translation, after.Translation);
   }
@@ -86,9 +90,12 @@ public sealed class SceneStageTests : IDisposable {
   private Vector4[] GetTints()
     => [.. Extract().GetInstances(_scene.Model.GetMesh(ShapeModel.BLOCK)).ToArray().Select(block => block.Tint)];
 
-  private RenderFrame Extract() {
+  private RenderFrame Extract()
+    => Extract(_scene);
+
+  private static RenderFrame Extract(TestScene scene) {
     var frame = new RenderFrame();
-    new RenderExtractor(_scene.World).Extract(frame);
+    new RenderExtractor(scene.World).Extract(frame);
     return frame;
   }
 }

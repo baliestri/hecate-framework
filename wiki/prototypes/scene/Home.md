@@ -1,7 +1,8 @@
 # Scene showcase
 
-`Prototype.Scene` loads shapes from a model file, turns them into entities of a Roxy World, and shows them with the
-isometric camera. The blocks around the pointer rise, and a click paints one.
+`Prototype.Scene` loads shapes from model files, turns them into entities of a Roxy World, and shows them with the
+isometric camera. The blocks around the pointer rise, and a click paints one. There are two scenes, and going from one
+to the other releases the first and loads the second while the window goes on.
 
 ![A square of blocks on a board, risen around the one that is marked, with a tower behind them](scene.png)
 
@@ -9,7 +10,12 @@ isometric camera. The blocks around the pointer rise, and a click paints one.
 
 | To learn how to                                                    | Read                                                              |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| Load a `.glb` and send its meshes to the renderer                  | The beginning of `Program.cs`                                     |
+| Load many files in the background, with progress                   | `SceneFiles.cs`                                                   |
+| Go from one scene to another without stopping the window           | `Load` and `Update` in `SceneLoader.cs`                           |
+| Send meshes to the renderer in parts, and release them             | `Update` and `Dispose` in `SceneLoader.cs`                        |
+| Cancel what is being loaded                                        | `StopLoading` in `SceneLoader.cs`                                 |
+| Show an error of a file and go on                                  | The loop in `Program.cs`                                          |
+| Draw a progress bar without the interface                          | `LoadingBar.cs`                                                   |
 | Turn the nodes of a file into entities, with a node inside another | `Place` in `ShapeModel.cs`                                        |
 | Find a shape by its name, to copy it                               | `GetMesh` in `ShapeModel.cs`                                      |
 | Create many entities that share a mesh                             | `BlockField.cs`                                                   |
@@ -28,7 +34,7 @@ isometric camera. The blocks around the pointer rise, and a click paints one.
 | Module                        | Used for                                                 |
 | ----------------------------- | -------------------------------------------------------- |
 | [Engine](../../Engine.md)     | The components, the extraction, and the isometric camera |
-| [Assets](../../Assets.md)     | The model file                                           |
+| [Assets](../../Assets.md)     | The model files, read in the background                  |
 | [Graphics](../../Graphics.md) | The renderer and the capture                             |
 | [Core](../../Core.md)         | Linear colors, easing, and the ray under the pointer     |
 | [Platform](../../Platform.md) | The window                                               |
@@ -36,21 +42,27 @@ isometric camera. The blocks around the pointer rise, and a click paints one.
 
 It also uses [Roxy DOTS](https://github.com/baliestri/roxy-dots) directly, for the World, its entities, and the systems.
 
-## The model
+## The models
 
-`shapes.glb` is made by `build_shapes.py`, and `shapes.blend` is there to look at the result. All of them are in
-`src/prototype/Prototype.Scene/Assets`. From WSL, with Blender 5.3 for Windows, this builds them again:
+The four `.glb` files are made by `build_shapes.py`, and `shapes.blend` has all the shapes, to look at the result. All
+of them are in `src/prototype/Prototype.Scene/Assets`. From WSL, with Blender 5.3 for Windows, this builds them again:
 
 ```bash
 assets="$(wslpath -w src/prototype/Prototype.Scene/Assets)"
 "<path-to-blender>/blender.exe" --background --python-exit-code 1 --python "$assets\\build_shapes.py" -- "$assets"
 ```
 
-| Shape             | Is                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| `Board`, `Tower`  | Placed where the file puts them                                                       |
-| `Tower_Ring`      | Inside `Tower`, so its place in the file is relative to it; the program makes it turn |
-| `Block`, `Marker` | At the origin, to be copied by the program                                            |
+| File         | Scene  | Shape             | Is                                                                                    |
+| ------------ | ------ | ----------------- | ------------------------------------------------------------------------------------- |
+| `blocks.glb` | Both   | `Block`, `Marker` | At the origin, to be copied by the program                                            |
+| `board.glb`  | Both   | `Board`           | Placed where the file puts it                                                         |
+| `tower.glb`  | First  | `Tower`           | Placed where the file puts it                                                         |
+|              |        | `Tower_Ring`      | Inside `Tower`, so its place in the file is relative to it; the program makes it turn |
+| `arch.glb`   | Second | `Arch`            | Placed where the file puts it                                                         |
+|              |        | `Arch_Ring`       | Inside `Arch`, as in the tower                                                        |
+
+The blocks and the board are loaded again with each scene, to show that nothing is left behind. A game would keep what
+its scenes share in [another set](../../Assets.md#loading-while-the-game-runs).
 
 ## Running
 
@@ -60,13 +72,14 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 ./eng/run-showcase.sh scene
 ```
 
-| Control  | Does                                             |
-| -------- | ------------------------------------------------ |
-| Pointer  | Raises the blocks around it and marks one        |
-| Click    | Paints the marked block, or gives its color back |
-| `Q`, `E` | Turn the camera                                  |
-| Wheel    | Zoom                                             |
-| `Escape` | Close                                            |
+| Control  | Does                                                    |
+| -------- | ------------------------------------------------------- |
+| Pointer  | Raises the blocks around it and marks one               |
+| Click    | Paints the marked block, or gives its color back        |
+| `R`      | Goes to the other scene, even while one is being loaded |
+| `Q`, `E` | Turn the camera                                         |
+| Wheel    | Zoom                                                    |
+| `Escape` | Close                                                   |
 
 ## Options
 
@@ -75,6 +88,9 @@ program with exit code 1.
 
 | Option               | Default    | Effect                                                                                       |
 | -------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `--scene arch`       | `tower`    | The scene to start with, `tower` or `arch`                                                   |
+| `--delay 500`        | `0`        | Milliseconds to wait before each file, to see the progress                                   |
+| `--reload 200`       |            | Changes the scene that many times, shows the memory along the way, and exits                 |
 | `--turns 1`          | `0`        | How many 90° turns the camera starts with                                                    |
 | `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                                                         |
 | `--capture file.png` |            | Saves one frame and exits                                                                    |
@@ -82,10 +98,20 @@ program with exit code 1.
 | `--benchmark 15`     |            | Measures the time between frames for that many seconds and exits                             |
 | `--pointer 0.5,0.45` |            | Where the pointer is in the capture, from `0,0` at the top left to `1,1` at the bottom right |
 
+A file that is missing or damaged appears in the terminal, and the window stays open without a scene: `R` tries the
+other one. With `--capture`, `--benchmark`, or `--reload`, the program ends with exit code 1 instead.
+
+### Memory
+
+`--reload` shows, from time to time, the memory that .NET uses and the one of the whole process. Both should stop
+growing after the first ones. The second does not go back to where it started, because Windows and the graphics driver
+keep part of what they used.
+
 ### Benchmark
 
-`--benchmark` turns VSync off, ignores the first 2 seconds, and then measures, with a pointer that goes around in
-circles by itself. The terminal shows the number of frames and the percentiles 50, 95, and 99 of the time between them.
+`--benchmark` waits for the scene, turns VSync off, ignores the first 2 seconds, and then measures, with a pointer that
+goes around in circles by itself. The terminal shows the number of frames and the percentiles 50, 95, and 99 of the time
+between them.
 
 ### Capture
 

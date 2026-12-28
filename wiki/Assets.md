@@ -6,7 +6,7 @@ checked by tests.
 
 ## Example
 
-This complete `Program.cs` loads the shapes of the [scene showcase](prototypes/scene/Home.md) and the font of the
+This complete `Program.cs` loads the tower of the [scene showcase](prototypes/scene/Home.md) and the font of the
 prototypes, from the root of the repository:
 
 ```csharp
@@ -14,10 +14,10 @@ using System;
 using System.Linq;
 using Sylphie.Assets;
 
-var model = ModelLoader.Load("src/prototype/Prototype.Scene/Assets/shapes.glb");
+var model = ModelLoader.Load("src/prototype/Prototype.Scene/Assets/tower.glb");
 var tower = model.Nodes.Single(node => node.Name == "Tower");
 var mesh = model.Meshes[tower.Mesh!.Value];
-Console.WriteLine(model.Nodes.Count);        // 5
+Console.WriteLine(model.Nodes.Count);        // 2
 Console.WriteLine(mesh.Indices.Length % 3);  // 0
 
 var font = FontLoader.Load("src/prototype/Fonts/VarelaRound-Regular.ttf", 22);
@@ -47,7 +47,7 @@ using Sylphie.Assets;
 
 using var cancellation = new CancellationTokenSource();
 var set = new AssetSet();
-var shapes = set.Add("src/prototype/Prototype.Scene/Assets/shapes.glb", ModelLoader.Read);
+var tower = set.Add("src/prototype/Prototype.Scene/Assets/tower.glb", ModelLoader.Read);
 var font = set.Add("src/prototype/Fonts/VarelaRound-Regular.ttf",
   (content, name) => FontLoader.Read(content, name, 22));
 
@@ -56,7 +56,7 @@ while (!loading.IsCompleted) { Thread.Sleep(1); } // A game draws a frame here, 
 
 loading.GetAwaiter().GetResult(); // Throws AssetException when a file is missing or damaged.
 Console.WriteLine(set.Progress);                          // 1
-Console.WriteLine(shapes.Value.Nodes.Count);              // 5
+Console.WriteLine(tower.Value.Nodes.Count);               // 2
 Console.WriteLine(font.Value.Glyphs.ContainsKey('ç'));    // True
 ```
 

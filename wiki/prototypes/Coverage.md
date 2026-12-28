@@ -31,15 +31,17 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## Assets
 
-| Capability                                                  | Showcase                       |
-| ----------------------------------------------------------- | ------------------------------ |
-| [Models](../Assets.md#models) from `.glb`, with their nodes | [Scene](scene/Home.md)         |
-| [Animations](../Assets.md#animations) from `.glb`           | [Animation](animation/Home.md) |
-| [Fonts](../Assets.md#fonts) from TrueType                   | [Interface](interface/Home.md) |
-| [Images](../Assets.md#images) from PNG                      | [Interface](interface/Home.md) |
-| [Sounds](../Assets.md#sounds) from WAV                      | [Audio](audio/Home.md)         |
-| [Music](../Assets.md#music) from OGG                        | [Audio](audio/Home.md)         |
-| Meshes as data, sent to the renderer                        | [Lighting](lighting/Home.md)   |
+| Capability                                                                                 | Showcase                       |
+| ------------------------------------------------------------------------------------------ | ------------------------------ |
+| [Models](../Assets.md#models) from `.glb`, with their nodes                                | [Scene](scene/Home.md)         |
+| [Animations](../Assets.md#animations) from `.glb`                                          | [Animation](animation/Home.md) |
+| [Fonts](../Assets.md#fonts) from TrueType                                                  | [Interface](interface/Home.md) |
+| [Images](../Assets.md#images) from PNG                                                     | [Interface](interface/Home.md) |
+| [Sounds](../Assets.md#sounds) from WAV                                                     | [Audio](audio/Home.md)         |
+| [Music](../Assets.md#music) from OGG                                                       | [Audio](audio/Home.md)         |
+| Meshes as data, sent to the renderer                                                       | [Lighting](lighting/Home.md)   |
+| [Loading](../Assets.md#loading-while-the-game-runs) files in the background, with progress | [Scene](scene/Home.md)         |
+| Reading files [from somewhere else](../Assets.md#files-from-somewhere-else)                | [Scene](scene/Home.md)         |
 
 ## Animation
 
@@ -77,6 +79,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | ------------------------------------------------------------------------------------ | ------------------------------ |
 | [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window | [Lighting](lighting/Home.md)   |
 | [Meshes](../Graphics.md#meshes) and their instances with a tint                      | [Lighting](lighting/Home.md)   |
+| [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them        | [Scene](scene/Home.md)         |
 | Point lights, up to the limit of a [frame](../Graphics.md#frames)                    | [Lighting](lighting/Home.md)   |
 | The sun, its shadows, and the ambient colors                                         | [Lighting](lighting/Home.md)   |
 | [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen    | [Lighting](lighting/Home.md)   |
