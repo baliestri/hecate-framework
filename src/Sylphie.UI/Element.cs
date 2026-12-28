@@ -68,6 +68,9 @@ public abstract class Element {
   /// <summary>Whether the element is only drawn, until its transitions end.</summary>
   internal bool IsLeaving { get; private set; }
 
+  /// <summary>Whether the element has nothing to show now, so it has no place among the others.</summary>
+  internal virtual bool IsAbsent => false;
+
   /// <summary>Time until the removal of the element that is leaving.</summary>
   internal float LeavingSeconds { get; set; }
 

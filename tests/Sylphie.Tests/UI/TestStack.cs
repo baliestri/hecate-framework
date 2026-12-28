@@ -9,21 +9,24 @@ namespace Sylphie.Tests.UI;
 
 /// <summary>Screens of a player in a window of 1920 × 1080 pixels, which is the size that the styles use.</summary>
 internal sealed class TestStack {
-  private readonly Atlas _atlas = new([TestScreen.Face], []);
+  private readonly Atlas _atlas;
   private readonly Canvas _canvas;
 
-  internal TestStack(VirtualKeyboard? keyboard = null) {
+  internal TestStack(VirtualKeyboard? keyboard = null, InputPrompts? prompts = null, PlayerInput? player = null,
+    params IEnumerable<ImageFile> images) {
+    _atlas = new Atlas([TestScreen.Face], images);
     _atlas.Update(Size.Y, 0);
     _canvas = new Canvas(_atlas);
-    Screens = new ScreenStack(_atlas) { Keyboard = keyboard };
-    Player = new PlayerInput(Input, InterfaceActions.Map, InterfaceActions.DragMap, InterfaceActions.TextMap);
+    Screens = new ScreenStack(_atlas) { Keyboard = keyboard, Prompts = prompts };
+    Player = player ?? new PlayerInput(new InputState(), InterfaceActions.Map, InterfaceActions.DragMap,
+      InterfaceActions.TextMap);
     // The first position is not a movement.
     Input.MovePointer(Vector2.Zero, Size);
   }
 
-  internal InputState Input { get; } = new();
+  internal InputState Input => Player.State;
 
-  internal PlayerInput Player { get; }
+  internal PlayerInput Player { get; set; }
 
   internal ScreenStack Screens { get; }
 
@@ -47,9 +50,26 @@ internal sealed class TestStack {
   /// <summary>Runs only the screens, without the input, which creates garbage.</summary>
   internal IReadOnlyList<UiQuad> Draw(float seconds) {
     Screens.Update(Player, Size, seconds);
+    return DrawAgain();
+  }
+
+  /// <summary>Draws what the last update left.</summary>
+  internal IReadOnlyList<UiQuad> DrawAgain() {
     _canvas.Begin(Size);
     Screens.Draw(_canvas);
     return _canvas.Quads;
+  }
+
+  /// <summary>Returns the image of the atlas where a rectangle comes from, or null.</summary>
+  internal ImageFile? FindImage(UiQuad quad, IEnumerable<ImageFile> images)
+    => images.FirstOrDefault(image => _atlas.GetImage(image).Source == quad.Source);
+
+  /// <summary>Returns the character that a rectangle shows, or null.</summary>
+  internal string? FindCharacter(UiQuad quad) {
+    var font = _atlas.GetFont(TestScreen.Face);
+    return font.Data.Glyphs
+      .Where(glyph => glyph.Value.Source.Width > 0 && font.GetSource(glyph.Value.Source) == quad.Source)
+      .Select(glyph => char.ConvertFromUtf32(glyph.Key)).FirstOrDefault();
   }
 
   internal void Resize(float width, float height) {

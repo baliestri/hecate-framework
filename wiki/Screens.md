@@ -88,6 +88,9 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 | `Stepper`       | Whole number between two buttons that change it                            |
 | `Toggle`        | Choice between on and off                                                  |
 | `Progress`      | Bar that shows how much there is of something, from 0 to 1                 |
+| `InputPrompt`   | What to press for an [action](#commands)                                   |
+| `InputHint`     | What to press for an action, with a text after it                          |
+| `InputBindings` | Everything that triggers an action in one device                           |
 
 - An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
@@ -265,6 +268,68 @@ to the `PlayerInput`, and the stack activates it, over the other maps, while a s
   uses.
 - The `Focused` style appears with the keyboard and the controller, and `Hovered` with the mouse. Moving the mouse does
   not change the focus, but a click does. After using the mouse, the first confirmation only shows the focus.
+
+## Commands
+
+These elements show the keys and the buttons of an [action](Input.md#actions). They change by themselves with the
+device in use, the family of the controller, the bindings, and the layout of the keyboard:
+
+```csharp
+var screens = new ScreenStack(atlas) {
+  Prompts = new InputPrompts(window.GetLabel) {
+    Key = new Style { Background = Fill.Color(0xDDE1EC, 6), Padding = new Padding(8, 2), TextColor = 0x20242F },
+    Button = new Style { Background = Fill.Color(0x10131C, 14), Padding = new Padding(8, 2) }
+  }
+};
+
+Compose.InputHint("Sentar", GameActions.Sit); // [E] Sentar, or (A) Sentar with a controller
+Compose.InputPrompt(GameActions.Walk); // [W] [A] [S] [D], or the left stick
+Compose.InputBindings(GameActions.Walk, InputDevice.KeyboardAndMouse); // [W] [A] [S] [D] / [↑] [←] [↓] [→]
+```
+
+- `Prompts` belongs to the stack, and opening a screen that has these elements without it throws. The
+  [atlas](UI.md#atlas) needs the images of the symbols: `new Atlas(fonts, PromptSymbols.Default.Images)`.
+- `InputPrompt` and `InputHint` show the first binding for the device in use. `InputBindings` is for a screen of
+  controls: it shows all of them in one device, separated by a slash, and those that look the same only once.
+- When there is nothing to press in the device, the element leaves with its text, and takes no space.
+- A combination shows each modifier, a plus sign, and the button. `GetModifierLabel` translates the names of the
+  modifiers, and the function given to `InputPrompts` the other ones.
+- Four buttons appear in the order up, left, down, and right, with the names that the keys have for the player.
+- `Key` is the look of keys and of the mouse, and `Button` the one of a controller. Neither is narrower than tall, so a
+  large radius makes a circle around a letter or a symbol, and a longer name makes it wider.
+
+### Symbols
+
+A `PromptSymbols` has the drawings in the place of names. What it does not have appears by its name, so a set does not
+need to be complete. `PromptSymbols.Default` has the arrows, the mouse, the directional pad, the sticks, the four shapes
+of PlayStation, and the position of the four buttons for a brand that is not known.
+
+`With` returns another set with one drawing changed, or removed when it is null:
+
+```csharp
+var symbols = PromptSymbols.Default
+  .With(Key.Space, new InputSymbol(new ImageFile("Assets/space.png"), IsMask: true))
+  .With(GamepadFamily.Xbox, GamepadButton.South, new InputSymbol(new ImageFile("Assets/xbox-a.png")))
+  .With(GamepadFamily.Xbox, GamepadStick.Left, null);
+var atlas = new Atlas(fonts, symbols.Images);
+```
+
+- With `IsMask`, the image is white. It is as tall as a line of text, takes the color of the text, and stays inside the
+  look of the key or the button.
+- Without it, the image is a complete key or button. It keeps its colors, has no look around it, and is as tall as the
+  other ones.
+- Keep the proportion of the image: 64 × 64 pixels are enough for a square one.
+- A trigger has one symbol, for when it is a button and an axis. A modifier uses the one of its left key.
+- `InputPrompts.Symbols` can change while the game runs, and the screens follow it. `With` gives nothing to the atlas:
+  its images must be there since the start. If one is missing, `ScreenStack.Update` throws and the previous set stays on
+  the screen.
+
+`src/Sylphie.UI/Symbols/build_symbols.py` draws the ones of the framework with the standard library of Python, and always
+writes the same files. They go to the output of every project that uses `Sylphie.UI`:
+
+```bash
+python3 src/Sylphie.UI/Symbols/build_symbols.py
+```
 
 ## Values
 

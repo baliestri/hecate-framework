@@ -36,6 +36,9 @@ public sealed class Screen(Func<Element> compose) {
 
   internal Atlas Atlas => _atlas!;
 
+  /// <summary>What the commands on the screen depend on.</summary>
+  internal PromptState Prompts { get; private set; } = new();
+
   internal MotionClock Clock { get; private set; } = new() { IsAnimated = false };
 
   /// <summary>Whether what enters and leaves now moves.</summary>
@@ -75,11 +78,14 @@ public sealed class Screen(Func<Element> compose) {
   /// <summary>Composes the elements and reads their bindings.</summary>
   /// <param name="atlas">Fonts and images.</param>
   /// <param name="clock">Moves what enters and leaves. Without it, nothing moves.</param>
-  internal void Open(Atlas atlas, MotionClock? clock = null) {
+  /// <param name="prompts">How to show the commands of the player. Without it, the screen cannot show them.</param>
+  internal void Open(Atlas atlas, MotionClock? clock = null, PromptState? prompts = null) {
     if (_root is not null) { throw new InvalidOperationException("The screen is already open."); }
 
     _atlas = atlas;
     if (clock is not null) { Clock = clock; }
+
+    if (prompts is not null) { Prompts = prompts; }
 
     _root = Create(_compose);
   }

@@ -7,7 +7,7 @@ using Sylphie.UI.Elements;
 namespace Sylphie.UI;
 
 /// <summary>Shows the tooltip of the element that the player looks at, one at a time.</summary>
-internal sealed class TooltipView(Atlas atlas, MotionClock clock) {
+internal sealed class TooltipView(Atlas atlas, MotionClock clock, Func<PromptState> getPrompts) {
   /// <summary>How long the player has to stay at an element.</summary>
   private const float WAIT = 0.4f;
 
@@ -65,7 +65,7 @@ internal sealed class TooltipView(Atlas atlas, MotionClock clock) {
 
   private Screen Open(Element owner, Func<Element> compose) {
     var screen = new Screen(() => new TooltipElement(owner, compose()));
-    screen.Open(atlas, clock);
+    screen.Open(atlas, clock, getPrompts());
     return screen;
   }
 

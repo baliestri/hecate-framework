@@ -67,7 +67,8 @@ internal abstract class ContainerElement : Element {
 
   private protected void Collect(List<Element> items) {
     foreach (var child in Children)
-      if (child.IsLeaving) { }
+      if (child.IsLeaving ||
+          child.IsAbsent) { }
       else if (child is FragmentElement fragment) { fragment.Collect(items); }
       else { items.Add(child); }
   }

@@ -79,12 +79,20 @@ public sealed class Atlas {
       : throw new InvalidOperationException($"The font '{face.Path}' of size {face.Size} was not given to the atlas.");
   }
 
+  /// <summary>Checks that an image was given, even if the atlas was not drawn yet.</summary>
+  internal void Verify(ImageFile image) {
+    if (!_pictures.ContainsKey(image)) { throw CreateMissing(image); }
+  }
+
   internal UiImage GetImage(ImageFile image) {
     VerifyDrawn();
     return _images.TryGetValue(image, out var picture)
       ? picture
-      : throw new InvalidOperationException($"The image '{image.Path}' was not given to the atlas.");
+      : throw CreateMissing(image);
   }
+
+  private static InvalidOperationException CreateMissing(ImageFile image)
+    => new($"The image '{image.Path}' was not given to the atlas.");
 
   [MemberNotNull(nameof(_image))]
   private void VerifyDrawn() {

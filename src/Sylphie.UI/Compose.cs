@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
+using Sylphie.Input;
 using Sylphie.UI.Elements;
 
 namespace Sylphie.UI;
@@ -53,6 +54,38 @@ public static class Compose {
   public static Element Image(Binding<ImageFile> image) {
     ArgumentNullException.ThrowIfNull(image);
     return new ImageElement(image);
+  }
+
+  /// <summary>
+  ///   What to press for an action, in the device that the player uses. It follows the device, the family of the
+  ///   controller, and the bindings.
+  /// </summary>
+  /// <remarks>
+  ///   The stack needs <see cref="ScreenStack.Prompts" />. While the action has no binding in the device, the element
+  ///   takes no space.
+  /// </remarks>
+  /// <param name="action">Action of a map of the player.</param>
+  public static Element InputPrompt(InputAction action) {
+    ArgumentNullException.ThrowIfNull(action);
+    return new PromptElement(action, null);
+  }
+
+  /// <summary>What to press for an action, and a text after it. The text also leaves when there is nothing to press.</summary>
+  /// <inheritdoc cref="InputPrompt" />
+  /// <param name="text">What the action does.</param>
+  /// <param name="action">Action of a map of the player.</param>
+  public static Element InputHint(Binding<string> text, InputAction action) {
+    ArgumentNullException.ThrowIfNull(action);
+    return new PromptElement(action, null, Text(text).Align(Alignment.Left));
+  }
+
+  /// <summary>Everything that triggers an action in one device, for a screen where the player sees the controls.</summary>
+  /// <inheritdoc cref="InputPrompt" />
+  /// <param name="action">Action of a map of the player.</param>
+  /// <param name="device">Device, whatever the one in use. A binding with parts of both appears whole in each one.</param>
+  public static Element InputBindings(InputAction action, InputDevice device) {
+    ArgumentNullException.ThrowIfNull(action);
+    return new PromptElement(action, device);
   }
 
   /// <summary>Text that the player can press.</summary>

@@ -20,6 +20,7 @@ public sealed class ScreenStack {
   private readonly List<Screen> _focused = [];
   private readonly ValueHold _hold;
   private readonly List<LeavingScreen> _leaving = [];
+  private readonly PromptState _prompts = new();
   private readonly List<Screen> _screens = [];
   private readonly TooltipView _tooltip;
   private readonly Repeater<TextCommand> _writing = new();
@@ -40,12 +41,21 @@ public sealed class ScreenStack {
   /// <summary>Creates an empty stack.</summary>
   /// <param name="atlas">Fonts and images of the screens.</param>
   public ScreenStack(Atlas atlas)
-    => (_atlas, _drag, _tooltip, _hold) =
-      (atlas, new DragView(atlas, _clock), new TooltipView(atlas, _clock), new ValueHold(_actions));
+    => (_atlas, _drag, _tooltip, _hold) = (atlas, new DragView(atlas, _clock, () => _prompts),
+      new TooltipView(atlas, _clock, () => _prompts), new ValueHold(_actions));
 
   /// <summary>Appears when a text field gets the focus while the player uses a controller.</summary>
   /// <remarks>The player needs <see cref="InterfaceActions.TextMap" />.</remarks>
   public VirtualKeyboard? Keyboard { get; init; }
+
+  /// <summary>
+  ///   How to show the commands of the player, which <see cref="Compose.InputPrompt" />,
+  ///   <see cref="Compose.InputHint" />, and <see cref="Compose.InputBindings" /> need.
+  /// </summary>
+  public InputPrompts? Prompts {
+    get => _prompts.Settings;
+    init => _prompts = new PromptState { Settings = value };
+  }
 
   /// <summary>
   ///   Whether things move, which is the default. Without it, everything goes at once to where it would end.
@@ -81,7 +91,7 @@ public sealed class ScreenStack {
   /// </exception>
   public Screen Open(Screen screen) {
     ArgumentNullException.ThrowIfNull(screen);
-    screen.Open(_atlas, _clock);
+    screen.Open(_atlas, _clock, _prompts);
     _screens.Add(screen);
     if (screen.IsModal) { _focused.Add(screen); }
 
@@ -127,6 +137,9 @@ public sealed class ScreenStack {
 
   /// <summary>Handles the input of a frame, runs the actions of the buttons, and places the elements.</summary>
   /// <remarks>Call after the updates of the atlas and of the player.</remarks>
+  /// <exception cref="InvalidOperationException">
+  ///   The atlas has no image of a new symbol of the <see cref="Prompts" />. The screens keep the previous ones.
+  /// </exception>
   /// <param name="player">Input of the player.</param>
   /// <param name="size">Size of the window, in pixels.</param>
   /// <param name="seconds">Time since the previous call.</param>
@@ -153,6 +166,8 @@ public sealed class ScreenStack {
     }
 
     RunActions();
+    // The actions may have changed the bindings, and what opens from now on reads the same state.
+    _prompts.Update(player, _atlas);
     foreach (var screen in _screens) screen.Update(size);
 
     if (IsDragLost()) { _drag.Cancel(); }
@@ -447,7 +462,7 @@ public sealed class ScreenStack {
 
     if (_keyboard is null) {
       _keyboard = new KeyboardView(Keyboard, wanted);
-      _keyboard.Screen.Open(_atlas, _clock);
+      _keyboard.Screen.Open(_atlas, _clock, _prompts);
       _directions.AwaitStick();
     }
 
