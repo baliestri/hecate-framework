@@ -112,6 +112,20 @@ public sealed class CanvasTests {
     Assert.All(_canvas.Quads, quad => Assert.Equal(new SizeF(5, 5), quad.Area.Size));
   }
 
+  [Theory]
+  [InlineData(0.5f, 48)]
+  [InlineData(0.25f, 47)]
+  [InlineData(3, 47)]
+  public void PiecesMeetBetweenPixelsWithoutASeam(float place, float size) {
+    _canvas.Begin(new Vector2(200, 200));
+    _canvas.Paint(_picture, new RectangleF(place, place, size, size), Vector4.One, 64);
+    var (first, last) = (_canvas.Quads[0].Area, _canvas.Quads[^1].Area);
+    Assert.Equal((place, place), (first.Left, first.Top));
+    Assert.Equal((place + size, place + size), (last.Right, last.Bottom));
+    Assert.Equal((first.Right, first.Bottom), (last.Left, last.Top));
+    Assert.True(float.IsInteger(first.Right));
+  }
+
   [Fact]
   public void StretchedTextGrowsFromItsPosition() {
     _canvas.Begin(new Vector2(200, 200));

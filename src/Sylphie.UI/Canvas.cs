@@ -105,8 +105,9 @@ public sealed class Canvas {
     // Areas too small for the corners shrink them.
     var size = MathF.Min(MathF.Round(border * scale), MathF.Min(area.Width, area.Height) / 2);
     var cut = new Vector2(border) / image.Size * new Vector2(image.Source.Width, image.Source.Height);
-    ReadOnlySpan<float> x = [area.Left, area.Left + size, area.Right - size, area.Right];
-    ReadOnlySpan<float> y = [area.Top, area.Top + size, area.Bottom - size, area.Bottom];
+    // Two pieces that meet inside a pixel would each cover only a part of it, which shows as a line.
+    ReadOnlySpan<float> x = [area.Left, MathF.Round(area.Left + size), MathF.Round(area.Right - size), area.Right];
+    ReadOnlySpan<float> y = [area.Top, MathF.Round(area.Top + size), MathF.Round(area.Bottom - size), area.Bottom];
     ReadOnlySpan<float> u = [
       image.Source.Left, image.Source.Left + cut.X, image.Source.Right - cut.X, image.Source.Right
     ];
