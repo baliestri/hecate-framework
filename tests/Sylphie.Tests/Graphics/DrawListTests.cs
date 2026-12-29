@@ -46,7 +46,7 @@ public sealed class DrawListTests {
     Add(0, 0, opacity);
     Assert.Equal(opacity, Assert.Single(Build()).Tint.W);
     Assert.Empty(_list.Opaque.ToArray());
-    Assert.Equal([new InstanceRange(new MeshId(0), 0, 1)], _list.Transparent.ToArray());
+    Assert.Equal([new TransparentRange(new MeshId(0), null, 0, 1)], _list.Transparent.ToArray());
   }
 
   [Fact]
@@ -60,7 +60,7 @@ public sealed class DrawListTests {
     Assert.Equal([2f, 5, 6, 1, 3], Build().Select(instance => instance.World.M43));
     Assert.Equal([new InstanceRange(new MeshId(0), 0, 2), new InstanceRange(new MeshId(1), 2, 1)],
       _list.Opaque.ToArray());
-    Assert.Equal([new InstanceRange(new MeshId(1), 3, 1), new InstanceRange(new MeshId(0), 4, 1)],
+    Assert.Equal([new TransparentRange(new MeshId(1), null, 3, 1), new TransparentRange(new MeshId(0), null, 4, 1)],
       _list.Transparent.ToArray());
   }
 
@@ -95,7 +95,7 @@ public sealed class DrawListTests {
     Add(0, 0, 0.5f);
     Add(1, 2, 0.5f);
     list.Build(_frame);
-    Assert.Equal([1, 0], list.Transparent.ToArray().Select(range => range.Mesh.Index));
+    Assert.Equal([1, 0], list.Transparent.ToArray().Select(range => range.Mesh!.Value.Index));
   }
 
   [Fact]
@@ -149,8 +149,7 @@ public sealed class DrawListTests {
       taken = Math.Min(taken, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
-    // Going through the meshes of the frame takes a little, whatever the number of instances.
-    Assert.InRange(taken, 0, 1000);
+    Assert.Equal(0, taken);
   }
 
   private void Add(int mesh, float z, float opacity)

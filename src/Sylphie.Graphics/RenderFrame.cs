@@ -11,10 +11,15 @@ public sealed class RenderFrame {
   /// <summary>Number of point lights that a frame can have.</summary>
   public const int MAXIMUM_LIGHTS = 256;
 
+  private readonly static Comparer<MeshId> _byNumber =
+    Comparer<MeshId>.Create((first, second) => first.Index.CompareTo(second.Index));
+
+  private readonly List<Billboard> _billboards = [];
   private readonly List<PointLight> _lights = [];
-  private readonly SortedDictionary<int, List<MeshInstance>> _meshes = [];
+  private readonly Dictionary<int, List<MeshInstance>> _meshes = [];
   private readonly List<OverlayQuad> _overlay = [];
   private readonly List<int> _unused = [];
+  private readonly List<MeshId> _used = [];
 
   /// <summary>Matrix that takes points from the world to the camera.</summary>
   public Matrix4x4 View { get; set; } = Matrix4x4.Identity;
@@ -41,10 +46,16 @@ public sealed class RenderFrame {
   internal ReadOnlySpan<PointLight> LightSpan => CollectionsMarshal.AsSpan(_lights);
 
   /// <summary>Meshes with at least one instance in this frame, in a stable order.</summary>
-  public IEnumerable<MeshId> Meshes => _meshes.Where(pair => pair.Value.Count > 0).Select(pair => new MeshId(pair.Key));
+  public IReadOnlyList<MeshId> Meshes => _used;
+
+  /// <summary>Same as <see cref="Meshes" />, for the renderer.</summary>
+  internal ReadOnlySpan<MeshId> MeshSpan => CollectionsMarshal.AsSpan(_used);
 
   /// <summary>Number of meshes that take memory in this frame.</summary>
   internal int KnownMeshes => _meshes.Count;
+
+  /// <summary>Rectangles in the scene that face the camera, in the order in which they were added.</summary>
+  public ReadOnlySpan<Billboard> Billboards => CollectionsMarshal.AsSpan(_billboards);
 
   /// <summary>Rectangles drawn over the scene, from back to front.</summary>
   public ReadOnlySpan<OverlayQuad> Overlay => CollectionsMarshal.AsSpan(_overlay);
@@ -56,6 +67,8 @@ public sealed class RenderFrame {
   /// <summary>Draws one more copy of a mesh.</summary>
   public void AddInstance(MeshId mesh, in MeshInstance instance) {
     if (!_meshes.TryGetValue(mesh.Index, out var instances)) { _meshes.Add(mesh.Index, instances = []); }
+
+    if (instances.Count == 0) { _used.Insert(~_used.BinarySearch(mesh, _byNumber), mesh); }
 
     instances.Add(instance);
   }
@@ -70,16 +83,25 @@ public sealed class RenderFrame {
     _lights.Add(light);
   }
 
+  /// <summary>
+  ///   Adds a rectangle that faces the camera. It is drawn with what is transparent, from the farthest to the closest.
+  /// </summary>
+  public void AddBillboard(in Billboard billboard)
+    => _billboards.Add(billboard);
+
   /// <summary>Adds a rectangle over the previous ones.</summary>
   public void AddOverlay(in OverlayQuad quad)
     => _overlay.Add(quad);
 
   /// <summary>
-  ///   Removes instances, lights and overlay, keeping their memory. A mesh without instances since the previous call is
+  ///   Removes instances, billboards, lights, and overlay, keeping their memory. A mesh without instances since the previous
+  ///   call is
   ///   forgotten.
   /// </summary>
   public void Clear() {
+    _billboards.Clear();
     _lights.Clear();
+    _used.Clear();
     _overlay.Clear();
     foreach (var (mesh, instances) in _meshes) {
       if (instances.Count == 0) { _unused.Add(mesh); }

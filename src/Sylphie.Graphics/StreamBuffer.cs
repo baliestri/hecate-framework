@@ -38,6 +38,7 @@ internal sealed unsafe class StreamBuffer(GpuDevice device, int stride, SDL_GPUB
     var destination = new SDL_GPUBufferRegion { buffer = Handle, size = count * (uint)stride };
     SDL3.SDL_UploadToGPUBuffer(pass, &source, &destination, true);
     SDL3.SDL_EndGPUCopyPass(pass);
+    device.Statistics.BytesSent += count * stride;
   }
 
   private void Reserve(uint count) {

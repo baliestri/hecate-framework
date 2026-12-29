@@ -38,13 +38,31 @@ public sealed class RenderFrameTests {
     Draw();
     var before = GC.GetAllocatedBytesForCurrentThread();
     Draw();
-    // Going through the meshes takes a little. The instances alone would take 80 KB for each one.
-    Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 2000);
+    Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
 
     void Draw() {
       frame.Clear();
       for (var index = 0; index < INSTANCES; index++) frame.AddInstance(new MeshId(index % 2), default);
     }
+  }
+
+  [Fact]
+  public void ListsTheMeshesInTheOrderOfTheirNumbers() {
+    var frame = new RenderFrame();
+    foreach (var mesh in new[] { 5, 1, 9, 5, 0, 1 }) frame.AddInstance(new MeshId(mesh), default);
+
+    Assert.Equal([0, 1, 5, 9], frame.Meshes.Select(mesh => mesh.Index));
+    frame.Clear();
+    Assert.Empty(frame.Meshes);
+  }
+
+  [Fact]
+  public void ForgetsTheBillboardsWhenCleared() {
+    var frame = new RenderFrame();
+    frame.AddBillboard(new Billboard(Vector3.One, Vector2.One, Vector4.One));
+    Assert.Equal(Vector3.One, Assert.Single(frame.Billboards.ToArray()).Position);
+    frame.Clear();
+    Assert.Empty(frame.Billboards.ToArray());
   }
 
   private static PointLight Lamp(float x)

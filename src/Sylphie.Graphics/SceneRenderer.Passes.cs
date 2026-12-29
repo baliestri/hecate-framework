@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics;
 using System.Numerics;
 using SDL;
 using Sylphie.Platform;
@@ -10,14 +11,19 @@ namespace Sylphie.Graphics;
 public sealed unsafe partial class SceneRenderer {
   private void Record(SDL_GPUCommandBuffer* command, RenderFrame frame, SDL_GPUTexture* target, uint width, uint height,
     bool isCapture) {
+    var start = Stopwatch.GetTimestamp();
+    _device.Statistics = default;
     _targets.Resize(width, height);
     _instances.Upload(command, frame);
+    _billboards.Upload(command, frame, _instances.List);
     _lights.Upload(command, frame);
     _overlay.Upload(command, frame);
     var shadow = ShadowArea.Create(frame.View, frame.Projection, frame.SunDirection, _meshes.GetBounds(frame),
       SHADOW_SIZE);
     var camera = new CameraUniforms {
-      ViewProjection = frame.View * frame.Projection, LightViewProjection = shadow.ViewProjection
+      ViewProjection = frame.View * frame.Projection, LightViewProjection = shadow.ViewProjection,
+      Right = new Vector4(frame.View.M11, frame.View.M21, frame.View.M31, 0),
+      Up = new Vector4(frame.View.M12, frame.View.M22, frame.View.M32, 0)
     };
     var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE, shadow, _lights.Grid);
     DrawDepth(command, _shadow, shadow.ViewProjection, _pipelines!.ThinShadow);
@@ -33,6 +39,8 @@ public sealed unsafe partial class SceneRenderer {
     var composite = isCapture ? _pipelines.CaptureComposite : _pipelines.Composite;
     DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear, _targets.Bloom);
     _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _linear, width, height);
+    _device.Statistics.Recording = Stopwatch.GetElapsedTime(start);
+    Statistics = _device.Statistics;
   }
 
   /// <summary>
@@ -46,11 +54,11 @@ public sealed unsafe partial class SceneRenderer {
     SDL3.SDL_PushGPUVertexUniformData(command, 0, (nint)(&camera), (uint)sizeof(CameraUniforms));
     var pass = BeginPass(command, null, &depth);
     try {
-      SDL3.SDL_BindGPUGraphicsPipeline(pass, _pipelines!.Depth);
+      BindPipeline(pass, _pipelines!.Depth);
       DrawInstances(pass, _instances.List.Opaque);
       if (_instances.List.TransparentRuns.IsEmpty) { return; }
 
-      SDL3.SDL_BindGPUGraphicsPipeline(pass, thin);
+      BindPipeline(pass, thin);
       DrawInstances(pass, _instances.List.TransparentRuns);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
@@ -67,16 +75,21 @@ public sealed unsafe partial class SceneRenderer {
     SDL3.SDL_PushGPUFragmentUniformData(command, 0, (nint)(&lighting), (uint)sizeof(LightingUniforms));
     var pass = BeginPass(command, &color, &depth);
     try {
-      SDL3.SDL_BindGPUGraphicsPipeline(pass, _pipelines!.Scene);
-      var samplers = stackalloc SDL_GPUTextureSamplerBinding[2];
-      samplers[0] = new SDL_GPUTextureSamplerBinding { texture = _shadow, sampler = _shadowSampler };
-      samplers[1] = new SDL_GPUTextureSamplerBinding { texture = _targets.Occlusion, sampler = _linear };
-      SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, 2);
-      _lights.Bind(pass);
+      BindPipeline(pass, _pipelines!.Scene);
+      BindLighting(pass);
       DrawInstances(pass, _instances.List.Opaque);
       DrawTransparent(pass);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
+  }
+
+  /// <summary>Gives the meshes what they are lit with.</summary>
+  private void BindLighting(SDL_GPURenderPass* pass) {
+    var samplers = stackalloc SDL_GPUTextureSamplerBinding[2];
+    samplers[0] = new SDL_GPUTextureSamplerBinding { texture = _shadow, sampler = _shadowSampler };
+    samplers[1] = new SDL_GPUTextureSamplerBinding { texture = _targets.Occlusion, sampler = _linear };
+    SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, 2);
+    _lights.Bind(pass);
   }
 
   private void DrawOcclusion(SDL_GPUCommandBuffer* command, PostUniforms post, uint width, uint height) {
@@ -102,21 +115,56 @@ public sealed unsafe partial class SceneRenderer {
 
   /// <summary>
   ///   Draws what is transparent, from back to front. Each instance writes its depth before its color, so only its closest
-  ///   surface appears.
+  ///   surface appears. Billboards do not write theirs, so the ones that cross each other are all seen.
   /// </summary>
   private void DrawTransparent(SDL_GPURenderPass* pass) {
-    foreach (var range in _instances.List.Transparent) {
-      var mesh = Bind(pass, range.Mesh);
-      SDL3.SDL_BindGPUGraphicsPipeline(pass, _pipelines!.TransparentDepth);
-      SDL3.SDL_DrawGPUIndexedPrimitives(pass, mesh.IndexCount, 1, 0, 0, range.First);
-      SDL3.SDL_BindGPUGraphicsPipeline(pass, _pipelines.Transparent);
-      SDL3.SDL_DrawGPUIndexedPrimitives(pass, mesh.IndexCount, 1, 0, 0, range.First);
-    }
+    var isAfterBillboards = false;
+    foreach (var range in _instances.List.Transparent)
+      if (range.Mesh is { } id) {
+        // The image of the billboards took the place of the shadow map.
+        if (isAfterBillboards) { BindLighting(pass); }
+
+        isAfterBillboards = false;
+        var mesh = Bind(pass, id);
+        BindPipeline(pass, _pipelines!.TransparentDepth);
+        DrawMesh(pass, mesh, range.First, 1);
+        BindPipeline(pass, _pipelines.Transparent);
+        DrawMesh(pass, mesh, range.First, 1);
+      }
+      else {
+        if (!isAfterBillboards) { BindBillboards(pass); }
+
+        isAfterBillboards = true;
+        DrawBillboards(pass, range);
+      }
+  }
+
+  private void BindBillboards(SDL_GPURenderPass* pass) {
+    BindPipeline(pass, _pipelines!.Billboard);
+    var billboards = new SDL_GPUBufferBinding { buffer = _billboards.Handle };
+    SDL3.SDL_BindGPUVertexBuffers(pass, 0, &billboards, 1);
+  }
+
+  private void DrawBillboards(SDL_GPURenderPass* pass, in TransparentRange range) {
+    var image = new SDL_GPUTextureSamplerBinding { texture = _images!.GetTexture(range.Image), sampler = _linear };
+    SDL3.SDL_BindGPUFragmentSamplers(pass, 0, &image, 1);
+    SDL3.SDL_DrawGPUPrimitives(pass, 6, range.Count, 0, range.First);
+    _device.Statistics.ImageChanges++;
+    _device.Statistics.BillboardDraws++;
   }
 
   private void DrawInstances(SDL_GPURenderPass* pass, ReadOnlySpan<InstanceRange> ranges) {
-    foreach (var range in ranges)
-      SDL3.SDL_DrawGPUIndexedPrimitives(pass, Bind(pass, range.Mesh).IndexCount, range.Count, 0, 0, range.First);
+    foreach (var range in ranges) DrawMesh(pass, Bind(pass, range.Mesh), range.First, range.Count);
+  }
+
+  private void DrawMesh(SDL_GPURenderPass* pass, in GpuMesh mesh, uint first, uint count) {
+    SDL3.SDL_DrawGPUIndexedPrimitives(pass, mesh.IndexCount, count, 0, 0, first);
+    _device.Statistics.MeshDraws++;
+  }
+
+  private void BindPipeline(SDL_GPURenderPass* pass, SDL_GPUGraphicsPipeline* pipeline) {
+    SDL3.SDL_BindGPUGraphicsPipeline(pass, pipeline);
+    _device.Statistics.PipelineChanges++;
   }
 
   private GpuMesh Bind(SDL_GPURenderPass* pass, MeshId id) {
@@ -131,7 +179,7 @@ public sealed unsafe partial class SceneRenderer {
   }
 
   /// <summary>Runs a fragment shader over a whole target. The second texture is optional.</summary>
-  private static void DrawFullscreen(SDL_GPUCommandBuffer* command, SDL_GPUGraphicsPipeline* pipeline,
+  private void DrawFullscreen(SDL_GPUCommandBuffer* command, SDL_GPUGraphicsPipeline* pipeline,
     SDL_GPUTexture* target, PostUniforms uniforms, SDL_GPUTexture* source, SDL_GPUSampler* sampler,
     SDL_GPUTexture* second = null) {
     var color = new SDL_GPUColorTargetInfo {
@@ -141,12 +189,13 @@ public sealed unsafe partial class SceneRenderer {
     SDL3.SDL_PushGPUFragmentUniformData(command, 0, (nint)(&uniforms), (uint)sizeof(PostUniforms));
     var pass = BeginPass(command, &color, null);
     try {
-      SDL3.SDL_BindGPUGraphicsPipeline(pass, pipeline);
+      BindPipeline(pass, pipeline);
       var samplers = stackalloc SDL_GPUTextureSamplerBinding[2];
       samplers[0] = new SDL_GPUTextureSamplerBinding { texture = source, sampler = sampler };
       samplers[1] = new SDL_GPUTextureSamplerBinding { texture = second, sampler = sampler };
       SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, second is null ? 1u : 2);
       SDL3.SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+      _device.Statistics.EffectDraws++;
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
   }

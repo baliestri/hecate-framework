@@ -41,6 +41,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       TransparentDepth = CreateGeometry("Scene.vert", "VSMain\0"u8, "Depth.frag", "PSDepth\0"u8,
         GeometryKind.TransparentDepth);
       Transparent = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, GeometryKind.Transparent);
+      Billboard = CreateBillboard();
       Occlusion = CreateFullscreen("Occlusion.frag", "PSOcclusion\0"u8, 1, OCCLUSION_FORMAT);
       OcclusionBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, OCCLUSION_FORMAT);
       Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
@@ -72,6 +73,11 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   /// <summary>Blends the surface that <see cref="TransparentDepth" /> found.</summary>
   internal SDL_GPUGraphicsPipeline* Transparent { get; private set; }
 
+  /// <summary>
+  ///   Blends rectangles that face the camera. They are hidden by what is in front of them, but hide nothing themselves.
+  /// </summary>
+  internal SDL_GPUGraphicsPipeline* Billboard { get; private set; }
+
   internal SDL_GPUGraphicsPipeline* Occlusion { get; private set; }
   internal SDL_GPUGraphicsPipeline* OcclusionBlur { get; private set; }
   internal SDL_GPUGraphicsPipeline* Bright { get; private set; }
@@ -93,6 +99,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(ThinOcclusion);
     Release(TransparentDepth);
     Release(Transparent);
+    Release(Billboard);
     Release(Occlusion);
     Release(OcclusionBlur);
     Release(Bright);
@@ -102,7 +109,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(Overlay);
     Release(CaptureOverlay);
     Depth = Scene = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = null;
-    Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = TransparentDepth = Transparent = null;
+    Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = TransparentDepth = Transparent = Billboard = null;
   }
 
   private void Release(SDL_GPUGraphicsPipeline* pipeline) {
@@ -166,6 +173,38 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     };
     return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, isLit ? 1u : 0, isLit ? 2u : 0,
       isLit ? 2u : 0);
+  }
+
+  /// <summary>Pipeline for instanced rectangles in the scene. All of them share it, whatever they blend.</summary>
+  private SDL_GPUGraphicsPipeline* CreateBillboard() {
+    var buffer = new SDL_GPUVertexBufferDescription {
+      slot = 0, pitch = (uint)sizeof(BillboardData),
+      input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
+    };
+    var attributes = stackalloc SDL_GPUVertexAttribute[4];
+    for (var index = 0u; index < 4; index++)
+      attributes[index] = new SDL_GPUVertexAttribute {
+        location = index, buffer_slot = 0, offset = index * 16,
+        format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4
+      };
+
+    var target = new SDL_GPUColorTargetDescription { format = COLOR_FORMAT, blend_state = _premultiplied };
+    var info = new SDL_GPUGraphicsPipelineCreateInfo {
+      vertex_input_state = new SDL_GPUVertexInputState {
+        vertex_buffer_descriptions = &buffer, num_vertex_buffers = 1, vertex_attributes = attributes,
+        num_vertex_attributes = 4
+      },
+      rasterizer_state = new SDL_GPURasterizerState { enable_depth_clip = true },
+      multisample_state = new SDL_GPUMultisampleState { sample_count = SAMPLES },
+      depth_stencil_state = new SDL_GPUDepthStencilState {
+        enable_depth_test = true, compare_op = SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL
+      },
+      target_info = new SDL_GPUGraphicsPipelineTargetInfo {
+        color_target_descriptions = &target, num_color_targets = 1, has_depth_stencil_target = true,
+        depth_stencil_format = DEPTH_FORMAT
+      }
+    };
+    return Create(info, "Billboard.vert", "VSMain\0"u8, 1, "Billboard.frag", "PSMain\0"u8, 0, 1);
   }
 
   /// <summary>Pipeline that covers the target with one triangle and reads the given number of textures.</summary>

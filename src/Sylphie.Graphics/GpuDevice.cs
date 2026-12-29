@@ -43,6 +43,9 @@ public sealed unsafe partial class GpuDevice : IDisposable {
     }
   }
 
+  /// <summary>What was done for the current frame, which the parts of the renderer count as they draw.</summary>
+  internal RenderStatistics Statistics;
+
   internal SDL_GPUDevice* Handle {
     get
     {
