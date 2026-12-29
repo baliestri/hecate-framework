@@ -117,6 +117,7 @@ content, and is the place to learn an API.
 | [Interface](wiki/prototypes/interface/Home.md)           | Controls, layout, text, dragging, options, and what a game shows          |
 | [Lighting](wiki/prototypes/lighting/Home.md)             | The sun, point lights, shadows, glow, and transparency                    |
 | [Network](wiki/prototypes/network/Home.md)               | A server, its clients, and why connections end                            |
+| [Particles](wiki/prototypes/particles/Home.md)           | Fire, smoke, rain, and other effects made of particles                    |
 | [Scene](wiki/prototypes/scene/Home.md)                   | Models, entities, the isometric camera, and picking                       |
 
 ```bash

@@ -34,6 +34,7 @@ A showcase demonstrates one capability of the framework by itself: it is an exam
 | [Interface](prototypes/interface/Home.md)           | Showcase of controls, layout, text, dragging, and a HUD                               |
 | [Lighting](prototypes/lighting/Home.md)             | Showcase of the sun, point lights, shadows, glow, and transparency                    |
 | [Network](prototypes/network/Home.md)               | Showcase of a server, its clients, and why connections end                            |
+| [Particles](prototypes/particles/Home.md)           | Showcase of fire, smoke, rain, and other effects made of particles                    |
 | [Scene](prototypes/scene/Home.md)                   | Showcase of models, entities, the isometric camera, and picking                       |
 | [Coverage](prototypes/Coverage.md)                  | Each capability of the modules, and the showcase that has it                          |
 
