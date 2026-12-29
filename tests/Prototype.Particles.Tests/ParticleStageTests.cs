@@ -53,6 +53,84 @@ public sealed class ParticleStageTests {
       ],
       effect => Assert.True(effect.Capacity >= effect.Rate * effect.Lifetime.Maximum));
 
+  [Theory]
+  [MemberData(nameof(Presets))]
+  public void ARateNeverNeedsMorePlacesThanThereAre(ParticlePreset preset) {
+    for (var step = 0; step <= 40; step++) {
+      var stage = new ParticleStage(_meshes, preset, 1000, step * 0.05f);
+      foreach (var effect in stage.Emitters.Select(emitter => emitter.Effect)) {
+        // The dust that dies all the time is always full on purpose.
+        if (preset is ParticlePreset.Churn) { continue; }
+
+        var seconds = MathF.Min(effect.Duration ?? float.MaxValue, effect.Lifetime.Maximum);
+        Assert.True(effect.Capacity >= effect.Burst + effect.Rate * seconds - 0.01f, $"{step} {effect}");
+      }
+    }
+  }
+
+  [Theory]
+  [InlineData(ParticlePreset.Fire)]
+  [InlineData(ParticlePreset.Rain)]
+  [InlineData(ParticlePreset.Altar)]
+  [InlineData(ParticlePreset.Space)]
+  public void AnotherRateDoesNotStartEmpty(ParticlePreset preset) {
+    var stage = Create(preset, 8);
+    var before = stage.Emitters.Select(emitter => emitter.AliveCount).ToArray();
+    stage.ChangeRate(2);
+    for (var index = 0; index < before.Length; index++)
+      Assert.InRange(stage.Emitters[index].AliveCount, before[index] * 1.5f - 2, before[index] * 2.5f + 2);
+
+    stage.ChangeRate(0);
+    Assert.Equal(0, stage.AliveCount);
+  }
+
+  [Theory]
+  [MemberData(nameof(Presets))]
+  public void AnotherRateNeverCostsMoreThanALimit(ParticlePreset preset) {
+    // Longer than the time since the start, or the same after a long time: only the effects matter.
+    var (young, old) = (Create(preset, 0.1f), Create(preset, 60));
+    young.ChangeRate(1.5f);
+    old.ChangeRate(1.5f);
+    Assert.InRange(old.WarmupSeconds, 0, ParticleStage.WARMUP_LIMIT);
+    Assert.Equal(young.WarmupSeconds, old.WarmupSeconds);
+    Assert.Equal(young.Emitters.Select(emitter => emitter.AliveCount),
+      old.Emitters.Select(emitter => emitter.AliveCount));
+  }
+
+  [Theory]
+  [InlineData(ParticlePreset.Sparks)]
+  [InlineData(ParticlePreset.Order)]
+  [InlineData(ParticlePreset.Many)]
+  public void WhatEndsByItselfStartsAgainWithAnotherRate(ParticlePreset preset) {
+    var stage = Create(preset, 1);
+    stage.ChangeRate(0.5f);
+    Assert.Equal((0f, 0), (stage.WarmupSeconds, stage.AliveCount));
+    stage.Update(0);
+    Assert.Equal(stage.Emitters.Sum(emitter => emitter.Effect.Burst), stage.AliveCount);
+  }
+
+  [Fact]
+  public void AnotherRateDoesNotMoveTheEmitters() {
+    var (stage, same) = (Create(ParticlePreset.Space, 3), Create(ParticlePreset.Space, 3));
+    stage.ChangeRate(1.2f);
+    Assert.Equal(same.Emitters.Select(emitter => emitter.Place), stage.Emitters.Select(emitter => emitter.Place));
+    // The particles that stay behind are on the way that the emitter took, and not in one place.
+    var trail = stage.Emitters[1].Particles.ToArray();
+    Assert.True(Vector3.Distance(trail[0].Position, trail[^1].Position) > 1);
+  }
+
+  [Fact]
+  public void AStoppedStageStaysStoppedWithAnotherRate() {
+    var stage = Create(ParticlePreset.Fire, 1);
+    stage.Toggle();
+    stage.ChangeRate(2);
+    Advance(stage, 1);
+    Assert.Equal(0, stage.AliveCount);
+    stage.Toggle();
+    Advance(stage, 1);
+    Assert.True(stage.AliveCount > 0);
+  }
+
   [Fact]
   public void SparksComeInBursts() {
     var stage = Create(ParticlePreset.Sparks, 0);

@@ -118,6 +118,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller              | [Interface](interface/Home.md) |
 | [Controls](../Screens.md#controls) of the interface, and the stack of screens                       | [Interface](interface/Home.md) |
 | [Focus](../Screens.md#focus) with the keyboard and the controller                                   | [Interface](interface/Home.md) |
+| [Focus](../Screens.md#focus) of a screen over a scene, which gives it back when it is hidden        | [Particles](particles/Home.md) |
 | [Commands](../Screens.md#commands) of the player, in the device in use and in a screen of controls  | [Input](input/Home.md)         |
 | [Symbols](../Screens.md#symbols) of the commands                                                    | [Input](input/Home.md)         |
 | [Colors and sizes](../Screens.md#colors-and-sizes) of the commands                                  | [Input](input/Home.md)         |

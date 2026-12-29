@@ -4,6 +4,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="../Fonts/VarelaRound-*" LinkBase="Assets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../Sylphie.Assets/Sylphie.Assets.csproj" />
     <ProjectReference Include="../../Sylphie.Core/Sylphie.Core.csproj" />
     <ProjectReference Include="../../Sylphie.Engine/Sylphie.Engine.csproj" />
@@ -11,5 +15,6 @@
     <ProjectReference Include="../../Sylphie.Input/Sylphie.Input.csproj" />
     <ProjectReference Include="../../Sylphie.Particles/Sylphie.Particles.csproj" />
     <ProjectReference Include="../../Sylphie.Platform/Sylphie.Platform.csproj" />
+    <ProjectReference Include="../../Sylphie.UI/Sylphie.UI.csproj" />
   </ItemGroup>
 </Project>

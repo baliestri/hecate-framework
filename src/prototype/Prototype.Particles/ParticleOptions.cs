@@ -12,6 +12,8 @@ namespace Prototype.Particles;
 /// <param name="Preset">What the showcase starts with.</param>
 [StructLayout(LayoutKind.Auto)]
 public readonly record struct ParticleOptions(int Width, int Height, ParticlePreset Preset) {
+  private readonly bool? _panel;
+
   /// <summary>Light to start with, or null for the one that suits the preset.</summary>
   public SceneLight? Light { get; private init; }
 
@@ -36,6 +38,15 @@ public readonly record struct ParticleOptions(int Width, int Height, ParticlePre
   /// <summary>Seconds to measure before closing, or null to stay open.</summary>
   public int? BenchmarkSeconds { get; private init; }
 
+  /// <summary>
+  ///   Whether to start with the panel. Unless it is asked for, it is only in a window that stays open, so that captures
+  ///   and measures have nothing but the particles.
+  /// </summary>
+  public bool ShowsPanel {
+    get => _panel ?? Capture is null && BenchmarkSeconds is null;
+    private init => _panel = value;
+  }
+
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
   public static ParticleOptions Parse(ReadOnlySpan<string> arguments) {
@@ -50,6 +61,7 @@ public readonly record struct ParticleOptions(int Width, int Height, ParticlePre
         "--preset" => options with { Preset = ParseName<ParticlePreset>(name, value) },
         "--light" => options with { Light = ParseName<SceneLight>(name, value) },
         "--image" => options with { IsPlain = !ParseSwitch(name, value) },
+        "--panel" => options with { ShowsPanel = ParseSwitch(name, value) },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--zoom" => options with { Zoom = ParseNumber(name, value, -100) },
         "--count" => options with { Count = ParseNumber(name, value, 1) },

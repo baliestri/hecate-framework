@@ -18,13 +18,18 @@ public sealed class ParticleStage {
   /// <summary>Seconds between two bursts of <see cref="ParticlePreset.Sparks" />.</summary>
   public const float SPARK_SECONDS = 1.6f;
 
+  /// <summary>Most seconds of the past that a new rate makes again.</summary>
+  public const float WARMUP_LIMIT = 6;
+
+  private const float WARMUP_STEP = 1 / 30f;
+
   private readonly static Matrix4x4 _fire = At(0, 0.75f, 0);
   private readonly static Matrix4x4 _sky = Matrix4x4.CreateRotationX(MathF.PI) * At(0, 9.5f, 0); // Turned down.
   private readonly MeshId _box;
   private readonly MeshId _circle;
+  private readonly int _count;
   private readonly List<ParticleEmitter> _emitters = [];
   private readonly MeshId _stone;
-  private bool _isStopped;
   private float _nextBurst = SPARK_SECONDS;
   private float _time;
 
@@ -32,16 +37,13 @@ public sealed class ParticleStage {
   /// <param name="meshes">The meshes of <see cref="Shapes.CreateAll" />, in the same order.</param>
   /// <param name="preset">What to show.</param>
   /// <param name="count">Particles of the presets that are there to be measured.</param>
-  public ParticleStage(IReadOnlyList<MeshId> meshes, ParticlePreset preset, int count = DEFAULT_COUNT) {
+  /// <param name="rate">How many particles are born, where 1 is what the effects say.</param>
+  public ParticleStage(IReadOnlyList<MeshId> meshes, ParticlePreset preset, int count = DEFAULT_COUNT, float rate = 1) {
     ArgumentNullException.ThrowIfNull(meshes);
     if (meshes.Count != 3) { throw new ArgumentException("The showcase has three meshes.", nameof(meshes)); }
 
-    (_box, _stone, _circle, Preset) = (meshes[0], meshes[1], meshes[2], preset);
-    foreach (var (effect, place) in GetEffects(preset, count)) {
-      var emitter = new ParticleEmitter(effect, (ulong)_emitters.Count + 1) { Place = place };
-      _emitters.Add(emitter);
-    }
-
+    (_box, _stone, _circle, Preset, _count) = (meshes[0], meshes[1], meshes[2], preset, count);
+    CreateEmitters(rate);
     Move();
     foreach (var emitter in _emitters) emitter.Play();
   }
@@ -57,6 +59,24 @@ public sealed class ParticleStage {
 
   /// <summary>The emitters, in the order in which they are described.</summary>
   public IReadOnlyList<ParticleEmitter> Emitters => _emitters;
+
+  /// <summary>Whether <see cref="Toggle" /> stopped the emitters.</summary>
+  public bool IsStopped { get; private set; }
+
+  /// <summary>
+  ///   Seconds of the past that <see cref="ChangeRate" /> makes again, which depend only on the effects. The ones that
+  ///   end by themselves start from the beginning, and need none.
+  /// </summary>
+  public float WarmupSeconds {
+    get
+    {
+      var longest = 0f;
+      foreach (var emitter in _emitters)
+        if (GoesOn(emitter.Effect)) { longest = MathF.Max(longest, emitter.Effect.Lifetime.Maximum); }
+
+      return MathF.Min(longest, WARMUP_LIMIT);
+    }
+  }
 
   /// <summary>Number of particles alive in all of the emitters.</summary>
   public int AliveCount {
@@ -88,10 +108,52 @@ public sealed class ParticleStage {
 
   /// <summary>Stops every emitter, whose particles go on to the end, or starts all of them again.</summary>
   public void Toggle() {
-    _isStopped = !_isStopped;
+    IsStopped = !IsStopped;
     foreach (var emitter in _emitters)
-      if (_isStopped) { emitter.Stop(); }
+      if (IsStopped) { emitter.Stop(); }
       else { emitter.Play(); }
+  }
+
+  /// <summary>Removes every particle and starts all of the emitters from the beginning.</summary>
+  public void Restart() {
+    IsStopped = false;
+    _nextBurst = _time + SPARK_SECONDS;
+    foreach (var emitter in _emitters) {
+      emitter.Reset();
+      emitter.Teleport(emitter.Place);
+      emitter.Play();
+    }
+  }
+
+  /// <summary>
+  ///   Changes how many particles are born. The effects are data that never changes, so this creates other emitters. The
+  ///   ones that go on without an end live their last seconds again, up to <see cref="WARMUP_LIMIT" />, so that they do
+  ///   not start empty. The particles are not the ones from before.
+  /// </summary>
+  /// <param name="rate">Where 1 is what the effects say.</param>
+  public void ChangeRate(float rate) {
+    CreateEmitters(rate);
+    _nextBurst = _time + SPARK_SECONDS;
+    var (now, steps) = (_time, (int)MathF.Ceiling(WarmupSeconds / WARMUP_STEP));
+    _time = now - steps * WARMUP_STEP;
+    Move();
+    if (!IsStopped) {
+      foreach (var emitter in _emitters)
+        if (GoesOn(emitter.Effect)) { emitter.Play(); }
+
+      for (var step = steps - 1; step >= 0; step--) {
+        _time = now - step * WARMUP_STEP;
+        Move();
+        foreach (var emitter in _emitters) emitter.Update(WARMUP_STEP);
+      }
+    }
+
+    _time = now;
+    Move();
+    if (IsStopped) { return; }
+
+    // It does nothing to the ones that already emit.
+    foreach (var emitter in _emitters) emitter.Play();
   }
 
   /// <summary>Moves what moves, and advances the particles.</summary>
@@ -101,7 +163,7 @@ public sealed class ParticleStage {
     if (Preset is ParticlePreset.Sparks &&
         _time >= _nextBurst) {
       _nextBurst += SPARK_SECONDS;
-      if (!_isStopped) { _emitters[0].Play(); }
+      if (!IsStopped) { _emitters[0].Play(); }
     }
 
     foreach (var emitter in _emitters) emitter.Update(seconds);
@@ -153,6 +215,24 @@ public sealed class ParticleStage {
   /// <param name="atlas">The image of <see cref="Atlas" />, or null to show only the colors.</param>
   public void FillParticles(RenderFrame frame, ImageId? atlas) {
     foreach (var emitter in _emitters) ParticleExtractor.Extract(emitter, frame, atlas);
+  }
+
+  /// <summary>Whether particles are born until the emitter is told to stop.</summary>
+  private static bool GoesOn(ParticleEffect effect)
+    => effect is { Rate: > 0, Duration: null };
+
+  private static ParticleEffect Scale(ParticleEffect effect, float rate)
+    => effect with {
+      Burst = (int)MathF.Round(effect.Burst * rate),
+      Rate = effect.Rate * rate,
+      // One place at least, because an effect needs it.
+      Capacity = Math.Max((int)MathF.Ceiling(effect.Capacity * rate), 1)
+    };
+
+  private void CreateEmitters(float rate) {
+    _emitters.Clear();
+    foreach (var (effect, place) in GetEffects(Preset, _count))
+      _emitters.Add(new ParticleEmitter(Scale(effect, rate), (ulong)_emitters.Count + 1) { Place = place });
   }
 
   private static (ParticleEffect Effect, Matrix4x4 Place)[] GetEffects(ParticlePreset preset, int count)

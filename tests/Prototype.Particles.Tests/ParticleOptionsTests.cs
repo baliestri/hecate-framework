@@ -27,6 +27,22 @@ public sealed class ParticleOptionsTests {
     Assert.Equal(700, options.CaptureMilliseconds);
   }
 
+  [Theory]
+  [InlineData(true)]
+  [InlineData(true, "--preset", "rain")]
+  [InlineData(false, "--capture", "a.png")]
+  [InlineData(false, "--benchmark", "5")]
+  [InlineData(false, "--panel", "off")]
+  [InlineData(true, "--panel", "on", "--capture", "a.png")]
+  [InlineData(true, "--benchmark", "5", "--panel", "on")]
+  public void ThePanelIsOnlyInAWindowThatStaysOpenUnlessItIsAskedFor(bool isShown, params string[] arguments)
+    => Assert.Equal(isShown, ParticleOptions.Parse(arguments).ShowsPanel);
+
+  [Fact]
+  public void ReadsEachLight()
+    => Assert.All(Enum.GetValues<SceneLight>(),
+      light => Assert.Equal(light, ParticleOptions.Parse(["--light", light.ToString().ToLowerInvariant()]).Light));
+
   [Fact]
   public void ReadsEachPreset()
     => Assert.All(Enum.GetValues<ParticlePreset>(),
@@ -39,6 +55,7 @@ public sealed class ParticleOptionsTests {
   [InlineData("--preset", "Fire")]
   [InlineData("--light", "dusk")]
   [InlineData("--image", "yes")]
+  [InlineData("--panel", "1")]
   [InlineData("--turns", "-1")]
   [InlineData("--zoom", "far")]
   [InlineData("--count", "0")]

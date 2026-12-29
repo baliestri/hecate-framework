@@ -8,30 +8,28 @@ namespace Prototype.Particles;
 
 /// <summary>What the benchmark collects from each frame, with every part of the work by itself.</summary>
 public sealed class Measurements {
-  private readonly static string[] _names = ["simulation", "extraction", "ordering", "recording", "frame"];
+  private readonly static string[] _names = ["simulation", "extraction", "interface", "ordering", "recording", "frame"];
   private readonly List<double>[] _samples = [.. _names.Select(_ => new List<double>(200_000))];
   private long _alive;
   private long _allocated;
   private RenderStatistics _last;
+  private long _totalAllocated;
 
   /// <summary>Number of frames measured.</summary>
   public int Count => _samples[0].Count;
 
   /// <summary>Records a frame.</summary>
-  /// <param name="simulation">Time to update the emitters.</param>
-  /// <param name="extraction">Time to copy the particles to the frame.</param>
-  /// <param name="frame">Time since the frame before this one.</param>
-  /// <param name="allocated">Managed memory taken by all of it, in bytes.</param>
-  /// <param name="alive">Particles alive.</param>
-  /// <param name="statistics">What the renderer did.</param>
-  public void Add(TimeSpan simulation, TimeSpan extraction, TimeSpan frame, long allocated, int alive,
-    in RenderStatistics statistics) {
-    ReadOnlySpan<TimeSpan> times = [simulation, extraction, statistics.Ordering, statistics.Recording, frame];
+  public void Add(in FrameSample sample) {
+    ReadOnlySpan<TimeSpan> times = [
+      sample.Simulation, sample.Extraction, sample.Interface, sample.Statistics.Ordering, sample.Statistics.Recording,
+      sample.Frame
+    ];
     for (var index = 0; index < times.Length; index++) _samples[index].Add(times[index].TotalMilliseconds);
 
-    _allocated += allocated;
-    _alive += alive;
-    _last = statistics;
+    _allocated += sample.Allocated;
+    _totalAllocated += sample.TotalAllocated;
+    _alive += sample.Alive;
+    _last = sample.Statistics;
   }
 
   /// <summary>Returns a summary to show in the terminal.</summary>
@@ -39,7 +37,9 @@ public sealed class Measurements {
     if (Count == 0) { throw new InvalidOperationException("No frames were measured."); }
 
     var lines = new List<string> {
-      Format($"frames={Count} alive={_alive / Count} allocated={(double)_allocated / Count:F1} (bytes per frame)"),
+      Format($"frames={Count} alive={_alive / Count}"),
+      Format(
+        $"allocated: without the interface={(double)_allocated / Count:F1} total={(double)_totalAllocated / Count:F1} (bytes per frame)"),
       Format($"draws: meshes={_last.MeshDraws} billboards={_last.BillboardDraws} effects={_last.EffectDraws}"),
       Format($"changes: pipelines={_last.PipelineChanges} images={_last.ImageChanges} sent={_last.BytesSent} (bytes)")
     };
