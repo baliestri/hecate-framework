@@ -36,6 +36,12 @@ public sealed class EffectStage {
   /// <summary>Balls that glow in the scene of <see cref="ImageEffect.Bloom" />.</summary>
   public static int LampCount => _lamps.Length;
 
+  /// <summary>Whether the scene of <see cref="ImageEffect.Air" /> has a sun.</summary>
+  public bool HasSun { get; set; } = true;
+
+  /// <summary>Whether the lanterns of the scene of <see cref="ImageEffect.Air" /> are lit.</summary>
+  public bool HasLanterns { get; set; } = true;
+
   /// <summary>Returns how many meters the camera is zoomed in to see a scene well.</summary>
   public static float GetDefaultZoom(ImageEffect effect)
     => effect switch {
@@ -62,6 +68,9 @@ public sealed class EffectStage {
         break;
       case ImageEffect.ColorGrading:
         FillColorGrading(frame);
+        break;
+      case ImageEffect.Air:
+        FillAir(frame);
         break;
       default:
         throw new ArgumentOutOfRangeException(nameof(effect), effect, "There is no such scene.");
@@ -178,6 +187,51 @@ public sealed class EffectStage {
       AddBox(frame, _hues[index * 2], place + new Vector3(0, 2, 0), new Vector3(2.6f, 0.5f, 2.6f));
       AddTree(frame, place + across * 2.1f, 2.4f, 1);
       AddLamp(frame, place + toward * 2.1f + new Vector3(0, 0.9f, 0));
+    }
+  }
+
+  /// <summary>
+  ///   A low sun behind a wall with gaps and behind trees, lanterns in the shade of a wall without them, and towers that
+  ///   the air does not cover. One of each kind of thing is where the light passes.
+  /// </summary>
+  private void FillAir(RenderFrame frame) {
+    SetLight(frame, HasSun ? 0.9f : 0, new Vector3(0.11f, 0.13f, 0.2f), new Vector3(0.07f, 0.06f, 0.06f));
+    frame.SunDirection = Vector3.Normalize(new Vector3(0.45f, 0.6f, -0.8f));
+    AddBox(frame, 0x54634E, new Vector3(0, -1, 0), new Vector3(GROUND, 1, GROUND));
+    for (var index = 0; index < 7; index++)
+      AddBox(frame, 0xCFC4B0, new Vector3(-0.5f + index * 1.5f, 0, -4), new Vector3(0.75f, 3.4f, 0.5f));
+
+    AddBox(frame, 0xCFC4B0, new Vector3(4, 3.4f, -4), new Vector3(9.75f, 0.5f, 0.5f));
+    AddBox(frame, 0xB9AD9A, new Vector3(-5.4f, 0, -4), new Vector3(9, 4.6f, 0.5f));
+    foreach (var place in new[] { new Vector2(11, -3), new Vector2(12.6f, -1), new Vector2(11.4f, 1) })
+      AddTree(frame, new Vector3(place.X, 0, place.Y), 3.4f, 1);
+
+    AddLantern(frame, new Vector3(-8, 0, -1.6f), 0xFFB45A, 4, 3);
+    AddLantern(frame, new Vector3(-4.6f, 0, -2), 0x4FC3FF, 2.5f, 4);
+    AddLantern(frame, new Vector3(-6.2f, 0, 1.4f), 0xFF5A7A, 6, 3);
+
+    foreach (var place in new[] { new Vector2(5, 7), new Vector2(8, 4.6f), new Vector2(1.6f, 9) })
+      AddBox(frame, 0xA8604A, new Vector3(place.X, 0, place.Y), new Vector3(1.3f, 6, 1.3f));
+
+    for (var index = 0; index < 6; index++)
+      AddBox(frame, 0x7E8CA0, new Vector3(-6 + index * 1.7f, 0, 7.5f - index % 3 * 1.6f),
+        new Vector3(1, 0.5f + index * 0.45f, 1));
+
+    AddMesh(frame, _box, Color(0x4FA3D8) with { W = 0.45f }, new Vector3(0.6f, 0, 1.4f), new Vector3(1.2f, 2, 1.2f));
+    AddTree(frame, new Vector3(2.6f, 0, 1), 2.6f, 0.6f);
+    AddSmoke(frame, new Vector3(4.4f, 1.4f, 0.6f), 2.2f);
+    AddGlow(frame, new Vector3(6.2f, 0.7f, 0.2f), 1.4f);
+    for (var spark = 0; spark < 9; spark++)
+      AddGlow(frame, new Vector3(6 + spark % 3 * 0.25f, 1.2f + spark * 0.3f, 0.2f), 0.22f);
+  }
+
+  private void AddLantern(RenderFrame frame, Vector3 place, uint rgb, float radius, float strength) {
+    var color = Color(rgb).AsVector3();
+    AddBox(frame, 0x3A3D44, place, new Vector3(0.14f, 1.2f, 0.14f));
+    AddMesh(frame, _lamp, new Vector4(color * (HasLanterns ? strength : 0.05f), 1), place + new Vector3(0, 1.35f, 0),
+      new Vector3(0.4f));
+    if (HasLanterns) {
+      frame.AddLight(new PointLight(place + new Vector3(0, 1.35f, 0), radius, color * strength));
     }
   }
 

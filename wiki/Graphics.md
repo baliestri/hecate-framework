@@ -368,6 +368,8 @@ and mist over the ground. It is off in a new frame:
 frame.Air = new Air(Vector3.One, Density: 0.05f, Bottom: 0, Top: 4);
 ```
 
+![Beams of sun between the shadows of a wall, lanterns with a glow, and towers that rise out of the mist](prototypes/effects/air.png)
+
 | Value     | Meaning                                                                                               |
 | --------- | ----------------------------------------------------------------------------------------------------- |
 | `Color`   | Linear color, which is how much of each light the air gives back; it can go above 1                   |

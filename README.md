@@ -110,19 +110,19 @@ dotnet test --solution Sylphie.slnx
 Prototypes live in `src/prototype`. Each one is a showcase: it demonstrates one capability by itself, with neutral
 content, and is the place to learn an API.
 
-| Showcase                                                 | Shows                                                                        |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [Animation](wiki/prototypes/animation/Home.md)           | Clips, a skeleton, and fading from one clip to the next                      |
-| [Audio](wiki/prototypes/audio/Home.md)                   | Sounds and music, their volumes and positions, and a recording of the mix    |
-| [Authentication](wiki/prototypes/authentication/Home.md) | Accounts in a server, passwords, and tickets                                 |
-| [Effects](wiki/prototypes/effects/Home.md)               | Ambient occlusion, bloom, fog, depth of field, and color grading, on and off |
-| [Images](wiki/prototypes/images/Home.md)                 | Characters and plants drawn as images, with light and shadows                |
-| [Input](wiki/prototypes/input/Home.md)                   | Actions, controllers, and changing the bindings                              |
-| [Interface](wiki/prototypes/interface/Home.md)           | Controls, layout, text, dragging, options, and what a game shows             |
-| [Lighting](wiki/prototypes/lighting/Home.md)             | The sun, point lights, shadows, glow, and transparency                       |
-| [Network](wiki/prototypes/network/Home.md)               | A server, its clients, and why connections end                               |
-| [Particles](wiki/prototypes/particles/Home.md)           | Fire, smoke, rain, and other effects made of particles                       |
-| [Scene](wiki/prototypes/scene/Home.md)                   | Models, entities, the isometric camera, and picking                          |
+| Showcase                                                 | Shows                                                                                          |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [Animation](wiki/prototypes/animation/Home.md)           | Clips, a skeleton, and fading from one clip to the next                                        |
+| [Audio](wiki/prototypes/audio/Home.md)                   | Sounds and music, their volumes and positions, and a recording of the mix                      |
+| [Authentication](wiki/prototypes/authentication/Home.md) | Accounts in a server, passwords, and tickets                                                   |
+| [Effects](wiki/prototypes/effects/Home.md)               | Ambient occlusion, bloom, fog, depth of field, color grading, and light in the air, on and off |
+| [Images](wiki/prototypes/images/Home.md)                 | Characters and plants drawn as images, with light and shadows                                  |
+| [Input](wiki/prototypes/input/Home.md)                   | Actions, controllers, and changing the bindings                                                |
+| [Interface](wiki/prototypes/interface/Home.md)           | Controls, layout, text, dragging, options, and what a game shows                               |
+| [Lighting](wiki/prototypes/lighting/Home.md)             | The sun, point lights, shadows, glow, and transparency                                         |
+| [Network](wiki/prototypes/network/Home.md)               | A server, its clients, and why connections end                                                 |
+| [Particles](wiki/prototypes/particles/Home.md)           | Fire, smoke, rain, and other effects made of particles                                         |
+| [Scene](wiki/prototypes/scene/Home.md)                   | Models, entities, the isometric camera, and picking                                            |
 
 ```bash
 ./eng/run-showcase.sh lighting --preset night

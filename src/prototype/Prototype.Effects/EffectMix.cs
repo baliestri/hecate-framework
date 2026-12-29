@@ -14,10 +14,13 @@ public sealed class EffectMix {
   private const float MOST_FOG = 0.5f;
   private const float MOST_BLUR = 1;
   private const float MOST_GRADING = 2;
+  private const float MOST_AIR = 0.4f;
+  private const float HIGHEST_AIR = 10;
 
   // A cold night, from the light of a day.
   private readonly ColorGrading _grading = new(-1, 0.15f, -0.2f, LinearColor.FromRgb(0x86A8FF) with { W = 0.8f });
-  private readonly bool[] _isOn = [true, true, true, true, true];
+  private readonly bool[] _isOn = [true, true, true, true, true, true];
+  private Air _air = new(new Vector3(1, 0.98f, 0.94f), 0.05f, 0, 4);
   private AmbientOcclusion _ambientOcclusion = AmbientOcclusion.Default;
   private Bloom _bloom = Bloom.Default;
   private DepthOfField _focus;
@@ -25,18 +28,21 @@ public sealed class EffectMix {
   private float _gradingAmount = 1;
 
   /// <summary>Starts with the effects that suit the scene of one of them, unless others are given.</summary>
-  /// <param name="shown">Effect that the scene shows. Only their own scenes start with fog, blur, and other colors.</param>
+  /// <param name="shown">Effect that the scene shows. Only their own scenes start with fog, blur, other colors, and air.</param>
   /// <param name="distance">Meters from the camera to what it looks at, where the fog starts and the image is sharp.</param>
   /// <param name="occlusion">Values in place of the ones of the scene, which can be the disabled ones.</param>
   /// <param name="bloom">Values in place of the ones of the scene, which can be the disabled ones.</param>
   /// <param name="fog">Values in place of the ones of the scene, which can be the disabled ones.</param>
   /// <param name="focus">Values in place of the ones of the scene, which can be the disabled ones.</param>
   /// <param name="grading">Values in place of the ones of the scene, which can be the disabled ones.</param>
+  /// <param name="air">Values in place of the ones of the scene, which can be the disabled ones.</param>
   public EffectMix(ImageEffect shown, float distance, AmbientOcclusion? occlusion = null, Bloom? bloom = null,
-    Fog? fog = null, DepthOfField? focus = null, ColorGrading? grading = null) {
+    Fog? fog = null, DepthOfField? focus = null, ColorGrading? grading = null, Air? air = null) {
     _fog = new Fog(FogColor, 0.08f, distance);
     _focus = new DepthOfField(distance, 3, 0.3f);
-    foreach (var effect in new[] { ImageEffect.Fog, ImageEffect.DepthOfField, ImageEffect.ColorGrading })
+    foreach (var effect in new[] {
+               ImageEffect.Fog, ImageEffect.DepthOfField, ImageEffect.ColorGrading, ImageEffect.Air
+             })
       _isOn[(int)effect] = shown == effect;
 
     if (occlusion is { } givenOcclusion) {
@@ -54,6 +60,8 @@ public sealed class EffectMix {
     if (grading is { } givenGrading) {
       _grading = Choose(ImageEffect.ColorGrading, givenGrading, ColorGrading.Disabled, _grading);
     }
+
+    if (air is { } givenAir) { _air = Choose(ImageEffect.Air, givenAir, Air.Disabled, _air); }
   }
 
   /// <summary>Linear color of the fog in every scene.</summary>
@@ -85,6 +93,9 @@ public sealed class EffectMix {
       case ImageEffect.ColorGrading:
         _gradingAmount = Move(_gradingAmount, MOST_GRADING);
         break;
+      case ImageEffect.Air:
+        _air = _air with { Density = Move(_air.Density, MOST_AIR) };
+        break;
       default:
         throw new ArgumentOutOfRangeException(nameof(effect), effect, "There is no such effect.");
     }
@@ -94,6 +105,10 @@ public sealed class EffectMix {
     }
   }
 
+  /// <summary>Moves the top of the air up, or down when negative, in meters. It stops at the bottom.</summary>
+  public void RaiseAir(float meters)
+    => _air = _air with { Top = Math.Clamp(_air.Top + meters, _air.Bottom, MathF.Max(HIGHEST_AIR, _air.Top)) };
+
   /// <summary>Gives the effects to a frame. The renderer does no work for the ones that are off.</summary>
   public void Fill(RenderFrame frame) {
     ArgumentNullException.ThrowIfNull(frame);
@@ -102,6 +117,7 @@ public sealed class EffectMix {
     frame.Fog = IsOn(ImageEffect.Fog) ? _fog : Fog.Disabled;
     frame.DepthOfField = IsOn(ImageEffect.DepthOfField) ? _focus : DepthOfField.Disabled;
     frame.ColorGrading = IsOn(ImageEffect.ColorGrading) ? GetGrading() : ColorGrading.Disabled;
+    frame.Air = IsOn(ImageEffect.Air) ? _air : Air.Disabled;
   }
 
   /// <summary>Returns the changes of the colors by the current amount. All of them are nothing at zero.</summary>

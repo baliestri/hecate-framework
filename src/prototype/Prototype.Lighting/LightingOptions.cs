@@ -35,6 +35,9 @@ public readonly record struct LightingOptions(
   /// <summary>Opacity that the shapes of <see cref="LightPreset.Fade" /> keep, or null to follow the time.</summary>
   public float? Opacity { get; private init; }
 
+  /// <summary>Air of every preset.</summary>
+  public Air Air { get; private init; }
+
   /// <summary>Seconds to measure before closing, or null to stay open.</summary>
   public int? BenchmarkSeconds { get; private init; }
 
@@ -57,6 +60,7 @@ public readonly record struct LightingOptions(
         "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
         "--lamps" => options with { Lamps = ParseNumber(name, value, 1, RenderFrame.MAXIMUM_LIGHTS) },
         "--opacity" => options with { Opacity = ParseOpacity(value) },
+        "--air" => options with { Air = ParseAir(value) },
         "--benchmark" => options with { BenchmarkSeconds = ParseNumber(name, value, 1) },
         var _ => throw Invalid(name, "a known option")
       };
@@ -88,6 +92,15 @@ public readonly record struct LightingOptions(
     return parts.Length == 2 && ParseDecimal(parts[0]) is { } x && ParseDecimal(parts[1]) is { } z
       ? new Vector2(x, z)
       : throw Invalid("--target", "X,Z in meters");
+  }
+
+  private static Air ParseAir(string value) {
+    if (value is "off") { return Air.Disabled; }
+
+    var numbers = value.Split(',').Select(ParseDecimal).ToArray();
+    return numbers is [>= 0 and var density, { } bottom, { } top] && top > bottom
+      ? new Air(Vector3.One, density, bottom, top)
+      : throw Invalid("--air", "DENSITY,BOTTOM,TOP with a density from 0 and a top above the bottom, or off");
   }
 
   private static float ParseOpacity(string value)

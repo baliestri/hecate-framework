@@ -99,6 +99,7 @@ try {
     frame.Clear();
     frame.View = camera.View;
     frame.Projection = camera.GetProjection(aspect);
+    frame.Air = options.Air;
     scene.Fill(frame, shown, moment);
   }
 }

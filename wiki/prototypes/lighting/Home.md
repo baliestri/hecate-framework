@@ -89,6 +89,7 @@ program with exit code 1.
 | `--preset night`     | `day`      | Lighting to start with: `day`, `dusk`, `night`, `wide`, `lamps`, or `fade`   |
 | `--lamps 256`        | `64`       | How many lamps the `lamps` preset has, up to the limit of a frame            |
 | `--opacity 0.5`      |            | Opacity, from 0 to 1, that the shapes of `fade` keep instead of vanishing    |
+| `--air 0.05,0,4`     | `off`      | Density, bottom, and top of the [air](../../Graphics.md#light-in-the-air)    |
 | `--turns 1`          | `0`        | How many 90° turns the camera starts with                                    |
 | `--target 12,-8`     | `0,0`      | Point of the ground, as X and Z in meters, that the camera starts looking at |
 | `--zoom -3`          | `0`        | Meters that the camera starts zoomed in, or out when negative                |

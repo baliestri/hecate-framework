@@ -12,6 +12,7 @@ using Sylphie.Platform;
 using Sylphie.UI;
 
 const float MOVE_SPEED = 10; // Meters per second.
+const float AIR_SPEED = 2; // Also meters per second.
 const double WARMUP_SECONDS = 2;
 
 try {
@@ -30,7 +31,7 @@ try {
   camera.Turn(options.Turns);
   camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
   var mix = new EffectMix(shown, camera.Distance, options.AmbientOcclusion, options.Bloom, options.Fog,
-    options.DepthOfField, options.ColorGrading);
+    options.DepthOfField, options.ColorGrading, options.Air);
 
   if (options.Capture is { } path) {
     PrepareFrame(new Vector2(options.Width, options.Height));
@@ -38,9 +39,10 @@ try {
     return 0;
   }
 
-  Console.WriteLine("1 to 5: scenes of occlusion, bloom, fog, focus, and colors. " +
-                    "O, B, F, D, G: turn each effect on and off. " +
+  Console.WriteLine("1 to 6: scenes of occlusion, bloom, fog, focus, colors, and air. " +
+                    "O, B, F, D, G, L: turn each effect on and off. " +
                     "Z, X: make the effect of the scene weaker and stronger. R: change the resolution. " +
+                    "C, V: lower and raise the air. S, P: turn the sun and the lanterns of its scene on and off. " +
                     "Arrows: move. Q, E: turn. Wheel: zoom. Escape: close.");
   var input = new InputState();
   var statistics = new FrameStatistics();
@@ -85,6 +87,12 @@ try {
 
     if (input.WasPressed(Key.G)) { mix.Toggle(ImageEffect.ColorGrading); }
 
+    if (input.WasPressed(Key.L)) { mix.Toggle(ImageEffect.Air); }
+
+    if (input.WasPressed(Key.S)) { stage.HasSun = !stage.HasSun; }
+
+    if (input.WasPressed(Key.P)) { stage.HasLanterns = !stage.HasLanterns; }
+
     if (input.WasPressed(Key.R)) { resolution = ResolutionPanel.GetNext(resolution); }
 
     if (input.WasPressed(Key.Q)) { camera.Turn(-1); }
@@ -92,6 +100,7 @@ try {
     if (input.WasPressed(Key.E)) { camera.Turn(1); }
 
     mix.Strengthen(shown, GetAxis(Key.Z, Key.X) * seconds);
+    mix.RaiseAir(GetAxis(Key.C, Key.V) * AIR_SPEED * seconds);
     var away = Vector3.Cross(Vector3.UnitY, camera.Right);
     camera.Target += (camera.Right * GetAxis(Key.Left, Key.Right) + away * GetAxis(Key.Down, Key.Up)) *
                      (MOVE_SPEED * seconds);

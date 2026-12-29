@@ -7,6 +7,7 @@ using Sylphie.Graphics;
 namespace Prototype.Effects.Tests;
 
 public sealed class EffectMixTests {
+  private readonly static Air _air = new(new Vector3(0.5f, 0.6f, 0.7f), 0.1f, 1, 3);
   private readonly static DepthOfField _focus = new(30, 2, 0.4f);
   private readonly static ColorGrading _grading = new(1, 0.2f, -0.4f, new Vector4(1, 0.5f, 0, 0.6f));
 
@@ -16,6 +17,7 @@ public sealed class EffectMixTests {
   [InlineData(ImageEffect.Fog, true)]
   [InlineData(ImageEffect.DepthOfField, false)]
   [InlineData(ImageEffect.ColorGrading, false)]
+  [InlineData(ImageEffect.Air, false)]
   public void OnlyTheSceneOfTheFogStartsWithIt(ImageEffect shown, bool hasFog) {
     var frame = Fill(new EffectMix(shown, 40));
     Assert.Equal(AmbientOcclusion.Default, frame.AmbientOcclusion);
@@ -25,11 +27,12 @@ public sealed class EffectMixTests {
 
   /// <summary>They change the whole image, so the other scenes are shown without them.</summary>
   [Fact]
-  public void OnlyTheirScenesStartWithBlurAndWithOtherColors() {
+  public void OnlyTheirScenesStartWithBlurWithOtherColorsAndWithAir() {
     foreach (var shown in Enum.GetValues<ImageEffect>()) {
       var frame = Fill(new EffectMix(shown, 40));
       Assert.Equal(shown is ImageEffect.DepthOfField, frame.DepthOfField != DepthOfField.Disabled);
       Assert.Equal(shown is ImageEffect.ColorGrading, frame.ColorGrading != ColorGrading.Disabled);
+      Assert.Equal(shown is ImageEffect.Air, frame.Air != Air.Disabled);
     }
 
     Assert.Equal(40, Fill(new EffectMix(ImageEffect.DepthOfField, 40)).DepthOfField.Distance);
@@ -37,8 +40,8 @@ public sealed class EffectMixTests {
 
   [Fact]
   public void EachEffectIsTurnedOnAndOffByItself() {
-    for (var combination = 0; combination < 32; combination++) {
-      var mix = new EffectMix(ImageEffect.Fog, 40, focus: _focus, grading: _grading);
+    for (var combination = 0; combination < 64; combination++) {
+      var mix = new EffectMix(ImageEffect.Fog, 40, focus: _focus, grading: _grading, air: _air);
       foreach (var effect in Enum.GetValues<ImageEffect>())
         if ((combination & 1 << (int)effect) != 0) { mix.Toggle(effect); }
 
@@ -48,6 +51,7 @@ public sealed class EffectMixTests {
       Assert.Equal((combination & 4) != 0, frame.Fog == Fog.Disabled);
       Assert.Equal((combination & 8) != 0, frame.DepthOfField == DepthOfField.Disabled);
       Assert.Equal((combination & 16) != 0, frame.ColorGrading == ColorGrading.Disabled);
+      Assert.Equal((combination & 32) != 0, frame.Air == Air.Disabled);
     }
   }
 
@@ -63,7 +67,7 @@ public sealed class EffectMixTests {
   [Fact]
   public void WhatStartsOffHasTheValuesOfTheSceneWhenTurnedOn() {
     var mix = new EffectMix(ImageEffect.Fog, 40, AmbientOcclusion.Disabled, Bloom.Disabled, Fog.Disabled,
-      DepthOfField.Disabled, ColorGrading.Disabled);
+      DepthOfField.Disabled, ColorGrading.Disabled, Air.Disabled);
     foreach (var effect in Enum.GetValues<ImageEffect>()) {
       Assert.False(mix.IsOn(effect));
       mix.Toggle(effect);
@@ -75,6 +79,8 @@ public sealed class EffectMixTests {
     Assert.Equal(0.08f, frame.Fog.Density);
     Assert.True(frame.DepthOfField.Strength > 0);
     Assert.NotEqual(ColorGrading.Disabled, frame.ColorGrading);
+    Assert.True(frame.Air.Density > 0);
+    Assert.True(frame.Air.Top > frame.Air.Bottom);
   }
 
   [Fact]
@@ -84,9 +90,30 @@ public sealed class EffectMixTests {
 
   [Fact]
   public void GivenValuesAreTheOnesOfTheFrame() {
-    var frame = Fill(new EffectMix(ImageEffect.Fog, 40, focus: _focus, grading: _grading));
+    var frame = Fill(new EffectMix(ImageEffect.Fog, 40, focus: _focus, grading: _grading, air: _air));
     Assert.Equal(_focus, frame.DepthOfField);
     Assert.Equal(_grading, frame.ColorGrading);
+    Assert.Equal(_air, frame.Air);
+  }
+
+  /// <summary>The frame refuses a top below the bottom.</summary>
+  [Fact]
+  public void TheTopOfTheAirStaysBetweenItsLimits() {
+    var mix = new EffectMix(ImageEffect.Air, 40, air: _air);
+    mix.RaiseAir(0.5f);
+    Assert.Equal(_air with { Top = 3.5f }, Fill(mix).Air);
+    mix.RaiseAir(-100);
+    Assert.Equal(_air with { Top = 1 }, Fill(mix).Air);
+    mix.RaiseAir(100);
+    Assert.Equal(_air with { Top = 10 }, Fill(mix).Air);
+  }
+
+  /// <summary>One that was asked for above what the keys reach stays there until it is moved.</summary>
+  [Fact]
+  public void AHigherAirStaysWhereItIs() {
+    var mix = new EffectMix(ImageEffect.Air, 40, air: _air with { Top = 20 });
+    mix.RaiseAir(0);
+    Assert.Equal(20, Fill(mix).Air.Top);
   }
 
   /// <summary>Zero changes nothing in every value, so all of them go there together.</summary>
@@ -115,6 +142,7 @@ public sealed class EffectMixTests {
   [InlineData(ImageEffect.Fog)]
   [InlineData(ImageEffect.DepthOfField)]
   [InlineData(ImageEffect.ColorGrading)]
+  [InlineData(ImageEffect.Air)]
   public void TheStrengthStaysBetweenItsLimits(ImageEffect effect) {
     var mix = new EffectMix(effect, 40);
     var initial = Read();
@@ -134,6 +162,7 @@ public sealed class EffectMixTests {
         ImageEffect.Bloom => frame.Bloom.Strength,
         ImageEffect.Fog => frame.Fog.Density,
         ImageEffect.DepthOfField => frame.DepthOfField.Strength,
+        ImageEffect.Air => frame.Air.Density,
         var _ => frame.ColorGrading.Tint.W
       };
     }

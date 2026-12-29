@@ -115,11 +115,51 @@ public sealed class EffectStageTests {
   [InlineData(ImageEffect.Fog)]
   [InlineData(ImageEffect.DepthOfField)]
   [InlineData(ImageEffect.ColorGrading)]
+  [InlineData(ImageEffect.Air)]
   public void TheSceneStaysOnTheGround(ImageEffect effect) {
     var frame = Fill(effect);
     Assert.All(frame.Billboards.ToArray(), billboard => Assert.True(billboard.Position.Y >= 0));
     // The ground is the only box below zero.
     Assert.Single(frame.GetInstances(new MeshId(0)).ToArray(), instance => instance.World.Translation.Y < 0);
+  }
+
+  /// <summary>What the scene of the air is for: things taller than it, things inside of it, and one of each kind.</summary>
+  [Fact]
+  public void TheAirHasEveryKindOfThingInsideAndTowersThatLeaveIt() {
+    var frame = Fill(ImageEffect.Air);
+    new EffectMix(ImageEffect.Air, 40).Fill(frame);
+    var (bottom, top) = (frame.Air.Bottom, frame.Air.Top);
+    var boxes = frame.GetInstances(new MeshId(0)).ToArray().Where(box => box.World.Translation.Y >= 0).ToArray();
+    Assert.Contains(boxes, box => box.Tint.W >= 1 && box.World.M22 > top + 1);
+    Assert.Contains(boxes, box => box.Tint.W >= 1 && box.World.M22 < top / 2);
+    Assert.Contains(boxes, box => box.Tint.W < 1);
+    var inside = frame.Billboards.ToArray().Where(image => image.Position.Y >= bottom && image.Position.Y < top)
+      .ToArray();
+    Assert.Contains(inside, image => image is { Cutoff: > 0, Color.W: 1, CastsShadow: true });
+    Assert.Contains(inside, image => image is { Cutoff: > 0, Color.W: < 1 });
+    Assert.Contains(inside, image => image is { Cutoff: 0, IsAdditive: false });
+    Assert.Contains(inside, image => image.IsAdditive);
+  }
+
+  [Fact]
+  public void TheLanternsHaveOtherColorsAndOtherSizes() {
+    var lights = Fill(ImageEffect.Air).Lights.ToArray();
+    Assert.True(lights.Length >= 3);
+    Assert.Equal(lights.Length, lights.Select(light => light.Radius).Distinct().Count());
+    Assert.Equal(lights.Length, lights.Select(light => light.Color / light.Color.Length()).Distinct().Count());
+  }
+
+  [Fact]
+  public void TheSunAndTheLanternsAreTurnedOffByThemselves() {
+    _stage.HasSun = false;
+    var dark = Fill(ImageEffect.Air);
+    Assert.Equal(Vector3.Zero, dark.SunColor);
+    Assert.NotEmpty(dark.Lights.ToArray());
+    (_stage.HasSun, _stage.HasLanterns) = (true, false);
+    var day = Fill(ImageEffect.Air);
+    Assert.NotEqual(Vector3.Zero, day.SunColor);
+    Assert.Empty(day.Lights.ToArray());
+    Assert.Equal(dark.GetInstances(_lamp).Length, day.GetInstances(_lamp).Length);
   }
 
   [Fact]

@@ -15,7 +15,7 @@ public static class Markers {
 
   private readonly static Vector4[] _colors = [
     new(0.55f, 0.6f, 0.68f, 1), new(1, 0.7f, 0.3f, 1), new(0.6f, 0.8f, 0.95f, 1), new(0.6f, 0.9f, 0.55f, 1),
-    new(0.95f, 0.5f, 0.6f, 1)
+    new(0.95f, 0.5f, 0.6f, 1), new(0.95f, 0.92f, 0.7f, 1)
   ];
 
   /// <summary>Opaque line that never changes, to see that no effect reaches the overlay.</summary>

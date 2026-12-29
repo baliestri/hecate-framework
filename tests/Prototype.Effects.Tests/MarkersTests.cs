@@ -12,12 +12,13 @@ public sealed class MarkersTests {
     var mix = new EffectMix(ImageEffect.Fog, 40);
     mix.Toggle(ImageEffect.DepthOfField);
     mix.Toggle(ImageEffect.ColorGrading);
+    mix.Toggle(ImageEffect.Air);
     var before = Draw(mix);
     mix.Toggle(ImageEffect.Bloom);
     var after = Draw(mix);
     Assert.All(before[1..], marker => Assert.Equal(0, marker.Thickness));
     Assert.Equal(before[^1].Area.Right, before[0].Area.Right);
-    Assert.Equal([0, 2, 0, 0, 0], after[1..].Select(marker => marker.Thickness));
+    Assert.Equal([0, 2, 0, 0, 0, 0], after[1..].Select(marker => marker.Thickness));
     // The line is opaque and does not change, so that an image with an effect can be compared with one without it.
     Assert.Equal(before[0], after[0]);
     Assert.Equal(1, after[0].Color.W);

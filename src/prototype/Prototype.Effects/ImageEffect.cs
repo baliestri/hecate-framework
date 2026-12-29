@@ -18,5 +18,8 @@ public enum ImageEffect {
   DepthOfField,
 
   /// <summary>A street with grays, with every hue, and with lamps.</summary>
-  ColorGrading
+  ColorGrading,
+
+  /// <summary>Walls that let the sun pass in some places, lanterns in the shade, and towers taller than the air.</summary>
+  Air
 }
