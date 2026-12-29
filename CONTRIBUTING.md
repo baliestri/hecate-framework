@@ -133,6 +133,8 @@ Tests do not open a window. Depending on what you touched, also look at the resu
 Include the SDK version (`dotnet --version`), the version of Windows, the graphics card for anything that is drawn, and
 the smallest steps that reproduce the problem.
 
+Do not open an issue for a vulnerability: report it in private, as the [security policy](SECURITY.md) says.
+
 ## License
 
 By contributing, you agree that your contributions are licensed under the [zlib/libpng License](LICENSE.md).
