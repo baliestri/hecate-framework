@@ -1,0 +1,19 @@
+name: Setup devenv
+description: Installs Nix and devenv, which bring the tools that devenv.nix lists, at the versions of devenv.lock.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Nix
+      uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      with:
+        github_access_token: ${{ github.token }}
+
+    - name: Use the binary cache of devenv
+      uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      with:
+        name: devenv
+
+    - name: Install devenv
+      shell: bash
+      run: nix profile add nixpkgs#devenv
