@@ -5,6 +5,7 @@ cbuffer Camera : register(b0, space1) {
 
 #define LIGHTS_REGISTER t2
 #define CELLS_REGISTER t3
+#include "Focus.hlsl"
 #include "Fog.hlsl"
 #include "Lighting.hlsl"
 #include "Thin.hlsl"
@@ -81,4 +82,9 @@ float4 PSMain(VertexOutput input) : SV_Target0 {
   // The only place where the color is multiplied by the opacity.
   float4 color = float4(input.color.rgb * (light + input.color.a), 1) * input.opacity;
   return AddFog(color, FogColor.rgb, GetTransmittance(input.world, FogColor, FogPlane));
+}
+
+// The same with how much it is blurred.
+FocusedColor PSFocused(VertexOutput input) {
+  return AddBlur(PSMain(input), GetBlur(input.world, FocusPlane, FocusSettings));
 }

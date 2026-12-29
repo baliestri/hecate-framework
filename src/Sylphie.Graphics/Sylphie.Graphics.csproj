@@ -19,6 +19,7 @@
     <ShaderSource Include="Shaders/*.hlsl" />
     <Shader Include="Scene.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Scene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMain" />
+    <Shader Include="FocusedScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSFocused" />
     <Shader Include="Depth.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSDepth" />
     <Shader Include="Depth.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSDepth" />
     <Shader Include="Thin.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSThin" />
@@ -28,8 +29,11 @@
     <Shader Include="Billboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="FoggyBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFoggy" />
     <Shader Include="FoggyBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFoggy" />
+    <Shader Include="FocusedBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFocused" />
+    <Shader Include="FocusedBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFocused" />
     <Shader Include="Card.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Card.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSMain" />
+    <Shader Include="FocusedCard.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSFocused" />
     <Shader Include="CardShadow.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSShadow" />
     <Shader Include="CardShadow.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSShadow" />
     <Shader Include="CardOcclusion.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSOcclusion" />
@@ -40,6 +44,12 @@
     <Shader Include="Blur.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSBlur" />
     <Shader Include="Composite.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSComposite" />
     <Shader Include="GradedComposite.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSGradedComposite" />
+    <Shader Include="Reduce.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSReduce" />
+    <Shader Include="Reach.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSReach" />
+    <Shader Include="Spread.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSSpread" />
+    <Shader Include="Disc.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSDisc" />
+    <Shader Include="Fill.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSFill" />
+    <Shader Include="Focus.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSFocus" />
     <Shader Include="Overlay.vert" Source="Shaders/Overlay.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Overlay.frag" Source="Shaders/Overlay.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <None Include="@(Shader->'$(ShaderOutput)%(Identity).dxil')" Link="Shaders/%(Filename)%(Extension)"

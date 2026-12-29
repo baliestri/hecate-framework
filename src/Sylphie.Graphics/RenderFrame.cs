@@ -84,6 +84,19 @@ public sealed class RenderFrame {
     }
   }
 
+  /// <summary>Blur of what is closer or farther than what matters.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">A value is negative or is not finite.</exception>
+  public DepthOfField DepthOfField {
+    get;
+    set
+    {
+      VerifyAmount(value.Distance, nameof(value));
+      VerifyAmount(value.Range, nameof(value));
+      VerifyAmount(value.Strength, nameof(value));
+      field = value;
+    }
+  }
+
   /// <summary>Changes of the colors of the whole scene, but not of the overlay.</summary>
   /// <exception cref="ArgumentOutOfRangeException">A value is out of the limits that it has.</exception>
   public ColorGrading ColorGrading {

@@ -1,3 +1,4 @@
+#include "Focus.hlsl"
 #include "Fog.hlsl"
 #include "Region.hlsl"
 
@@ -8,6 +9,8 @@ cbuffer Camera : register(b0, space1) {
   float4 Up; // xyz: top of the screen, in the world
   float4 FogColor; // a: density
   float4 FogPlane; // Meters from the start of the fog
+  float4 FocusPlane; // Meters from the focus
+  float4 FocusSettings; // For GetBlur
 };
 
 Texture2D<float4> Image : register(t0, space2);
@@ -31,6 +34,11 @@ struct BillboardOutput {
 struct FoggyOutput {
   BillboardOutput billboard;
   nointerpolation float4 fog : TEXCOORD3; // rgb: color, a: transmittance
+};
+
+struct FocusedOutput {
+  FoggyOutput foggy;
+  nointerpolation float2 blur : TEXCOORD4;
 };
 
 BillboardOutput VSMain(BillboardInput input) {
@@ -66,4 +74,16 @@ FoggyOutput VSFoggy(BillboardInput input) {
 
 float4 PSFoggy(FoggyOutput input) : SV_Target0 {
   return AddFog(PSMain(input.billboard), input.fog.rgb, input.fog.a);
+}
+
+// The same with how much it is blurred.
+FocusedOutput VSFocused(BillboardInput input) {
+  FocusedOutput output;
+  output.foggy = VSFoggy(input);
+  output.blur = GetBlur(input.place.xyz, FocusPlane, FocusSettings);
+  return output;
+}
+
+FocusedColor PSFocused(FocusedOutput input) {
+  return AddBlur(PSFoggy(input.foggy), input.blur);
 }

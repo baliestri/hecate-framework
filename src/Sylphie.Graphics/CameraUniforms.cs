@@ -14,4 +14,5 @@ internal struct CameraUniforms {
   internal Vector4 Right;
   internal Vector4 Up;
   internal FogUniforms Fog;
+  internal FocusUniforms Focus;
 }

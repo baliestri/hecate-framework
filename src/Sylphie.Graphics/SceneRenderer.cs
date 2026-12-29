@@ -15,6 +15,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private readonly BillboardBuffer _billboards;
   private readonly CardBuffer _cards;
   private readonly GpuDevice _device;
+  private readonly FocusTargets _focus;
   private readonly InstanceBuffer _instances;
   private readonly LightBuffer _lights;
   private readonly MeshStore _meshes;
@@ -44,6 +45,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _meshes = new MeshStore(device);
     _instances = new InstanceBuffer(device, mesh => _meshes[mesh].Bounds);
     _overlay = new OverlayPass(device);
+    _focus = new FocusTargets(device);
     _targets = new RenderTargets(device);
     _device.AttachRenderer();
     try {
@@ -81,6 +83,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _lights.Dispose();
     _meshes.Dispose();
     _overlay.Dispose();
+    _focus.Dispose();
     _targets.Dispose();
     _pipelines?.Dispose();
     _pipelines = null;
