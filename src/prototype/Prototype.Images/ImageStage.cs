@@ -266,7 +266,7 @@ public sealed class ImageStage {
     }
 
     var flicker = 1 + 0.1f * MathF.Sin(_time * 11) + 0.07f * MathF.Sin(_time * 27 + 1);
-    AddLight(frame, new Vector3(0, 1, 0), 0xFF9A40, 11 * flicker, 8);
+    AddLight(frame, new Vector3(0, 1, 0), 0xFF9A40, 8 * flicker, 8);
     foreach (var emitter in _emitters) ParticleExtractor.Extract(emitter, frame, GetImage(Picture.Glow));
   }
 
