@@ -26,7 +26,8 @@ try {
   var camera = CreateCamera(options.Zoom);
   camera.Turn(options.Turns);
   camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
-  var mix = new EffectMix(shown, camera.Distance, options.AmbientOcclusion, options.Bloom, options.Fog);
+  var mix = new EffectMix(shown, camera.Distance, options.AmbientOcclusion, options.Bloom, options.Fog,
+    options.DepthOfField, options.ColorGrading);
 
   if (options.Capture is { } path) {
     PrepareFrame(new Vector2(options.Width, options.Height));
@@ -34,7 +35,8 @@ try {
     return 0;
   }
 
-  Console.WriteLine("1, 2, 3: scenes of occlusion, bloom, fog. O, B, F: turn each effect on and off. " +
+  Console.WriteLine("1 to 5: scenes of occlusion, bloom, fog, focus, and colors. " +
+                    "O, B, F, D, G: turn each effect on and off. " +
                     "Z, X: make the effect of the scene weaker and stronger. Arrows: move. Q, E: turn. Wheel: zoom. " +
                     "Escape: close.");
   var input = new InputState();
@@ -73,6 +75,10 @@ try {
     if (input.WasPressed(Key.B)) { mix.Toggle(ImageEffect.Bloom); }
 
     if (input.WasPressed(Key.F)) { mix.Toggle(ImageEffect.Fog); }
+
+    if (input.WasPressed(Key.D)) { mix.Toggle(ImageEffect.DepthOfField); }
+
+    if (input.WasPressed(Key.G)) { mix.Toggle(ImageEffect.ColorGrading); }
 
     if (input.WasPressed(Key.Q)) { camera.Turn(-1); }
 

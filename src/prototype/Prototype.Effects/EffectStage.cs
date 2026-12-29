@@ -16,6 +16,8 @@ public sealed class EffectStage {
     0xFF3B1F, 0xFF6A1F, 0xFF9A2A, 0xFFC23C, 0xFFE27A, 0xF4F0E6, 0xBFD8FF, 0x7FB2FF, 0x4F8BFF
   ];
 
+  private readonly static uint[] _hues = [0xD8342A, 0xE08A2C, 0xE5CF3A, 0x3FA34D, 0x2FA7A0, 0x2D55C8, 0x8A3FB5];
+
   private readonly MeshId _ball;
   private readonly MeshId _box;
   private readonly ImageId _image;
@@ -38,6 +40,7 @@ public sealed class EffectStage {
   public static float GetDefaultZoom(ImageEffect effect)
     => effect switch {
       ImageEffect.Occlusion or ImageEffect.Bloom => 5,
+      ImageEffect.ColorGrading => 3,
       var _ => -3
     };
 
@@ -53,6 +56,12 @@ public sealed class EffectStage {
         break;
       case ImageEffect.Fog:
         FillFog(frame);
+        break;
+      case ImageEffect.DepthOfField:
+        FillDepthOfField(frame);
+        break;
+      case ImageEffect.ColorGrading:
+        FillColorGrading(frame);
         break;
       default:
         throw new ArgumentOutOfRangeException(nameof(effect), effect, "There is no such scene.");
@@ -111,6 +120,71 @@ public sealed class EffectStage {
 
       AddTogether(frame, turn);
     }
+  }
+
+  /// <summary>A floor with squares, for the blur to be seen along it, and one of each kind of thing in a cross over it.</summary>
+  private void FillDepthOfField(RenderFrame frame) {
+    const int SQUARES = 12;
+    SetLight(frame, 1, new Vector3(0.42f, 0.44f, 0.58f), new Vector3(0.3f, 0.21f, 0.16f));
+    AddBox(frame, 0x6A7D62, new Vector3(0, -1, 0), new Vector3(GROUND, 1, GROUND));
+    for (var x = -SQUARES; x <= SQUARES; x++) {
+      for (var z = -SQUARES; z <= SQUARES; z++)
+        if ((x + z) % 2 == 0) {
+          AddBox(frame, 0xD8CDB4, new Vector3(x * 1.5f, 0, z * 1.5f), new Vector3(1.5f, 0.02f, 1.5f));
+        }
+    }
+
+    AddBox(frame, 0xE9E2D4, Vector3.Zero, new Vector3(1.2f, 2.4f, 1.2f));
+    AddMesh(frame, _ball, Color(0xE07A4F), new Vector3(0, 2.9f, 0), Vector3.One);
+    for (var quarter = 0; quarter < 4; quarter++) {
+      var turn = Matrix4x4.CreateRotationY(quarter * MathF.PI / 2);
+      AddLine(frame, turn, 6.5f);
+      AddLine(frame, turn, 12);
+    }
+  }
+
+  /// <summary>One of each kind of thing, side by side in front of one of the four places of the camera.</summary>
+  private void AddLine(RenderFrame frame, Matrix4x4 turn, float distance) {
+    AddBox(frame, 0xE07A4F, Beside(-2.2f), new Vector3(0.9f, 1.8f, 0.9f));
+    AddTree(frame, Beside(-1.1f), 2.2f, 1);
+    AddMesh(frame, _box, Color(0x4FA3D8) with { W = 0.5f }, Beside(0), new Vector3(0.9f, 1.8f, 0.9f));
+    AddTree(frame, Beside(1.1f), 2.2f, 0.5f);
+    AddSmoke(frame, Beside(2.2f) + new Vector3(0, 1.1f, 0), 1.8f);
+    for (var spark = 0; spark < 9; spark++)
+      AddGlow(frame, Beside(2.9f + spark % 3 * 0.25f) + new Vector3(0, 0.5f + spark * 0.15f, 0), 0.25f);
+
+    Vector3 Beside(float across) {
+      var toward = Vector3.Normalize(new Vector3(1, 0, 1));
+      return Vector3.Transform(toward * distance + new Vector3(toward.X, 0, -toward.Z) * across, turn);
+    }
+  }
+
+  /// <summary>Houses in the light of a day, over a line of grays and one of hues, with lamps that are always on.</summary>
+  private void FillColorGrading(RenderFrame frame) {
+    SetLight(frame, 1, new Vector3(0.42f, 0.44f, 0.58f), new Vector3(0.3f, 0.21f, 0.16f));
+    AddBox(frame, 0x6F8F5A, new Vector3(0, -1, 0), new Vector3(GROUND, 1, GROUND));
+    var across = Vector3.Normalize(new Vector3(1, 0, -1));
+    var toward = Vector3.Normalize(new Vector3(1, 0, 1));
+    for (var index = 0; index < 7; index++) {
+      var side = across * ((index - 3) * 1.2f);
+      var gray = (uint)(index * 42);
+      AddBox(frame, gray << 16 | gray << 8 | gray, toward * 5 + side, new Vector3(0.8f, 0.5f, 0.8f));
+      AddBox(frame, _hues[index], toward * 3.6f + side, new Vector3(0.8f, 0.5f, 0.8f));
+    }
+
+    for (var index = 0; index < 3; index++) {
+      var place = across * ((index - 1) * 4.2f) - toward * 1.5f;
+      AddBox(frame, 0xE9DCC3, place, new Vector3(2.2f, 2, 2.2f));
+      AddBox(frame, _hues[index * 2], place + new Vector3(0, 2, 0), new Vector3(2.6f, 0.5f, 2.6f));
+      AddTree(frame, place + across * 2.1f, 2.4f, 1);
+      AddLamp(frame, place + toward * 2.1f + new Vector3(0, 0.9f, 0));
+    }
+  }
+
+  private void AddLamp(RenderFrame frame, Vector3 place) {
+    var color = Color(0xFFB45A).AsVector3();
+    AddMesh(frame, _lamp, new Vector4(color * 4, 1), place, new Vector3(0.35f));
+    frame.AddLight(new PointLight(place + new Vector3(0, 0.3f, 0), 4, color * 3));
   }
 
   /// <summary>One of each kind of thing, in a line that crosses the view and is farther in each ring.</summary>

@@ -100,6 +100,8 @@ A row is added in the same change that makes a showcase use what it describes.
 | Emission and tone mapping                                                                                 | [Lighting](lighting/Home.md)   |
 | [Ambient occlusion and bloom](../Graphics.md#effects-of-the-image), with other values and turned off      | [Effects](effects/Home.md)     |
 | [Fog](../Graphics.md#fog) on what is opaque, transparent, and added                                       | [Effects](effects/Home.md)     |
+| [Depth of field](../Graphics.md#depth-of-field) on what is opaque, transparent, and added                 | [Effects](effects/Home.md)     |
+| [Color grading](../Graphics.md#color-grading), little by little and turned off                            | [Effects](effects/Home.md)     |
 | [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent        | [Particles](particles/Home.md) |
 | [Images](../Graphics.md#images) of the scene, with several pictures in one                                | [Particles](particles/Home.md) |
 | [Billboards that stand and that are fixed](../Graphics.md#facing)                                         | [Images](images/Home.md)       |
@@ -158,6 +160,6 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Extraction](../Engine.md#extraction) of the canvas to a frame           | [Interface](interface/Home.md) |
 | [Extraction](../Engine.md#extraction) of particles to a frame            | [Particles](particles/Home.md) |
 | [Camera](../Engine.md#camera): the view, turns, and zoom                 | [Lighting](lighting/Home.md)   |
-| The distance of the camera, for the fog                                  | [Effects](effects/Home.md)     |
+| The distance of the camera, for the fog and the depth of field           | [Effects](effects/Home.md)     |
 | The right of the camera, for sounds                                      | [Audio](audio/Home.md)         |
 | [Picking](../Engine.md#picking): from the screen to the ground, and back | [Scene](scene/Home.md)         |

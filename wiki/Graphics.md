@@ -366,6 +366,8 @@ makes a scene look like a miniature. It is off in a new frame, and has no defaul
 frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f);
 ```
 
+![Boxes, trees, glass, smoke, and sparks that are sharp across the center and blurred before it and after it](prototypes/effects/focus.png)
+
 | Value      | Meaning                                                                                              |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
 | `Distance` | Distance from the camera, in meters, of what is sharp, in the direction that the camera looks        |
@@ -406,6 +408,8 @@ Color grading changes the colors of the whole image, for a time of the day or a 
 frame.ColorGrading = new ColorGrading(Exposure: -1, Contrast: 0.15f, Saturation: -0.2f,
   Tint: LinearColor.FromRgb(0x86A8FF) with { W = 0.8f });
 ```
+
+![The same street in the light of a day and in the blue of a night](prototypes/effects/grading.png)
 
 | Value        | From, to | Does                                                                                            |
 | ------------ | -------- | ----------------------------------------------------------------------------------------------- |

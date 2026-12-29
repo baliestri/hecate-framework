@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Numerics;
 using Sylphie.Graphics;
 
 namespace Prototype.Effects.Tests;
@@ -13,33 +14,49 @@ public sealed class EffectOptionsTests {
     Assert.Null(options.AmbientOcclusion);
     Assert.Null(options.Bloom);
     Assert.Null(options.Fog);
+    Assert.Null(options.DepthOfField);
+    Assert.Null(options.ColorGrading);
   }
 
   [Fact]
   public void ReadsEveryOption() {
     var options = EffectOptions.Parse([
       "--size", "1920x1080", "--preset", "fog", "--occlusion", "0.5,2", "--bloom", "0.8,1", "--fog", "0.1,-5",
+      "--focus", "38,2,0.5", "--grading", "-0.5,0.2,-1,FF0000,0.4",
       "--turns", "3", "--zoom", "-1.5", "--capture", "fog.png", "--benchmark", "15"
     ]);
     Assert.Equal((1920, 1080, ImageEffect.Fog), (options.Width, options.Height, options.Preset));
     Assert.Equal(new AmbientOcclusion(0.5f, 2), options.AmbientOcclusion);
     Assert.Equal(new Bloom(0.8f, 1), options.Bloom);
     Assert.Equal(new Fog(EffectMix.FogColor, 0.1f, -5), options.Fog);
+    Assert.Equal(new DepthOfField(38, 2, 0.5f), options.DepthOfField);
+    Assert.Equal(new ColorGrading(-0.5f, 0.2f, -1, new Vector4(1, 0, 0, 0.4f)), options.ColorGrading);
     Assert.Equal((3, -1.5f, "fog.png", 15), (options.Turns, options.Zoom, options.Capture, options.BenchmarkSeconds));
   }
 
   [Fact]
   public void TurnsEffectsOff() {
-    var options = EffectOptions.Parse(["--occlusion", "off", "--bloom", "off", "--fog", "off"]);
+    var options = EffectOptions.Parse([
+      "--occlusion", "off", "--bloom", "off", "--fog", "off", "--focus", "off", "--grading", "off"
+    ]);
     Assert.Equal(AmbientOcclusion.Disabled, options.AmbientOcclusion);
     Assert.Equal(Bloom.Disabled, options.Bloom);
     Assert.Equal(Fog.Disabled, options.Fog);
+    Assert.Equal(DepthOfField.Disabled, options.DepthOfField);
+    Assert.Equal(ColorGrading.Disabled, options.ColorGrading);
   }
+
+  [Fact]
+  public void TheTintOfTheColorsIsOptional()
+    => Assert.Equal(new ColorGrading(1, 0, 0.5f, Vector4.Zero),
+      EffectOptions.Parse(["--grading", "1,0,0.5"]).ColorGrading);
 
   [Theory]
   [InlineData("occlusion", ImageEffect.Occlusion)]
   [InlineData("bloom", ImageEffect.Bloom)]
   [InlineData("fog", ImageEffect.Fog)]
+  [InlineData("focus", ImageEffect.DepthOfField)]
+  [InlineData("grading", ImageEffect.ColorGrading)]
   public void ReadsEachPreset(string value, ImageEffect expected)
     => Assert.Equal(expected, EffectOptions.Parse(["--preset", value]).Preset);
 
@@ -56,6 +73,18 @@ public sealed class EffectOptionsTests {
   [InlineData("--fog", "-0.1,40")]
   [InlineData("--fog", "0.1,NaN")]
   [InlineData("--fog", "OFF")]
+  [InlineData("--focus", "40,2")]
+  [InlineData("--focus", "-1,2,1")]
+  [InlineData("--focus", "40,-2,1")]
+  [InlineData("--focus", "40,2,-1")]
+  [InlineData("--grading", "1,0")]
+  [InlineData("--grading", "11,0,0")]
+  [InlineData("--grading", "0,1.1,0")]
+  [InlineData("--grading", "0,0,-1.1")]
+  [InlineData("--grading", "0,0,0,FF0000")]
+  [InlineData("--grading", "0,0,0,FF00,0.5")]
+  [InlineData("--grading", "0,0,0,GG0000,0.5")]
+  [InlineData("--grading", "0,0,0,FF0000,1.1")]
   [InlineData("--turns", "-1")]
   [InlineData("--zoom", "far")]
   [InlineData("--benchmark", "0")]
