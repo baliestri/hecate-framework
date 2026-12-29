@@ -23,15 +23,38 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # A pull request run checks out the merge commit, whose first parent is the base branch. Every other run has no base
+  # and checks the whole solution, including the one before a release.
+  CHANGES_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+
 jobs:
+  changes:
+    name: Find what to run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      inspect: ${{ steps.changes.outputs.inspect }}
+      linux: ${{ steps.changes.outputs.linux }}
+      windows: ${{ steps.changes.outputs.windows }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Compare the changed paths
+        id: changes
+        run: ./.github/scripts/changes.sh "$CHANGES_BASE"
+
+  # The lint always runs, because it covers files of every kind and is fast.
   quality:
     name: Lint, formatting & inspection
+    needs: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      # A pull request run checks out the merge commit, whose first parent is the base branch. Every other run has no
-      # base and checks the whole solution, including the one before a release.
-      CHANGES_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,19 +70,25 @@ jobs:
         run: devenv tasks run sylphie:lint
 
       - name: Restore
+        if: needs.changes.outputs.inspect == 'true'
         run: devenv shell -- bash -c 'dotnet tool restore && dotnet restore Sylphie.slnx --locked-mode'
 
       - name: Build (Debug)
+        if: needs.changes.outputs.inspect == 'true'
         run: devenv shell -- dotnet build Sylphie.slnx -c Debug --no-restore
 
       - name: Run ReSharper InspectCode
+        if: needs.changes.outputs.inspect == 'true'
         run: devenv shell -- ./.github/scripts/inspect.sh "$CHANGES_BASE"
 
       - name: Verify ReSharper CleanupCode formatting
+        if: needs.changes.outputs.inspect == 'true'
         run: devenv shell -- ./.github/scripts/verify-formatting.sh "$CHANGES_BASE"
 
   linux:
     name: Build & tests (linux-x64)
+    needs: changes
+    if: needs.changes.outputs.linux == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -89,6 +118,8 @@ jobs:
 
   windows:
     name: Build & tests (win-x64)
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
     runs-on: windows-2025
     timeout-minutes: 30
     steps:

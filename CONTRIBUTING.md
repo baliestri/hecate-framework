@@ -83,7 +83,7 @@ Run `devenv tasks run sylphie:validate`, or these commands in order, which look 
 ```bash
 dotnet tool restore
 dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Sylphie.slnx
-git ls-files -z '*.md' | xargs -0 oxfmt --write
+git ls-files -z --cached --others --exclude-standard -- '*.md' ':(exclude)CHANGELOG.md' | xargs -0 oxfmt --write
 dotnet jb inspectcode Sylphie.slnx --stdout --format=Text
 dotnet build Sylphie.slnx
 dotnet test --solution Sylphie.slnx
@@ -108,14 +108,18 @@ Tests do not open a window. Depending on what you touched, also look at the resu
 
 Every pull request to `develop` or `main` runs [`ci.yml`](.github/workflows/ci.yml):
 
-| Job                           | On      | Does                                                                            |
-| ----------------------------- | ------- | ------------------------------------------------------------------------------- |
-| Lint, formatting & inspection | Ubuntu  | `sylphie:lint`, and the inspection and the cleanup of changed C# files          |
-| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases |
-| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                        |
+| Job                           | On      | Does                                                                            | Runs for                                                           |
+| ----------------------------- | ------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Find what to run              | Ubuntu  | Compares the changed paths                                                      | Every change                                                       |
+| Lint, formatting & inspection | Ubuntu  | `sylphie:lint`, and the inspection and the cleanup of changed C# files          | Every change, but only the lint without C# files                   |
+| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases | Code, devenv, and the pages of the showcases, which the tests read |
+| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                        | Code                                                               |
 
-The validation before a release, and a run started by hand, inspect and clean the whole solution. A finding in a file
-that the pull request did not touch only appears there.
+[`changes.sh`](.github/scripts/changes.sh) says which paths need what. One that it does not list needs both builds, so
+list only what they do not read.
+
+The validation before a release, and a run started by hand, do everything, and inspect and clean the whole solution. A
+finding in a file that the pull request did not touch only appears there.
 
 The restore also audits the NuGet packages, and a known vulnerability fails it. The runners have no GPU, so nothing opens
 a window: the checks by eye above are still needed.

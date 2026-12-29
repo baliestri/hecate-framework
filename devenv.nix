@@ -18,21 +18,27 @@ let
     fi
   '';
 
+  # Lists the files that match, new ones that were not added to git included, for `xargs -0`.
+  listFiles = patterns: "git ls-files -z --cached --others --exclude-standard -- ${patterns}";
+  markdown = listFiles "'*.md' ':(exclude)CHANGELOG.md'";
+  python = listFiles "'*.py'";
+  shell = listFiles "'*.sh'";
+
   commands = {
     build = "dotnet build ${solution}";
     test = "dotnet test --solution ${solution}";
     format = ''
       ${onChangedFiles ''dotnet jb cleanupcode --profile="Built-in: Full Cleanup" --include="$changed" ${solution}''}
-      git ls-files -z '*.md' ':(exclude)CHANGELOG.md' | xargs -0 -r oxfmt --write
+      ${markdown} | xargs -0 -r oxfmt --write
     '';
     inspect = onChangedFiles ''dotnet jb inspectcode ${solution} --include="$changed" --stdout --format=Text'';
     lint = ''
       actionlint
-      git ls-files -z '*.sh' | xargs -0 -r shellcheck
-      git ls-files -z '*.sh' | xargs -0 -r shfmt --diff --indent 2
-      git ls-files -z '*.py' | xargs -0 -r ruff check --no-cache
-      git ls-files -z '*.py' | xargs -0 -r ruff format --no-cache --check --line-length 120
-      git ls-files -z '*.md' ':(exclude)CHANGELOG.md' | xargs -0 -r oxfmt --check
+      ${shell} | xargs -0 -r shellcheck
+      ${shell} | xargs -0 -r shfmt --diff --indent 2
+      ${python} | xargs -0 -r ruff check --no-cache
+      ${python} | xargs -0 -r ruff format --no-cache --check --line-length 120
+      ${markdown} | xargs -0 -r oxfmt --check
     '';
   };
 
