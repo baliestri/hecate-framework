@@ -130,7 +130,7 @@ public sealed class FogTests {
       frame.Bloom = Bloom.Default;
       frame.Fog = new Fog(_color, 0.1f, 40);
       _ = FogUniforms.Create(frame);
-      _ = PostUniforms.Create(frame);
+      _ = PostUniforms.Create(frame, frame.Projection);
       _ = frame.Fog.CoverBackground(_background, frame.Projection);
     }
   }

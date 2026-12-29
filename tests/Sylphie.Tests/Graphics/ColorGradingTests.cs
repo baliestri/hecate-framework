@@ -52,7 +52,7 @@ public sealed class ColorGradingTests {
 
   [Fact]
   public void GivesTheShaderWhatItMultiplies() {
-    var uniforms = PostUniforms.Create(new RenderFrame { ColorGrading = _warm });
+    var uniforms = PostUniforms.Create(new RenderFrame { ColorGrading = _warm }, Matrix4x4.Identity);
     Assert.Equal(new Vector4(_warm.GetFilter(), 0), uniforms.Filter);
     Assert.Equal(new Vector4(1.1f, 0.8f, 0, 0), uniforms.Grading);
   }
@@ -94,7 +94,7 @@ public sealed class ColorGradingTests {
     var before = GC.GetAllocatedBytesForCurrentThread();
     for (var index = 0; index < 100; index++) {
       frame.ColorGrading = _warm with { Exposure = index / 100f };
-      _ = PostUniforms.Create(frame);
+      _ = PostUniforms.Create(frame, frame.Projection);
     }
 
     Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);

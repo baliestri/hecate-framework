@@ -44,6 +44,7 @@
     <Shader Include="Blur.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSBlur" />
     <Shader Include="Composite.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSComposite" />
     <Shader Include="GradedComposite.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSGradedComposite" />
+    <Shader Include="Stretch.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSStretch" />
     <Shader Include="Reduce.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSReduce" />
     <Shader Include="Reach.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSReach" />
     <Shader Include="Spread.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSSpread" />

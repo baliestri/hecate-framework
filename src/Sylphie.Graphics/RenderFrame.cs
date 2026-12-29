@@ -28,6 +28,9 @@ public sealed class RenderFrame {
   /// <summary>Matrix that takes points from the camera to the screen.</summary>
   public Matrix4x4 Projection { get; set; } = Matrix4x4.Identity;
 
+  /// <summary>Size at which the scene and its effects are drawn. The overlay always has the one of the window.</summary>
+  public SceneResolution Resolution { get; set; }
+
   /// <summary>Unit vector from the scene to the sun.</summary>
   public Vector3 SunDirection { get; set; } = Vector3.Normalize(new Vector3(0.35f, 0.85f, 0.4f));
 

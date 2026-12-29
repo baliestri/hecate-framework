@@ -60,6 +60,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       GradedComposite = CreateFullscreen("GradedComposite.frag", "PSGradedComposite\0"u8, 2, windowFormat);
       CaptureGradedComposite =
         CreateFullscreen("GradedComposite.frag", "PSGradedComposite\0"u8, 2, FrameCapture.FORMAT);
+      Stretch = CreateFullscreen("Stretch.frag", "PSStretch\0"u8, 1, windowFormat);
+      CaptureStretch = CreateFullscreen("Stretch.frag", "PSStretch\0"u8, 1, FrameCapture.FORMAT);
       Overlay = CreateOverlay(windowFormat);
       CaptureOverlay = CreateOverlay(FrameCapture.FORMAT);
     }
@@ -114,14 +116,20 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   internal SDL_GPUGraphicsPipeline* BloomBlur { get; private set; }
   internal SDL_GPUGraphicsPipeline* Composite { get; private set; }
 
-  /// <summary>Same as <see cref="Composite" />, in the format of a captured image.</summary>
+  /// <summary>Same as <see cref="Composite" />, in the format of a captured image and of a scene to stretch.</summary>
   internal SDL_GPUGraphicsPipeline* CaptureComposite { get; private set; }
 
   /// <summary>Same as <see cref="Composite" />, for a frame that changes the colors.</summary>
   internal SDL_GPUGraphicsPipeline* GradedComposite { get; private set; }
 
-  /// <summary>Same as <see cref="GradedComposite" />, in the format of a captured image.</summary>
+  /// <summary>Same as <see cref="GradedComposite" />, in the format of a captured image and of a scene to stretch.</summary>
   internal SDL_GPUGraphicsPipeline* CaptureGradedComposite { get; private set; }
+
+  /// <summary>Takes a scene with fewer pixels than the window to it.</summary>
+  internal SDL_GPUGraphicsPipeline* Stretch { get; private set; }
+
+  /// <summary>Same as <see cref="Stretch" />, in the format of a captured image.</summary>
+  internal SDL_GPUGraphicsPipeline* CaptureStretch { get; private set; }
 
   internal SDL_GPUGraphicsPipeline* Overlay { get; private set; }
 
@@ -144,6 +152,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(CaptureComposite);
     Release(GradedComposite);
     Release(CaptureGradedComposite);
+    Release(Stretch);
+    Release(CaptureStretch);
     Release(Overlay);
     Release(CaptureOverlay);
     Release(Reduce);
@@ -154,7 +164,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(Focus);
     Depth = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = GradedComposite = null;
     CaptureGradedComposite = Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = CardShadow = null;
-    CardOcclusion = Reduce = Parts = Reach = Disc = Fill = Focus = null;
+    CardOcclusion = Reduce = Parts = Reach = Disc = Fill = Focus = Stretch = CaptureStretch = null;
   }
 
   internal void Release(SDL_GPUGraphicsPipeline* pipeline) {

@@ -12,27 +12,30 @@ public sealed unsafe partial class SceneRenderer {
   private void Record(SDL_GPUCommandBuffer* command, RenderFrame frame, SDL_GPUTexture* target, uint width, uint height,
     bool isCapture) {
     var start = Stopwatch.GetTimestamp();
-    var post = PostUniforms.Create(frame);
+    var area = SceneArea.Create(frame.Resolution, width, height);
+    var projection = area.Adjust(frame.Projection);
+    var post = PostUniforms.Create(frame, projection);
     _device.Statistics = default;
-    _targets.Resize(width, height);
-    _focus.Resize(width, height, frame.DepthOfField.IsEnabled);
+    _targets.Resize(area.Width, area.Height, area.IsStretched);
+    _focus.Resize(area.Width, area.Height, frame.DepthOfField.IsEnabled);
     _instances.Upload(command, frame);
     _billboards.Upload(command, frame, _instances.List);
     _lights.Upload(command, frame);
     _overlay.Upload(command, frame);
+    // With the projection of the frame, so that the shadows are the same at any resolution.
     var shadow = ShadowArea.Create(frame.View, frame.Projection, frame.SunDirection,
       _meshes.GetBounds(frame).Union(_instances.List.CardBounds), SHADOW_SIZE);
     _cards.Upload(command, frame, _instances.List, shadow);
     var camera = new CameraUniforms {
-      ViewProjection = frame.View * frame.Projection, LightViewProjection = shadow.ViewProjection,
+      ViewProjection = frame.View * projection, LightViewProjection = shadow.ViewProjection,
       Right = new Vector4(frame.View.M11, frame.View.M21, frame.View.M31, 0),
       Up = new Vector4(frame.View.M12, frame.View.M22, frame.View.M32, 0), Fog = FogUniforms.Create(frame),
       Focus = FocusUniforms.Create(frame)
     };
-    var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE, shadow, _lights.Grid);
+    var lighting = LightingUniforms.Create(frame, area.Width, area.Height, SHADOW_SIZE, shadow, _lights.Grid);
     DrawDepth(command, _shadow, shadow.ViewProjection, _pipelines!.ThinShadow, _pipelines.CardShadow,
       _instances.List.HasCasters);
-    if (frame.AmbientOcclusion.IsEnabled) { DrawOcclusion(command, camera.ViewProjection, post, width, height); }
+    if (frame.AmbientOcclusion.IsEnabled) { DrawOcclusion(command, camera.ViewProjection, post, area); }
 
     DrawScene(command, frame, camera, lighting);
     var scene = _targets.Resolved;
@@ -41,15 +44,22 @@ public sealed unsafe partial class SceneRenderer {
       scene = _focus.Focused;
     }
 
-    if (frame.Bloom.IsEnabled) { DrawBloom(command, post, scene); }
+    if (frame.Bloom.IsEnabled) { DrawBloom(command, post, scene, area.Scale); }
 
+    // A scene to stretch has the format of a capture.
     var composite = frame.ColorGrading.IsEnabled
-      ? isCapture ? _pipelines.CaptureGradedComposite : _pipelines.GradedComposite
-      : isCapture
+      ? isCapture || area.IsStretched ? _pipelines.CaptureGradedComposite : _pipelines.GradedComposite
+      : isCapture || area.IsStretched
         ? _pipelines.CaptureComposite
         : _pipelines.Composite;
-    DrawFullscreen(command, composite, target, post, scene, _linear,
+    DrawFullscreen(command, composite, area.IsStretched ? _targets.Finished : target, post, scene, _linear,
       frame.Bloom.IsEnabled ? _targets.Bloom : _noBloom);
+    if (area.IsStretched) {
+      post.Texel = new Vector4(area.Shown, 0, 0);
+      DrawFullscreen(command, isCapture ? _pipelines.CaptureStretch : _pipelines.Stretch, target, post,
+        _targets.Finished, frame.Resolution.Filter is ImageFilter.Nearest ? _nearest : _linear);
+    }
+
     _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _linear, width, height);
     _device.Statistics.Recording = Stopwatch.GetElapsedTime(start);
     Statistics = _device.Statistics;
@@ -120,19 +130,24 @@ public sealed unsafe partial class SceneRenderer {
     _lights.Bind(pass);
   }
 
-  private void DrawOcclusion(SDL_GPUCommandBuffer* command, Matrix4x4 viewProjection, PostUniforms post, uint width,
-    uint height) {
+  private void DrawOcclusion(SDL_GPUCommandBuffer* command, Matrix4x4 viewProjection, PostUniforms post,
+    in SceneArea area) {
     DrawDepth(command, _targets.SampledDepth, viewProjection, _pipelines!.ThinOcclusion, _pipelines.CardOcclusion,
       _instances.List.HasMasks);
     DrawFullscreen(command, _pipelines.Occlusion, _targets.Occlusion, post, _targets.SampledDepth, _nearest);
-    Blur(command, _pipelines.OcclusionBlur, _targets.Occlusion, _targets.OcclusionScratch, post, width, height);
+    Blur(command, _pipelines.OcclusionBlur, _targets.Occlusion, _targets.OcclusionScratch, post, area.Width,
+      area.Height);
   }
 
-  private void DrawBloom(SDL_GPUCommandBuffer* command, PostUniforms post, SDL_GPUTexture* scene) {
+  /// <param name="command">Where to record it.</param>
+  /// <param name="post">Values of the effects.</param>
+  /// <param name="scene">What glows.</param>
+  /// <param name="scale">Pixels of the scene for each one of the window, so that the glow has the same width in it.</param>
+  private void DrawBloom(SDL_GPUCommandBuffer* command, PostUniforms post, SDL_GPUTexture* scene, float scale) {
     DrawFullscreen(command, _pipelines!.Bright, _targets.Bloom, post, scene, _linear);
     for (var repeat = 0; repeat < 2; repeat++)
       Blur(command, _pipelines.BloomBlur, _targets.Bloom, _targets.BloomScratch, post, _targets.BloomWidth,
-        _targets.BloomHeight);
+        _targets.BloomHeight, scale);
   }
 
   /// <summary>Blurs what is out of focus, from the resolved scene to another texture of the same size.</summary>
@@ -154,10 +169,12 @@ public sealed unsafe partial class SceneRenderer {
     }
   }
 
-  /// <summary>Blurs a texture horizontally into the scratch texture, then vertically back into itself.</summary>
+  /// <summary>
+  ///   Blurs a texture horizontally into the scratch texture, then vertically back into itself. The step is in pixels.
+  /// </summary>
   private void Blur(SDL_GPUCommandBuffer* command, SDL_GPUGraphicsPipeline* pipeline, SDL_GPUTexture* texture,
-    SDL_GPUTexture* scratch, PostUniforms post, uint width, uint height) {
-    post.Texel = new Vector4(1f / width, 1f / height, 1, 0);
+    SDL_GPUTexture* scratch, PostUniforms post, uint width, uint height, float step = 1) {
+    post.Texel = new Vector4(step / width, step / height, 1, 0);
     DrawFullscreen(command, pipeline, scratch, post, texture, _linear);
     post.Texel = post.Texel with { Z = 0, W = 1 };
     DrawFullscreen(command, pipeline, texture, post, scratch, _linear);
