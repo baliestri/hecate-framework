@@ -34,7 +34,7 @@ public sealed class MeshRegistryTests {
     var (mesh, other) = (_registry.Add("mesh"), _registry.Add("other"));
     _registry.Remove(mesh);
     var error = Assert.Throws<ArgumentException>(() => _registry.Remove(mesh));
-    Assert.Contains("Mesh 0 ", error.Message, StringComparison.Ordinal);
+    Assert.Contains("mesh 0:", error.Message, StringComparison.Ordinal);
     Assert.Throws<ArgumentException>(() => _registry.Remove(new MeshId(-1)));
     Assert.Equal("other", _registry[other]);
   }

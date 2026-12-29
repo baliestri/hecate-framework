@@ -19,6 +19,7 @@
     <Project Path="src/Sylphie.Graphics/Sylphie.Graphics.csproj" />
     <Project Path="src/Sylphie.Input/Sylphie.Input.csproj" />
     <Project Path="src/Sylphie.Network/Sylphie.Network.csproj" />
+    <Project Path="src/Sylphie.Particles/Sylphie.Particles.csproj" />
     <Project Path="src/Sylphie.Platform/Sylphie.Platform.csproj" />
     <Project Path="src/Sylphie.UI/Sylphie.UI.csproj" />
   </Folder>
@@ -30,6 +31,7 @@
     <Project Path="src/prototype/Prototype.Interface/Prototype.Interface.csproj" />
     <Project Path="src/prototype/Prototype.Lighting/Prototype.Lighting.csproj" />
     <Project Path="src/prototype/Prototype.Network/Prototype.Network.csproj" />
+    <Project Path="src/prototype/Prototype.Particles/Prototype.Particles.csproj" />
     <Project Path="src/prototype/Prototype.Scene/Prototype.Scene.csproj" />
   </Folder>
   <Folder Name="/Tests/">
@@ -40,6 +42,7 @@
     <Project Path="tests/Prototype.Interface.Tests/Prototype.Interface.Tests.csproj" />
     <Project Path="tests/Prototype.Lighting.Tests/Prototype.Lighting.Tests.csproj" />
     <Project Path="tests/Prototype.Network.Tests/Prototype.Network.Tests.csproj" />
+    <Project Path="tests/Prototype.Particles.Tests/Prototype.Particles.Tests.csproj" />
     <Project Path="tests/Prototype.Scene.Tests/Prototype.Scene.Tests.csproj" />
     <Project Path="tests/Sylphie.Tests/Sylphie.Tests.csproj" />
   </Folder>

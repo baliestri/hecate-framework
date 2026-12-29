@@ -12,12 +12,14 @@ namespace Sylphie.Graphics;
 public sealed unsafe partial class SceneRenderer : IDisposable {
   private const uint SHADOW_SIZE = 4096;
   private readonly static Vector4 _settings = new(0.6f, 1.3f, 1.1f, 0.35f);
+  private readonly BillboardBuffer _billboards;
   private readonly GpuDevice _device;
   private readonly InstanceBuffer _instances;
   private readonly LightBuffer _lights;
   private readonly MeshStore _meshes;
   private readonly OverlayPass _overlay;
   private readonly RenderTargets _targets;
+  private ImageStore? _images;
   private bool _isDisposed;
   private SDL_GPUSampler* _linear;
   private SDL_GPUSampler* _nearest;
@@ -33,6 +35,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     ArgumentNullException.ThrowIfNull(device);
     ArgumentException.ThrowIfNullOrWhiteSpace(shaderDirectory);
     _device = device;
+    _billboards = new BillboardBuffer(device);
     _lights = new LightBuffer(device);
     _meshes = new MeshStore(device);
     _instances = new InstanceBuffer(device, mesh => _meshes[mesh].Bounds);
@@ -41,6 +44,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _device.AttachRenderer();
     try {
       _pipelines = new GpuPipelines(device, shaderDirectory);
+      _images = new ImageStore(device);
       _linear = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR);
       _nearest = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_NEAREST);
       _shadowSampler = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, true);
@@ -54,12 +58,18 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     }
   }
 
+  /// <summary>What it took to draw the last frame. It does not have the time of the GPU, which SDL does not measure.</summary>
+  public RenderStatistics Statistics { get; private set; }
+
   /// <inheritdoc />
   public void Dispose() {
     _device.Verify();
     if (_isDisposed) { return; }
 
     _ = SDL3.SDL_WaitForGPUIdle(_device.Handle);
+    _billboards.Dispose();
+    _images?.Dispose();
+    _images = null;
     _instances.Dispose();
     _lights.Dispose();
     _meshes.Dispose();
@@ -108,20 +118,42 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _meshes.Remove(mesh);
   }
 
+  /// <summary>
+  ///   Sends an image to the GPU at once, for billboards to show, where it stays until it is removed or the renderer is
+  ///   disposed.
+  /// </summary>
+  /// <exception cref="ArgumentOutOfRangeException">The number of pixels is not the one of the size.</exception>
+  public ImageId AddImage(ImageData image) {
+    ArgumentNullException.ThrowIfNull(image);
+    VerifySize(image);
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    return _images!.Add(image);
+  }
+
+  /// <summary>Releases an image. What was already drawn is not affected, and the next frames cannot use it.</summary>
+  /// <exception cref="ArgumentException">The image was already removed, or is not of this renderer.</exception>
+  public void RemoveImage(ImageId image) {
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    _images!.Remove(image);
+  }
+
   /// <summary>Sets the image used by the overlay of every frame, in place of the previous one.</summary>
   public void SetOverlayImage(ImageData image) {
     ArgumentNullException.ThrowIfNull(image);
-    ArgumentOutOfRangeException.ThrowIfNotEqual(image.Pixels.Length, image.Width * image.Height * 4, nameof(image));
+    VerifySize(image);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
     _overlay.SetImage(image);
   }
 
   /// <summary>Draws and presents a frame. Returns false when the window has nothing to show, such as when minimized.</summary>
-  /// <exception cref="ArgumentException">The frame uses a mesh that was removed.</exception>
+  /// <exception cref="ArgumentException">The frame uses a mesh or an image that was removed.</exception>
   public bool Render(RenderFrame frame) {
     ArgumentNullException.ThrowIfNull(frame);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
     _meshes.Verify(frame);
+    _images!.Verify(frame);
     if (_device.IsMinimized) { return false; }
 
     var command = _device.AcquireCommand();
@@ -145,7 +177,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>Draws a frame outside the window and saves it as a PNG file.</summary>
-  /// <exception cref="ArgumentException">The frame uses a mesh that was removed.</exception>
+  /// <exception cref="ArgumentException">The frame uses a mesh or an image that was removed.</exception>
   public void Capture(RenderFrame frame, int width, int height, string path) {
     ArgumentNullException.ThrowIfNull(frame);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
@@ -153,6 +185,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
     _meshes.Verify(frame);
+    _images!.Verify(frame);
     using var capture = new FrameCapture(_device, (uint)width, (uint)height);
     var command = _device.AcquireCommand();
     try {
@@ -166,6 +199,9 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
 
     capture.SubmitAndSave(command, path);
   }
+
+  private static void VerifySize(ImageData image)
+    => ArgumentOutOfRangeException.ThrowIfNotEqual(image.Pixels.Length, image.Width * image.Height * 4, nameof(image));
 
   private void ReleaseTexture(ref SDL_GPUTexture* texture) {
     if (texture is not null) { SDL3.SDL_ReleaseGPUTexture(_device.Handle, texture); }

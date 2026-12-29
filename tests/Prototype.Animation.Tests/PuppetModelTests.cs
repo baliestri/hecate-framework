@@ -35,7 +35,7 @@ public sealed class PuppetModelTests {
     // A turn of the place moves the joints around it, which shows the order of the matrices.
     var place = Matrix4x4.CreateRotationY(MathF.PI / 2) * Matrix4x4.CreateTranslation(0, 5, 0);
     TestPuppet.Model.Draw(frame, matrices, place, Vector4.One);
-    Assert.Equal(9, frame.Meshes.Count());
+    Assert.Equal(9, frame.Meshes.Count);
     foreach (var (joint, node) in TestPuppet.Data.Nodes.Index().Where(node => node.Item.Mesh is not null)) {
       var instance = Assert.Single(frame.GetInstances(new MeshId(node.Mesh!.Value)).ToArray());
       Assert.True(Vector3.Distance(new Vector3(0, 5, -joint), instance.World.Translation) < 0.001f);

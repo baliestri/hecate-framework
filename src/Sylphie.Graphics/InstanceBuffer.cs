@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using SDL;
 
@@ -20,7 +21,9 @@ internal sealed unsafe class InstanceBuffer(GpuDevice device, Func<MeshId, Bound
     => _buffer.Dispose();
 
   internal void Upload(SDL_GPUCommandBuffer* command, RenderFrame frame) {
+    var start = Stopwatch.GetTimestamp();
     List.Build(frame);
+    device.Statistics.Ordering = Stopwatch.GetElapsedTime(start);
     if (List.Count == 0) { return; }
 
     var count = (uint)List.Count;

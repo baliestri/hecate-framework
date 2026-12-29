@@ -12,7 +12,8 @@ public sealed class LayoutTests {
   public void SizesMatchTheShaders() {
     Assert.Equal(40, Unsafe.SizeOf<MeshVertex>());
     Assert.Equal(80, Unsafe.SizeOf<MeshInstance>());
-    Assert.Equal(128, Unsafe.SizeOf<CameraUniforms>());
+    Assert.Equal(64, Unsafe.SizeOf<BillboardData>());
+    Assert.Equal(160, Unsafe.SizeOf<CameraUniforms>());
     Assert.Equal(32, Unsafe.SizeOf<LightData>());
     Assert.Equal(96, Unsafe.SizeOf<LightingUniforms>());
     Assert.Equal(72, Unsafe.SizeOf<OverlayQuad>());

@@ -12,8 +12,9 @@ it is going; these pages describe how each part behaves today.
 | [Assets](Assets.md)                   | Models and animations from glTF, fonts from TrueType, images from PNG, sounds from WAV, music from OGG, and what the loaders refuse |
 | [Animation](Animation.md)             | Skeletons, clips, and fading from one clip to the next                                                                              |
 | [Audio](Audio.md)                     | Playing sounds and music, their volumes and positions, and how many fit at once                                                     |
+| [Particles](Particles.md)             | Effects described by data, and the emitters that move their particles                                                               |
 | [Platform](Platform.md)               | The window, its events, the output of the sound, and the thread that owns them                                                      |
-| [Graphics](Graphics.md)               | The device, the renderer, frames, lights, and capture to PNG                                                                        |
+| [Graphics](Graphics.md)               | The device, the renderer, frames, lights, billboards, and capture to PNG                                                            |
 | [UI](UI.md)                           | Text, pictures, text fields, and buttons                                                                                            |
 | [Screens](Screens.md)                 | Composing the interface, its layout, its look, and how it follows the state of the game                                             |
 | [Network](Network.md)                 | Messages, servers, clients, and their limits                                                                                        |
@@ -33,6 +34,7 @@ A showcase demonstrates one capability of the framework by itself: it is an exam
 | [Interface](prototypes/interface/Home.md)           | Showcase of controls, layout, text, dragging, and a HUD                               |
 | [Lighting](prototypes/lighting/Home.md)             | Showcase of the sun, point lights, shadows, glow, and transparency                    |
 | [Network](prototypes/network/Home.md)               | Showcase of a server, its clients, and why connections end                            |
+| [Particles](prototypes/particles/Home.md)           | Showcase of fire, smoke, rain, and other effects made of particles                    |
 | [Scene](prototypes/scene/Home.md)                   | Showcase of models, entities, the isometric camera, and picking                       |
 | [Coverage](prototypes/Coverage.md)                  | Each capability of the modules, and the showcase that has it                          |
 

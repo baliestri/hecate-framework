@@ -23,34 +23,7 @@ internal sealed unsafe class OverlayPass(GpuDevice device) : IDisposable {
   }
 
   internal void SetImage(ImageData data) {
-    var (width, height, pixels) = ((uint)data.Width, (uint)data.Height, data.Pixels);
-    var image = device.CreateTexture(width, height, GpuPipelines.OVERLAY_FORMAT,
-      SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
-    SDL_GPUTransferBuffer* transfer = null;
-    try {
-      transfer = device.CreateTransferBuffer((uint)pixels.Length,
-        SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD);
-      var mapped = SDL3.SDL_MapGPUTransferBuffer(device.Handle, transfer, false);
-      if (mapped == 0) { throw SdlException.FromLastError("SDL_MapGPUTransferBuffer"); }
-
-      pixels.CopyTo(new Span<byte>((void*)mapped, pixels.Length));
-      SDL3.SDL_UnmapGPUTransferBuffer(device.Handle, transfer);
-      var command = device.AcquireCommand();
-      var pass = SDL3.SDL_BeginGPUCopyPass(command);
-      var source = new SDL_GPUTextureTransferInfo { transfer_buffer = transfer };
-      var destination = new SDL_GPUTextureRegion { texture = image, w = width, h = height, d = 1 };
-      SDL3.SDL_UploadToGPUTexture(pass, &source, &destination, false);
-      SDL3.SDL_EndGPUCopyPass(pass);
-      GpuDevice.Submit(command);
-    }
-    catch {
-      SDL3.SDL_ReleaseGPUTexture(device.Handle, image);
-      throw;
-    }
-    finally {
-      if (transfer is not null) { SDL3.SDL_ReleaseGPUTransferBuffer(device.Handle, transfer); }
-    }
-
+    var image = device.CreateImage((uint)data.Width, (uint)data.Height, data.Pixels, GpuPipelines.OVERLAY_FORMAT);
     ReleaseImage();
     _image = image;
   }
@@ -83,6 +56,8 @@ internal sealed unsafe class OverlayPass(GpuDevice device) : IDisposable {
     var image = new SDL_GPUTextureSamplerBinding { texture = _image, sampler = sampler };
     SDL3.SDL_BindGPUFragmentSamplers(pass, 0, &image, 1);
     SDL3.SDL_DrawGPUPrimitives(pass, 6, _count, 0, 0);
+    device.Statistics.PipelineChanges++;
+    device.Statistics.OverlayDraws++;
     SDL3.SDL_EndGPURenderPass(pass);
   }
 

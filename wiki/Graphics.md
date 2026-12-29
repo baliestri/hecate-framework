@@ -84,7 +84,7 @@ below 4 ms.
 
 ## Frames
 
-`RenderFrame` is made to be reused: `Clear` empties the instances, the lights, and the overlay, and keeps the memory,
+`RenderFrame` is made to be reused: `Clear` empties the instances, the billboards, the lights, and the overlay, and keeps the memory,
 the matrices, and the colors. It only forgets the meshes that the last frame did not draw.
 
 | Member                        | Meaning                                                                                 |
@@ -94,6 +94,7 @@ the matrices, and the colors. It only forgets the meshes that the last frame did
 | `AddLight`                    | A point light with a position, a radius, and a color; at most 256                       |
 | `SunDirection`, `SunColor`    | The sun; the direction is a unit vector from the scene **to** the sun                   |
 | `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere                                  |
+| `AddBillboard`                | A rectangle that faces the camera, such as a [particle](#billboards)                    |
 | `AddOverlay`                  | A rectangle over the scene; [UI](UI.md) produces them                                   |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
@@ -158,12 +159,59 @@ Each transparent instance is drawn by itself, twice, while the opaque ones are d
 instances on an RTX 3060, at 1920 × 1080, a frame takes 0.5 ms of the CPU when all of them are opaque, 1.4 ms with 10%
 transparent, and 3 ms when all of them are.
 
+## Billboards
+
+A `Billboard` is a rectangle that always faces the camera. It is what a [particle](Particles.md) looks like, but a frame
+takes any of them:
+
+```csharp
+var smoke = renderer.AddImage(ImageLoader.Load("smoke.png"));
+frame.AddBillboard(new Billboard(new Vector3(0, 2, 0), new Vector2(1, 1), new Vector4(1, 1, 1, 0.5f)) {
+  Image = smoke, Lighting = BillboardLighting.Ambient
+});
+```
+
+| Property           | Default    | Meaning                                                                           |
+| ------------------ | ---------- | --------------------------------------------------------------------------------- |
+| `Position`, `Size` | Required   | Meters in the world, and the width and the height in meters                       |
+| `Color`            | Required   | Linear color that multiplies the image, with the opacity in W                     |
+| `Pivot`            | (0.5, 0.5) | Point of the rectangle that stays in the position, from (0, 0) at the bottom left |
+| `Rotation`         | 0          | Radians around the pivot, counterclockwise on the screen                          |
+| `Image`            | Null       | An image of `AddImage`, or null for the color alone                               |
+| `Source`           | All of it  | Part of the image, from (0, 0) at the top left to (1, 1) at the bottom right      |
+| `Emission`         | 0          | Light of its own, which is added to the one that it receives; above 1, it glows   |
+| `Lighting`         | `Unlit`    | `Ambient` multiplies the color by the average of `AmbientSky` and `AmbientGround` |
+| `IsAdditive`       | False      | Whether it adds to what is behind it instead of covering it                       |
+
+- An opaque instance in front of a billboard hides it.
+- Billboards and [transparent](#transparency) instances share one order, from the farthest to the closest, by the
+  distance of the position of the billboard. Equal distances put instances first, and then follow the order in which
+  the billboards were added.
+- Neighbors in that order with the same image are drawn together, even when some of them add and others cover. Put the
+  pictures of several effects in one image, and thousands of particles are one draw.
+- They cast no shadow and take none, and neither the sun nor the point lights reach them.
+- Where one crosses a surface, the line can be seen.
+
+### Images
+
+- `AddImage` sends an image to the GPU at once and returns the `ImageId` used in billboards. `RemoveImage` releases it,
+  with the same rules as [`RemoveMesh`](#meshes): the number never comes back, and a frame that still uses it throws
+  `ArgumentException`.
+- The image is converted to linear colors, unlike the one of the overlay. Its edges get no dark line, because the colors
+  are multiplied by the opacity in linear space, before they are filtered.
+- Each channel has 8 bits after that multiplication, so a color that is almost transparent keeps few of its levels. Keep
+  the image light, and make things darker or more transparent with `Color`.
+- `Source` never shows a pixel of the picture next to it. There are no smaller versions of the image, so one that is much
+  larger than on the screen shimmers when it moves.
+
 ## Rendering
 
 - `Render` draws and presents. It returns false when there was nothing to show, such as with the window minimized.
   Nothing waits for VSync in that case, so the loop should pause by itself.
 - `Capture` draws outside the window, at any size, waits for the GPU, and writes a PNG file. The window may stay
   hidden behind others.
+- `Statistics` says what the last `Render` or `Capture` did: draws of each kind, changes of pipeline and of image, bytes
+  sent to the GPU, and the time of the CPU.
 - Each frame goes through the shadow map of the sun, ambient occlusion, the scene with 4× MSAA, what is transparent in
   it, bloom, and tone mapping. The overlay comes last and none of them changes its colors.
 

@@ -64,6 +64,17 @@ A row is added in the same change that makes a showcase use what it describes.
 | The [limit](../Audio.md#limit) of sounds at the same time                              | [Audio](audio/Home.md) |
 | Mixing to a file, without a sound card                                                 | [Audio](audio/Home.md) |
 
+## Particles
+
+| Capability                                                                          | Showcase                       |
+| ----------------------------------------------------------------------------------- | ------------------------------ |
+| [Effects](../Particles.md#effects) with a burst, a rate, and a duration             | [Particles](particles/Home.md) |
+| Shapes: a cone, and a disc with parallel directions                                 | [Particles](particles/Home.md) |
+| [Curves](../Particles.md#curves) of speed, size, spin, color, opacity, and emission | [Particles](particles/Home.md) |
+| [Emitters](../Particles.md#emitters) that start, stop, and start again              | [Particles](particles/Home.md) |
+| Particles [in the world and in the emitter](../Particles.md#world-and-local)        | [Particles](particles/Home.md) |
+| Particles that take the ambient light                                               | [Particles](particles/Home.md) |
+
 ## Platform
 
 | Capability                                                                  | Showcase                       |
@@ -76,19 +87,22 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## Graphics
 
-| Capability                                                                           | Showcase                       |
-| ------------------------------------------------------------------------------------ | ------------------------------ |
-| [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window | [Lighting](lighting/Home.md)   |
-| [Meshes](../Graphics.md#meshes) and their instances with a tint                      | [Lighting](lighting/Home.md)   |
-| [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them        | [Scene](scene/Home.md)         |
-| Point lights, up to the limit of a [frame](../Graphics.md#frames)                    | [Lighting](lighting/Home.md)   |
-| The sun, its shadows, and the ambient colors                                         | [Lighting](lighting/Home.md)   |
-| [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen    | [Lighting](lighting/Home.md)   |
-| [Transparency](../Graphics.md#transparency) of an instance                           | [Lighting](lighting/Home.md)   |
-| Emission, bloom, ambient occlusion, and tone mapping                                 | [Lighting](lighting/Home.md)   |
-| The overlay and its image                                                            | [Interface](interface/Home.md) |
-| [Capture](../Graphics.md#rendering) to PNG                                           | [Lighting](lighting/Home.md)   |
-| VSync turned off for measurements                                                    | [Scene](scene/Home.md)         |
+| Capability                                                                                         | Showcase                       |
+| -------------------------------------------------------------------------------------------------- | ------------------------------ |
+| [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window               | [Lighting](lighting/Home.md)   |
+| [Meshes](../Graphics.md#meshes) and their instances with a tint                                    | [Lighting](lighting/Home.md)   |
+| [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them                      | [Scene](scene/Home.md)         |
+| Point lights, up to the limit of a [frame](../Graphics.md#frames)                                  | [Lighting](lighting/Home.md)   |
+| The sun, its shadows, and the ambient colors                                                       | [Lighting](lighting/Home.md)   |
+| [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                  | [Lighting](lighting/Home.md)   |
+| [Transparency](../Graphics.md#transparency) of an instance                                         | [Lighting](lighting/Home.md)   |
+| Emission, bloom, ambient occlusion, and tone mapping                                               | [Lighting](lighting/Home.md)   |
+| [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent | [Particles](particles/Home.md) |
+| [Images](../Graphics.md#images) of the scene, with several pictures in one                         | [Particles](particles/Home.md) |
+| The [statistics](../Graphics.md#rendering) of a frame                                              | [Particles](particles/Home.md) |
+| The overlay and its image                                                                          | [Interface](interface/Home.md) |
+| [Capture](../Graphics.md#rendering) to PNG                                                         | [Lighting](lighting/Home.md)   |
+| VSync turned off for measurements                                                                  | [Scene](scene/Home.md)         |
 
 ## UI
 
@@ -104,6 +118,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller              | [Interface](interface/Home.md) |
 | [Controls](../Screens.md#controls) of the interface, and the stack of screens                       | [Interface](interface/Home.md) |
 | [Focus](../Screens.md#focus) with the keyboard and the controller                                   | [Interface](interface/Home.md) |
+| [Focus](../Screens.md#focus) of a screen over a scene, which gives it back when it is hidden        | [Particles](particles/Home.md) |
 | [Commands](../Screens.md#commands) of the player, in the device in use and in a screen of controls  | [Input](input/Home.md)         |
 | [Symbols](../Screens.md#symbols) of the commands                                                    | [Input](input/Home.md)         |
 | [Colors and sizes](../Screens.md#colors-and-sizes) of the commands                                  | [Input](input/Home.md)         |
@@ -134,6 +149,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Components](../Engine.md#components) on entities of a Roxy World        | [Scene](scene/Home.md)         |
 | [Extraction](../Engine.md#extraction) of the World to a frame            | [Scene](scene/Home.md)         |
 | [Extraction](../Engine.md#extraction) of the canvas to a frame           | [Interface](interface/Home.md) |
+| [Extraction](../Engine.md#extraction) of particles to a frame            | [Particles](particles/Home.md) |
 | [Camera](../Engine.md#camera): the view, turns, and zoom                 | [Lighting](lighting/Home.md)   |
 | The right of the camera, for sounds                                      | [Audio](audio/Home.md)         |
 | [Picking](../Engine.md#picking): from the screen to the ground, and back | [Scene](scene/Home.md)         |

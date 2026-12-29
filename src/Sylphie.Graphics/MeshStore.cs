@@ -24,7 +24,7 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
   /// <summary>Returns a box around every instance of a frame.</summary>
   internal Bounds GetBounds(RenderFrame frame) {
     var result = Bounds.Empty;
-    foreach (var mesh in frame.Meshes) {
+    foreach (var mesh in frame.MeshSpan) {
       var bounds = _meshes[mesh].Bounds;
       foreach (ref readonly var instance in frame.GetInstances(mesh))
         result = result.Union(bounds.Transform(instance.World));

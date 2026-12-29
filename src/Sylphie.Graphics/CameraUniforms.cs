@@ -6,9 +6,11 @@ using System.Runtime.InteropServices;
 
 namespace Sylphie.Graphics;
 
-/// <summary>Matches the <c>Camera</c> buffer of Scene.hlsl.</summary>
+/// <summary>Matches the <c>Camera</c> buffer of Billboard.hlsl, and the start of it the one of Scene.hlsl.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct CameraUniforms {
   internal Matrix4x4 ViewProjection;
   internal Matrix4x4 LightViewProjection;
+  internal Vector4 Right;
+  internal Vector4 Up;
 }

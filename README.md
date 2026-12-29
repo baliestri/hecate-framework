@@ -16,7 +16,7 @@ one does a single job and can be used without the ones above it. Entities, compo
 
 ## What it is today
 
-Ten [modules](wiki/Modules.md), from the lowest to the highest:
+Eleven [modules](wiki/Modules.md), from the lowest to the highest:
 
 - **`Sylphie.Core`.** Easing, linear colors, rays, and a fixed-step clock.
 - **`Sylphie.Input`.** Keyboard, mouse, and controller, and the actions that players can bind to them,
@@ -26,16 +26,18 @@ Ten [modules](wiki/Modules.md), from the lowest to the highest:
 - **`Sylphie.Animation`.** Skeletons, clips, and an animator that fades from one clip to the next.
 - **`Sylphie.Audio`.** Plays sounds in groups with volumes of their own, places them in the scene, fades from one music
   to the next, and mixes everything.
+- **`Sylphie.Particles`.** Fire, smoke, rain, and other effects described by data, with a simulation that repeats.
 - **`Sylphie.Platform`.** The window, its events, and the output of the sound, on SDL3.
-- **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, a sun with soft shadows, up to 8 point
-  lights, ambient occlusion, bloom, and frame capture to PNG.
+- **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, images that face the
+  camera, a sun with soft shadows, up to 256 point lights, ambient occlusion, bloom, and frame capture to PNG.
 - **`Sylphie.UI`.** Screens composed from C# functions, text, and images, as rectangles that any renderer can draw.
 - **`Sylphie.Network`.** Binary messages over WebSocket, for servers and clients, with limits on size, queue, and
   silence.
 - **`Sylphie.Engine`.** Joins the others to the ECS: transforms, mesh renderers, the isometric camera, and the
   extraction of a frame from a World.
 
-Only `Platform` and `Graphics` know SDL, only `Engine` knows Roxy, and `Network` depends on no other module.
+Only `Platform` and `Graphics` know SDL, only `Engine` knows Roxy, and `Network` and `Particles` depend on no
+other module.
 
 ## Design principles
 
@@ -115,6 +117,7 @@ content, and is the place to learn an API.
 | [Interface](wiki/prototypes/interface/Home.md)           | Controls, layout, text, dragging, options, and what a game shows          |
 | [Lighting](wiki/prototypes/lighting/Home.md)             | The sun, point lights, shadows, glow, and transparency                    |
 | [Network](wiki/prototypes/network/Home.md)               | A server, its clients, and why connections end                            |
+| [Particles](wiki/prototypes/particles/Home.md)           | Fire, smoke, rain, and other effects made of particles                    |
 | [Scene](wiki/prototypes/scene/Home.md)                   | Models, entities, the isometric camera, and picking                       |
 
 ```bash
