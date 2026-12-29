@@ -393,7 +393,7 @@ frame.Air = new Air(Vector3.One, Density: 0.05f, Bottom: 0, Top: 4);
   world, so nothing shimmers when the camera moves.
 - **Turning off:** a density of 0 turns the air off, and so does a `Top` that is the same as `Bottom`. Both get there
   without a jump. The renderer then calculates nothing, and the scene uses the shaders that do not know the air.
-- **Memory:** the first frame that uses it creates a texture of 7 MB in a window of 16:9, the same at any resolution, and
+- **Memory:** the first frame that uses it creates a texture of 6.4 MiB in a window of 16:9, the same at any resolution, and
   another for each frame that the GPU still has to finish. They stay when the air is turned off, and change only with the
   shape of the window.
 - A `Top` below `Bottom`, a negative color or density, or a value that is not finite throws `ArgumentOutOfRangeException`
@@ -438,10 +438,10 @@ frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f)
 - **Background:** it has the blur of the farthest plane of `Projection`.
 - **Turning off:** a strength of 0 turns it off. It then draws nothing, and the scene uses the shaders that do not know
   it.
-- **Memory:** the first frame that uses it creates textures of 51 MB at 1920 × 1080 and of 206 MB at 3840 × 2160, which
-  took 9 and 13 ms of the CPU. They stay when the effect is turned off, for it to be turned on again at once, and are
+- **Memory:** the first frame that uses it creates textures of 44 MiB at 1920 × 1080 and of 174 MiB at 3840 × 2160, which
+  took 5 and 9 ms of the CPU. They stay when the effect is turned off, for it to be turned on again at once, and are
   released when the size changes while it is off. The size is the one of the [scene](#resolution-of-the-scene), so half of
-  it takes a quarter of the memory.
+  it takes a quarter of the memory. The effect also uses the textures of the bloom, which always exist.
 
 Each pixel has one color and one blur, and not one for each thing that is seen through another, so what is transparent is
 an approximation:

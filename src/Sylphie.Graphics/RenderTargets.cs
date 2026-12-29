@@ -25,12 +25,15 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
   internal SDL_GPUTexture* Occlusion { get; private set; }
   internal SDL_GPUTexture* OcclusionScratch { get; private set; }
 
-  /// <summary>Half-size bright areas, blurred through <see cref="BloomScratch" />.</summary>
+  /// <summary>
+  ///   Half-size bright areas, blurred through <see cref="BloomScratch" />. Before them, the depth of field blurs its
+  ///   layers through both.
+  /// </summary>
   internal SDL_GPUTexture* Bloom { get; private set; }
 
   internal SDL_GPUTexture* BloomScratch { get; private set; }
-  internal uint BloomWidth => Math.Max(1, _width / 2);
-  internal uint BloomHeight => Math.Max(1, _height / 2);
+  internal uint BloomWidth => Halve(_width);
+  internal uint BloomHeight => Halve(_height);
 
   /// <summary>
   ///   The finished scene, before it is stretched to the window. It only exists after a frame whose scene has another size
@@ -52,6 +55,10 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
     Color = Depth = Resolved = SampledDepth = Occlusion = OcclusionScratch = Bloom = BloomScratch = null;
     _width = _height = 0;
   }
+
+  /// <summary>Returns the side of a texture with half of the size, which is the same for all the effects.</summary>
+  internal static uint Halve(uint side)
+    => Math.Max(1, side / 2);
 
   /// <summary>Prepares the textures for a scene, and does nothing when it has the size of the last one.</summary>
   internal void Resize(uint width, uint height, bool isStretched) {

@@ -179,15 +179,15 @@ public sealed unsafe partial class SceneRenderer {
 
   /// <summary>Blurs what is out of focus, from the resolved scene to another texture of the same size.</summary>
   private void DrawDepthOfField(SDL_GPUCommandBuffer* command) {
-    // Each layer goes to the other texture and comes back.
+    // Each layer goes to a texture of the bloom, which is only drawn later, and comes back.
     DrawEffect(command, _pipelines!.Reduce, _focus.Closer, [Read(_targets.Resolved), Read(_focus.Blur)],
       _focus.Farther);
     DrawEffect(command, _pipelines.Parts, _focus.Parts, [Read(_focus.Closer)]);
     DrawEffect(command, _pipelines.Reach, _focus.Reach, [Read(_focus.Parts)]);
-    DrawEffect(command, _pipelines.Disc, _focus.CloserBlur,
-      [Read(_focus.Closer), Read(_focus.Farther), Read(_focus.Reach)], _focus.FartherBlur);
+    DrawEffect(command, _pipelines.Disc, _targets.Bloom,
+      [Read(_focus.Closer), Read(_focus.Farther), Read(_focus.Reach)], _targets.BloomScratch);
     DrawEffect(command, _pipelines.Fill, _focus.Closer,
-      [Read(_focus.CloserBlur), Read(_focus.FartherBlur), Read(_focus.Reach)], _focus.Farther);
+      [Read(_targets.Bloom), Read(_targets.BloomScratch), Read(_focus.Reach)], _focus.Farther);
     DrawEffect(command, _pipelines.Focus, _focus.Focused,
       [Read(_targets.Resolved), Read(_focus.Blur), Read(_focus.Closer), Read(_focus.Farther)]);
 
