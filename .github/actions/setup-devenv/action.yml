@@ -14,6 +14,10 @@ runs:
       with:
         name: devenv
 
+    # The devenv of the revision in devenv.lock, which the binary cache of devenv has built. The one of the latest
+    # nixpkgs is not always cached, and compiling it can fail.
     - name: Install devenv
       shell: bash
-      run: nix profile add nixpkgs#devenv
+      run: |
+        revision=$(jq -r .nodes.devenv.locked.rev devenv.lock)
+        nix profile add "github:cachix/devenv/${revision}#devenv"
