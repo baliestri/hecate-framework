@@ -101,7 +101,9 @@ internal sealed class Loopback : IDisposable {
     var previous = start;
     while (!condition()) {
       Assert.True(Stopwatch.GetElapsedTime(start) < _patience, "It took too long.");
-      Thread.Sleep(1);
+      // Tests run in threads of the pool, which the connections also need. The pool replaces a thread that waits for a
+      // task, and not one that sleeps.
+      Task.Delay(1).Wait();
       var now = Stopwatch.GetTimestamp();
       var seconds = Stopwatch.GetElapsedTime(previous, now).TotalSeconds;
       previous = now;

@@ -8,20 +8,24 @@ namespace Prototype.Authentication.Tests;
 
 /// <summary>What happens while a password is checked, which the test holds for as long as it needs.</summary>
 public sealed class CheckTests : IDisposable {
-  private readonly ManualResetEventSlim _gate = new(true);
   private readonly Loopback _loopback;
   private int _checks;
 
-  public CheckTests()
-    => _loopback = new Loopback(matches: (account, password) =>
+  // The checks wait for a task because the pool replaces the threads that do, and the connections need them.
+  private TaskCompletionSource _gate = new();
+
+  public CheckTests() {
+    _gate.SetResult();
+    _loopback = new Loopback(matches: (account, password) =>
     {
       Interlocked.Increment(ref _checks);
-      _gate.Wait(TimeSpan.FromSeconds(30));
+      _gate.Task.Wait(TimeSpan.FromSeconds(30));
       return account.Matches(password);
     });
+  }
 
   public void Dispose() {
-    _gate.Set();
+    _gate.TrySetResult();
     _loopback.Dispose();
   }
 
@@ -40,7 +44,7 @@ public sealed class CheckTests : IDisposable {
     stranger.Send(new AskWho());
     stranger.UntilClosed();
     _loopback.UntilEnded(DisconnectReason.InvalidData);
-    _gate.Set();
+    _gate.TrySetResult();
     _loopback.Wait(TimeSpan.FromMilliseconds(200));
     Assert.Empty(_loopback.Server.SignedIn);
   }
@@ -50,7 +54,7 @@ public sealed class CheckTests : IDisposable {
     var stranger = Hold("ana");
     stranger.Dispose();
     _loopback.UntilEnded(DisconnectReason.Closed);
-    _gate.Set();
+    _gate.TrySetResult();
     _loopback.Wait(TimeSpan.FromMilliseconds(200));
     Assert.Empty(_loopback.Server.SignedIn);
     Assert.DoesNotContain("ana signed in.", _loopback.Lines, StringComparer.Ordinal);
@@ -60,13 +64,13 @@ public sealed class CheckTests : IDisposable {
   public void RefusesAnAccountThatWasRemovedMeanwhile() {
     var stranger = Hold("ana");
     _loopback.Server.Remove("ana");
-    _gate.Set();
+    _gate.TrySetResult();
     Assert.Equal(RefusalReason.WrongCredentials, stranger.Receive<Refused>().Reason);
   }
 
   [Fact]
   public void ChecksOnlyAFewAtTheSameTime() {
-    _gate.Reset();
+    _gate = new TaskCompletionSource();
     var strangers = Enumerable.Range(0, AuthenticationServer.MAXIMUM_CHECKS + 2).Select(index =>
     {
       var stranger = _loopback.Connect();
@@ -76,14 +80,14 @@ public sealed class CheckTests : IDisposable {
     _loopback.Until(() => Volatile.Read(ref _checks) == AuthenticationServer.MAXIMUM_CHECKS);
     _loopback.Wait(TimeSpan.FromMilliseconds(200));
     Assert.Equal(AuthenticationServer.MAXIMUM_CHECKS, Volatile.Read(ref _checks));
-    _gate.Set();
+    _gate.TrySetResult();
     foreach (var stranger in strangers)
       Assert.Equal(RefusalReason.WrongCredentials, stranger.Receive<Refused>().Reason);
   }
 
   /// <summary>Sends a password whose check stays on hold.</summary>
   private Stranger Hold(string name) {
-    _gate.Reset();
+    _gate = new TaskCompletionSource();
     var before = Volatile.Read(ref _checks);
     var stranger = _loopback.Connect();
     stranger.Send(new Login(AuthenticationProtocol.VERSION, name, Loopback.PASSWORD));
