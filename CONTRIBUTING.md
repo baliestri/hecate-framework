@@ -54,6 +54,7 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run prototype:animation`      | Opens the animation showcase on Windows                             |
 | `devenv tasks run prototype:authentication` | Runs the tour of the authentication showcase in the terminal        |
 | `devenv tasks run prototype:audio`          | Opens the audio showcase on Windows                                 |
+| `devenv tasks run prototype:images`         | Opens the images showcase on Windows                                |
 | `devenv tasks run prototype:input`          | Opens the input showcase on Windows                                 |
 | `devenv tasks run prototype:interface`      | Opens the interface showcase on Windows                             |
 | `devenv tasks run prototype:lighting`       | Opens the lighting showcase on Windows                              |

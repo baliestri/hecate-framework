@@ -27,6 +27,7 @@
     <Project Path="src/prototype/Prototype.Animation/Prototype.Animation.csproj" />
     <Project Path="src/prototype/Prototype.Audio/Prototype.Audio.csproj" />
     <Project Path="src/prototype/Prototype.Authentication/Prototype.Authentication.csproj" />
+    <Project Path="src/prototype/Prototype.Images/Prototype.Images.csproj" />
     <Project Path="src/prototype/Prototype.Input/Prototype.Input.csproj" />
     <Project Path="src/prototype/Prototype.Interface/Prototype.Interface.csproj" />
     <Project Path="src/prototype/Prototype.Lighting/Prototype.Lighting.csproj" />
@@ -38,6 +39,7 @@
     <Project Path="tests/Prototype.Animation.Tests/Prototype.Animation.Tests.csproj" />
     <Project Path="tests/Prototype.Audio.Tests/Prototype.Audio.Tests.csproj" />
     <Project Path="tests/Prototype.Authentication.Tests/Prototype.Authentication.Tests.csproj" />
+    <Project Path="tests/Prototype.Images.Tests/Prototype.Images.Tests.csproj" />
     <Project Path="tests/Prototype.Input.Tests/Prototype.Input.Tests.csproj" />
     <Project Path="tests/Prototype.Interface.Tests/Prototype.Interface.Tests.csproj" />
     <Project Path="tests/Prototype.Lighting.Tests/Prototype.Lighting.Tests.csproj" />

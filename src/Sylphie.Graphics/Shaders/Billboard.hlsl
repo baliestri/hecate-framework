@@ -1,3 +1,5 @@
+#include "Region.hlsl"
+
 cbuffer Camera : register(b0, space1) {
   row_major float4x4 ViewProjection;
   row_major float4x4 LightViewProjection;
@@ -40,11 +42,6 @@ BillboardOutput VSMain(BillboardInput input) {
 }
 
 float4 PSMain(BillboardOutput input) : SV_Target0 {
-  float2 size;
-  Image.GetDimensions(size.x, size.y);
-  // The filter reads the pixels around a point, and the ones next to the part belong to something else.
-  float2 inset = 0.5 / size;
-  float2 uv = clamp(input.uv, input.limits.xy + inset, input.limits.zw - inset);
   // The linear colors of the image are already multiplied by its alpha.
-  return Image.SampleLevel(ImageSampler, uv, 0) * input.color;
+  return ReadRegion(Image, ImageSampler, input.uv, input.limits) * input.color;
 }

@@ -51,6 +51,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Skeleton](../Animation.md#skeleton) of a model                                                        | [Animation](animation/Home.md) |
 | [Clips](../Animation.md#clips) found by name and sampled                                               | [Animation](animation/Home.md) |
 | [Animator](../Animation.md#animator): playing, fading to the next clip, and the matrices of the joints | [Animation](animation/Home.md) |
+| [Frames of an image](../Animation.md#frames-of-an-image): a grid, and clips that repeat and that stop  | [Images](images/Home.md)       |
 
 ## Audio
 
@@ -87,22 +88,26 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## Graphics
 
-| Capability                                                                                         | Showcase                       |
-| -------------------------------------------------------------------------------------------------- | ------------------------------ |
-| [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window               | [Lighting](lighting/Home.md)   |
-| [Meshes](../Graphics.md#meshes) and their instances with a tint                                    | [Lighting](lighting/Home.md)   |
-| [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them                      | [Scene](scene/Home.md)         |
-| Point lights, up to the limit of a [frame](../Graphics.md#frames)                                  | [Lighting](lighting/Home.md)   |
-| The sun, its shadows, and the ambient colors                                                       | [Lighting](lighting/Home.md)   |
-| [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                  | [Lighting](lighting/Home.md)   |
-| [Transparency](../Graphics.md#transparency) of an instance                                         | [Lighting](lighting/Home.md)   |
-| Emission, bloom, ambient occlusion, and tone mapping                                               | [Lighting](lighting/Home.md)   |
-| [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent | [Particles](particles/Home.md) |
-| [Images](../Graphics.md#images) of the scene, with several pictures in one                         | [Particles](particles/Home.md) |
-| The [statistics](../Graphics.md#rendering) of a frame                                              | [Particles](particles/Home.md) |
-| The overlay and its image                                                                          | [Interface](interface/Home.md) |
-| [Capture](../Graphics.md#rendering) to PNG                                                         | [Lighting](lighting/Home.md)   |
-| VSync turned off for measurements                                                                  | [Scene](scene/Home.md)         |
+| Capability                                                                                                | Showcase                       |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window                      | [Lighting](lighting/Home.md)   |
+| [Meshes](../Graphics.md#meshes) and their instances with a tint                                           | [Lighting](lighting/Home.md)   |
+| [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them                             | [Scene](scene/Home.md)         |
+| Point lights, up to the limit of a [frame](../Graphics.md#frames)                                         | [Lighting](lighting/Home.md)   |
+| The sun, its shadows, and the ambient colors                                                              | [Lighting](lighting/Home.md)   |
+| [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                         | [Lighting](lighting/Home.md)   |
+| [Transparency](../Graphics.md#transparency) of an instance                                                | [Lighting](lighting/Home.md)   |
+| Emission, bloom, ambient occlusion, and tone mapping                                                      | [Lighting](lighting/Home.md)   |
+| [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent        | [Particles](particles/Home.md) |
+| [Images](../Graphics.md#images) of the scene, with several pictures in one                                | [Particles](particles/Home.md) |
+| [Billboards that stand and that are fixed](../Graphics.md#facing)                                         | [Images](images/Home.md)       |
+| [Masks](../Graphics.md#masks), solid and while they vanish                                                | [Images](images/Home.md)       |
+| [Light](../Graphics.md#light-on-billboards) and [shadows](../Graphics.md#shadows-of-billboards) on images | [Images](images/Home.md)       |
+| Pixel art, with the [filter](../Graphics.md#images) of each image                                         | [Images](images/Home.md)       |
+| The [statistics](../Graphics.md#rendering) of a frame                                                     | [Particles](particles/Home.md) |
+| The overlay and its image                                                                                 | [Interface](interface/Home.md) |
+| [Capture](../Graphics.md#rendering) to PNG                                                                | [Lighting](lighting/Home.md)   |
+| VSync turned off for measurements                                                                         | [Scene](scene/Home.md)         |
 
 ## UI
 
