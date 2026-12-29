@@ -34,10 +34,6 @@ public static class Pictures {
     }
   }
 
-  /// <summary>Returns a white image for the overlay.</summary>
-  public static ImageData CreateOverlay()
-    => new(1, 1, [255, 255, 255, 255]);
-
   /// <summary>Three layers of branches that get wider, over a trunk.</summary>
   private static bool IsTree(int x, int y) {
     const int LAYER = 18;

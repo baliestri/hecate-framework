@@ -440,6 +440,8 @@ frame.Resolution = SceneResolution.FromScale(0.5f); // Half of the width and of 
 frame.Resolution = SceneResolution.FromHeight(360, ImageFilter.Nearest); // Large pixels.
 ```
 
+![The same scene at half of the size, smooth on the left and with large pixels on the right, under sharp text](prototypes/effects/resolution.png)
+
 | `ImageFilter` | Size of the scene                               | Looks                                   |
 | ------------- | ----------------------------------------------- | --------------------------------------- |
 | `Linear`      | What was asked for                              | Smooth, a little blurred                |
@@ -465,7 +467,8 @@ the scene never has fewer pixels than what was asked for. With a height of 360:
 - **`GetSize`** returns the size of the scene for a window, such as to show it to the player.
 - **Changing it:** it can change in any frame, but the renderer then creates its textures again. It suits a menu, and not
   a value that changes in every frame.
-- **Cost:** the size of the window has none. Any other one adds a draw over the whole window.
+- **Cost:** the size of the window has none. Any other one adds a draw over the whole window. The
+  [effects showcase](prototypes/effects/Home.md#resolution) has the time at some resolutions.
 
 The effects are drawn at the size of the scene, and look alike at any resolution:
 
