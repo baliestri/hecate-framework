@@ -18,7 +18,9 @@ public sealed class ShapesTests {
         var normal = Vector3.Cross(second - first.Position, third - first.Position);
         if (normal.Length() < 1e-6f) { continue; } // The ends of the stone.
 
-        Assert.True(Vector3.Dot(normal, first.Position - center) > 0, mesh.Name);
+        // The circle is flat, and is seen from above.
+        var outside = mesh.Vertices.All(vertex => vertex.Position.Y == 0) ? Vector3.UnitY : first.Position - center;
+        Assert.True(Vector3.Dot(normal, outside) > 0, mesh.Name);
         Assert.Equal(1, Vector3.Dot(Vector3.Normalize(normal), first.Normal), 3);
       }
     });

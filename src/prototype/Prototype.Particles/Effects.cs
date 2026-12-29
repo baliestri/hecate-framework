@@ -10,61 +10,114 @@ namespace Prototype.Particles;
 /// <summary>Every effect of the showcase. There is no code in them, only what the particles are like.</summary>
 public static class Effects {
   private const float GRAVITY = -9.8f;
+  private readonly static Vector3 _wind = new(0.09f, 0, -0.04f);
 
-  /// <summary>Flames that add to each other, so the middle of the fire is the brightest part.</summary>
-  public static ParticleEffect Fire { get; } = new() {
-    Capacity = 200,
-    Rate = 70,
-    Lifetime = new FloatRange(0.6f, 1.1f),
-    Shape = EmitterShape.Cone(0.16f, 0.28f),
-    Speed = new FloatRange(1.2f, 2),
-    SpeedOverLife = new Curve((0, 0.6f), (0.4f, 1), (1, 0.7f)),
-    Size = new FloatRange(0.55f, 0.85f),
-    SizeOverLife = new Curve((0, 0.5f), (0.25f, 1), (1, 0.15f)),
-    Rotation = new FloatRange(0, MathF.Tau),
-    Spin = new FloatRange(-1.5f, 1.5f),
-    Color = new ColorCurve((0, Rgb(0xFFC46B)), (0.35f, Rgb(0xFF8A2B)), (1, Rgb(0xD92B0B))),
-    Opacity = new Curve((0, 0), (0.15f, 0.55f), (0.6f, 0.4f), (1, 0)),
-    Emission = new Curve((0, 1.5f), (0.5f, 0.6f), (1, 0)),
-    IsAdditive = true,
-    Source = Atlas.Puff
-  };
-
-  /// <summary>Smoke that covers what is behind it and gets darker with the scene.</summary>
-  public static ParticleEffect Smoke { get; } = new() {
-    Capacity = 120,
-    Rate = 14,
-    Lifetime = new FloatRange(3, 4.5f),
-    Shape = EmitterShape.Cone(0.14f, 0.2f),
-    Speed = new FloatRange(0.9f, 1.3f),
-    SpeedOverLife = new Curve((0, 1), (1, 0.55f)),
-    Acceleration = new Vector3(0.09f, 0, -0.04f), // A light wind.
-    Size = new FloatRange(0.8f, 1.2f),
-    SizeOverLife = new Curve((0, 0.45f), (1, 2.1f)),
-    Rotation = new FloatRange(0, MathF.Tau),
-    Spin = new FloatRange(-0.5f, 0.5f),
-    SpinOverLife = new Curve((0, 1), (1, 0.3f)),
-    Color = new ColorCurve((0, Rgb(0x8F8A86)), (1, Rgb(0xC4C6CC) * 1.8f)),
-    Opacity = new Curve((0, 0), (0.2f, 0.34f), (0.6f, 0.2f), (1, 0)),
-    Lighting = ParticleLighting.Ambient,
-    Source = Atlas.Puff
-  };
-
-  /// <summary>Small lights that leave the fire now and then.</summary>
-  public static ParticleEffect Embers { get; } = new() {
-    Capacity = 60,
-    Rate = 12,
-    Lifetime = new FloatRange(1.2f, 2.4f),
-    Shape = EmitterShape.Cone(0.35f, 0.25f),
-    Speed = new FloatRange(1.2f, 2.4f),
-    SpeedOverLife = new Curve((0, 1), (1, 0.4f)),
-    Acceleration = new Vector3(0.15f, 0, -0.07f),
-    Size = new FloatRange(0.05f, 0.09f),
-    SizeOverLife = new Curve((0, 1), (0.7f, 0.8f), (1, 0)),
-    Color = new ColorCurve((0, Rgb(0xFFB45A)), (1, Rgb(0xFF4A14))),
-    Emission = new Curve((0, 5), (1, 1)),
+  /// <summary>The hottest part of the fire, small and always there.</summary>
+  public static ParticleEffect Core { get; } = new() {
+    Capacity = 40,
+    Rate = 16,
+    Lifetime = new FloatRange(0.5f, 0.8f),
+    Shape = EmitterShape.Cone(0.1f, 0.1f),
+    IsLocal = true,
+    Speed = new FloatRange(0.3f, 0.5f),
+    Size = new FloatRange(0.4f, 0.55f),
+    SizeOverLife = new Curve((0, 0.6f), (0.3f, 1), (1, 0.5f)),
+    Aspect = 0.85f,
+    Color = new ColorCurve(Rgb(0xFFE9A0)),
+    Opacity = new Curve((0, 0), (0.25f, 0.16f), (1, 0)),
+    Emission = new Curve(0.6f),
     IsAdditive = true,
     Source = Atlas.Glow
+  };
+
+  /// <summary>Flames near the center, thin and yellow.</summary>
+  public static ParticleEffect InnerFlames { get; } = new() {
+    Capacity = 40,
+    Rate = 9,
+    Lifetime = new FloatRange(0.5f, 0.85f),
+    Shape = EmitterShape.Cone(0.12f, 0.2f),
+    IsLocal = true,
+    Speed = new FloatRange(0.5f, 0.9f),
+    Size = new FloatRange(0.8f, 1.25f),
+    SizeOverLife = new Curve((0, 0.45f), (0.3f, 1), (1, 0.7f)),
+    Aspect = 0.62f,
+    Rotation = new FloatRange(-0.14f, 0.14f),
+    Color = new ColorCurve((0, Rgb(0xFFD65A)), (0.5f, Rgb(0xFFB02E)), (1, Rgb(0xFF7A1A))),
+    Opacity = new Curve((0, 0), (0.15f, 0.42f), (0.6f, 0.3f), (1, 0)),
+    Emission = new Curve((0, 0.8f), (1, 0.2f)),
+    IsAdditive = true,
+    Source = Atlas.ThinFlame
+  };
+
+  /// <summary>
+  ///   Flames that give the fire its shape. They cover what is behind them, because ones that add up lose their edges in
+  ///   a white spot.
+  /// </summary>
+  public static ParticleEffect OuterFlames { get; } = new() {
+    Capacity = 40,
+    Rate = 8,
+    Lifetime = new FloatRange(0.7f, 1.15f),
+    Shape = EmitterShape.Cone(0.16f, 0.3f),
+    IsLocal = true,
+    Speed = new FloatRange(0.6f, 1.1f),
+    Size = new FloatRange(1.5f, 2.2f),
+    SizeOverLife = new Curve((0, 0.4f), (0.3f, 1), (1, 0.6f)),
+    Aspect = 0.72f,
+    Rotation = new FloatRange(-0.2f, 0.2f),
+    Color = new ColorCurve((0, Rgb(0xFF9A26)), (0.45f, Rgb(0xFF6A14)), (1, Rgb(0xC92A0C))),
+    Opacity = new Curve((0, 0), (0.15f, 0.92f), (0.6f, 0.8f), (1, 0)),
+    Emission = new Curve((0, 0.7f), (0.6f, 0.3f), (1, 0)),
+    Source = Atlas.WideFlame
+  };
+
+  /// <summary>Small lights that leave the fire and spread.</summary>
+  public static ParticleEffect Embers { get; } = new() {
+    Capacity = 70,
+    Rate = 14,
+    Lifetime = new FloatRange(1.2f, 2.8f),
+    Shape = EmitterShape.Cone(0.45f, 0.3f),
+    Speed = new FloatRange(0.9f, 2.2f),
+    SpeedOverLife = new Curve((0, 1), (1, 0.4f)),
+    Acceleration = new Vector3(0.15f, 0, -0.07f),
+    Size = new FloatRange(0.05f, 0.11f),
+    SizeOverLife = new Curve((0, 1), (0.7f, 0.8f), (1, 0)),
+    Color = new ColorCurve((0, Rgb(0xFF9A3C)), (1, Rgb(0xF03208))),
+    Emission = new Curve((0, 4), (1, 1)),
+    IsAdditive = true,
+    Source = Atlas.Glow
+  };
+
+  /// <summary>Smoke that leaves the fire, which gets darker and lighter with the scene.</summary>
+  public static ParticleEffect DenseSmoke { get; } = new() {
+    Capacity = 60,
+    Rate = 5,
+    Lifetime = new FloatRange(2.2f, 3.6f),
+    Shape = EmitterShape.Cone(0.16f, 0.16f),
+    Speed = new FloatRange(0.7f, 1.3f),
+    SpeedOverLife = new Curve((0, 1), (1, 0.6f)),
+    Acceleration = _wind,
+    Size = new FloatRange(0.8f, 1.5f),
+    SizeOverLife = new Curve((0, 0.4f), (1, 1.7f)),
+    Rotation = new FloatRange(0, MathF.Tau),
+    Spin = new FloatRange(-0.45f, 0.45f),
+    SpinOverLife = new Curve((0, 1), (1, 0.3f)),
+    Color = new ColorCurve((0, Rgb(0xB8B2AC) * 1.3f), (1, Rgb(0xD6D8DE) * 2.4f)),
+    Opacity = new Curve((0, 0), (0.2f, 0.62f), (0.6f, 0.36f), (1, 0)),
+    Lighting = ParticleLighting.Ambient,
+    Source = Atlas.DenseSmoke
+  };
+
+  /// <summary>Threads of smoke that go higher and farther.</summary>
+  public static ParticleEffect ThinSmoke { get; } = DenseSmoke with {
+    Rate = 4,
+    Lifetime = new FloatRange(3.2f, 5),
+    Shape = EmitterShape.Cone(0.26f, 0.2f),
+    Speed = new FloatRange(0.8f, 1.5f),
+    Size = new FloatRange(1.1f, 2),
+    SizeOverLife = new Curve((0, 0.4f), (1, 1.9f)),
+    Spin = new FloatRange(-0.3f, 0.3f),
+    Opacity = new Curve((0, 0), (0.3f, 0.5f), (0.6f, 0.32f), (1, 0)),
+    Source = Atlas.ThinSmoke
   };
 
   /// <summary>One burst, which falls by its acceleration and glows while it is new.</summary>
@@ -133,6 +186,23 @@ public static class Effects {
     Source = Atlas.Glow
   };
 
+  /// <summary>Rays that go up from the circle on the ground.</summary>
+  public static ParticleEffect Rays { get; } = new() {
+    Capacity = 60,
+    Rate = 16,
+    Lifetime = new FloatRange(1.4f, 2.6f),
+    Shape = EmitterShape.Cone(0, 3),
+    Speed = new FloatRange(0.15f, 0.4f),
+    Size = new FloatRange(1.4f, 2.8f),
+    SizeOverLife = new Curve((0, 0.7f), (1, 1)),
+    Aspect = 0.055f,
+    Color = new ColorCurve((0, Rgb(0x4DE1FF)), (1, Rgb(0x6A7CFF))),
+    Opacity = new Curve((0, 0), (0.3f, 0.6f), (1, 0)),
+    Emission = new Curve(0.8f),
+    IsAdditive = true,
+    Source = Atlas.Beam
+  };
+
   /// <summary>Signs that turn, and that follow the emitter that carries them.</summary>
   public static ParticleEffect Signs { get; } = new() {
     Capacity = 12,
@@ -177,7 +247,7 @@ public static class Effects {
     Rotation = new FloatRange(0, MathF.Tau),
     Color = new ColorCurve(Rgb(0xE8E8E8)),
     Opacity = new Curve(0.75f),
-    Source = Atlas.Puff
+    Source = Atlas.DenseSmoke
   };
 
   /// <summary>Dust that spreads in the first seconds and stays there, so that nothing dies or is born.</summary>

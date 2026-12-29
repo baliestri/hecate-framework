@@ -26,6 +26,7 @@ try {
   camera.Turn(options.Turns);
   camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
   var stage = new ParticleStage(meshes, options.Preset, options.Count);
+  stage.Viewer = camera.Direction;
   var light = options.Light ?? ParticleStage.GetDefaultLight(options.Preset);
 
   if (options.Capture is { } path) {
@@ -87,6 +88,7 @@ try {
     camera.Update(seconds);
 
     var before = Stopwatch.GetTimestamp();
+    stage.Viewer = camera.Direction;
     if (!isPaused) { stage.Update(seconds); }
 
     var simulation = Stopwatch.GetElapsedTime(before);

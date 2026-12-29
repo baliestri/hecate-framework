@@ -9,7 +9,7 @@ namespace Prototype.Particles.Tests;
 
 public sealed class ParticleStageTests {
   private const float STEP = 1 / 60f;
-  private readonly static MeshId[] _meshes = [new(0), new(1)];
+  private readonly static MeshId[] _meshes = [new(0), new(1), new(2)];
 
   public static TheoryData<ParticlePreset> Presets => [.. Enum.GetValues<ParticlePreset>()];
 
@@ -46,7 +46,8 @@ public sealed class ParticleStageTests {
   [Fact]
   public void AnEffectThatGoesOnFitsInItsCapacity()
     => Assert.All([
-        Effects.Fire, Effects.Smoke, Effects.Embers, Effects.Rain, Effects.Splashes, Effects.Motes, Effects.Signs,
+        Effects.OuterFlames, Effects.InnerFlames, Effects.Core, Effects.Embers, Effects.DenseSmoke, Effects.ThinSmoke,
+        Effects.Rays, Effects.Rain, Effects.Splashes, Effects.Motes, Effects.Signs,
         Effects.Trail
       ],
       effect => Assert.True(effect.Capacity >= effect.Rate * effect.Lifetime.Maximum));
@@ -87,6 +88,29 @@ public sealed class ParticleStageTests {
       Assert.Equal(drop.First.Position.X, drop.Second.Position.X, 3);
       Assert.Equal(drop.First.Position.Z, drop.Second.Position.Z, 3);
     });
+  }
+
+  [Theory]
+  [InlineData(1)]
+  [InlineData(-1)]
+  public void TheHottestFlamesAreInFrontFromEverySide(float side) {
+    var stage = new ParticleStage(_meshes, ParticlePreset.Fire)
+      { Viewer = new Vector3(side * 0.6f, 0.5f, side * 0.6f) };
+    Advance(stage, 1);
+    var (outer, inner, core) = (GetDepth(0), GetDepth(1), GetDepth(2));
+    Assert.True(outer < inner && inner < core, $"{outer} {inner} {core}");
+
+    float GetDepth(int emitter) {
+      return Vector3.Dot(stage.Emitters[emitter].Place.Translation with { Y = 0 }, stage.Viewer);
+    }
+  }
+
+  [Fact]
+  public void TheCircleIsAboveTheGround() {
+    var frame = Fill(Create(ParticlePreset.Altar, 1), SceneLight.Night);
+    var circle = Assert.Single(frame.GetInstances(_meshes[2]).ToArray());
+    var ground = frame.GetInstances(_meshes[0])[0].World;
+    Assert.InRange(circle.World.Translation.Y - Vector3.Transform(Vector3.UnitY, ground).Y, 0.01f, 0.05f);
   }
 
   [Fact]

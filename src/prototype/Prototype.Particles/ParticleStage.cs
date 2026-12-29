@@ -18,7 +18,9 @@ public sealed class ParticleStage {
   /// <summary>Seconds between two bursts of <see cref="ParticlePreset.Sparks" />.</summary>
   public const float SPARK_SECONDS = 1.6f;
 
+  private readonly static Matrix4x4 _fire = At(0, 0.75f, 0);
   private readonly MeshId _box;
+  private readonly MeshId _circle;
   private readonly List<ParticleEmitter> _emitters = [];
   private readonly MeshId _stone;
   private bool _isStopped;
@@ -31,9 +33,9 @@ public sealed class ParticleStage {
   /// <param name="count">Particles of the presets that are there to be measured.</param>
   public ParticleStage(IReadOnlyList<MeshId> meshes, ParticlePreset preset, int count = DEFAULT_COUNT) {
     ArgumentNullException.ThrowIfNull(meshes);
-    if (meshes.Count != 2) { throw new ArgumentException("The showcase has two meshes.", nameof(meshes)); }
+    if (meshes.Count != 3) { throw new ArgumentException("The showcase has three meshes.", nameof(meshes)); }
 
-    (_box, _stone, Preset) = (meshes[0], meshes[1], preset);
+    (_box, _stone, _circle, Preset) = (meshes[0], meshes[1], meshes[2], preset);
     foreach (var (effect, place) in GetEffects(preset, count)) {
       var emitter = new ParticleEmitter(effect, (ulong)_emitters.Count + 1) { Place = place };
       _emitters.Add(emitter);
@@ -45,6 +47,12 @@ public sealed class ParticleStage {
 
   /// <summary>What it shows.</summary>
   public ParticlePreset Preset { get; }
+
+  /// <summary>
+  ///   Unit vector from the scene to the camera. The parts of the fire that go in front of the others move a little in
+  ///   this direction, which only changes their order, because the camera has no perspective.
+  /// </summary>
+  public Vector3 Viewer { get; set; }
 
   /// <summary>The emitters, in the order in which they are described.</summary>
   public IReadOnlyList<ParticleEmitter> Emitters => _emitters;
@@ -116,6 +124,8 @@ public sealed class ParticleStage {
         Place(frame, _box, new Vector3(4, 0.3f, 4), Vector3.Zero, 0x8C8F99);
         Place(frame, _box, new Vector3(3, 0.3f, 3), new Vector3(0, 0.3f, 0), 0x8C8F99);
         Place(frame, _box, new Vector3(0.9f, 0.9f, 0.9f), new Vector3(0, 0.6f, 0), 0xB9B4A8);
+        // A little above the ground, so that the two never compete for the same depth.
+        Turn(frame, _circle, new Vector3(8.6f, 1, 8.6f), new Vector3(0, 0.02f, 0), _time * 0.12f, 0x3FC8FF);
         AddLight(frame, new Vector3(0, 2.4f, 0), 0x6FB8FF, 9, 7);
         break;
       case ParticlePreset.Space:
@@ -144,13 +154,15 @@ public sealed class ParticleStage {
   private static (ParticleEffect Effect, Matrix4x4 Place)[] GetEffects(ParticlePreset preset, int count)
     => preset switch {
       ParticlePreset.Fire => [
-        (Effects.Fire, At(0, 0.25f, 0)), (Effects.Smoke, At(0, 1.5f, 0)), (Effects.Embers, At(0, 0.5f, 0))
+        (Effects.OuterFlames, _fire), (Effects.InnerFlames, _fire), (Effects.Core, _fire),
+        (Effects.Embers, At(0, 0.6f, 0)), (Effects.DenseSmoke, At(0, 2.1f, 0)), (Effects.ThinSmoke, At(0, 2.3f, 0))
       ],
       ParticlePreset.Sparks => [(Effects.Sparks, At(0, 0.95f, 0))],
       ParticlePreset.Rain => [
         (Effects.Rain, Matrix4x4.CreateRotationX(MathF.PI) * At(0, 9.5f, 0)), (Effects.Splashes, At(0, 0.02f, 0))
       ],
-      ParticlePreset.Altar => [(Effects.Motes, At(0, 0.6f, 0)), (Effects.Signs, At(0, 1.6f, 0))],
+      ParticlePreset.Altar =>
+        [(Effects.Motes, At(0, 0.6f, 0)), (Effects.Signs, At(0, 1.6f, 0)), (Effects.Rays, At(0, 0.9f, 0))],
       ParticlePreset.Space => [
         (Effects.Trail with { IsLocal = true }, Matrix4x4.Identity), (Effects.Trail, Matrix4x4.Identity)
       ],
@@ -173,6 +185,11 @@ public sealed class ParticleStage {
 
   /// <summary>Takes the emitters of <see cref="ParticlePreset.Space" /> around, and turns the signs of the altar.</summary>
   private void Move() {
+    if (Preset is ParticlePreset.Fire) {
+      _emitters[1].Place = _fire * Matrix4x4.CreateTranslation(Viewer * 0.35f);
+      _emitters[2].Place = At(0, 0.45f, 0) * Matrix4x4.CreateTranslation(Viewer * 0.6f);
+    }
+
     if (Preset is ParticlePreset.Altar) {
       _emitters[1].Place = Matrix4x4.CreateRotationY(_time * 0.7f) * At(0, 1.6f, 0);
     }
@@ -198,9 +215,14 @@ public sealed class ParticleStage {
         0x8C8F99);
     }
 
-    for (var index = 0; index < 3; index++)
-      Turn(frame, _box, new Vector3(1.2f, 0.16f, 0.18f), new Vector3(0, 0.05f + index * 0.1f, 0), index * 1.05f,
-        0x5A3A26);
+    // Logs that lean on each other in the middle.
+    for (var index = 0; index < 6; index++) {
+      var lean = Matrix4x4.CreateScale(0.17f, 0.85f, 0.17f) * Matrix4x4.CreateRotationZ(1.05f);
+      frame.AddInstance(_box,
+        new MeshInstance(
+          lean * Matrix4x4.CreateTranslation(0.78f, 0.06f, 0) *
+          Matrix4x4.CreateRotationY(MathF.Tau * index / 6 + 0.3f), LinearColor.FromRgb(0x6A452C)));
+    }
 
     Place(frame, _box, new Vector3(0.6f, 0.45f, 2.6f), new Vector3(-3, 0, 0), 0x7A5236);
     Place(frame, _box, new Vector3(2.6f, 0.45f, 0.6f), new Vector3(0, 0, -3), 0x7A5236);

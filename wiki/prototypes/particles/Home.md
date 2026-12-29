@@ -4,18 +4,37 @@
 [billboards](../../Graphics.md#billboards). It has no file: the shapes and the image that every effect shares are made
 in code.
 
-![A fire at night, with embers and smoke, behind a wooden post](fire.png)
+![A fire at night, with flames, embers, and smoke, behind a wooden post](fire.png)
 
-| Preset   | Shows                                           | Look at                                                                                           |
-| -------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `fire`   | Fire, smoke, and embers, with a light           | The center of the fire, which is brighter because it adds up, and the smoke that `L` makes darker |
-| `sparks` | A burst that repeats                            | The sparks that fall, the glow while they are new, and the box that hides the ones behind it      |
-| `rain`   | Drops that fall side by side                    | The house, which hides the drops behind it from the four sides                                    |
-| `altar`  | Lights that go up, and signs that turn          | The signs, which turn less as they age and go around with their emitter                           |
-| `space`  | The same effect in two emitters that move       | The one on the left takes its particles along, and the one on the right leaves them on the way    |
-| `order`  | Clouds that cover and that add, with glass      | The order of the glass and the clouds, which is right from the four sides                         |
-| `many`   | 10 000 particles that stay                      | The time of a frame                                                                               |
-| `churn`  | 10 000 places, where particles die all the time | The time of a frame, with 20 000 particles born in each second                                    |
+| Preset   | Shows                                           | Look at                                                                                                     |
+| -------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `fire`   | Flames, embers, and smoke, with a light         | The flames, which keep their shape on a light ground and on a dark one, and the smoke that `L` makes darker |
+| `sparks` | A burst that repeats                            | The sparks that fall, the glow while they are new, and the box that hides the ones behind it                |
+| `rain`   | Drops that fall side by side                    | The house, which hides the drops behind it from the four sides                                              |
+| `altar`  | Lights, rays, and signs over a circle           | The signs, which turn less as they age and go around with their emitter                                     |
+| `space`  | The same effect in two emitters that move       | The one on the left takes its particles along, and the one on the right leaves them on the way              |
+| `order`  | Clouds that cover and that add, with glass      | The order of the glass and the clouds, which is right from the four sides                                   |
+| `many`   | 10 000 particles that stay                      | The time of a frame                                                                                         |
+| `churn`  | 10 000 places, where particles die all the time | The time of a frame, with 20 000 particles born in each second                                              |
+
+![An altar over a magic circle, with rays, lights, and signs that go up](altar.png)
+
+### How the fire is made
+
+A fire is six effects, because an effect has one picture and one way to mix with what is behind it:
+
+| Effect        | Mixes by  | Gives                                              |
+| ------------- | --------- | -------------------------------------------------- |
+| `OuterFlames` | Covering  | The shape, from orange to red, with flat faces     |
+| `InnerFlames` | Adding up | Thin flames, from yellow to orange                 |
+| `Core`        | Adding up | A small light in the center                        |
+| `Embers`      | Adding up | Small lights that leave the fire and spread        |
+| `DenseSmoke`  | Covering  | Smoke that is still together                       |
+| `ThinSmoke`   | Covering  | Threads that go higher, farther, and vanish slower |
+
+When every flame adds up, they become a white spot at night and almost vanish by day. The outer ones cover instead, and
+emit light so that the night does not make them dark. The inner ones and the core move a little toward the camera, which
+only puts them in front, because the camera has no perspective.
 
 ## Where each thing is
 
@@ -26,7 +45,7 @@ in code.
 | Move an emitter                                                    | `Move` in `ParticleStage.cs`                                   |
 | Copy the particles to a frame                                      | `FillParticles` in `ParticleStage.cs`                          |
 | Make things that fall, with the emitter turned down                | `Rain` in `Effects.cs`, and `GetEffects` in `ParticleStage.cs` |
-| Make particles that get darker with the scene                      | `Smoke` in `Effects.cs`                                        |
+| Make particles that get darker with the scene                      | `DenseSmoke` in `Effects.cs`                                   |
 | Put many pictures in one image, so that effects are drawn together | `Atlas.cs`                                                     |
 | Send an image to the renderer, and remove it                       | `Program.cs`                                                   |
 | Measure what the renderer does in a frame                          | `Measurements.cs`, and the loop in `Program.cs`                |
