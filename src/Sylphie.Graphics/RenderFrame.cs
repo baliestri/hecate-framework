@@ -54,7 +54,7 @@ public sealed class RenderFrame {
   /// <summary>Number of meshes that take memory in this frame.</summary>
   internal int KnownMeshes => _meshes.Count;
 
-  /// <summary>Rectangles in the scene that face the camera, in the order in which they were added.</summary>
+  /// <summary>Rectangles in the scene, in the order in which they were added.</summary>
   public ReadOnlySpan<Billboard> Billboards => CollectionsMarshal.AsSpan(_billboards);
 
   /// <summary>Rectangles drawn over the scene, from back to front.</summary>
@@ -84,10 +84,29 @@ public sealed class RenderFrame {
   }
 
   /// <summary>
-  ///   Adds a rectangle that faces the camera. It is drawn with what is transparent, from the farthest to the closest.
+  ///   Adds a rectangle to the scene. Unless it has a mask and is opaque, it is drawn with what is transparent, from the
+  ///   farthest to the closest.
   /// </summary>
-  public void AddBillboard(in Billboard billboard)
-    => _billboards.Add(billboard);
+  /// <exception cref="ArgumentException">
+  ///   The mask is not from zero to one, or is of a rectangle that adds its color, or the orientation of a fixed one
+  ///   is not a turn.
+  /// </exception>
+  public void AddBillboard(in Billboard billboard) {
+    if (billboard.Cutoff is not (>= 0 and <= 1)) {
+      throw new ArgumentException("The cutoff of a billboard goes from 0 to 1.", nameof(billboard));
+    }
+
+    if (billboard is { Cutoff: > 0, IsAdditive: true }) {
+      throw new ArgumentException("A billboard with a mask is solid, so it cannot add its color.", nameof(billboard));
+    }
+
+    if (billboard.Facing is BillboardFacing.Fixed &&
+        billboard.Orientation.LengthSquared() is not (> 0 and < float.PositiveInfinity)) {
+      throw new ArgumentException("The orientation of a fixed billboard is not a turn.", nameof(billboard));
+    }
+
+    _billboards.Add(billboard);
+  }
 
   /// <summary>Adds a rectangle over the previous ones.</summary>
   public void AddOverlay(in OverlayQuad quad)

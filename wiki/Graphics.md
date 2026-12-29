@@ -94,7 +94,7 @@ the matrices, and the colors. It only forgets the meshes that the last frame did
 | `AddLight`                    | A point light with a position, a radius, and a color; at most 256                       |
 | `SunDirection`, `SunColor`    | The sun; the direction is a unit vector from the scene **to** the sun                   |
 | `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere                                  |
-| `AddBillboard`                | A rectangle that faces the camera, such as a [particle](#billboards)                    |
+| `AddBillboard`                | A rectangle with an [image](#billboards), such as a character or a particle             |
 | `AddOverlay`                  | A rectangle over the scene; [UI](UI.md) produces them                                   |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
@@ -161,13 +161,14 @@ transparent, and 3 ms when all of them are.
 
 ## Billboards
 
-A `Billboard` is a rectangle that always faces the camera. It is what a [particle](Particles.md) looks like, but a frame
-takes any of them:
+A `Billboard` is a rectangle in the scene with an image or a color. It is what a [particle](Particles.md) looks like, and
+also a character, a plant, or a sign drawn as an image:
 
 ```csharp
-var smoke = renderer.AddImage(ImageLoader.Load("smoke.png"));
-frame.AddBillboard(new Billboard(new Vector3(0, 2, 0), new Vector2(1, 1), new Vector4(1, 1, 1, 0.5f)) {
-  Image = smoke, Lighting = BillboardLighting.Ambient
+var plants = renderer.AddImage(ImageLoader.Load("plants.png"), ImageFilter.Nearest);
+frame.AddBillboard(new Billboard(new Vector3(2, 0, 1), new Vector2(1.5f, 1.8f), new Vector4(1, 1, 1, 1)) {
+  Image = plants, Pivot = new Vector2(0.5f, 0), Facing = BillboardFacing.Upright, Cutoff = 0.5f,
+  Lighting = BillboardLighting.Ambient
 });
 ```
 
@@ -176,21 +177,70 @@ frame.AddBillboard(new Billboard(new Vector3(0, 2, 0), new Vector2(1, 1), new Ve
 | `Position`, `Size` | Required   | Meters in the world, and the width and the height in meters                       |
 | `Color`            | Required   | Linear color that multiplies the image, with the opacity in W                     |
 | `Pivot`            | (0.5, 0.5) | Point of the rectangle that stays in the position, from (0, 0) at the bottom left |
-| `Rotation`         | 0          | Radians around the pivot, counterclockwise on the screen                          |
+| `Facing`           | `Camera`   | [Where it faces](#facing)                                                         |
+| `Orientation`      | Identity   | The turn of a `Fixed` one, which faces +Z without it                              |
+| `Rotation`         | 0          | Radians around the pivot, counterclockwise when seen from the front               |
 | `Image`            | Null       | An image of `AddImage`, or null for the color alone                               |
 | `Source`           | All of it  | Part of the image, from (0, 0) at the top left to (1, 1) at the bottom right      |
 | `Emission`         | 0          | Light of its own, which is added to the one that it receives; above 1, it glows   |
 | `Lighting`         | `Unlit`    | `Ambient` multiplies the color by the average of `AmbientSky` and `AmbientGround` |
 | `IsAdditive`       | False      | Whether it adds to what is behind it instead of covering it                       |
+| `Cutoff`           | 0          | Least alpha of the image that appears, or 0 without a [mask](#masks)              |
 
 - An opaque instance in front of a billboard hides it.
 - Billboards and [transparent](#transparency) instances share one order, from the farthest to the closest, by the
-  distance of the position of the billboard. Equal distances put instances first, and then follow the order in which
-  the billboards were added.
+  distance of the position of the billboard, or of its center when it is not parallel to the screen. Equal distances put
+  instances first, and then follow the order in which the billboards were added.
 - Neighbors in that order with the same image are drawn together, even when some of them add and others cover. Put the
   pictures of several effects in one image, and thousands of particles are one draw.
-- They cast no shadow and take none, and neither the sun nor the point lights reach them.
-- Where one crosses a surface, the line can be seen.
+- Where one without a mask crosses a surface, the line can be seen.
+
+### Facing
+
+| `Facing`  | Right of the image                    | Top of the image       | For                                  |
+| --------- | ------------------------------------- | ---------------------- | ------------------------------------ |
+| `Camera`  | Right of the screen                   | Top of the screen      | Particles, glows                     |
+| `Upright` | Right of the screen, along the ground | Up in the world        | Characters, plants                   |
+| `Fixed`   | X of its `Orientation`                | Y of its `Orientation` | Signs, pictures, lines on the ground |
+
+- What is parallel to the screen leans back when the camera looks down: the head of a character would be behind the feet,
+  and inside the wall that is there. `Upright` stands instead.
+- Put the pivot at the feet, (0.5, 0), and they stay in the position while the camera turns.
+- Both sides of a `Fixed` one appear, and from behind the image is a mirror of itself. A `Source` with a negative width
+  mirrors any image, such as a character who walks to the left.
+- What stands is still as wide as its image, so its sides can enter a wall that is too close. The game keeps the distance.
+- Seen from right above, what stands is only a line.
+
+`Size` is the real size, and the renderer never changes it. A camera that looks down sees what stands shorter than it is,
+as it does with a wall. To have square pixels on the screen, make it taller:
+
+```csharp
+var height = width * framePixelHeight / framePixelWidth;
+var vertical = camera.Direction.Y;
+var projection = MathF.Sqrt(MathF.Max(0, 1 - vertical * vertical));
+if (projection > 0.0001f) { height /= projection; }
+```
+
+This is for an orthographic camera that does not lean to a side, with a unit vector as its direction, such as
+[`OrbitCamera`](Engine.md#camera). With a perspective, the height would change with the place on the screen.
+
+### Masks
+
+`Cutoff` gives a billboard the shape of its image. What has an alpha below it does not appear, and the rest is solid: it
+hides what is behind it, in any order, and two that cross each other show a clean line.
+
+| `Cutoff` | Opacity         | Result                                                                       |
+| -------- | --------------- | ---------------------------------------------------------------------------- |
+| 0        | Above 0         | Blended with what is behind it, without hiding it                            |
+| Above 0  | 1 or more       | Solid, in the shape of the image                                             |
+| Above 0  | Between 0 and 1 | The same shape, blended in the order of what is [transparent](#transparency) |
+
+- The cutoff is only for the alpha of the image, and not for the opacity, so a character that vanishes keeps the shape.
+- While it vanishes, it does not hide the transparent things behind it.
+- Solid ones with the same image are drawn together, wherever they are.
+- The border has no smoothing, which suits pixel art. A soft border, such as the one of smoke, is for blending.
+- `AddBillboard` throws `ArgumentException` for a cutoff that is not from 0 to 1, for a mask with `IsAdditive`,
+  and for a `Fixed` one whose orientation is not a turn.
 
 ### Images
 
@@ -201,8 +251,15 @@ frame.AddBillboard(new Billboard(new Vector3(0, 2, 0), new Vector2(1, 1), new Ve
   are multiplied by the opacity in linear space, before they are filtered.
 - Each channel has 8 bits after that multiplication, so a color that is almost transparent keeps few of its levels. Keep
   the image light, and make things darker or more transparent with `Color`.
-- `Source` never shows a pixel of the picture next to it. There are no smaller versions of the image, so one that is much
-  larger than on the screen shimmers when it moves.
+- `ImageFilter.Linear`, the default, mixes neighbor pixels when the image is stretched. `ImageFilter.Nearest` keeps each
+  pixel with one color, for pixel art. The filter belongs to the image, so one never changes another.
+- There are no smaller versions of the image, so one that is much larger than on the screen shimmers when it moves.
+
+Several pictures can share one image, side by side, without any space between them:
+
+- `Source` never shows a pixel of the picture next to it, with both filters. What is read stops at the center of the last
+  pixel of the part, and everything else stays where it is.
+- The sides of a part must be between two pixels. A part that ends in the middle of a pixel shows that pixel.
 
 ## Rendering
 

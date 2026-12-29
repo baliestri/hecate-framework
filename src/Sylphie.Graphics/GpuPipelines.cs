@@ -42,6 +42,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         GeometryKind.TransparentDepth);
       Transparent = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, GeometryKind.Transparent);
       Billboard = CreateBillboard();
+      Card = CreateCard(CardKind.Solid);
+      BlendedCard = CreateCard(CardKind.Blended);
       Occlusion = CreateFullscreen("Occlusion.frag", "PSOcclusion\0"u8, 1, OCCLUSION_FORMAT);
       OcclusionBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, OCCLUSION_FORMAT);
       Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
@@ -74,9 +76,15 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   internal SDL_GPUGraphicsPipeline* Transparent { get; private set; }
 
   /// <summary>
-  ///   Blends rectangles that face the camera. They are hidden by what is in front of them, but hide nothing themselves.
+  ///   Blends rectangles such as particles. They are hidden by what is in front of them, but hide nothing themselves.
   /// </summary>
   internal SDL_GPUGraphicsPipeline* Billboard { get; private set; }
+
+  /// <summary>Draws the rectangles that hide what is behind their masks.</summary>
+  internal SDL_GPUGraphicsPipeline* Card { get; private set; }
+
+  /// <summary>Same as <see cref="Card" />, for the ones that are blended and hide nothing.</summary>
+  internal SDL_GPUGraphicsPipeline* BlendedCard { get; private set; }
 
   internal SDL_GPUGraphicsPipeline* Occlusion { get; private set; }
   internal SDL_GPUGraphicsPipeline* OcclusionBlur { get; private set; }
@@ -100,6 +108,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(TransparentDepth);
     Release(Transparent);
     Release(Billboard);
+    Release(Card);
+    Release(BlendedCard);
     Release(Occlusion);
     Release(OcclusionBlur);
     Release(Bright);
@@ -110,6 +120,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(CaptureOverlay);
     Depth = Scene = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = null;
     Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = TransparentDepth = Transparent = Billboard = null;
+    Card = BlendedCard = null;
   }
 
   private void Release(SDL_GPUGraphicsPipeline* pipeline) {
@@ -205,6 +216,45 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       }
     };
     return Create(info, "Billboard.vert", "VSMain\0"u8, 1, "Billboard.frag", "PSMain\0"u8, 0, 1);
+  }
+
+  /// <summary>Pipeline for instanced <see cref="CardData" />, which are seen from both sides.</summary>
+  private SDL_GPUGraphicsPipeline* CreateCard(CardKind kind) {
+    const uint VALUES = 5;
+    var buffer = new SDL_GPUVertexBufferDescription {
+      slot = 0, pitch = (uint)sizeof(CardData), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
+    };
+    var attributes = stackalloc SDL_GPUVertexAttribute[(int)VALUES];
+    for (var index = 0u; index < VALUES; index++)
+      attributes[index] = new SDL_GPUVertexAttribute {
+        location = index, buffer_slot = 0, offset = index * 16,
+        format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4
+      };
+
+    var target = new SDL_GPUColorTargetDescription {
+      format = COLOR_FORMAT, blend_state = kind is CardKind.Blended ? _premultiplied : default
+    };
+    var info = new SDL_GPUGraphicsPipelineCreateInfo {
+      vertex_input_state = new SDL_GPUVertexInputState {
+        vertex_buffer_descriptions = &buffer, num_vertex_buffers = 1, vertex_attributes = attributes,
+        num_vertex_attributes = VALUES
+      },
+      rasterizer_state = new SDL_GPURasterizerState {
+        front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE, enable_depth_clip = true
+      },
+      multisample_state = new SDL_GPUMultisampleState { sample_count = SAMPLES },
+      depth_stencil_state = new SDL_GPUDepthStencilState {
+        enable_depth_test = true, enable_depth_write = kind is not CardKind.Blended,
+        compare_op = kind is CardKind.Blended
+          ? SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL
+          : SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS
+      },
+      target_info = new SDL_GPUGraphicsPipelineTargetInfo {
+        color_target_descriptions = &target, num_color_targets = 1, has_depth_stencil_target = true,
+        depth_stencil_format = DEPTH_FORMAT
+      }
+    };
+    return Create(info, "Card.vert", "VSMain\0"u8, 1, "Card.frag", "PSMain\0"u8, 0, 1);
   }
 
   /// <summary>Pipeline that covers the target with one triangle and reads the given number of textures.</summary>

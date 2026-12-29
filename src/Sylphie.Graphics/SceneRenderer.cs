@@ -13,6 +13,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private const uint SHADOW_SIZE = 4096;
   private readonly static Vector4 _settings = new(0.6f, 1.3f, 1.1f, 0.35f);
   private readonly BillboardBuffer _billboards;
+  private readonly CardBuffer _cards;
   private readonly GpuDevice _device;
   private readonly InstanceBuffer _instances;
   private readonly LightBuffer _lights;
@@ -36,6 +37,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     ArgumentException.ThrowIfNullOrWhiteSpace(shaderDirectory);
     _device = device;
     _billboards = new BillboardBuffer(device);
+    _cards = new CardBuffer(device);
     _lights = new LightBuffer(device);
     _meshes = new MeshStore(device);
     _instances = new InstanceBuffer(device, mesh => _meshes[mesh].Bounds);
@@ -68,6 +70,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
 
     _ = SDL3.SDL_WaitForGPUIdle(_device.Handle);
     _billboards.Dispose();
+    _cards.Dispose();
     _images?.Dispose();
     _images = null;
     _instances.Dispose();
@@ -122,13 +125,21 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   ///   Sends an image to the GPU at once, for billboards to show, where it stays until it is removed or the renderer is
   ///   disposed.
   /// </summary>
-  /// <exception cref="ArgumentOutOfRangeException">The number of pixels is not the one of the size.</exception>
-  public ImageId AddImage(ImageData image) {
+  /// <param name="image">Image to send.</param>
+  /// <param name="filter">How it is stretched, whatever shows it.</param>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   The number of pixels is not the one of the size, or the filter does not exist.
+  /// </exception>
+  public ImageId AddImage(ImageData image, ImageFilter filter = ImageFilter.Linear) {
     ArgumentNullException.ThrowIfNull(image);
+    if (filter is not (ImageFilter.Linear or ImageFilter.Nearest)) {
+      throw new ArgumentOutOfRangeException(nameof(filter), filter, "There is no such filter.");
+    }
+
     VerifySize(image);
     _device.Verify();
     ObjectDisposedException.ThrowIf(_isDisposed, this);
-    return _images!.Add(image);
+    return _images!.Add(image, filter);
   }
 
   /// <summary>Releases an image. What was already drawn is not affected, and the next frames cannot use it.</summary>

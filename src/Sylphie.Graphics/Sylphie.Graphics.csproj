@@ -15,6 +15,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Some of them include others, so a change in one compiles all of them again. -->
+    <ShaderSource Include="Shaders/*.hlsl" />
     <Shader Include="Scene.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Scene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="Depth.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSDepth" />
@@ -24,6 +26,8 @@
     <Shader Include="ThinOcclusion.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSThinOcclusion" />
     <Shader Include="Billboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Billboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSMain" />
+    <Shader Include="Card.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSMain" />
+    <Shader Include="Card.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="Post.vert" Source="Shaders/Post.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Occlusion.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSOcclusion" />
     <Shader Include="Bright.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSBright" />
@@ -35,7 +39,7 @@
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
-  <Target Name="CompileShaders" BeforeTargets="PrepareForBuild" Inputs="%(Shader.Source)"
+  <Target Name="CompileShaders" BeforeTargets="PrepareForBuild" Inputs="@(ShaderSource)"
           Outputs="$(ShaderOutput)%(Shader.Identity).dxil" Condition="'$(DesignTimeBuild)' != 'true'">
     <MakeDir Directories="$(ShaderOutput)" />
     <Exec Command="dxc -nologo -WX -T %(Shader.Profile) -E %(Shader.Entry) -Fo &quot;$(ShaderOutput)%(Shader.Identity).dxil&quot; &quot;%(Shader.Source)&quot;" />

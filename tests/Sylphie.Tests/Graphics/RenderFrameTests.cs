@@ -65,6 +65,44 @@ public sealed class RenderFrameTests {
     Assert.Empty(frame.Billboards.ToArray());
   }
 
+  [Theory]
+  [InlineData(0, false)]
+  [InlineData(0, true)]
+  [InlineData(0.5f, false)]
+  [InlineData(1, false)]
+  public void AcceptsMasks(float cutoff, bool isAdditive) {
+    var frame = new RenderFrame();
+    frame.AddBillboard(Square() with { Cutoff = cutoff, IsAdditive = isAdditive });
+    Assert.Single(frame.Billboards.ToArray());
+  }
+
+  [Theory]
+  [InlineData(-0.1f, false)]
+  [InlineData(1.1f, false)]
+  [InlineData(float.NaN, false)]
+  [InlineData(0.5f, true)]
+  public void RefusesAMaskThatMakesNoSense(float cutoff, bool isAdditive) {
+    var frame = new RenderFrame();
+    Assert.Throws<ArgumentException>(() =>
+      frame.AddBillboard(Square() with { Cutoff = cutoff, IsAdditive = isAdditive }));
+    Assert.Empty(frame.Billboards.ToArray());
+  }
+
+  [Theory]
+  [InlineData(0)]
+  [InlineData(float.NaN)]
+  [InlineData(float.PositiveInfinity)]
+  public void RefusesAnOrientationThatIsNotATurn(float w) {
+    var billboard = Square() with { Orientation = new Quaternion(0, 0, 0, w) };
+    var frame = new RenderFrame();
+    // Only a fixed one reads it.
+    frame.AddBillboard(billboard);
+    Assert.Throws<ArgumentException>(() => frame.AddBillboard(billboard with { Facing = BillboardFacing.Fixed }));
+  }
+
+  private static Billboard Square()
+    => new(Vector3.Zero, Vector2.One, Vector4.One);
+
   private static PointLight Lamp(float x)
     => new(new Vector3(x, 0, 0), 1, Vector3.One);
 }

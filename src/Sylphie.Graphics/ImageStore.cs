@@ -27,9 +27,9 @@ internal sealed unsafe class ImageStore : IDisposable {
     _white = null;
   }
 
-  internal ImageId Add(ImageData image)
+  internal ImageId Add(ImageData image, ImageFilter filter)
     => _images.Add(new GpuImage(_device.CreateImage((uint)image.Width, (uint)image.Height, SceneImage.Encode(image),
-      FORMAT)));
+      FORMAT), filter));
 
   /// <summary>Releases an image. SDL waits for the frames that still use it.</summary>
   internal void Remove(ImageId image)
@@ -38,9 +38,9 @@ internal sealed unsafe class ImageStore : IDisposable {
   internal void Verify(RenderFrame frame)
     => _images.Verify(frame);
 
-  /// <summary>Returns the texture of an image, or a white one for a color alone.</summary>
-  internal SDL_GPUTexture* GetTexture(ImageId? image)
-    => image is { } id ? _images[id].Texture : _white;
+  /// <summary>Returns an image, or a white one for a color alone.</summary>
+  internal GpuImage Get(ImageId? image)
+    => image is { } id ? _images[id] : new GpuImage(_white, ImageFilter.Linear);
 
   private void Release(SDL_GPUTexture* texture)
     => SDL3.SDL_ReleaseGPUTexture(_device.Handle, texture);

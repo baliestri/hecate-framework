@@ -18,6 +18,7 @@ public sealed unsafe partial class SceneRenderer {
     _billboards.Upload(command, frame, _instances.List);
     _lights.Upload(command, frame);
     _overlay.Upload(command, frame);
+    _cards.Upload(command, frame, _instances.List);
     var shadow = ShadowArea.Create(frame.View, frame.Projection, frame.SunDirection, _meshes.GetBounds(frame),
       SHADOW_SIZE);
     var camera = new CameraUniforms {
@@ -78,6 +79,7 @@ public sealed unsafe partial class SceneRenderer {
       BindPipeline(pass, _pipelines!.Scene);
       BindLighting(pass);
       DrawInstances(pass, _instances.List.Opaque);
+      DrawSolidCards(pass);
       DrawTransparent(pass);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
@@ -118,13 +120,14 @@ public sealed unsafe partial class SceneRenderer {
   ///   surface appears. Billboards do not write theirs, so the ones that cross each other are all seen.
   /// </summary>
   private void DrawTransparent(SDL_GPURenderPass* pass) {
-    var isAfterBillboards = false;
+    var hasLighting = _instances.List.SolidCards.IsEmpty;
+    bool? isCard = null;
     foreach (var range in _instances.List.Transparent)
       if (range.Mesh is { } id) {
-        // The image of the billboards took the place of the shadow map.
-        if (isAfterBillboards) { BindLighting(pass); }
+        // The image of a rectangle took the place of the shadow map.
+        if (!hasLighting) { BindLighting(pass); }
 
-        isAfterBillboards = false;
+        (hasLighting, isCard) = (true, null);
         var mesh = Bind(pass, id);
         BindPipeline(pass, _pipelines!.TransparentDepth);
         DrawMesh(pass, mesh, range.First, 1);
@@ -132,23 +135,41 @@ public sealed unsafe partial class SceneRenderer {
         DrawMesh(pass, mesh, range.First, 1);
       }
       else {
-        if (!isAfterBillboards) { BindBillboards(pass); }
+        if (isCard != range.IsCard) {
+          BindRectangles(pass, range.IsCard ? _pipelines!.BlendedCard : _pipelines!.Billboard,
+            range.IsCard ? _cards.Handle : _billboards.Handle);
+        }
 
-        isAfterBillboards = true;
-        DrawBillboards(pass, range);
+        (hasLighting, isCard) = (false, range.IsCard);
+        DrawRectangles(pass, range.Image, range.First, range.Count);
       }
   }
 
-  private void BindBillboards(SDL_GPURenderPass* pass) {
-    BindPipeline(pass, _pipelines!.Billboard);
-    var billboards = new SDL_GPUBufferBinding { buffer = _billboards.Handle };
-    SDL3.SDL_BindGPUVertexBuffers(pass, 0, &billboards, 1);
+  /// <summary>Draws the cards that hide what is behind them. The depth decides, so they come in any order.</summary>
+  private void DrawSolidCards(SDL_GPURenderPass* pass) {
+    if (_instances.List.SolidCards.IsEmpty) { return; }
+
+    BindRectangles(pass, _pipelines!.Card, _cards.Handle);
+    foreach (var range in _instances.List.SolidCards) DrawRectangles(pass, range.Image, range.First, range.Count);
   }
 
-  private void DrawBillboards(SDL_GPURenderPass* pass, in TransparentRange range) {
-    var image = new SDL_GPUTextureSamplerBinding { texture = _images!.GetTexture(range.Image), sampler = _linear };
-    SDL3.SDL_BindGPUFragmentSamplers(pass, 0, &image, 1);
-    SDL3.SDL_DrawGPUPrimitives(pass, 6, range.Count, 0, range.First);
+  private void BindRectangles(SDL_GPURenderPass* pass, SDL_GPUGraphicsPipeline* pipeline, SDL_GPUBuffer* rectangles) {
+    BindPipeline(pass, pipeline);
+    var buffer = new SDL_GPUBufferBinding { buffer = rectangles };
+    SDL3.SDL_BindGPUVertexBuffers(pass, 0, &buffer, 1);
+  }
+
+  /// <param name="pass">Pass to draw in.</param>
+  /// <param name="id">Image that the rectangles share.</param>
+  /// <param name="first">Place of the first one in the buffer.</param>
+  /// <param name="count">How many there are.</param>
+  private void DrawRectangles(SDL_GPURenderPass* pass, ImageId? id, uint first, uint count) {
+    var image = _images!.Get(id);
+    var binding = new SDL_GPUTextureSamplerBinding {
+      texture = image.Texture, sampler = image.Filter is ImageFilter.Nearest ? _nearest : _linear
+    };
+    SDL3.SDL_BindGPUFragmentSamplers(pass, 0, &binding, 1);
+    SDL3.SDL_DrawGPUPrimitives(pass, 6, count, 0, first);
     _device.Statistics.ImageChanges++;
     _device.Statistics.BillboardDraws++;
   }
