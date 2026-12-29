@@ -288,6 +288,7 @@ Several pictures can share one image, side by side, without any space between th
 - `Source` never shows a pixel of the picture next to it, with both filters. What is read stops at the center of the last
   pixel of the part, and everything else stays where it is.
 - The sides of a part must be between two pixels. A part that ends in the middle of a pixel shows that pixel.
+- [`ImageGrid`](Animation.md#frames-of-an-image) divides an image into equal parts, and `FrameClip` plays them.
 
 ## Rendering
 

@@ -1,7 +1,7 @@
 # Animation
 
 `Sylphie.Animation` moves models made of rigid parts: each joint is a node of the model, and each part follows one of
-them. There is no skinning, so meshes never deform.
+them. There is no skinning, so meshes never deform. It also says which [frame of an image](#frames-of-an-image) to show.
 
 ## Example
 
@@ -61,5 +61,36 @@ Console.WriteLine(animator.Matrices[1].Translation.Y); // 2
   middle of another fade. Playing the clip that is already playing does nothing.
 - `Matrices` changes only in `Update`. To draw a part, multiply the matrix of its joint by the place of the character:
   `animator.Matrices[joint] * world`.
+
+## Frames of an image
+
+A character drawn as an image moves by showing one part of it after another. `ImageGrid` gives the parts, and `FrameClip`
+says which one belongs to a moment:
+
+```csharp
+var grid = new ImageGrid(4, 2); // Columns and rows.
+var walk = new FrameClip([
+  new ImageFrame(grid.GetSource(0, 0), 0.16f), new ImageFrame(grid.GetSource(1, 0), 0.14f),
+  new ImageFrame(grid.GetSource(2, 0), 0.16f), new ImageFrame(grid.GetSource(3, 0), 0.14f)
+]);
+RectangleF source = walk.Sample(seconds);
+```
+
+- The result goes in the `Source` of a [billboard](Graphics.md#billboards). A part that is not in a grid is any
+  `RectangleF`, from (0, 0) at the top left to (1, 1) at the bottom right.
+- Each frame has its own time, in seconds.
+- `PlaybackMode.Loop`, the default, starts over, and exactly at the end it shows the first frame. `PlaybackMode.Once`
+  stays in the last one.
+- A clip has no time of its own: the game keeps the seconds of each character, and zero starts again. Any number of them
+  can share a clip.
+- Draw the frames with the same size and the feet in the same place, because the pivot of the billboard is one for all of
+  them.
+
+| Invalid value                                                                | Exception                     |
+| ---------------------------------------------------------------------------- | ----------------------------- |
+| A clip without frames                                                        | `ArgumentException`           |
+| A frame, or a sum of all of them, that is zero, negative, infinite, or `NaN` | `ArgumentOutOfRangeException` |
+| A time that is negative, infinite, or `NaN`                                  | `ArgumentOutOfRangeException` |
+| A grid with less than one column or row, or a part outside it                | `ArgumentOutOfRangeException` |
 
 The [animation showcase](prototypes/animation/Home.md) puts an animator beside a sampled clip.

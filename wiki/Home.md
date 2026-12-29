@@ -10,7 +10,7 @@ it is going; these pages describe how each part behaves today.
 | [Core](Core.md)                       | Fixed-step clock, easing, linear colors, signals, and rays                                                                          |
 | [Input](Input.md)                     | Keyboard, mouse, and controller, and the actions that players can bind to them                                                      |
 | [Assets](Assets.md)                   | Models and animations from glTF, fonts from TrueType, images from PNG, sounds from WAV, music from OGG, and what the loaders refuse |
-| [Animation](Animation.md)             | Skeletons, clips, and fading from one clip to the next                                                                              |
+| [Animation](Animation.md)             | Skeletons, clips, fading from one to the next, and the frames of an image                                                           |
 | [Audio](Audio.md)                     | Playing sounds and music, their volumes and positions, and how many fit at once                                                     |
 | [Particles](Particles.md)             | Effects described by data, and the emitters that move their particles                                                               |
 | [Platform](Platform.md)               | The window, its events, the output of the sound, and the thread that owns them                                                      |
