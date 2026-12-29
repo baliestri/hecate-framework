@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Numerics;
 using SDL;
 using Sylphie.Assets;
 using Sylphie.Platform;
@@ -10,6 +11,7 @@ namespace Sylphie.Graphics;
 /// <summary>Draws a <see cref="RenderFrame" /> to the window of a device.</summary>
 public sealed unsafe partial class SceneRenderer : IDisposable {
   private const uint SHADOW_SIZE = 4096;
+  private readonly static Vector3 _background = new(0.035f, 0.04f, 0.06f);
   private readonly BillboardBuffer _billboards;
   private readonly CardBuffer _cards;
   private readonly GpuDevice _device;

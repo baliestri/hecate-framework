@@ -70,7 +70,8 @@ Console.WriteLine(frame.GetInstances(new MeshId(0)).Length); // 1
 - `Update` advances both. Nothing moves without it.
 - `Direction` is the unit vector from the target to the camera, for effects that depend on the side being seen.
 - `Right` is the unit vector that points to the right of the screen, along the ground. During a turn, it turns too.
-- The camera sits 40 meters from the target and sees up to 80, which leaves room for scenes of the size of a room.
+- `Distance` is how far the camera is from the target, which is 40 meters, such as to choose where the
+  [fog](Graphics.md#fog) starts. The camera sees up to twice as far, which leaves room for scenes of the size of a room.
 
 ## Picking
 

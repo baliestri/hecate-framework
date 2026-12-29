@@ -13,4 +13,5 @@ internal struct CameraUniforms {
   internal Matrix4x4 LightViewProjection;
   internal Vector4 Right;
   internal Vector4 Up;
+  internal FogUniforms Fog;
 }

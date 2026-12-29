@@ -5,6 +5,7 @@ cbuffer Camera : register(b0, space1) {
 
 #define LIGHTS_REGISTER t2
 #define CELLS_REGISTER t3
+#include "Fog.hlsl"
 #include "Lighting.hlsl"
 #include "Thin.hlsl"
 
@@ -78,5 +79,6 @@ float4 PSMain(VertexOutput input) : SV_Target0 {
   light += SunColor.rgb * saturate(dot(normal, SunDirection.xyz)) * SampleShadow(input.shadow, normal);
   light = AddLights(light, input.world, normal, true, occlusion);
   // The only place where the color is multiplied by the opacity.
-  return float4(input.color.rgb * (light + input.color.a), 1) * input.opacity;
+  float4 color = float4(input.color.rgb * (light + input.color.a), 1) * input.opacity;
+  return AddFog(color, FogColor.rgb, GetTransmittance(input.world, FogColor, FogPlane));
 }

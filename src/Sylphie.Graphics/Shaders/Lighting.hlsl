@@ -8,6 +8,8 @@ cbuffer Lighting : register(b0, space3) {
   float4 AmbientGround;
   float4 Screen; // xy: 1 / size, z: rows of the grid, w: 1 / shadow map size
   float4 Grid; // xy: X and Z of the first cell of the lights, z: 1 / side of a cell, w: columns
+  float4 FogColor; // a: density
+  float4 FogPlane; // Meters from the start of the fog
 };
 
 Texture2D<float> ShadowMap : register(t0, space2);

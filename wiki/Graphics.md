@@ -87,16 +87,16 @@ below 4 ms.
 `RenderFrame` is made to be reused: `Clear` empties the instances, the billboards, the lights, and the overlay, and keeps the memory,
 the matrices, the colors, and the effects. It only forgets the meshes that the last frame did not draw.
 
-| Member                        | Meaning                                                                                 |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| `View`, `Projection`          | The camera; [`OrbitCamera`](Engine.md#camera) provides both                             |
-| `AddInstance`                 | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency) |
-| `AddLight`                    | A point light with a position, a radius, and a color; at most 256                       |
-| `SunDirection`, `SunColor`    | The sun; the direction is a unit vector from the scene **to** the sun                   |
-| `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere                                  |
-| `AddBillboard`                | A rectangle with an [image](#billboards), such as a character or a particle             |
-| `AddOverlay`                  | A rectangle over the scene; [UI](UI.md) produces them                                   |
-| `AmbientOcclusion`, `Bloom`   | [Effects of the image](#effects-of-the-image)                                           |
+| Member                             | Meaning                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------- |
+| `View`, `Projection`               | The camera; [`OrbitCamera`](Engine.md#camera) provides both                             |
+| `AddInstance`                      | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency) |
+| `AddLight`                         | A point light with a position, a radius, and a color; at most 256                       |
+| `SunDirection`, `SunColor`         | The sun; the direction is a unit vector from the scene **to** the sun                   |
+| `AmbientSky`, `AmbientGround`      | Light that comes from above and from below, everywhere                                  |
+| `AddBillboard`                     | A rectangle with an [image](#billboards), such as a character or a particle             |
+| `AddOverlay`                       | A rectangle over the scene; [UI](UI.md) produces them                                   |
+| `AmbientOcclusion`, `Bloom`, `Fog` | [Effects of the image](#effects-of-the-image)                                           |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
@@ -318,6 +318,38 @@ frame.Bloom = Bloom.Disabled;
   only light, such as a white wall.
 - A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set.
 - Tone mapping is always on, and the overlay receives no effect.
+
+### Fog
+
+Fog covers with a color what is far from the camera. It is off in a new frame, and has no defaults, because its color
+belongs to each scene:
+
+```csharp
+frame.Fog = new Fog(new Vector3(0.35f, 0.42f, 0.5f), Density: 0.08f, Start: camera.Distance);
+```
+
+| Value     | Meaning                                                                             |
+| --------- | ----------------------------------------------------------------------------------- |
+| `Color`   | Linear color, which can go above 1                                                  |
+| `Density` | How fast it covers, for each meter; 1 / `Density` meters after the start, it is 63% |
+| `Start`   | Distance from the camera, in meters, where it starts; it can be negative            |
+
+- **Distance:** it is the one in the direction that the camera looks, and not in a straight line to each point, so what is
+  at the same depth of the screen has the same fog. What is still seen is `exp(-Density * max(0, distance - Start))`.
+- **With [`OrbitCamera`](Engine.md#camera)**, the target is always at `Distance`. A fog that starts there leaves the lower
+  half of the ground clear, and goes with the camera: what is at the center of the screen always has the same amount.
+  The top of the screen has more when the camera is zoomed out, because it shows what is farther.
+- **What is transparent** has the fog of its own place, and keeps its opacity. What adds its color, such as a flame, only
+  gets weaker.
+- **Turning off:** a density of 0 turns the fog off, and it gets there without a jump. The fog has no pass of its own.
+  Without it, the particles are drawn by the shaders that do not know it, and the other shaders do a small calculation
+  that no measure has shown.
+- **Glow:** the fog comes before the bloom, so the glow of what is far is weaker. Its own color also glows when it is above
+  the threshold of the bloom.
+- **Background:** it has the fog of the farthest plane of `Projection`. Ground that ends before that plane has less, so its
+  edge can still be seen. A higher density hides it.
+- The projection must take the closest plane to 0 and the farthest one, which can be infinite, to 1, as the ones of
+  `Matrix4x4` do. The renderer does not support a reversed depth.
 
 ## Rendering
 

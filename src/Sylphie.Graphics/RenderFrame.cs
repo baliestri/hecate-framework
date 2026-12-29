@@ -63,6 +63,26 @@ public sealed class RenderFrame {
     }
   } = Bloom.Default;
 
+  /// <summary>Color that covers what is far.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   The start is not finite, or another value is negative or is not finite.
+  /// </exception>
+  public Fog Fog {
+    get;
+    set
+    {
+      VerifyAmount(value.Color.X, nameof(value));
+      VerifyAmount(value.Color.Y, nameof(value));
+      VerifyAmount(value.Color.Z, nameof(value));
+      VerifyAmount(value.Density, nameof(value));
+      if (!float.IsFinite(value.Start)) {
+        throw new ArgumentOutOfRangeException(nameof(value), value.Start, "The start of the fog is finite.");
+      }
+
+      field = value;
+    }
+  }
+
   /// <summary>Point lights of this frame.</summary>
   public IReadOnlyList<PointLight> Lights => _lights;
 

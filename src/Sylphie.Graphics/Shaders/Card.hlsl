@@ -5,6 +5,7 @@ cbuffer Camera : register(b0, space1) {
 
 #define LIGHTS_REGISTER t3
 #define CELLS_REGISTER t4
+#include "Fog.hlsl"
 #include "Lighting.hlsl"
 #include "Region.hlsl"
 #include "Thin.hlsl"
@@ -113,8 +114,9 @@ float4 PSMain(CardOutput input, bool isFront : SV_IsFrontFace) : SV_Target0 {
     image = float4(image.rgb / image.a, 1);
   }
   // The only place where the color is multiplied by the opacity.
-  return image * float4(input.color.rgb * (GetLight(input, isFront) + input.settings.z), input.color.a) *
-         input.settings.y;
+  float4 color = image * float4(input.color.rgb * (GetLight(input, isFront) + input.settings.z), input.color.a) *
+                 input.settings.y;
+  return AddFog(color, FogColor.rgb, GetTransmittance(input.world, FogColor, FogPlane));
 }
 
 // Seen by the camera, for what the occlusion reads. Without a mask, it takes no place.
