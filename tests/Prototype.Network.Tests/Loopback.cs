@@ -13,13 +13,18 @@ internal sealed class Loopback : IDisposable {
   private readonly static TimeSpan _patience = TimeSpan.FromSeconds(10);
   private readonly List<CounterClient> _clients = [];
 
-  // Has the port from beginning to end and never listens. Without it, the system may give the port to someone else while
-  // there is no server. Linux lets the server share it.
+  // On Linux, has the port from beginning to end and never listens, so that the system does not give the port to someone
+  // else while there is no server. The server shares it there. Windows does not allow that, and only the server has it.
   private readonly Socket _port = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 
   public Loopback(NetworkOptions? options = null) {
-    _port.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-    Server = new CounterServer((IPEndPoint)_port.LocalEndPoint!, options ?? new NetworkOptions(), Lines.Add);
+    var endPoint = new IPEndPoint(IPAddress.Loopback, 0);
+    if (OperatingSystem.IsLinux()) {
+      _port.Bind(endPoint);
+      endPoint = (IPEndPoint)_port.LocalEndPoint!;
+    }
+
+    Server = new CounterServer(endPoint, options ?? new NetworkOptions(), Lines.Add);
   }
 
   public CounterServer Server { get; private set; }
