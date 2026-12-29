@@ -107,11 +107,14 @@ Tests do not open a window. Depending on what you touched, also look at the resu
 
 Every pull request to `develop` or `main` runs [`ci.yml`](.github/workflows/ci.yml):
 
-| Job                           | On      | Does                                                                             |
-| ----------------------------- | ------- | -------------------------------------------------------------------------------- |
-| Lint, formatting & inspection | Ubuntu  | `sylphie:lint`, the inspection of the solution, and the cleanup of changed files |
-| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases  |
-| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                         |
+| Job                           | On      | Does                                                                            |
+| ----------------------------- | ------- | ------------------------------------------------------------------------------- |
+| Lint, formatting & inspection | Ubuntu  | `sylphie:lint`, and the inspection and the cleanup of changed C# files          |
+| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases |
+| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                        |
+
+The validation before a release, and a run started by hand, inspect and clean the whole solution. A finding in a file
+that the pull request did not touch only appears there.
 
 The restore also audits the NuGet packages, and a known vulnerability fails it. The runners have no GPU, so nothing opens
 a window: the checks by eye above are still needed.
