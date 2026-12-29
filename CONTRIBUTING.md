@@ -83,7 +83,7 @@ Run `devenv tasks run sylphie:validate`, or these commands in order, which look 
 ```bash
 dotnet tool restore
 dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Sylphie.slnx
-git ls-files -z '*.md' | xargs -0 oxfmt --write
+git ls-files -z --cached --others --exclude-standard -- '*.md' ':(exclude)CHANGELOG.md' | xargs -0 oxfmt --write
 dotnet jb inspectcode Sylphie.slnx --stdout --format=Text
 dotnet build Sylphie.slnx
 dotnet test --solution Sylphie.slnx
