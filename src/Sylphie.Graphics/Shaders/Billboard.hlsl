@@ -1,3 +1,6 @@
+#ifdef AIR
+#include "Air.hlsl"
+#endif
 #include "Focus.hlsl"
 #include "Fog.hlsl"
 #include "Region.hlsl"
@@ -34,6 +37,9 @@ struct BillboardOutput {
 struct FoggyOutput {
   BillboardOutput billboard;
   nointerpolation float4 fog : TEXCOORD3; // rgb: color, a: transmittance
+#ifdef AIR
+  nointerpolation float3 place : TEXCOORD5;
+#endif
 };
 
 struct FocusedOutput {
@@ -69,11 +75,18 @@ FoggyOutput VSFoggy(BillboardInput input) {
   output.billboard = VSMain(input);
   // It is parallel to the screen, so all of it is at the same distance.
   output.fog = float4(FogColor.rgb, GetTransmittance(input.place.xyz, FogColor, FogPlane));
+#ifdef AIR
+  output.place = input.place.xyz;
+#endif
   return output;
 }
 
 float4 PSFoggy(FoggyOutput input) : SV_Target0 {
-  return AddFog(PSMain(input.billboard), input.fog.rgb, input.fog.a);
+  float4 color = AddFog(PSMain(input.billboard), input.fog.rgb, input.fog.a);
+#ifdef AIR
+  color = AddAir(color, input.billboard.position.xy, input.place);
+#endif
+  return color;
 }
 
 // The same with how much it is blurred.

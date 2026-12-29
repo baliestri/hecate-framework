@@ -98,6 +98,7 @@ the matrices, the colors, and the effects. It only forgets the meshes that the l
 | `AddOverlay`                       | A rectangle over the scene; [UI](UI.md) produces them                                            |
 | `AmbientOcclusion`, `Bloom`, `Fog` | [Effects of the image](#effects-of-the-image)                                                    |
 | `DepthOfField`, `ColorGrading`     | [Depth of field](#depth-of-field) and [color grading](#color-grading), also effects of the image |
+| `Air`                              | [Air](#light-in-the-air) that shows the light that crosses it                                    |
 | `Resolution`                       | [Size](#resolution-of-the-scene) at which the scene is drawn, before it is stretched             |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
@@ -321,10 +322,10 @@ The [effects showcase](prototypes/effects/Home.md) turns each one on and off, an
   around each place are looked at.
 - **Colors above 1:** emission and strong lights are what goes above the threshold. A threshold below 1 also takes what is
   only light, such as a white wall.
-- **Order:** the fog is part of the scene. Then come the depth of field, the bloom, the color grading, and tone mapping,
+- **Order:** the [air](#light-in-the-air) and the fog are part of the scene. Then come the depth of field, the bloom, the color grading, and tone mapping,
   which is always on. The overlay receives no effect.
-- A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set. Only [color grading](#color-grading) and
-  the start of the fog have negative values.
+- A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set. Only [color grading](#color-grading),
+  the start of the fog, and the heights of the air have negative values.
 
 ### Fog
 
@@ -357,6 +358,58 @@ frame.Fog = new Fog(new Vector3(0.35f, 0.42f, 0.5f), Density: 0.08f, Start: came
   edge can still be seen. A higher density hides it.
 - The projection must take the closest plane to 0 and the farthest one, which can be infinite, to 1, as the ones of
   `Matrix4x4` do. The renderer does not support a reversed depth.
+
+### Light in the air
+
+Air between two heights of the world shows the light that crosses it: beams between the shadows, a glow around each lamp,
+and mist over the ground. It is off in a new frame:
+
+```csharp
+frame.Air = new Air(Vector3.One, Density: 0.05f, Bottom: 0, Top: 4);
+```
+
+![Beams of sun between the shadows of a wall, lanterns with a glow, and towers that rise out of the mist](prototypes/effects/air.png)
+
+| Value     | Meaning                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------- |
+| `Color`   | Linear color, which is how much of each light the air gives back; it can go above 1                   |
+| `Density` | How fast it covers what is behind, for each meter, at the bottom; it gets less until 0 at the top     |
+| `Bottom`  | Height of the world, in meters, where the air starts; what is below it has none of its own            |
+| `Top`     | Height of the world, in meters, where the air ends; what is above it, with the camera, is not covered |
+
+- **Light:** the air receives the sun, with the shadows of the scene, the point lights up to their radius, and the average
+  of the two ambient colors. A dark scene therefore has dark air, which only covers.
+- **Height:** only the part of the way from the camera that is inside the air counts. The distance of an orthographic
+  camera changes nothing, so the same place always looks the same.
+- **Mist:** a low `Top` with a high `Density` covers the ground, and what is taller comes out of it.
+- **What is transparent** has the air of its own place, and keeps its opacity. What adds its color, such as a flame, only
+  gets weaker, because the air in front of it is already in what is behind.
+- **Background:** it has the air up to the farthest plane of `Projection`.
+- **With [fog](#fog):** each one can be used alone. The fog covers by the distance, with its own color, and the air by the
+  height, with the color of the light. With both, the light of the air gets weaker with the fog that is in front of it,
+  and then the air covers the fog of what is behind. Two that are strong cover twice.
+- **Moving:** the light is calculated in a grid of 96 rows from the bottom to the top of the screen, at any resolution, and
+  48 parts from where the air starts to where it ends. With an orthographic camera, the grid stays where it is in the
+  world, so nothing shimmers when the camera moves.
+- **Turning off:** a density of 0 turns the air off, and so does a `Top` that is the same as `Bottom`. Both get there
+  without a jump. The renderer then calculates nothing, and the scene uses the shaders that do not know the air.
+- **Memory:** the first frame that uses it creates a texture of 7 MB in a window of 16:9, the same at any resolution, and
+  another for each frame that the GPU still has to finish. They stay when the air is turned off, and change only with the
+  shape of the window.
+- A `Top` below `Bottom`, a negative color or density, or a value that is not finite throws `ArgumentOutOfRangeException`
+  when it is set.
+
+What it does not do:
+
+- The grid is coarser than the image. The shade of something thinner than one row, which is 14 cm with
+  [`OrbitCamera`](Engine.md#camera) at its initial height, is weak or is not seen, and the edges of the others are soft.
+- Only the sun casts shadows, so the glow of a lamp goes through walls, as its light already does.
+- With a perspective, a view that is almost level crosses many meters of air, and each of the 48 parts is long. It has less
+  detail, there is nothing after the first 100 meters of air, and the grid does not stay in the world while the camera
+  moves.
+- The air is the same everywhere at each height. There are no clouds or patches, and it does not move.
+- The light goes straight to the camera. It does not spread from one part of the air to the others, and the air does not
+  make the light weaker before it reaches the ground.
 
 ### Depth of field
 
@@ -478,6 +531,7 @@ The effects are drawn at the size of the scene, and look alike at any resolution
 | Ambient occlusion | The same radius in meters, with softer edges                                                        |
 | Depth of field    | The same radius, because it is a part of the height                                                 |
 | Fog, grading      | The same                                                                                            |
+| Air               | The same grid, so the same detail and the same cost to calculate it                                 |
 | Shadows           | The same map and the same [area](#the-area-with-shadows), because they do not follow the resolution |
 
 - Edges have MSAA before the stretching, so large pixels have colors in between at the edges of the meshes.
@@ -492,7 +546,7 @@ The effects are drawn at the size of the scene, and look alike at any resolution
   hidden behind others.
 - `Statistics` says what the last `Render` or `Capture` did: draws of each kind, changes of pipeline and of image, bytes
   sent to the GPU, and the time of the CPU.
-- Each frame goes through the shadow map of the sun, [ambient occlusion](#effects-of-the-image), the scene with 4× MSAA,
+- Each frame goes through the shadow map of the sun, [ambient occlusion](#effects-of-the-image), the light of the [air](#light-in-the-air), the scene with 4× MSAA,
   what is transparent in it, [depth of field](#depth-of-field), bloom, [color grading](#color-grading), and tone mapping. A scene that is smaller than the
   window is then [stretched](#resolution-of-the-scene). The overlay comes last and none of them changes its colors.
 

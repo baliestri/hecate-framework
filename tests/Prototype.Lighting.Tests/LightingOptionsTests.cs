@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
+using Sylphie.Graphics;
 
 namespace Prototype.Lighting.Tests;
 
@@ -39,6 +40,13 @@ public sealed class LightingOptionsTests {
   }
 
   [Fact]
+  public void ReadsTheAir() {
+    Assert.Equal(Air.Disabled, LightingOptions.Parse([]).Air);
+    Assert.Equal(Air.Disabled, LightingOptions.Parse(["--air", "off"]).Air);
+    Assert.Equal(new Air(Vector3.One, 0.05f, -1, 2.5f), LightingOptions.Parse(["--air", "0.05,-1,2.5"]).Air);
+  }
+
+  [Fact]
   public void ReadsTheSecondsOfTheBenchmark() {
     Assert.Null(LightingOptions.Parse([]).BenchmarkSeconds);
     Assert.Equal(15, LightingOptions.Parse(["--benchmark", "15"]).BenchmarkSeconds);
@@ -69,6 +77,10 @@ public sealed class LightingOptionsTests {
   [InlineData("--opacity", "1.1")]
   [InlineData("--opacity", "-0.1")]
   [InlineData("--opacity", "half")]
+  [InlineData("--air", "0.1,0")]
+  [InlineData("--air", "-0.1,0,4")]
+  [InlineData("--air", "0.1,4,4")]
+  [InlineData("--air", "x,0,4")]
   [InlineData("--lamps", "0")]
   [InlineData("--lamps", "257")]
   [InlineData("--capture")]

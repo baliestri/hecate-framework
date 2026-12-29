@@ -13,6 +13,7 @@ Nothing in the scenes moves, so all that changes is the effect.
 | `bloom`     | A line of balls, each one brighter than the one before it                                     | The ball where the glow starts, which changes with the threshold                        |
 | `fog`       | Boxes, glass, trees, smoke, and glows, in rings around an opaque box                          | What is farther, which is more covered, and how it is the same from the four sides      |
 | `focus`     | One of each kind of thing, twice before the focus and twice after it, on a floor with squares | The edges of what is closer and of what is sharp, and the sparks, which open into discs |
+| `air`       | A wall with gaps, trees, lanterns in the shade, low blocks, and towers taller than the air    | The beams between the shades, the glow of each lantern, and where the towers come out   |
 | `grading`   | Houses with lamps, a line of grays, and a line with every hue                                 | The black, which stays black, and the lamps, which stay bright                          |
 
 ![The same scene with ambient occlusion and without it](occlusion.png)
@@ -30,7 +31,14 @@ from the camera as the center, so they are sharp. The camera can turn, and each 
 
 ![The same street in the light of a day and in the blue of a night](grading.png)
 
-The five squares at the top left show which effects are on. The line over them never changes, because no effect reaches
+![Beams of sun between the shadows of a wall, lanterns with a glow, and towers that rise out of the mist](air.png)
+
+The scene of the air has the three things that the [light in the air](../../Graphics.md#light-in-the-air) is for: beams of
+a low sun, lanterns with other colors and radii, and mist that the towers come out of. `S` and `P` turn the sun and the
+lanterns off, to see what each one brings to the air, and `C` and `V` move its top. Glass, a tree that is vanishing,
+smoke, a flame, and sparks are where the beams pass.
+
+The six squares at the top left show which effects are on. The line over them never changes, because no effect reaches
 the overlay.
 
 `R` changes the [resolution of the scene](../../Graphics.md#resolution-of-the-scene): 75% and 50% of the window, a height
@@ -51,6 +59,8 @@ was asked for. Its text and the squares stay sharp, because they do not belong t
 | Make something bright enough to glow                        | `FillBloom` in `EffectStage.cs`                      |
 | Choose a light that shows the occlusion                     | `FillOcclusion` in `EffectStage.cs`                  |
 | Change the resolution, and say which one is drawn           | `ResolutionPanel.cs`                                 |
+| Move the top of the air without a jump                      | `RaiseAir` in `EffectMix.cs`                         |
+| Choose a light that shows beams, and a shade for lanterns   | `FillAir` in `EffectStage.cs`                        |
 | Mix all that can be transparent                             | `AddTogether` in `EffectStage.cs`                    |
 | Draw an image in code, for a mask and for smoke             | `Pictures.cs`                                        |
 
@@ -76,8 +86,11 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 
 | Key                     | Does                                                                     |
 | ----------------------- | ------------------------------------------------------------------------ |
-| `1` to `5`              | Scenes of occlusion, bloom, fog, focus, and grading                      |
+| `1` to `6`              | Scenes of occlusion, bloom, fog, focus, grading, and air                 |
 | `O`, `B`, `F`, `D`, `G` | Turn occlusion, bloom, fog, depth of field, and color grading on and off |
+| `L`                     | Turn the air on and off                                                  |
+| `C`, `V`                | Lower and raise the top of the air                                       |
+| `S`, `P`                | Turn the sun and the lanterns of the `air` scene on and off              |
 | `Z`, `X`                | Make the effect of the scene weaker and stronger                         |
 | `R`                     | Go to the next resolution                                                |
 | Arrows                  | Move the camera                                                          |
@@ -92,12 +105,13 @@ program with exit code 1.
 
 | Option                      | Default     | Effect                                                                                                                                                                |
 | --------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--preset fog`              | `occlusion` | Scene to start with: `occlusion`, `bloom`, `fog`, `focus`, or `grading`                                                                                               |
+| `--preset fog`              | `occlusion` | Scene to start with: `occlusion`, `bloom`, `fog`, `focus`, `grading`, or `air`                                                                                        |
 | `--occlusion 0.6,2`         | `0.6,1.3`   | Radius and strength of the ambient occlusion, or `off`                                                                                                                |
 | `--bloom 1.1,0.8`           | `1.1,0.35`  | Threshold and strength of the bloom, or `off`                                                                                                                         |
 | `--fog 0.15,35`             | `off`       | Density and start of the fog, or `off`; the `fog` preset starts with `0.08,40`                                                                                        |
 | `--focus 40,3,0.3`          | `off`       | Distance, range, and strength of the depth of field, or `off`; the `focus` preset starts with these                                                                   |
 | `--grading 1,0,0.5`         | `off`       | Exposure, contrast, and saturation, or `off`; the `grading` preset starts with `-1,0.15,-0.2,86A8FF,0.8`, where the last two are the color and the amount of the tint |
+| `--air 0.05,0,4`            | `off`       | Density, bottom, and top of the air, or `off`; the `air` preset starts with these                                                                                     |
 | `--resolution 360p,nearest` | `1`         | Part of the window, such as `0.5`, or height, such as `360p`, at which the scene is drawn, with or without `,nearest` for large pixels                                |
 | `--turns 1`                 | `0`         | How many 90° turns the camera starts with                                                                                                                             |
 | `--zoom -3`                 | `0`         | Meters that the camera starts zoomed in, or out when negative, from the preset                                                                                        |
@@ -121,7 +135,7 @@ what is measured. On a GeForce RTX 3060, with `--preset fog` at 3840 × 2160, th
 | Color grading     | 2.74 ms | 0.00 ms                   | 1                          |
 | All of them       | 8.99 ms | 6.26 ms                   | 15                         |
 
-This is the time between frames, because SDL does not measure the one of the GPU. An effect that is off draws nothing. The
+This is the time between frames, and not the one of the GPU alone. An effect that is off draws nothing. The
 fog has no pass that could be skipped, and the difference that it makes is as small as the one between two runs.
 
 #### Resolution
@@ -137,6 +151,23 @@ The same scene, in the same window of 3840 × 2160, with `--resolution`:
 
 These were measured on another day than the table above, so only compare the lines of each one. A resolution other than
 the one of the window has one more draw, which is in these times.
+
+#### Light in the air
+
+The air has two costs. Its light is calculated in a grid with the same size at any resolution, and then each pixel reads
+it. These are times of the GPU alone, from a test build that asked it for them, with lights of a radius of 5 meters over
+28 × 28 meters:
+
+| Lights                                   | Grid    | Pixels at 1920 × 1080 | Pixels at 3840 × 2160 |
+| ---------------------------------------- | ------- | --------------------- | --------------------- |
+| None                                     | 0.31 ms | 0.02 ms               | 0.09 ms               |
+| 64                                       | 0.31 ms | 0.02 ms               | 0.09 ms               |
+| 256                                      | 0.56 ms | 0.03 ms               | 0.11 ms               |
+| None, with 10,000 particles in the air   | 0.32 ms | 0.05 ms               | 0.16 ms               |
+| 256 in 4 × 4 meters, with a radius of 12 | 2.8 ms  | 0.23 ms               | less than the noise   |
+
+As with the light of the ground, what counts is [how many lights reach the same place](../../Graphics.md#many-lights). In
+the third line, each cell of the ground has 27 lights on average, and in the last one, which no game should have, 175.
 
 ### Capture
 

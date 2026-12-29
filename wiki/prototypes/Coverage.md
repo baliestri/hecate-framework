@@ -100,6 +100,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | Emission and tone mapping                                                                                 | [Lighting](lighting/Home.md)   |
 | [Ambient occlusion and bloom](../Graphics.md#effects-of-the-image), with other values and turned off      | [Effects](effects/Home.md)     |
 | [Fog](../Graphics.md#fog) on what is opaque, transparent, and added                                       | [Effects](effects/Home.md)     |
+| [Light in the air](../Graphics.md#light-in-the-air), with the sun, lamps, and what is transparent         | [Effects](effects/Home.md)     |
 | [Depth of field](../Graphics.md#depth-of-field) on what is opaque, transparent, and added                 | [Effects](effects/Home.md)     |
 | [Color grading](../Graphics.md#color-grading), little by little and turned off                            | [Effects](effects/Home.md)     |
 | [Resolution](../Graphics.md#resolution-of-the-scene) of the scene, smooth and with large pixels           | [Effects](effects/Home.md)     |

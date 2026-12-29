@@ -1,6 +1,8 @@
 // What lights the scene. Before including it, define LIGHTS_REGISTER and CELLS_REGISTER, because buffers come after the
 // images of a shader, and not all of them have the same number of images.
 
+#include "Attenuation.hlsl"
+
 cbuffer Lighting : register(b0, space3) {
   float4 SunDirection; // xyz: from surface to sun, w: side of a texel of the shadow map, as a depth of it
   float4 SunColor;
@@ -51,8 +53,7 @@ float3 AddLights(float3 light, float3 world, float3 normal, bool hasDirection, f
     float3 color = asfloat(Lights.Load3(address + 16));
     float3 offset = position.xyz - world;
     float distance = length(offset);
-    float falloff = saturate(1 - pow(distance / position.w, 4));
-    float attenuation = falloff * falloff / (1 + distance * distance);
+    float attenuation = GetAttenuation(distance, position.w);
     float facing = hasDirection ? saturate(dot(normal, offset / max(distance, 0.001))) : 1;
     light += color * facing * attenuation * occlusion;
   }

@@ -6,43 +6,55 @@ using SDL;
 namespace Sylphie.Graphics;
 
 /// <summary>
-///   What draws the colors of the scene. There is one group for the color alone, and another that also writes how much
-///   each pixel is blurred.
+///   What draws the colors of the scene. There is one group for the color alone, and others that also write how much each
+///   pixel is blurred, or put the air in front of everything, or do both.
 /// </summary>
 internal sealed unsafe class ScenePipelines : IDisposable {
   private readonly GpuPipelines _factory;
 
-  internal ScenePipelines(GpuPipelines factory, bool hasBlur) {
+  internal ScenePipelines(GpuPipelines factory, bool hasBlur, bool hasAir) {
     _factory = factory;
-    var prefix = hasBlur ? "Focused" : "";
+    ImageSlot = hasAir ? 3u : 2;
+    var prefix = (hasAir ? "Air" : "") + (hasBlur ? "Focused" : "");
+    var entry = hasBlur ? "PSFocused\0"u8 : "PSMain\0"u8;
     try {
-      Opaque = factory.CreateGeometry("Scene.vert", "VSMain\0"u8, $"{prefix}Scene.frag",
-        hasBlur ? "PSFocused\0"u8 : "PSMain\0"u8, GeometryKind.Opaque, hasBlur);
+      Opaque = factory.CreateGeometry("Scene.vert", "VSMain\0"u8, $"{prefix}Scene.frag", entry, GeometryKind.Opaque,
+        hasBlur, hasAir);
       // Both use the vertex shader of the scene, because the color only appears where the depths are equal.
       TransparentDepth = factory.CreateGeometry("Scene.vert", "VSMain\0"u8, "Depth.frag", "PSDepth\0"u8,
         GeometryKind.TransparentDepth, hasBlur);
-      Transparent = factory.CreateGeometry("Scene.vert", "VSMain\0"u8, $"{prefix}Scene.frag",
-        hasBlur ? "PSFocused\0"u8 : "PSMain\0"u8, GeometryKind.Transparent, hasBlur);
-      Card = factory.CreateCard("Card.vert", "VSMain\0"u8, $"{prefix}Card.frag",
-        hasBlur ? "PSFocused\0"u8 : "PSMain\0"u8, CardKind.Solid, hasBlur);
-      BlendedCard = factory.CreateCard("Card.vert", "VSMain\0"u8, $"{prefix}Card.frag",
-        hasBlur ? "PSFocused\0"u8 : "PSMain\0"u8, CardKind.Blended, hasBlur);
-      if (hasBlur) {
-        // What is out of focus changes anyway, so it needs no shader without fog.
-        FoggyBillboard = factory.CreateBillboard("FocusedBillboard.vert", "VSFocused\0"u8, "FocusedBillboard.frag",
-          "PSFocused\0"u8, true);
+      Transparent = factory.CreateGeometry("Scene.vert", "VSMain\0"u8, $"{prefix}Scene.frag", entry,
+        GeometryKind.Transparent, hasBlur, hasAir);
+      Card = factory.CreateCard("Card.vert", "VSMain\0"u8, $"{prefix}Card.frag", entry, CardKind.Solid, hasBlur,
+        hasAir);
+      BlendedCard = factory.CreateCard("Card.vert", "VSMain\0"u8, $"{prefix}Card.frag", entry, CardKind.Blended,
+        hasBlur, hasAir);
+      if (hasAir) { Background = factory.CreateBackground(hasBlur); }
+
+      if (!hasBlur &&
+          !hasAir) {
+        Billboard = factory.CreateBillboard("Billboard.vert", "VSMain\0"u8, "Billboard.frag", "PSMain\0"u8, false,
+          false);
       }
-      else {
-        Billboard = factory.CreateBillboard("Billboard.vert", "VSMain\0"u8, "Billboard.frag", "PSMain\0"u8, false);
-        FoggyBillboard = factory.CreateBillboard("FoggyBillboard.vert", "VSFoggy\0"u8, "FoggyBillboard.frag",
-          "PSFoggy\0"u8, false);
-      }
+
+      // What is out of focus or in the air changes anyway, so it needs no shader without fog.
+      FoggyBillboard = hasBlur
+        ? factory.CreateBillboard($"{prefix}Billboard.vert", "VSFocused\0"u8, $"{prefix}Billboard.frag",
+          "PSFocused\0"u8, true, hasAir)
+        : factory.CreateBillboard($"{(hasAir ? "Air" : "Foggy")}Billboard.vert", "VSFoggy\0"u8,
+          $"{(hasAir ? "Air" : "Foggy")}Billboard.frag", "PSFoggy\0"u8, false, hasAir);
     }
     catch {
       Dispose();
       throw;
     }
   }
+
+  /// <summary>Where <see cref="Card" /> and <see cref="BlendedCard" /> read their image.</summary>
+  internal uint ImageSlot { get; }
+
+  /// <summary>Puts the air in front of what has nothing drawn, or null without air.</summary>
+  internal SDL_GPUGraphicsPipeline* Background { get; private set; }
 
   internal SDL_GPUGraphicsPipeline* Opaque { get; private set; }
 
@@ -67,9 +79,10 @@ internal sealed unsafe class ScenePipelines : IDisposable {
     _factory.Release(Transparent);
     _factory.Release(Card);
     _factory.Release(BlendedCard);
+    _factory.Release(Background);
     _factory.Release(Billboard);
     _factory.Release(FoggyBillboard);
-    Opaque = TransparentDepth = Transparent = Card = BlendedCard = Billboard = FoggyBillboard = null;
+    Opaque = TransparentDepth = Transparent = Card = BlendedCard = Background = Billboard = FoggyBillboard = null;
   }
 
   /// <summary>

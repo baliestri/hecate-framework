@@ -12,6 +12,7 @@ namespace Sylphie.Graphics;
 public sealed unsafe partial class SceneRenderer : IDisposable {
   private const uint SHADOW_SIZE = 4096;
   private readonly static Vector3 _background = new(0.035f, 0.04f, 0.06f);
+  private readonly AirVolume _air;
   private readonly BillboardBuffer _billboards;
   private readonly CardBuffer _cards;
   private readonly GpuDevice _device;
@@ -39,6 +40,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     ArgumentNullException.ThrowIfNull(device);
     ArgumentException.ThrowIfNullOrWhiteSpace(shaderDirectory);
     _device = device;
+    _air = new AirVolume(device);
     _billboards = new BillboardBuffer(device);
     _cards = new CardBuffer(device);
     _lights = new LightBuffer(device);
@@ -75,6 +77,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     if (_isDisposed) { return; }
 
     _ = SDL3.SDL_WaitForGPUIdle(_device.Handle);
+    _air.Dispose();
     _billboards.Dispose();
     _cards.Dispose();
     _images?.Dispose();

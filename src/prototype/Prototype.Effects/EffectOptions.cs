@@ -32,6 +32,9 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
   /// <summary>Changes of the colors in place of the ones of the preset, or null.</summary>
   public ColorGrading? ColorGrading { get; private init; }
 
+  /// <summary>Air in place of the one of the preset, or null.</summary>
+  public Air? Air { get; private init; }
+
   /// <summary>Size at which the scene is drawn.</summary>
   public SceneResolution Resolution { get; private init; }
 
@@ -64,6 +67,7 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
         "--fog" => options with { Fog = ParseFog(value) },
         "--focus" => options with { DepthOfField = ParseFocus(value) },
         "--grading" => options with { ColorGrading = ParseGrading(value) },
+        "--air" => options with { Air = ParseAir(value) },
         "--resolution" => options with { Resolution = ParseResolution(value) },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--zoom" => options with { Zoom = ParseDecimal(value) ?? throw Invalid(name, "a number") },
@@ -90,7 +94,8 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
       "fog" => ImageEffect.Fog,
       "focus" => ImageEffect.DepthOfField,
       "grading" => ImageEffect.ColorGrading,
-      var _ => throw Invalid("--preset", "occlusion, bloom, fog, focus, or grading")
+      "air" => ImageEffect.Air,
+      var _ => throw Invalid("--preset", "occlusion, bloom, fog, focus, grading, or air")
     };
 
   private static AmbientOcclusion ParseOcclusion(string value) {
@@ -139,6 +144,14 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
       ? new ColorGrading(exposure, contrast, saturation, known)
       : throw Invalid("--grading",
         "EXPOSURE,CONTRAST,SATURATION from -10 to 10 and from -1 to 1, with or without ,RRGGBB,AMOUNT from 0 to 1, or off");
+  }
+
+  private static Air ParseAir(string value) {
+    if (value is OFF) { return Sylphie.Graphics.Air.Disabled; }
+
+    return ParseDecimals(value) is [>= 0 and var density, var bottom, var top] && top > bottom
+      ? new Air(Vector3.One, density, bottom, top)
+      : throw Invalid("--air", "DENSITY,BOTTOM,TOP with a density from 0 and a top above the bottom, or off");
   }
 
   private static SceneResolution ParseResolution(string value) {
