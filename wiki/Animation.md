@@ -93,4 +93,6 @@ RectangleF source = walk.Sample(seconds);
 | A time that is negative, infinite, or `NaN`                                  | `ArgumentOutOfRangeException` |
 | A grid with less than one column or row, or a part outside it                | `ArgumentOutOfRangeException` |
 
+The [images showcase](prototypes/images/Home.md) plays several of these clips.
+
 The [animation showcase](prototypes/animation/Home.md) puts an animator beside a sampled clip.
