@@ -53,10 +53,12 @@ in
   packages = [
     pkgs.actionlint
     pkgs.directx-shader-compiler
+    pkgs.git-cliff
     pkgs.oxfmt
     pkgs.ruff
     pkgs.shellcheck
     pkgs.shfmt
+    pkgs.typos
   ];
 
   tasks = {
