@@ -31,6 +31,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private GpuPipelines? _pipelines;
   private SDL_GPUTexture* _shadow;
   private SDL_GPUSampler* _shadowSampler;
+  private OptionalTextures _used;
 
   /// <summary>Prepares the renderer of a device.</summary>
   /// <param name="device">Device to draw with, which accepts one renderer.</param>
@@ -221,6 +222,22 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     }
 
     capture.SubmitAndSave(command, path);
+  }
+
+  /// <summary>
+  ///   Releases the textures that the last frame did not use: the ones of the depth of field, of the light in the air, and
+  ///   of a scene with another size than the window. The next frame that needs them creates them again, which takes time.
+  ///   The last frame is the one that <see cref="Render" /> or <see cref="Capture" /> drew. Nothing waits for the GPU, so
+  ///   the memory is only free after it finishes the frames that use them.
+  /// </summary>
+  public void ReleaseUnusedTextures() {
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    if (!_used.Focus) { _focus.Dispose(); }
+
+    if (!_used.Air) { _air.Dispose(); }
+
+    if (!_used.Finished) { _targets.ReleaseFinished(); }
   }
 
   private static void VerifySize(ImageData image)

@@ -13,11 +13,12 @@ public sealed unsafe partial class SceneRenderer {
     bool isCapture) {
     var start = Stopwatch.GetTimestamp();
     var area = SceneArea.Create(frame.Resolution, width, height);
+    var used = OptionalTextures.Create(frame, area);
     var projection = area.Adjust(frame.Projection);
     var post = PostUniforms.Create(frame, projection);
     _device.Statistics = default;
-    _targets.Resize(area.Width, area.Height, area.IsStretched);
-    _focus.Resize(area.Width, area.Height, frame.DepthOfField.IsEnabled);
+    _targets.Resize(area.Width, area.Height, used.Finished);
+    _focus.Resize(area.Width, area.Height, used.Focus);
     _instances.Upload(command, frame);
     _billboards.Upload(command, frame, _instances.List);
     _lights.Upload(command, frame);
@@ -65,6 +66,7 @@ public sealed unsafe partial class SceneRenderer {
     _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _linear, width, height);
     _device.Statistics.Recording = Stopwatch.GetElapsedTime(start);
     Statistics = _device.Statistics;
+    _used = used;
   }
 
   /// <summary>
@@ -179,15 +181,15 @@ public sealed unsafe partial class SceneRenderer {
 
   /// <summary>Blurs what is out of focus, from the resolved scene to another texture of the same size.</summary>
   private void DrawDepthOfField(SDL_GPUCommandBuffer* command) {
-    // Each layer goes to the other texture and comes back.
+    // Each layer goes to a texture of the bloom, which is only drawn later, and comes back.
     DrawEffect(command, _pipelines!.Reduce, _focus.Closer, [Read(_targets.Resolved), Read(_focus.Blur)],
       _focus.Farther);
     DrawEffect(command, _pipelines.Parts, _focus.Parts, [Read(_focus.Closer)]);
     DrawEffect(command, _pipelines.Reach, _focus.Reach, [Read(_focus.Parts)]);
-    DrawEffect(command, _pipelines.Disc, _focus.CloserBlur,
-      [Read(_focus.Closer), Read(_focus.Farther), Read(_focus.Reach)], _focus.FartherBlur);
+    DrawEffect(command, _pipelines.Disc, _targets.Bloom,
+      [Read(_focus.Closer), Read(_focus.Farther), Read(_focus.Reach)], _targets.BloomScratch);
     DrawEffect(command, _pipelines.Fill, _focus.Closer,
-      [Read(_focus.CloserBlur), Read(_focus.FartherBlur), Read(_focus.Reach)], _focus.Farther);
+      [Read(_targets.Bloom), Read(_targets.BloomScratch), Read(_focus.Reach)], _focus.Farther);
     DrawEffect(command, _pipelines.Focus, _focus.Focused,
       [Read(_targets.Resolved), Read(_focus.Blur), Read(_focus.Closer), Read(_focus.Farther)]);
 

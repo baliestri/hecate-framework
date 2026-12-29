@@ -17,7 +17,7 @@ internal readonly record struct FocusSizes(uint Width, uint Height, uint Columns
   internal static FocusSizes Create(uint width, uint height) {
     // Not larger than the greatest radius, except in a very small image.
     var part = Math.Max(SMALLEST_PART, (uint)(height * DepthOfField.GREATEST_RADIUS));
-    return new FocusSizes(Math.Max(1, width / 2), Math.Max(1, height / 2), (width + part - 1) / part,
+    return new FocusSizes(RenderTargets.Halve(width), RenderTargets.Halve(height), (width + part - 1) / part,
       (height + part - 1) / part);
   }
 }

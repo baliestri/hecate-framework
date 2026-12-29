@@ -59,6 +59,7 @@ was asked for. Its text and the squares stay sharp, because they do not belong t
 | Make something bright enough to glow                        | `FillBloom` in `EffectStage.cs`                      |
 | Choose a light that shows the occlusion                     | `FillOcclusion` in `EffectStage.cs`                  |
 | Change the resolution, and say which one is drawn           | `ResolutionPanel.cs`                                 |
+| Release what the effects of the scene before needed         | `isNewScene` in `Program.cs`                         |
 | Move the top of the air without a jump                      | `RaiseAir` in `EffectMix.cs`                         |
 | Choose a light that shows beams, and a shade for lanterns   | `FillAir` in `EffectStage.cs`                        |
 | Mix all that can be transparent                             | `AddTogether` in `EffectStage.cs`                    |

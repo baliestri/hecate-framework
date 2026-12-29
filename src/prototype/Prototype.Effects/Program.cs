@@ -46,6 +46,7 @@ try {
                     "Arrows: move. Q, E: turn. Wheel: zoom. Escape: close.");
   var input = new InputState();
   var statistics = new FrameStatistics();
+  var isNewScene = false;
   if (options.BenchmarkSeconds is not null) { device.SetVerticalSync(false); }
 
   var start = Stopwatch.GetTimestamp();
@@ -75,6 +76,7 @@ try {
         shown = effect;
         camera = CreateCamera(0);
         mix = new EffectMix(shown, camera.Distance);
+        isNewScene = true;
       }
 
     if (input.WasPressed(Key.O)) { mix.Toggle(ImageEffect.Occlusion); }
@@ -108,6 +110,11 @@ try {
     camera.Update(seconds);
     PrepareFrame(window.PixelSize);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
+    else if (isNewScene) {
+      // What the effects of the scene before needed, which can take a while to be used again.
+      renderer.ReleaseUnusedTextures();
+      isNewScene = false;
+    }
 
     statistics.Last = renderer.Statistics;
   }

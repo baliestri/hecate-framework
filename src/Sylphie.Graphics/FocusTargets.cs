@@ -7,7 +7,8 @@ namespace Sylphie.Graphics;
 
 /// <summary>
 ///   Textures for the depth of field. They only exist after a frame needs them, and stay while the image has the same
-///   size, so that turning the effect on again takes no time.
+///   size, so that turning the effect on again takes no time. The layers are blurred through the textures of the bloom,
+///   which belong to <see cref="RenderTargets" />.
 /// </summary>
 internal sealed unsafe class FocusTargets(GpuDevice device) : IDisposable {
   private const SDL_GPUTextureUsageFlags COLOR = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
@@ -23,12 +24,8 @@ internal sealed unsafe class FocusTargets(GpuDevice device) : IDisposable {
   /// <summary>Half-size layer of what is closer than the focus.</summary>
   internal SDL_GPUTexture* Closer { get; private set; }
 
-  internal SDL_GPUTexture* CloserBlur { get; private set; }
-
   /// <summary>Half-size layer of what is farther than the focus.</summary>
   internal SDL_GPUTexture* Farther { get; private set; }
-
-  internal SDL_GPUTexture* FartherBlur { get; private set; }
 
   /// <summary>Greatest radius of what is closer in each part of the image.</summary>
   internal SDL_GPUTexture* Parts { get; private set; }
@@ -43,13 +40,11 @@ internal sealed unsafe class FocusTargets(GpuDevice device) : IDisposable {
     Release(SampledBlur);
     Release(Blur);
     Release(Closer);
-    Release(CloserBlur);
     Release(Farther);
-    Release(FartherBlur);
     Release(Parts);
     Release(Reach);
     Release(Focused);
-    SampledBlur = Blur = Closer = CloserBlur = Farther = FartherBlur = Parts = Reach = Focused = null;
+    SampledBlur = Blur = Closer = Farther = Parts = Reach = Focused = null;
     _width = _height = 0;
   }
 
@@ -66,9 +61,7 @@ internal sealed unsafe class FocusTargets(GpuDevice device) : IDisposable {
     SampledBlur = device.CreateTexture(width, height, GpuPipelines.BLUR_FORMAT, COLOR, GpuPipelines.SAMPLES);
     Blur = device.CreateTexture(width, height, GpuPipelines.BLUR_FORMAT, COLOR | SAMPLED);
     Closer = device.CreateTexture(sizes.Width, sizes.Height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
-    CloserBlur = device.CreateTexture(sizes.Width, sizes.Height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
     Farther = device.CreateTexture(sizes.Width, sizes.Height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
-    FartherBlur = device.CreateTexture(sizes.Width, sizes.Height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
     Parts = device.CreateTexture(sizes.Columns, sizes.Rows, PARTS, COLOR | SAMPLED);
     Reach = device.CreateTexture(sizes.Columns, sizes.Rows, PARTS, COLOR | SAMPLED);
     Focused = device.CreateTexture(width, height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
