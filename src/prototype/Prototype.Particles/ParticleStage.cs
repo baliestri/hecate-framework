@@ -19,6 +19,7 @@ public sealed class ParticleStage {
   public const float SPARK_SECONDS = 1.6f;
 
   private readonly static Matrix4x4 _fire = At(0, 0.75f, 0);
+  private readonly static Matrix4x4 _sky = Matrix4x4.CreateRotationX(MathF.PI) * At(0, 9.5f, 0); // Turned down.
   private readonly MeshId _box;
   private readonly MeshId _circle;
   private readonly List<ParticleEmitter> _emitters = [];
@@ -70,9 +71,11 @@ public sealed class ParticleStage {
 
   /// <summary>Returns the light that suits a preset when no other is asked for.</summary>
   public static SceneLight GetDefaultLight(ParticlePreset preset)
-    => preset is ParticlePreset.Fire or ParticlePreset.Sparks or ParticlePreset.Altar
-      ? SceneLight.Night
-      : SceneLight.Day;
+    => preset switch {
+      ParticlePreset.Fire or ParticlePreset.Sparks or ParticlePreset.Altar => SceneLight.Night,
+      ParticlePreset.Rain => SceneLight.Overcast,
+      var _ => SceneLight.Day
+    };
 
   /// <summary>Returns how many meters the camera is zoomed in to see the whole of a preset, and little else.</summary>
   public static float GetDefaultZoom(ParticlePreset preset)
@@ -108,7 +111,8 @@ public sealed class ParticleStage {
   public void FillScene(RenderFrame frame, SceneLight light) {
     ArgumentNullException.ThrowIfNull(frame);
     SetLight(frame, light);
-    Place(frame, _box, new Vector3(36, 0.2f, 36), new Vector3(0, -0.2f, 0), 0x7E8A74);
+    Place(frame, _box, new Vector3(60, 0.2f, 60), new Vector3(0, -0.2f, 0),
+      Preset is ParticlePreset.Rain ? 0x5B665Au : 0x7E8A74u);
     switch (Preset) {
       case ParticlePreset.Fire:
         AddCampfire(frame);
@@ -159,7 +163,8 @@ public sealed class ParticleStage {
       ],
       ParticlePreset.Sparks => [(Effects.Sparks, At(0, 0.95f, 0))],
       ParticlePreset.Rain => [
-        (Effects.Rain, Matrix4x4.CreateRotationX(MathF.PI) * At(0, 9.5f, 0)), (Effects.Splashes, At(0, 0.02f, 0))
+        (Effects.Rain, _sky), (Effects.LightRain, _sky), (Effects.HeavyRain, _sky),
+        (Effects.Splashes, At(0, 0.02f, 0))
       ],
       ParticlePreset.Altar =>
         [(Effects.Motes, At(0, 0.6f, 0)), (Effects.Signs, At(0, 1.6f, 0)), (Effects.Rays, At(0, 0.9f, 0))],
@@ -236,6 +241,11 @@ public sealed class ParticleStage {
     Place(frame, _box, new Vector3(5.8f, 0.35f, 4.8f), new Vector3(-1, 3, -1), 0x9C4A35);
     Place(frame, _box, new Vector3(4, 0.35f, 3), new Vector3(-1, 3.35f, -1), 0x9C4A35);
     Place(frame, _box, new Vector3(0.1f, 1.8f, 1), new Vector3(1.5f, 0, -1), 0x5A3A26);
+    Place(frame, _box, new Vector3(1.3f, 0.9f, 0.1f), new Vector3(-1.6f, 1.2f, 1), 0xFFD98A);
+    Place(frame, _box, new Vector3(0.18f, 0.28f, 0.18f), new Vector3(1.65f, 2, -1), 0xFFE2A8);
+    // Lamps in front of the window and over the door.
+    AddLight(frame, new Vector3(-1.6f, 1.6f, 1.7f), 0xFFB45A, 1.6f, 3.5f);
+    AddLight(frame, new Vector3(2.1f, 1.9f, -1), 0xFFB45A, 2.6f, 4.5f);
     Place(frame, _stone, new Vector3(1.4f, 1, 1.2f), new Vector3(3.5f, 0.2f, 3), 0x8C8F99);
   }
 
@@ -250,11 +260,15 @@ public sealed class ParticleStage {
   }
 
   private static void SetLight(RenderFrame frame, SceneLight light) {
-    var isDay = light is SceneLight.Day;
     frame.SunDirection = Vector3.Normalize(new Vector3(0.45f, 0.8f, 0.2f));
-    frame.SunColor = isDay ? new Vector3(1.6f, 1.25f, 0.9f) : Vector3.Zero;
-    frame.AmbientSky = isDay ? new Vector3(0.42f, 0.44f, 0.58f) : new Vector3(0.05f, 0.06f, 0.12f);
-    frame.AmbientGround = isDay ? new Vector3(0.3f, 0.21f, 0.16f) : new Vector3(0.03f, 0.03f, 0.04f);
+    (frame.SunColor, frame.AmbientSky, frame.AmbientGround) = light switch {
+      SceneLight.Day => (new Vector3(1.6f, 1.25f, 0.9f), new Vector3(0.42f, 0.44f, 0.58f),
+        new Vector3(0.3f, 0.21f, 0.16f)),
+      SceneLight.Overcast => (new Vector3(0.12f, 0.13f, 0.15f), new Vector3(0.36f, 0.41f, 0.5f),
+        new Vector3(0.17f, 0.19f, 0.23f)),
+      SceneLight.Night => (Vector3.Zero, new Vector3(0.05f, 0.06f, 0.12f), new Vector3(0.03f, 0.03f, 0.04f)),
+      var _ => throw new ArgumentOutOfRangeException(nameof(light), light, "Not a light.")
+    };
   }
 
   private static void AddLight(RenderFrame frame, Vector3 position, uint rgb, float strength, float radius) {

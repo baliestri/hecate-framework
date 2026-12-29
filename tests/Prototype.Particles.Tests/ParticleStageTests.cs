@@ -47,7 +47,8 @@ public sealed class ParticleStageTests {
   public void AnEffectThatGoesOnFitsInItsCapacity()
     => Assert.All([
         Effects.OuterFlames, Effects.InnerFlames, Effects.Core, Effects.Embers, Effects.DenseSmoke, Effects.ThinSmoke,
-        Effects.Rays, Effects.Rain, Effects.Splashes, Effects.Motes, Effects.Signs,
+        Effects.Rays, Effects.Rain, Effects.LightRain, Effects.HeavyRain, Effects.Splashes, Effects.Motes,
+        Effects.Signs,
         Effects.Trail
       ],
       effect => Assert.True(effect.Capacity >= effect.Rate * effect.Lifetime.Maximum));
@@ -84,7 +85,7 @@ public sealed class ParticleStageTests {
     Advance(stage, 0.1f);
     Assert.All(before.Zip(stage.Emitters[0].Particles.ToArray()), drop =>
     {
-      Assert.InRange(drop.First.Position.Y - drop.Second.Position.Y, 1.19f, 1.36f);
+      Assert.InRange(drop.First.Position.Y - drop.Second.Position.Y, 1.14f, 1.36f);
       Assert.Equal(drop.First.Position.X, drop.Second.Position.X, 3);
       Assert.Equal(drop.First.Position.Z, drop.Second.Position.Z, 3);
     });
@@ -148,6 +149,27 @@ public sealed class ParticleStageTests {
     var night = Fill(stage, SceneLight.Night);
     Assert.Equal(Vector3.Zero, night.SunColor);
     Assert.True(night.AmbientSky.Length() < day.AmbientSky.Length() / 2);
+  }
+
+  [Fact]
+  public void OvercastIsBetweenDayAndNightAndAlmostHasNoShadow() {
+    var stage = Create(ParticlePreset.Rain, 1);
+    var (day, overcast, night) = (Fill(stage, SceneLight.Day), Fill(stage, SceneLight.Overcast),
+      Fill(stage, SceneLight.Night));
+    Assert.InRange(overcast.AmbientSky.Length(), night.AmbientSky.Length() * 2, day.AmbientSky.Length());
+    Assert.InRange(overcast.SunColor.Length(), 0.01f, overcast.AmbientSky.Length() / 2);
+    Assert.True(overcast.AmbientSky.Z > overcast.AmbientSky.X); // Cold.
+    Assert.Equal(SceneLight.Overcast, ParticleStage.GetDefaultLight(ParticlePreset.Rain));
+  }
+
+  [Fact]
+  public void TheGroundIsDarkerInTheRain() {
+    Assert.True(GetGround(ParticlePreset.Rain).Length() < GetGround(ParticlePreset.Fire).Length() * 0.75f);
+
+    static Vector3 GetGround(ParticlePreset preset) {
+      var tint = Fill(Create(preset, 0), SceneLight.Day).GetInstances(_meshes[0])[0].Tint;
+      return new Vector3(tint.X, tint.Y, tint.Z);
+    }
   }
 
   [Fact]

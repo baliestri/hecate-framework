@@ -8,6 +8,9 @@ public enum SceneLight {
   /// <summary>The sun.</summary>
   Day,
 
+  /// <summary>A sky covered by clouds: cold light from every side, and almost no sun.</summary>
+  Overcast,
+
   /// <summary>Little ambient light, without the sun.</summary>
   Night
 }

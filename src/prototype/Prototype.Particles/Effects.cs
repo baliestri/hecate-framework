@@ -140,32 +140,56 @@ public static class Effects {
     Source = Atlas.Glow
   };
 
-  /// <summary>Drops that fall side by side from a wide disc. The emitter is turned down.</summary>
+  /// <summary>
+  ///   Drops that fall side by side from a wide disc. The emitter is turned down. Every drop of an effect has the same
+  ///   opacity, so there are three effects: this one, a weak one, and a strong one.
+  /// </summary>
   public static ParticleEffect Rain { get; } = new() {
-    Capacity = 2500,
-    Rate = 2200,
+    Capacity = 1200,
+    Rate = 1050,
     Lifetime = new FloatRange(0.8f),
-    Shape = EmitterShape.Cone(0, 11),
-    Speed = new FloatRange(12, 13.5f),
-    Size = new FloatRange(0.45f, 0.75f),
-    Aspect = 0.045f,
-    Color = new ColorCurve(Rgb(0xC9DCF2) * 3),
-    Opacity = new Curve(0.8f),
+    Shape = EmitterShape.Cone(0, 12),
+    Speed = new FloatRange(11.5f, 13.5f),
+    Size = new FloatRange(0.35f, 0.75f),
+    Aspect = 0.05f,
+    Color = new ColorCurve(Rgb(0xC9DCF2) * 2.2f),
+    Opacity = new Curve(0.5f),
     Lighting = ParticleLighting.Ambient,
     Source = Atlas.Drop
   };
 
+  /// <summary>Short drops that can barely be seen, and that fall slower.</summary>
+  public static ParticleEffect LightRain { get; } = Rain with {
+    Capacity = 1500,
+    Rate = 1150,
+    Lifetime = new FloatRange(0.95f),
+    Speed = new FloatRange(9.5f, 11),
+    Size = new FloatRange(0.2f, 0.45f),
+    Opacity = new Curve(0.28f)
+  };
+
+  /// <summary>A few long drops.</summary>
+  public static ParticleEffect HeavyRain { get; } = Rain with {
+    Capacity = 250,
+    Rate = 240,
+    Lifetime = new FloatRange(0.68f),
+    Speed = new FloatRange(14, 15.5f),
+    Size = new FloatRange(0.8f, 1.35f),
+    Aspect = 0.035f,
+    Opacity = new Curve(0.62f)
+  };
+
   /// <summary>What a drop leaves on the ground.</summary>
   public static ParticleEffect Splashes { get; } = new() {
-    Capacity = 600,
-    Rate = 900,
-    Lifetime = new FloatRange(0.2f, 0.35f),
-    Shape = EmitterShape.Cone(0.6f, 10),
-    Speed = new FloatRange(0.6f, 1.3f),
+    Capacity = 400,
+    Rate = 700,
+    Lifetime = new FloatRange(0.18f, 0.32f),
+    Shape = EmitterShape.Cone(0.6f, 12),
+    Speed = new FloatRange(0.6f, 1.2f),
     Acceleration = new Vector3(0, GRAVITY, 0),
-    Size = new FloatRange(0.06f, 0.1f),
+    Size = new FloatRange(0.05f, 0.09f),
     Color = new ColorCurve(Rgb(0xC9DCF2) * 2),
-    Opacity = new Curve((0, 0.7f), (1, 0)),
+    Opacity = new Curve((0, 0.45f), (1, 0)),
     Lighting = ParticleLighting.Ambient,
     Source = Atlas.Glow
   };

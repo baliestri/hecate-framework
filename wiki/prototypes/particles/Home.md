@@ -10,7 +10,7 @@ in code.
 | -------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `fire`   | Flames, embers, and smoke, with a light         | The flames, which keep their shape on a light ground and on a dark one, and the smoke that `L` makes darker |
 | `sparks` | A burst that repeats                            | The sparks that fall, the glow while they are new, and the box that hides the ones behind it                |
-| `rain`   | Drops that fall side by side                    | The house, which hides the drops behind it from the four sides                                              |
+| `rain`   | Three effects of drops, under a covered sky     | The house, which hides the drops behind it from the four sides                                              |
 | `altar`  | Lights, rays, and signs over a circle           | The signs, which turn less as they age and go around with their emitter                                     |
 | `space`  | The same effect in two emitters that move       | The one on the left takes its particles along, and the one on the right leaves them on the way              |
 | `order`  | Clouds that cover and that add, with glass      | The order of the glass and the clouds, which is right from the four sides                                   |
@@ -36,19 +36,26 @@ When every flame adds up, they become a white spot at night and almost vanish by
 emit light so that the night does not make them dark. The inner ones and the core move a little toward the camera, which
 only puts them in front, because the camera has no perspective.
 
+### What the rain does not do
+
+Particles [do not touch anything](../../Particles.md#limits). The roof hides the drops that go on falling inside of the
+house, and nobody sees them because the house is closed. A house without a roof would show rain inside.
+
+![A house with its lamps on, in the rain, under a covered sky](rain.png)
+
 ## Where each thing is
 
-| To learn how to                                                    | Read                                                           |
-| ------------------------------------------------------------------ | -------------------------------------------------------------- |
-| Describe an effect                                                 | `Effects.cs`                                                   |
-| Create an emitter, start it, stop it, and start it again           | The constructor, `Toggle`, and `Update` in `ParticleStage.cs`  |
-| Move an emitter                                                    | `Move` in `ParticleStage.cs`                                   |
-| Copy the particles to a frame                                      | `FillParticles` in `ParticleStage.cs`                          |
-| Make things that fall, with the emitter turned down                | `Rain` in `Effects.cs`, and `GetEffects` in `ParticleStage.cs` |
-| Make particles that get darker with the scene                      | `DenseSmoke` in `Effects.cs`                                   |
-| Put many pictures in one image, so that effects are drawn together | `Atlas.cs`                                                     |
-| Send an image to the renderer, and remove it                       | `Program.cs`                                                   |
-| Measure what the renderer does in a frame                          | `Measurements.cs`, and the loop in `Program.cs`                |
+| To learn how to                                                    | Read                                                          |
+| ------------------------------------------------------------------ | ------------------------------------------------------------- |
+| Describe an effect                                                 | `Effects.cs`                                                  |
+| Create an emitter, start it, stop it, and start it again           | The constructor, `Toggle`, and `Update` in `ParticleStage.cs` |
+| Move an emitter                                                    | `Move` in `ParticleStage.cs`                                  |
+| Copy the particles to a frame                                      | `FillParticles` in `ParticleStage.cs`                         |
+| Make things that fall, with the emitter turned down                | `Rain` in `Effects.cs`, and `_sky` in `ParticleStage.cs`      |
+| Make particles that get darker with the scene                      | `DenseSmoke` in `Effects.cs`                                  |
+| Put many pictures in one image, so that effects are drawn together | `Atlas.cs`                                                    |
+| Send an image to the renderer, and remove it                       | `Program.cs`                                                  |
+| Measure what the renderer does in a frame                          | `Measurements.cs`, and the loop in `Program.cs`               |
 
 ![Clouds and glass in turns, between two opaque shapes](order.png)
 
@@ -75,7 +82,7 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 | Key        | Does                                                                |
 | ---------- | ------------------------------------------------------------------- |
 | `1` to `8` | Fire, sparks, rain, altar, space, order, many, churn                |
-| `L`        | Day or night                                                        |
+| `L`        | Next light: day, overcast, night                                    |
 | `I`        | Show the image, or only the colors                                  |
 | `Enter`    | Stop the emitters, whose particles go on to the end, or start again |
 | `Q`, `E`   | Turn the camera                                                     |
@@ -91,7 +98,7 @@ program with exit code 1.
 | Option               | Default    | Effect                                                                                      |
 | -------------------- | ---------- | ------------------------------------------------------------------------------------------- |
 | `--preset rain`      | `fire`     | What to start with: `fire`, `sparks`, `rain`, `altar`, `space`, `order`, `many`, or `churn` |
-| `--light night`      |            | `day` or `night` in every preset, instead of the one that suits each                        |
+| `--light night`      |            | `day`, `overcast`, or `night` in every preset, instead of the one that suits each           |
 | `--image off`        | `on`       | Whether particles show the image, or only their colors                                      |
 | `--count 20000`      | `10000`    | Particles of `many` and `churn`                                                             |
 | `--turns 1`          | `0`        | How many 90° turns the camera starts with                                                   |

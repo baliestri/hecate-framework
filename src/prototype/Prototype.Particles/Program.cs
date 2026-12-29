@@ -40,7 +40,7 @@ try {
 
   var presets = Enum.GetValues<ParticlePreset>();
   Console.WriteLine(
-    $"1 to {presets.Length}: {string.Join(", ", presets).ToLowerInvariant()}. L: day or night. I: image or colors. " +
+    $"1 to {presets.Length}: {string.Join(", ", presets).ToLowerInvariant()}. L: next light. I: image or colors. " +
     "Enter: stop or start the emitters. Q, E: turn. Wheel: zoom. Space: stop the time. Escape: close.");
   var input = new InputState();
   var isPaused = false;
@@ -65,7 +65,7 @@ try {
         light = options.Light ?? ParticleStage.GetDefaultLight(presets[index]);
       }
 
-    if (input.WasPressed(Key.L)) { light = light is SceneLight.Day ? SceneLight.Night : SceneLight.Day; }
+    if (input.WasPressed(Key.L)) { light = (SceneLight)(((int)light + 1) % Enum.GetValues<SceneLight>().Length); }
 
     if (input.WasPressed(Key.I)) {
       if (atlas is { } image) {
