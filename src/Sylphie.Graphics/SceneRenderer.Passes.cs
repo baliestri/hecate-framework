@@ -13,11 +13,12 @@ public sealed unsafe partial class SceneRenderer {
     bool isCapture) {
     var start = Stopwatch.GetTimestamp();
     var area = SceneArea.Create(frame.Resolution, width, height);
+    var used = OptionalTextures.Create(frame, area);
     var projection = area.Adjust(frame.Projection);
     var post = PostUniforms.Create(frame, projection);
     _device.Statistics = default;
-    _targets.Resize(area.Width, area.Height, area.IsStretched);
-    _focus.Resize(area.Width, area.Height, frame.DepthOfField.IsEnabled);
+    _targets.Resize(area.Width, area.Height, used.Finished);
+    _focus.Resize(area.Width, area.Height, used.Focus);
     _instances.Upload(command, frame);
     _billboards.Upload(command, frame, _instances.List);
     _lights.Upload(command, frame);
@@ -65,6 +66,7 @@ public sealed unsafe partial class SceneRenderer {
     _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _linear, width, height);
     _device.Statistics.Recording = Stopwatch.GetElapsedTime(start);
     Statistics = _device.Statistics;
+    _used = used;
   }
 
   /// <summary>

@@ -104,6 +104,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Depth of field](../Graphics.md#depth-of-field) on what is opaque, transparent, and added                 | [Effects](effects/Home.md)     |
 | [Color grading](../Graphics.md#color-grading), little by little and turned off                            | [Effects](effects/Home.md)     |
 | [Resolution](../Graphics.md#resolution-of-the-scene) of the scene, smooth and with large pixels           | [Effects](effects/Home.md)     |
+| [Releasing](../Graphics.md#rendering) the textures of the effects that another scene does not use         | [Effects](effects/Home.md)     |
 | [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent        | [Particles](particles/Home.md) |
 | [Images](../Graphics.md#images) of the scene, with several pictures in one                                | [Particles](particles/Home.md) |
 | [Billboards that stand and that are fixed](../Graphics.md#facing)                                         | [Images](images/Home.md)       |

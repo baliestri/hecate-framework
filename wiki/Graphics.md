@@ -318,6 +318,8 @@ The [effects showcase](prototypes/effects/Home.md) turns each one on and off, an
 - **Turning off:** `Disabled` is the same as the default value of the type. An effect with a strength of 0 is off, and so is
   an occlusion with a radius of 0. The renderer skips what an effect that is off would draw: the occlusion takes a pass
   with the depth of the scene and 3 over the whole image, the bloom takes 5, and the depth of field takes 6.
+- **Memory:** depth of field, the air, and a scene with another size than the window create their own textures in the first
+  frame that uses them, and keep them for the next time. [`ReleaseUnusedTextures`](#rendering) releases them.
 - **Little by little:** the strength goes to 0 without a jump. The radius can show steps on the way, because few points
   around each place are looked at.
 - **Colors above 1:** emission and strong lights are what goes above the threshold. A threshold below 1 also takes what is
@@ -544,6 +546,14 @@ The effects are drawn at the size of the scene, and look alike at any resolution
 - `Capture` draws outside the window, at any size, which takes the place of the one of the window for the
   [resolution](#resolution-of-the-scene). It waits for the GPU and writes a PNG file. The window may stay
   hidden behind others.
+- `ReleaseUnusedTextures` releases the textures that the last frame did not use, of the ones that only some frames need:
+  the ones of [depth of field](#depth-of-field), of the [air](#light-in-the-air), and of a scene with another
+  [size](#resolution-of-the-scene) than the window. Call it after a frame without an effect that will not come back soon,
+  such as in another place of the game.
+  - The next frame that needs them creates them again, which can take as long as the first time.
+  - The last frame is the one that `Render` or `Capture` drew. A `Render` that returned false does not count.
+  - It does not wait for the GPU, so the memory is free a few frames later. Calling it again does nothing, and meshes and
+    images stay.
 - `Statistics` says what the last `Render` or `Capture` did: draws of each kind, changes of pipeline and of image, bytes
   sent to the GPU, and the time of the CPU.
 - Each frame goes through the shadow map of the sun, [ambient occlusion](#effects-of-the-image), the light of the [air](#light-in-the-air), the scene with 4× MSAA,

@@ -50,8 +50,7 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
     Release(OcclusionScratch);
     Release(Bloom);
     Release(BloomScratch);
-    Release(Finished);
-    Finished = null;
+    ReleaseFinished();
     Color = Depth = Resolved = SampledDepth = Occlusion = OcclusionScratch = Bloom = BloomScratch = null;
     _width = _height = 0;
   }
@@ -68,6 +67,12 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
     if (isStretched && Finished is null) {
       Finished = device.CreateTexture(width, height, FrameCapture.FORMAT, COLOR | SAMPLED);
     }
+  }
+
+  /// <summary>Releases <see cref="Finished" />, which the next frame that needs it creates again.</summary>
+  internal void ReleaseFinished() {
+    Release(Finished);
+    Finished = null;
   }
 
   private void Create(uint width, uint height) {
