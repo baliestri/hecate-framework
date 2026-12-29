@@ -102,7 +102,8 @@ Every rectangle of the overlay shows a part of one image, which `SceneRenderer.S
 
 - Opaque instances of the same mesh are drawn together, whatever the order in which they were added.
 - Colors of lights can go above 1.
-- A light has no effect from its radius on. Only the sun casts shadows.
+- A light has no effect from its radius on. Only the sun casts shadows, so a lamp next to a wall also lights the ground
+  on the other side.
 
 ### Many lights
 
@@ -239,6 +240,8 @@ hides what is behind it, in any order, and two that cross each other show a clea
 - The cutoff is only for the alpha of the image, and not for the opacity, so a character that vanishes keeps the shape.
 - While it vanishes, it does not hide the transparent things behind it. Its shadow and its ambient occlusion get weaker
   with it, in the same steps as an instance.
+- Two that cross each other lose the clean line at the first step of vanishing, because the closest one, by its center,
+  is drawn over the other. Make what crosses, such as the two halves of a plant, vanish at once or not at all.
 - Solid ones with the same image are drawn together, wherever they are.
 - The border has no smoothing, which suits pixel art. A soft border, such as the one of smoke, is for blending.
 - `AddBillboard` throws `ArgumentException` for a cutoff that is not from 0 to 1, for a mask with `IsAdditive`, for
