@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Roxy.Entities;
 using Sylphie.Core;
@@ -20,6 +21,8 @@ public readonly partial struct BlockSystem : ISystem {
   private const float RATE = 10;
 
   /// <summary>Moves one block toward the height that it should have.</summary>
+  [SuppressMessage("ReSharper", "MemberCanBePrivate.Global",
+    Justification = "Systems of Roxy declare Execute as public.")]
   public void Execute(ref Transform transform, ref Block block, [Input] in Touch touch) {
     var goal = touch.Ground is { } ground ? 1 - Easing.SmoothStep(0, REACH, Vector3.Distance(ground, block.Place)) : 0;
     block.Rise = Easing.Damp(block.Rise, goal, RATE, touch.Seconds);

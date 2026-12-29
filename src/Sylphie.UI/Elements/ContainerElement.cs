@@ -65,7 +65,7 @@ internal abstract class ContainerElement : Element {
     return null;
   }
 
-  private protected void Collect(List<Element> items) {
+  private void Collect(List<Element> items) {
     foreach (var child in Children)
       if (child.IsLeaving ||
           child.IsAbsent) { }

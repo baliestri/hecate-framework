@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Numerics;
 
@@ -10,7 +11,6 @@ namespace Sylphie.UI;
 public sealed class Canvas {
   private readonly Atlas? _atlas;
   private readonly Stack<RectangleF> _clips = [];
-  private readonly Font? _font;
   private readonly List<UiQuad> _quads = [];
   private readonly Stack<CanvasTransform> _transforms = [];
   private RectangleF _clip;
@@ -19,7 +19,7 @@ public sealed class Canvas {
   /// <summary>Creates a canvas that draws with the image of a font.</summary>
   public Canvas(Font font) {
     ArgumentNullException.ThrowIfNull(font);
-    _font = font;
+    Font = font;
   }
 
   /// <summary>Creates a canvas that draws with the image of an atlas.</summary>
@@ -29,9 +29,11 @@ public sealed class Canvas {
   }
 
   /// <summary>Font of the text written without another one: the first one of the atlas, if there is an atlas.</summary>
-  public Font Font => _font ?? _atlas!.DefaultFont;
+  public Font Font => field ?? _atlas!.DefaultFont;
 
   /// <summary>Size of the screen, in pixels.</summary>
+  [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global",
+    Justification = "Public for the game, which draws on the canvas.")]
   public Vector2 Size { get; private set; }
 
   /// <summary>Rectangles of this frame, from back to front.</summary>
@@ -154,8 +156,7 @@ public sealed class Canvas {
 
   private void Add(RectangleF area, RectangleF source, Vector4 color, float radius, float thickness = 0) {
     area = _transform.Apply(area);
-    if (area.Width > 0 &&
-        area.Height > 0 &&
+    if (area is { Width: > 0, Height: > 0 } &&
         _transform.Opacity > 0 &&
         _clip.IntersectsWith(area)) {
       _quads.Add(new UiQuad(area, source, color with { W = color.W * _transform.Opacity }, _clip,

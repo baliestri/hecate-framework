@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Numerics;
 using Sylphie.Core;
@@ -97,6 +98,8 @@ public sealed class StructureTests {
       new TestScreen(() => Compose.At(new Vector2(x, y), Box(100, 20))).GetAreas());
 
   [Fact]
+  [SuppressMessage("ReSharper", "AccessToModifiedClosure",
+    Justification = "The screen reads the variable again, which is what the test shows.")]
   public void AtFollowsThePointAndHidesWithoutOne() {
     Vector2? point = new Vector2(500, 300);
     var screen = new TestScreen(() => Compose.Stack(Compose.At(Bind.EachFrame(() => point), Box(100, 20)), Box(1, 1)));

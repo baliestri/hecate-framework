@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Sylphie.Input;
 using Sylphie.UI.Elements;
@@ -60,6 +61,8 @@ public sealed class ScreenStack {
   /// <summary>
   ///   Whether things move, which is the default. Without it, everything goes at once to where it would end.
   /// </summary>
+  [SuppressMessage("ReSharper", "UnusedMember.Global",
+    Justification = "Public for the game, which reads the option that it set.")]
   public bool IsAnimated {
     get => _clock.IsAnimated;
     set => _clock.IsAnimated = value;
