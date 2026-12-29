@@ -6,10 +6,10 @@ Nothing in the scenes moves, so all that changes is the effect.
 
 ![Boxes, trees, smoke, and glows that the fog covers more the farther they are](fog.png)
 
-| Preset      | Shows                                                              | Look at                                                                              |
-| ----------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `occlusion` | Blocks with gaps in three sizes, stairs, walls, and a ball         | The corners and the contacts, which almost vanish without the effect                 |
-| `bloom`     | A line of balls, each one brighter than the one before it          | The ball where the glow starts, which changes with the threshold                     |
+| Preset      | Shows                                                                | Look at                                                                            |
+| ----------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `occlusion` | Blocks with gaps in three sizes, stairs, walls, and a ball           | The corners and the contacts, which almost vanish without the effect               |
+| `bloom`     | A line of balls, each one brighter than the one before it            | The ball where the glow starts, which changes with the threshold                   |
 | `fog`       | Boxes, glass, trees, smoke, and glows, in rings around an opaque box | What is farther, which is more covered, and how it is the same from the four sides |
 
 ![The same scene with ambient occlusion and without it](occlusion.png)
@@ -25,26 +25,26 @@ the overlay.
 
 ## Where each thing is
 
-| To learn how to                                            | Read                                                    |
-| ---------------------------------------------------------- | ------------------------------------------------------- |
-| Give the effects to a frame                                | `Fill` in `EffectMix.cs`                                |
-| Turn an effect off and on again with the values that it had | `Toggle` in `EffectMix.cs`                             |
-| Start the fog at what the camera looks at                  | `mix` in `Program.cs`, which uses `Distance`            |
-| Make something bright enough to glow                       | `FillBloom` in `EffectStage.cs`                         |
-| Choose a light that shows the occlusion                    | `FillOcclusion` in `EffectStage.cs`                     |
-| Mix all that can be transparent                            | `AddTogether` in `EffectStage.cs`                       |
-| Draw an image in code, for a mask and for smoke            | `Pictures.cs`                                           |
+| To learn how to                                             | Read                                         |
+| ----------------------------------------------------------- | -------------------------------------------- |
+| Give the effects to a frame                                 | `Fill` in `EffectMix.cs`                     |
+| Turn an effect off and on again with the values that it had | `Toggle` in `EffectMix.cs`                   |
+| Start the fog at what the camera looks at                   | `mix` in `Program.cs`, which uses `Distance` |
+| Make something bright enough to glow                        | `FillBloom` in `EffectStage.cs`              |
+| Choose a light that shows the occlusion                     | `FillOcclusion` in `EffectStage.cs`          |
+| Mix all that can be transparent                             | `AddTogether` in `EffectStage.cs`            |
+| Draw an image in code, for a mask and for smoke             | `Pictures.cs`                                |
 
 ## Modules
 
-| Module                        | Used for                                                       |
-| ----------------------------- | -------------------------------------------------------------- |
-| [Graphics](../../Graphics.md) | The effects, the frame, the statistics, and the capture        |
-| [Engine](../../Engine.md)     | The isometric camera, and its distance                         |
-| [Assets](../../Assets.md)     | The meshes and the images that are made in code                |
-| [Core](../../Core.md)         | Linear colors                                                  |
-| [Platform](../../Platform.md) | The window                                                     |
-| [Input](../../Input.md)       | The keys below                                                 |
+| Module                        | Used for                                                |
+| ----------------------------- | ------------------------------------------------------- |
+| [Graphics](../../Graphics.md) | The effects, the frame, the statistics, and the capture |
+| [Engine](../../Engine.md)     | The isometric camera, and its distance                  |
+| [Assets](../../Assets.md)     | The meshes and the images that are made in code         |
+| [Core](../../Core.md)         | Linear colors                                           |
+| [Platform](../../Platform.md) | The window                                              |
+| [Input](../../Input.md)       | The keys below                                          |
 
 ## Running
 
@@ -69,17 +69,17 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
 program with exit code 1.
 
-| Option               | Default     | Effect                                                                            |
-| -------------------- | ----------- | --------------------------------------------------------------------------------- |
-| `--preset fog`       | `occlusion` | Scene to start with: `occlusion`, `bloom`, or `fog`                               |
-| `--occlusion 0.6,2`  | `0.6,1.3`   | Radius and strength of the ambient occlusion, or `off`                            |
-| `--bloom 1.1,0.8`    | `1.1,0.35`  | Threshold and strength of the bloom, or `off`                                     |
-| `--fog 0.15,35`      | `off`       | Density and start of the fog, or `off`; the `fog` preset starts with `0.08,40`    |
-| `--turns 1`          | `0`         | How many 90° turns the camera starts with                                         |
-| `--zoom -3`          | `0`         | Meters that the camera starts zoomed in, or out when negative, from the preset    |
-| `--size 1920x1080`   | `1600x900`  | Size of the window or of the capture                                              |
-| `--capture file.png` |             | Saves one frame and exits                                                         |
-| `--benchmark 15`     |             | Measures the time between frames for that many seconds and exits                  |
+| Option               | Default     | Effect                                                                         |
+| -------------------- | ----------- | ------------------------------------------------------------------------------ |
+| `--preset fog`       | `occlusion` | Scene to start with: `occlusion`, `bloom`, or `fog`                            |
+| `--occlusion 0.6,2`  | `0.6,1.3`   | Radius and strength of the ambient occlusion, or `off`                         |
+| `--bloom 1.1,0.8`    | `1.1,0.35`  | Threshold and strength of the bloom, or `off`                                  |
+| `--fog 0.15,35`      | `off`       | Density and start of the fog, or `off`; the `fog` preset starts with `0.08,40` |
+| `--turns 1`          | `0`         | How many 90° turns the camera starts with                                      |
+| `--zoom -3`          | `0`         | Meters that the camera starts zoomed in, or out when negative, from the preset |
+| `--size 1920x1080`   | `1600x900`  | Size of the window or of the capture                                           |
+| `--capture file.png` |             | Saves one frame and exits                                                      |
+| `--benchmark 15`     |             | Measures the time between frames for that many seconds and exits               |
 
 ### Benchmark
 
