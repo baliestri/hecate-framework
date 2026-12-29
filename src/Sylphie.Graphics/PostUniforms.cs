@@ -13,4 +13,14 @@ internal struct PostUniforms {
   internal Matrix4x4 InverseProjection;
   internal Vector4 Texel;
   internal Vector4 Settings;
+
+  /// <exception cref="ArgumentException">The projection of the frame cannot be inverted.</exception>
+  internal static PostUniforms Create(RenderFrame frame)
+    => Matrix4x4.Invert(frame.Projection, out var inverse)
+      ? new PostUniforms {
+        Projection = frame.Projection, InverseProjection = inverse,
+        Settings = new Vector4(frame.AmbientOcclusion.Radius, frame.AmbientOcclusion.Strength, frame.Bloom.Threshold,
+          frame.Bloom.Strength)
+      }
+      : throw new ArgumentException("The projection cannot be inverted.", nameof(frame));
 }

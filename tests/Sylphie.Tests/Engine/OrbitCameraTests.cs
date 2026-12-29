@@ -30,6 +30,12 @@ public sealed class OrbitCameraTests {
   }
 
   [Fact]
+  public void IsAtItsDistanceFromTheTarget() {
+    var camera = new OrbitCamera { Target = new Vector3(1, 2, 3) };
+    Assert.Equal(-camera.Distance, Vector3.Transform(camera.Target, camera.View).Z, 4);
+  }
+
+  [Fact]
   public void ProjectIsTheInverseOfTheRay() {
     var camera = new OrbitCamera { Target = new Vector3(1, 2, 3) };
     camera.Turn(1);

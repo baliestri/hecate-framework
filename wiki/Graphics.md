@@ -85,17 +85,18 @@ below 4 ms.
 ## Frames
 
 `RenderFrame` is made to be reused: `Clear` empties the instances, the billboards, the lights, and the overlay, and keeps the memory,
-the matrices, and the colors. It only forgets the meshes that the last frame did not draw.
+the matrices, the colors, and the effects. It only forgets the meshes that the last frame did not draw.
 
-| Member                        | Meaning                                                                                 |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| `View`, `Projection`          | The camera; [`OrbitCamera`](Engine.md#camera) provides both                             |
-| `AddInstance`                 | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency) |
-| `AddLight`                    | A point light with a position, a radius, and a color; at most 256                       |
-| `SunDirection`, `SunColor`    | The sun; the direction is a unit vector from the scene **to** the sun                   |
-| `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere                                  |
-| `AddBillboard`                | A rectangle with an [image](#billboards), such as a character or a particle             |
-| `AddOverlay`                  | A rectangle over the scene; [UI](UI.md) produces them                                   |
+| Member                             | Meaning                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------- |
+| `View`, `Projection`               | The camera; [`OrbitCamera`](Engine.md#camera) provides both                             |
+| `AddInstance`                      | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency) |
+| `AddLight`                         | A point light with a position, a radius, and a color; at most 256                       |
+| `SunDirection`, `SunColor`         | The sun; the direction is a unit vector from the scene **to** the sun                   |
+| `AmbientSky`, `AmbientGround`      | Light that comes from above and from below, everywhere                                  |
+| `AddBillboard`                     | A rectangle with an [image](#billboards), such as a character or a particle             |
+| `AddOverlay`                       | A rectangle over the scene; [UI](UI.md) produces them                                   |
+| `AmbientOcclusion`, `Bloom`, `Fog` | [Effects of the image](#effects-of-the-image)                                           |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
@@ -293,6 +294,66 @@ Several pictures can share one image, side by side, without any space between th
 - The sides of a part must be between two pixels. A part that ends in the middle of a pixel shows that pixel.
 - [`ImageGrid`](Animation.md#frames-of-an-image) divides an image into equal parts, and `FrameClip` plays them.
 
+## Effects of the image
+
+The frame says how strong each effect is, so two cameras can have different ones, and a game can change them at any
+moment:
+
+```csharp
+frame.AmbientOcclusion = AmbientOcclusion.Default with { Strength = 0.8f };
+frame.Bloom = Bloom.Disabled;
+```
+
+The [effects showcase](prototypes/effects/Home.md) turns each one on and off, and has
+[what each one costs](prototypes/effects/Home.md#benchmark).
+
+| Effect             | Values                  | Default      | Does                                                                           |
+| ------------------ | ----------------------- | ------------ | ------------------------------------------------------------------------------ |
+| `AmbientOcclusion` | `Radius`, `Strength`    | 0.6 and 1.3  | Makes the places darker that something within the radius, in meters, surrounds |
+| `Bloom`            | `Threshold`, `Strength` | 1.1 and 0.35 | Adds a glow around the colors with a component above the threshold             |
+
+- **Turning off:** `Disabled` is the same as the default value of the type. An effect with a strength of 0 is off, and so is
+  an occlusion with a radius of 0. The renderer skips what an effect that is off would draw: the occlusion takes a pass
+  with the depth of the scene and 3 over the whole image, and the bloom takes 5.
+- **Little by little:** the strength goes to 0 without a jump. The radius can show steps on the way, because few points
+  around each place are looked at.
+- **Colors above 1:** emission and strong lights are what goes above the threshold. A threshold below 1 also takes what is
+  only light, such as a white wall.
+- A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set.
+- Tone mapping is always on, and the overlay receives no effect.
+
+### Fog
+
+Fog covers with a color what is far from the camera. It is off in a new frame, and has no defaults, because its color
+belongs to each scene:
+
+```csharp
+frame.Fog = new Fog(new Vector3(0.35f, 0.42f, 0.5f), Density: 0.08f, Start: camera.Distance);
+```
+
+| Value     | Meaning                                                                             |
+| --------- | ----------------------------------------------------------------------------------- |
+| `Color`   | Linear color, which can go above 1                                                  |
+| `Density` | How fast it covers, for each meter; 1 / `Density` meters after the start, it is 63% |
+| `Start`   | Distance from the camera, in meters, where it starts; it can be negative            |
+
+- **Distance:** it is the one in the direction that the camera looks, and not in a straight line to each point, so what is
+  at the same depth of the screen has the same fog. What is still seen is `exp(-Density * max(0, distance - Start))`.
+- **With [`OrbitCamera`](Engine.md#camera)**, the target is always at `Distance`. A fog that starts there leaves the lower
+  half of the ground clear, and goes with the camera: what is at the center of the screen always has the same amount.
+  The top of the screen has more when the camera is zoomed out, because it shows what is farther.
+- **What is transparent** has the fog of its own place, and keeps its opacity. What adds its color, such as a flame, only
+  gets weaker.
+- **Turning off:** a density of 0 turns the fog off, and it gets there without a jump. The fog has no pass of its own.
+  Without it, the particles are drawn by the shaders that do not know it, and the other shaders do a small calculation
+  that no measure has shown.
+- **Glow:** the fog comes before the bloom, so the glow of what is far is weaker. Its own color also glows when it is above
+  the threshold of the bloom.
+- **Background:** it has the fog of the farthest plane of `Projection`. Ground that ends before that plane has less, so its
+  edge can still be seen. A higher density hides it.
+- The projection must take the closest plane to 0 and the farthest one, which can be infinite, to 1, as the ones of
+  `Matrix4x4` do. The renderer does not support a reversed depth.
+
 ## Rendering
 
 - `Render` draws and presents. It returns false when there was nothing to show, such as with the window minimized.
@@ -301,8 +362,8 @@ Several pictures can share one image, side by side, without any space between th
   hidden behind others.
 - `Statistics` says what the last `Render` or `Capture` did: draws of each kind, changes of pipeline and of image, bytes
   sent to the GPU, and the time of the CPU.
-- Each frame goes through the shadow map of the sun, ambient occlusion, the scene with 4× MSAA, what is transparent in
-  it, bloom, and tone mapping. The overlay comes last and none of them changes its colors.
+- Each frame goes through the shadow map of the sun, [ambient occlusion](#effects-of-the-image), the scene with 4× MSAA,
+  what is transparent in it, bloom, and tone mapping. The overlay comes last and none of them changes its colors.
 
 ### The area with shadows
 

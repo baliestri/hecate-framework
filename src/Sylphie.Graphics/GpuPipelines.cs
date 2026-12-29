@@ -41,7 +41,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       TransparentDepth = CreateGeometry("Scene.vert", "VSMain\0"u8, "Depth.frag", "PSDepth\0"u8,
         GeometryKind.TransparentDepth);
       Transparent = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, GeometryKind.Transparent);
-      Billboard = CreateBillboard();
+      Billboard = CreateBillboard("Billboard.vert", "VSMain\0"u8, "Billboard.frag", "PSMain\0"u8);
+      FoggyBillboard = CreateBillboard("FoggyBillboard.vert", "VSFoggy\0"u8, "FoggyBillboard.frag", "PSFoggy\0"u8);
       Card = CreateCard("Card.vert", "VSMain\0"u8, "Card.frag", "PSMain\0"u8, CardKind.Solid);
       BlendedCard = CreateCard("Card.vert", "VSMain\0"u8, "Card.frag", "PSMain\0"u8, CardKind.Blended);
       CardShadow = CreateCard("CardShadow.vert", "VSShadow\0"u8, "CardShadow.frag", "PSShadow\0"u8, CardKind.Depth);
@@ -83,6 +84,12 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   /// </summary>
   internal SDL_GPUGraphicsPipeline* Billboard { get; private set; }
 
+  /// <summary>
+  ///   Same as <see cref="Billboard" />, covered by fog. The others always calculate it, but particles cover each other
+  ///   many times, and without fog they must be as they were.
+  /// </summary>
+  internal SDL_GPUGraphicsPipeline* FoggyBillboard { get; private set; }
+
   /// <summary>Draws the rectangles that hide what is behind their masks.</summary>
   internal SDL_GPUGraphicsPipeline* Card { get; private set; }
 
@@ -117,6 +124,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(TransparentDepth);
     Release(Transparent);
     Release(Billboard);
+    Release(FoggyBillboard);
     Release(Card);
     Release(BlendedCard);
     Release(CardShadow);
@@ -131,7 +139,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(CaptureOverlay);
     Depth = Scene = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = null;
     Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = TransparentDepth = Transparent = Billboard = null;
-    Card = BlendedCard = CardShadow = CardOcclusion = null;
+    Card = BlendedCard = CardShadow = CardOcclusion = FoggyBillboard = null;
   }
 
   private void Release(SDL_GPUGraphicsPipeline* pipeline) {
@@ -198,7 +206,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   }
 
   /// <summary>Pipeline for instanced rectangles in the scene. All of them share it, whatever they blend.</summary>
-  private SDL_GPUGraphicsPipeline* CreateBillboard() {
+  private SDL_GPUGraphicsPipeline* CreateBillboard(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
+    ReadOnlySpan<byte> fragmentEntry) {
     var buffer = new SDL_GPUVertexBufferDescription {
       slot = 0, pitch = (uint)sizeof(BillboardData),
       input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
@@ -226,7 +235,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         depth_stencil_format = DEPTH_FORMAT
       }
     };
-    return Create(info, "Billboard.vert", "VSMain\0"u8, 1, "Billboard.frag", "PSMain\0"u8, 0, 1);
+    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, 0, 1);
   }
 
   /// <summary>Pipeline for instanced <see cref="CardData" />, which are seen from both sides.</summary>

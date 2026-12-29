@@ -26,6 +26,8 @@
     <Shader Include="ThinOcclusion.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSThinOcclusion" />
     <Shader Include="Billboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Billboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSMain" />
+    <Shader Include="FoggyBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFoggy" />
+    <Shader Include="FoggyBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFoggy" />
     <Shader Include="Card.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Card.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="CardShadow.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSShadow" />

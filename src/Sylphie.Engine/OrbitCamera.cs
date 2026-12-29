@@ -17,7 +17,6 @@ public sealed class OrbitCamera {
   /// <summary>Largest <see cref="Height" />, with the camera zoomed out.</summary>
   public const float MAXIMUM_HEIGHT = 16;
 
-  private const float DISTANCE = 40;
   private const float ELEVATION = MathF.PI / 6;
 
   private float _heightGoal = 13;
@@ -28,6 +27,9 @@ public sealed class OrbitCamera {
 
   /// <summary>Point at the center of the screen.</summary>
   public Vector3 Target { get; set; }
+
+  /// <summary>Meters from the camera to the target, such as to choose where the fog of a frame starts.</summary>
+  public float Distance { get; } = 40;
 
   /// <summary>World units visible from the bottom to the top of the screen.</summary>
   public float Height { get; private set; } = 13;
@@ -49,7 +51,7 @@ public sealed class OrbitCamera {
   public Vector3 Right => new(MathF.Cos(Yaw), 0, -MathF.Sin(Yaw));
 
   /// <summary>Matrix that takes points from the world to the camera.</summary>
-  public Matrix4x4 View => Matrix4x4.CreateLookAt(Target + Direction * DISTANCE, Target, Vector3.UnitY);
+  public Matrix4x4 View => Matrix4x4.CreateLookAt(Target + Direction * Distance, Target, Vector3.UnitY);
 
   /// <summary>Queues quarter turns; each one plays in full, and opposite turns cancel out.</summary>
   public void Turn(int quarters)
@@ -62,7 +64,7 @@ public sealed class OrbitCamera {
   /// <summary>Returns the projection for a screen with the given width divided by height.</summary>
   public Matrix4x4 GetProjection(float aspect) {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(aspect);
-    return Matrix4x4.CreateOrthographic(Height * aspect, Height, 0.1f, DISTANCE * 2);
+    return Matrix4x4.CreateOrthographic(Height * aspect, Height, 0.1f, Distance * 2);
   }
 
   /// <summary>Returns the ray under a point of the screen, from (0, 0) at the top left to (1, 1) at the bottom right.</summary>
@@ -70,7 +72,7 @@ public sealed class OrbitCamera {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(aspect);
     var up = Vector3.Cross(Direction, Right);
     var offset = Right * ((point.X - 0.5f) * Height * aspect) + up * ((0.5f - point.Y) * Height);
-    return new Ray(Target + Direction * DISTANCE + offset, -Direction);
+    return new Ray(Target + Direction * Distance + offset, -Direction);
   }
 
   /// <summary>Returns where a point of the world appears, in the same units as <see cref="GetRay" />.</summary>

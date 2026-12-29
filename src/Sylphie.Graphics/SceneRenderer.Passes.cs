@@ -12,6 +12,7 @@ public sealed unsafe partial class SceneRenderer {
   private void Record(SDL_GPUCommandBuffer* command, RenderFrame frame, SDL_GPUTexture* target, uint width, uint height,
     bool isCapture) {
     var start = Stopwatch.GetTimestamp();
+    var post = PostUniforms.Create(frame);
     _device.Statistics = default;
     _targets.Resize(width, height);
     _instances.Upload(command, frame);
@@ -24,23 +25,19 @@ public sealed unsafe partial class SceneRenderer {
     var camera = new CameraUniforms {
       ViewProjection = frame.View * frame.Projection, LightViewProjection = shadow.ViewProjection,
       Right = new Vector4(frame.View.M11, frame.View.M21, frame.View.M31, 0),
-      Up = new Vector4(frame.View.M12, frame.View.M22, frame.View.M32, 0)
+      Up = new Vector4(frame.View.M12, frame.View.M22, frame.View.M32, 0), Fog = FogUniforms.Create(frame)
     };
     var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE, shadow, _lights.Grid);
     DrawDepth(command, _shadow, shadow.ViewProjection, _pipelines!.ThinShadow, _pipelines.CardShadow,
       _instances.List.HasCasters);
-    DrawDepth(command, _targets.SampledDepth, camera.ViewProjection, _pipelines.ThinOcclusion, _pipelines.CardOcclusion,
-      _instances.List.HasMasks);
-    if (!Matrix4x4.Invert(frame.Projection, out var inverse)) {
-      throw new ArgumentException("The projection cannot be inverted.", nameof(frame));
-    }
+    if (frame.AmbientOcclusion.IsEnabled) { DrawOcclusion(command, camera.ViewProjection, post, width, height); }
 
-    var post = new PostUniforms { Projection = frame.Projection, InverseProjection = inverse, Settings = _settings };
-    DrawOcclusion(command, post, width, height);
-    DrawScene(command, camera, lighting);
-    DrawBloom(command, post);
+    DrawScene(command, frame, camera, lighting);
+    if (frame.Bloom.IsEnabled) { DrawBloom(command, post); }
+
     var composite = isCapture ? _pipelines.CaptureComposite : _pipelines.Composite;
-    DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear, _targets.Bloom);
+    DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear,
+      frame.Bloom.IsEnabled ? _targets.Bloom : _noBloom);
     _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _linear, width, height);
     _device.Statistics.Recording = Stopwatch.GetElapsedTime(start);
     Statistics = _device.Statistics;
@@ -69,10 +66,14 @@ public sealed unsafe partial class SceneRenderer {
     finally { SDL3.SDL_EndGPURenderPass(pass); }
   }
 
-  private void DrawScene(SDL_GPUCommandBuffer* command, CameraUniforms camera, LightingUniforms lighting) {
+  private void DrawScene(SDL_GPUCommandBuffer* command, RenderFrame frame, CameraUniforms camera,
+    LightingUniforms lighting) {
+    // An effect that is off has a texture in the place of its result, which would be the one of an older frame.
+    var occlusion = frame.AmbientOcclusion.IsEnabled ? _targets.Occlusion : _noOcclusion;
+    var background = frame.Fog.CoverBackground(_background, frame.Projection);
     var color = new SDL_GPUColorTargetInfo {
       texture = _targets.Color, resolve_texture = _targets.Resolved,
-      clear_color = new SDL_FColor { r = 0.035f, g = 0.04f, b = 0.06f, a = 1 },
+      clear_color = new SDL_FColor { r = background.X, g = background.Y, b = background.Z, a = 1 },
       load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE
     };
     var depth = ClearedDepth(_targets.Depth, SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE);
@@ -81,25 +82,28 @@ public sealed unsafe partial class SceneRenderer {
     var pass = BeginPass(command, &color, &depth);
     try {
       BindPipeline(pass, _pipelines!.Scene);
-      BindLighting(pass);
+      BindLighting(pass, occlusion);
       DrawInstances(pass, _instances.List.Opaque);
       DrawSolidCards(pass);
-      DrawTransparent(pass);
+      DrawTransparent(pass, occlusion, frame.Fog.IsEnabled ? _pipelines.FoggyBillboard : _pipelines.Billboard);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
   }
 
   /// <summary>Gives the meshes what they are lit with.</summary>
-  private void BindLighting(SDL_GPURenderPass* pass) {
+  private void BindLighting(SDL_GPURenderPass* pass, SDL_GPUTexture* occlusion) {
     var samplers = stackalloc SDL_GPUTextureSamplerBinding[2];
     samplers[0] = new SDL_GPUTextureSamplerBinding { texture = _shadow, sampler = _shadowSampler };
-    samplers[1] = new SDL_GPUTextureSamplerBinding { texture = _targets.Occlusion, sampler = _linear };
+    samplers[1] = new SDL_GPUTextureSamplerBinding { texture = occlusion, sampler = _linear };
     SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, 2);
     _lights.Bind(pass);
   }
 
-  private void DrawOcclusion(SDL_GPUCommandBuffer* command, PostUniforms post, uint width, uint height) {
-    DrawFullscreen(command, _pipelines!.Occlusion, _targets.Occlusion, post, _targets.SampledDepth, _nearest);
+  private void DrawOcclusion(SDL_GPUCommandBuffer* command, Matrix4x4 viewProjection, PostUniforms post, uint width,
+    uint height) {
+    DrawDepth(command, _targets.SampledDepth, viewProjection, _pipelines!.ThinOcclusion, _pipelines.CardOcclusion,
+      _instances.List.HasMasks);
+    DrawFullscreen(command, _pipelines.Occlusion, _targets.Occlusion, post, _targets.SampledDepth, _nearest);
     Blur(command, _pipelines.OcclusionBlur, _targets.Occlusion, _targets.OcclusionScratch, post, width, height);
   }
 
@@ -123,13 +127,13 @@ public sealed unsafe partial class SceneRenderer {
   ///   Draws what is transparent, from back to front. Each instance writes its depth before its color, so only its closest
   ///   surface appears. Billboards do not write theirs, so the ones that cross each other are all seen.
   /// </summary>
-  private void DrawTransparent(SDL_GPURenderPass* pass) {
+  private void DrawTransparent(SDL_GPURenderPass* pass, SDL_GPUTexture* occlusion, SDL_GPUGraphicsPipeline* billboard) {
     var isAfterBillboards = false;
     var isAfterCards = false;
     foreach (var range in _instances.List.Transparent) {
       var isBillboard = range is { Mesh: null, IsCard: false };
       // The image of the billboards took the place of the shadow map.
-      if (isAfterBillboards && !isBillboard) { BindLighting(pass); }
+      if (isAfterBillboards && !isBillboard) { BindLighting(pass, occlusion); }
 
       if (range.Mesh is { } id) {
         var mesh = Bind(pass, id);
@@ -139,7 +143,7 @@ public sealed unsafe partial class SceneRenderer {
         DrawMesh(pass, mesh, range.First, 1);
       }
       else if (isBillboard) {
-        if (!isAfterBillboards) { BindRectangles(pass, _pipelines!.Billboard, _billboards.Handle); }
+        if (!isAfterBillboards) { BindRectangles(pass, billboard, _billboards.Handle); }
 
         DrawRectangles(pass, 0, range.Image, range.First, range.Count);
       }
