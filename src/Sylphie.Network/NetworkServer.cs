@@ -81,6 +81,8 @@ public sealed class NetworkServer : IDisposable {
         await Task.Delay(100).ConfigureAwait(false);
       }
       catch (OperationCanceledException) { return; }
+      // Dispose also closes the listener, which can happen between the condition of the loop and the call.
+      catch (InvalidOperationException) when (_stop.IsCancellationRequested) { return; }
   }
 
   private async Task ServeAsync(int id, Socket socket, bool isFull) {

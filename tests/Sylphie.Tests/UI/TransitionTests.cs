@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Numerics;
 using Sylphie.Core;
@@ -156,6 +157,8 @@ public sealed class TransitionTests {
   }
 
   [Fact]
+  [SuppressMessage("ReSharper", "AccessToModifiedClosure",
+    Justification = "The action runs after the variable has the screen.")]
   public void WhatLeavesKeepsTheLookOfItsState() {
     Screen? menu = null;
     menu = _stack.Open(() => Compose.Button(Compose.Stack(), () => _stack.Screens.Close(menu!)).Width(100).Height(40)

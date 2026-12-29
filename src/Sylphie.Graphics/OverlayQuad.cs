@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -15,6 +16,8 @@ namespace Sylphie.Graphics;
 /// <param name="Radius">Radius of the corners, in pixels.</param>
 /// <param name="Thickness">Thickness of the outline, in pixels, or 0 to fill the rectangle.</param>
 [StructLayout(LayoutKind.Sequential)]
+[SuppressMessage("ReSharper", "NotAccessedPositionalProperty.Global",
+  Justification = "The shader reads them, from the bytes of the struct.")]
 public readonly record struct OverlayQuad(
   RectangleF Area,
   RectangleF Source,

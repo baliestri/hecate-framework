@@ -11,11 +11,11 @@ something large, open an issue to talk about it.
 The client runs only on Windows x64, and development happens in WSL. [Getting started](wiki/Getting-Started.md) has the
 complete list. There are three ways to get the tools:
 
-| Way                          | Provides                                                                         | You install                                                                             |
-| ---------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, `shellcheck`, `shfmt`, `ruff`, `oxfmt`, and the tasks below | Nix and devenv                                                                          |
-| [mise](https://mise.jdx.dev) | The .NET SDK                                                                     | mise, `dxc`, the script tools if you change scripts, and `oxfmt` if you change Markdown |
-| By hand                      |                                                                                  | Everything                                                                              |
+| Way                          | Provides                                                                                  | You install                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, the tools of `sylphie:lint` and of the releases, and the tasks below | Nix and devenv                                                                          |
+| [mise](https://mise.jdx.dev) | The .NET SDK                                                                              | mise, `dxc`, the script tools if you change scripts, and `oxfmt` if you change Markdown |
+| By hand                      |                                                                                           | Everything                                                                              |
 
 `global.json` pins the SDK to **10.0.405** or a later patch, and `dotnet-tools.json` pins the ReSharper command line
 tools (`dotnet tool restore`).
@@ -49,7 +49,7 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run sylphie:test`             | Runs all tests                                                      |
 | `devenv tasks run sylphie:format`           | Runs the ReSharper cleanup on changed C# files and formats Markdown |
 | `devenv tasks run sylphie:inspect`          | Runs the ReSharper inspection on changed C# files                   |
-| `devenv tasks run sylphie:lint`             | Checks the shell and Python scripts, and the format of Markdown     |
+| `devenv tasks run sylphie:lint`             | Checks the workflows, the shell and Python scripts, and Markdown    |
 | `devenv tasks run sylphie:validate`         | Does all of the above, in the right order                           |
 | `devenv tasks run prototype:animation`      | Opens the animation showcase on Windows                             |
 | `devenv tasks run prototype:authentication` | Runs the tour of the authentication showcase in the terminal        |
@@ -86,9 +86,9 @@ dotnet build Sylphie.slnx
 dotnet test --solution Sylphie.slnx
 ```
 
-- **The inspection should bring nothing new.** Its findings do not make the command fail, so read them. Fix real
-  problems. When a finding flags a deliberate choice, suppress it with `[SuppressMessage]` at the smallest scope, with a
-  concrete justification.
+- **The inspection must report nothing.** Its findings do not make the command fail, so read them: CI does fail on
+  them. Fix real problems. When a finding flags a deliberate choice, suppress it with `[SuppressMessage]` at the smallest
+  scope, with a concrete justification.
 - **Builds have no warnings.** Compiler and analyzer warnings are errors.
 - Review what the cleanup changed.
 
@@ -100,6 +100,28 @@ Tests do not open a window. Depending on what you touched, also look at the resu
 | Something that runs every frame | The [benchmark](wiki/prototypes/scene/Home.md#benchmark) of the scene showcase, before and after                                                                                   |
 | Network                         | The [tour](wiki/prototypes/network/Home.md#the-tour) of the network and [authentication](wiki/prototypes/authentication/Home.md#the-tour) showcases, and a server with two clients |
 | A script that makes models      | [Build the files](wiki/prototypes/scene/Home.md#the-model) again and commit them together                                                                                          |
+
+## Continuous integration
+
+Every pull request to `develop` or `main` runs [`ci.yml`](.github/workflows/ci.yml):
+
+| Job                           | On      | Does                                                                             |
+| ----------------------------- | ------- | -------------------------------------------------------------------------------- |
+| Lint, formatting & inspection | Ubuntu  | `sylphie:lint`, the inspection of the solution, and the cleanup of changed files |
+| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases  |
+| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                         |
+
+The restore also audits the NuGet packages, and a known vulnerability fails it. The runners have no GPU, so nothing opens
+a window: the checks by eye above are still needed.
+
+## Releases
+
+A release is a pre-release on GitHub with its changelog, without packages or binaries. Its tag is `vYYYY.M.N`, such as
+`v2027.1.0`: the year, the month, and the number of the release in that month, from 0.
+
+The maintainer runs [`release.yml`](.github/workflows/release.yml) by hand. It validates `develop` with CI, writes
+`CHANGELOG.md` from the commits with [git-cliff](https://git-cliff.org), merges into `main`, tags, merges back into
+`develop`, and creates the pre-release.
 
 ## Conventions
 

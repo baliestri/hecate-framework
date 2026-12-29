@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
@@ -64,11 +65,15 @@ public sealed class ClientStateTests {
   }
 
   [Fact]
+  [SuppressMessage("ReSharper", "DisposeOnUsingVariable",
+    Justification = "Windows needs the port to be free before the server takes it.")]
   public async Task NobodyListensUntilSomeoneDoes() {
-    // Has the port and does not listen. Linux lets the server share it.
+    // Has the port and does not listen. Linux lets the server share it; Windows does not, so the port is let go there.
     using var port = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
     port.Bind(_anyPort);
     var endPoint = (IPEndPoint)port.LocalEndPoint!;
+    if (!OperatingSystem.IsLinux()) { port.Dispose(); }
+
     using var client = new NetworkClient(new Uri($"ws://{endPoint}"), _catalog, _options);
     await UntilAsync(() => client.LastFailure == ConnectionFailure.Unreachable);
     Assert.False(client.TryRead(out var _));
@@ -124,8 +129,10 @@ public sealed class ClientStateTests {
     using var accepted = await other.AcceptSocketAsync(TestContext.Current.CancellationToken);
     using var key = RSA.Create(2048);
     var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-    using var certificate =
+    using var created =
       request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+    // Windows cannot serve with a key that is only in memory, as a new one is.
+    using var certificate = X509CertificateLoader.LoadPkcs12(created.Export(X509ContentType.Pkcs12), null);
     await using var tls = new SslStream(new NetworkStream(accepted, false));
     // With TLS 1.3, only the client knows by the end of this that it did not work.
     _ = await Record.ExceptionAsync(() => tls.AuthenticateAsServerAsync(certificate));

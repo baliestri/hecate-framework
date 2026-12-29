@@ -1,0 +1,118 @@
+name: Release
+
+# A release is a pre-release of GitHub with its changelog, on a CalVer tag. It has no packages and no binaries.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version such as v2027.1.0. Empty takes the next one of the month."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Choose the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.choose.outputs.version }}
+      target_ref: ${{ steps.choose.outputs.target_ref }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Choose the version and the commit
+        id: choose
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version=$(./.github/scripts/next-version.sh "$REQUESTED")
+          echo "version=${version}" >>"$GITHUB_OUTPUT"
+          echo "target_ref=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+
+  validate:
+    name: Validate develop
+    needs: preflight
+    uses: ./.github/workflows/ci.yml
+    with:
+      target_ref: ${{ needs.preflight.outputs.target_ref }}
+
+  release:
+    name: Release ${{ needs.preflight.outputs.version }}
+    needs:
+      - preflight
+      - validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: true
+
+      - name: Setup devenv
+        uses: ./.github/actions/setup-devenv
+
+      - name: Start the release branch
+        env:
+          EXPECTED_SHA: ${{ needs.preflight.outputs.target_ref }}
+        run: |
+          set -euo pipefail
+          if [[ $(git rev-parse HEAD) != "$EXPECTED_SHA" ]]; then
+            echo "::error::develop advanced during the validation. Run the workflow again to validate the new commits."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "release/${VERSION}"
+
+      - name: Write the changelog
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: devenv shell -- git cliff --tag "$VERSION" --output CHANGELOG.md
+
+      - name: Merge into main, tag, and merge back into develop
+        run: |
+          set -euo pipefail
+          git add CHANGELOG.md
+          git commit -m "chore(release): prepare for ${VERSION}"
+
+          git checkout -B main origin/main
+          git merge --no-ff "release/${VERSION}" -m "chore(release): merge branch 'release/${VERSION}' into main"
+          git tag -a "$VERSION" -m "Release ${VERSION}"
+
+          git checkout -B develop origin/develop
+          git merge --no-ff "$VERSION" -m "chore(release): back-merge ${VERSION} into develop"
+
+          git push --atomic origin main develop "refs/tags/${VERSION}"
+
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # The notes are the ones of the tag, which git-cliff only finds when its commit is checked out.
+          git checkout -q "refs/tags/${VERSION}"
+          devenv shell -- git cliff --current --strip header --output "${RUNNER_TEMP}/notes.md"
+          gh release create "$VERSION" --prerelease --verify-tag --title "$VERSION" --notes-file "${RUNNER_TEMP}/notes.md"

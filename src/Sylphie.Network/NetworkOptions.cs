@@ -1,6 +1,8 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Sylphie.Network;
 
 /// <summary>Limits of a server or a client.</summary>
@@ -12,6 +14,8 @@ public sealed record NetworkOptions {
   public int OutgoingLimit { get; init; } = 256;
 
   /// <summary>Events waiting to be read. When full, connections stop receiving until there is room.</summary>
+  [SuppressMessage("ReSharper", "AutoPropertyCanBeMadeGetOnly.Global",
+    Justification = "A limit that whoever creates a server or a client can change.")]
   public int EventLimit { get; init; } = 1024;
 
   /// <summary>Connections that a server keeps open at the same time. Others are closed at once.</summary>

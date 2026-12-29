@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Numerics;
 using Sylphie.Core;
@@ -48,6 +49,8 @@ public sealed class ScreenTests {
   }
 
   [Fact]
+  [SuppressMessage("ReSharper", "AccessToModifiedClosure",
+    Justification = "The screen reads the variable again, which is what the test shows.")]
   public void EachFrameFollowsStateWithoutSignals() {
     var name = "a";
     var screen = new TestScreen(() => Compose.Text(Bind.EachFrame(() => name)));
@@ -123,6 +126,8 @@ public sealed class ScreenTests {
   }
 
   [Fact]
+  [SuppressMessage("ReSharper", "AccessToModifiedClosure",
+    Justification = "The screen reads the variable again, which is what the test shows.")]
   public void AStillScreenCreatesNoGarbage() {
     var frame = 0;
     var health = new Signal<int>(10);

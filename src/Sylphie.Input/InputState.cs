@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 
 namespace Sylphie.Input;
@@ -8,6 +9,8 @@ namespace Sylphie.Input;
 /// <summary>Input of one frame. The platform writes it; everything else only reads.</summary>
 public sealed class InputState {
   /// <summary>How far the pointer moves with a button down before it is a drag, in units of the window.</summary>
+  [SuppressMessage("ReSharper", "MemberCanBePrivate.Global",
+    Justification = "Public for the game, which can tell a drag by the same distance.")]
   public const float DRAG_DISTANCE = 4;
 
   private const float DEAD_ZONE = 0.2f;

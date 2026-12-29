@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Sylphie.Input;
 using Sylphie.UI.Elements;
@@ -229,6 +230,8 @@ public static class Compose {
 
   /// <summary>One element for each item of a binding.</summary>
   /// <inheritdoc cref="ForEach{TItem,TKey}(Func{IEnumerable{TItem}},Func{TItem,TKey},Func{TItem,Element})" />
+  [SuppressMessage("ReSharper", "MemberCanBePrivate.Global",
+    Justification = "The overload for a binding, as other methods of Compose have.")]
   public static Element ForEach<TItem, TKey>(Binding<IEnumerable<TItem>> items, Func<TItem, TKey> key,
     Func<TItem, Element> template) where TKey : notnull {
     ArgumentNullException.ThrowIfNull(items);

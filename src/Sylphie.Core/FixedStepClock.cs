@@ -1,6 +1,8 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Sylphie.Core;
 
 /// <summary>Turns variable frame times into whole simulation ticks.</summary>
@@ -14,6 +16,8 @@ public sealed class FixedStepClock {
   }
 
   /// <summary>Number of ticks in a second.</summary>
+  [SuppressMessage("ReSharper", "MemberCanBePrivate.Global",
+    Justification = "Public for the game, which turns ticks into seconds with it.")]
   public int TicksPerSecond { get; }
 
   /// <summary>Last complete tick.</summary>

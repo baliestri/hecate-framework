@@ -17,8 +17,8 @@ internal sealed class Loopback : IDisposable {
   private readonly TimeSpan? _deadline;
   private readonly Func<Account, string, bool>? _matches;
 
-  // Has the port from beginning to end and never listens. Without it, the system may give the port to someone else while
-  // there is no server. Linux lets the server share it.
+  // On Linux, has the port from beginning to end and never listens, so that the system does not give the port to someone
+  // else while there is no server. The server shares it there. Windows does not allow that, and only the server has it.
   private readonly Socket _port = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
   private readonly List<Stranger> _strangers = [];
 
@@ -26,8 +26,13 @@ internal sealed class Loopback : IDisposable {
     (_deadline, _matches) = (deadline, matches);
     Accounts.Add("ana", PASSWORD);
     Accounts.Add("bia", PASSWORD);
-    _port.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-    Server = Listen((IPEndPoint)_port.LocalEndPoint!);
+    var endPoint = new IPEndPoint(IPAddress.Loopback, 0);
+    if (OperatingSystem.IsLinux()) {
+      _port.Bind(endPoint);
+      endPoint = (IPEndPoint)_port.LocalEndPoint!;
+    }
+
+    Server = Listen(endPoint);
   }
 
   private Accounts Accounts { get; } = new(1000);

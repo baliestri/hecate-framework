@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Sylphie.Core;
 using Sylphie.Input;
@@ -83,6 +84,8 @@ public sealed class ScreenStackTests {
   }
 
   [Fact]
+  [SuppressMessage("ReSharper", "AccessToModifiedClosure",
+    Justification = "The action runs after the variable has the screen.")]
   public void AnActionMayReplaceItsScreenAndShowsItInTheSameFrame() {
     Screen? first = null;
     first = _stack.Open(() => Compose.Button("a", () =>

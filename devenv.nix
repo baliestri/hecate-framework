@@ -27,6 +27,7 @@ let
     '';
     inspect = onChangedFiles ''dotnet jb inspectcode ${solution} --include="$changed" --stdout --format=Text'';
     lint = ''
+      actionlint
       git ls-files -z '*.sh' | xargs -0 -r shellcheck
       git ls-files -z '*.sh' | xargs -0 -r shfmt --diff --indent 2
       git ls-files -z '*.py' | xargs -0 -r ruff check --no-cache
@@ -50,11 +51,14 @@ in
   };
 
   packages = [
+    pkgs.actionlint
     pkgs.directx-shader-compiler
+    pkgs.git-cliff
     pkgs.oxfmt
     pkgs.ruff
     pkgs.shellcheck
     pkgs.shfmt
+    pkgs.typos
   ];
 
   tasks = {
@@ -62,7 +66,7 @@ in
     "sylphie:test" = task "Run all tests" commands.test;
     "sylphie:format" = task "Clean up the modified and new C# files, and format Markdown" commands.format;
     "sylphie:inspect" = task "Inspect the modified and new C# files" commands.inspect;
-    "sylphie:lint" = task "Check the shell and Python scripts, and the format of Markdown" commands.lint;
+    "sylphie:lint" = task "Check the workflows, the shell and Python scripts, and the format of Markdown" commands.lint;
     "sylphie:validate" = task "Format, inspect, lint, build, and test, in this order" (
       lib.concatStringsSep "\n" [
         commands.format

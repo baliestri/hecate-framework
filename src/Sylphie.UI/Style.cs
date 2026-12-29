@@ -1,6 +1,8 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Sylphie.UI;
 
 /// <summary>Look of an element. Sizes are in pixels of a screen that is 1080 pixels tall.</summary>
@@ -24,6 +26,7 @@ public sealed record Style {
   public uint? TextColor { get; init; }
 
   /// <summary>Size in relation to the normal one. It only changes what is drawn, and not the space around.</summary>
+  [SuppressMessage("ReSharper", "MemberCanBePrivate.Global", Justification = "A game sets it in its styles.")]
   public float Scale { get; init; } = 1;
 
   /// <summary>

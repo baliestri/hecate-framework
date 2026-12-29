@@ -140,10 +140,17 @@ public sealed class DrawListTests {
 
     _list.Build(_frame);
     _list.Build(_frame);
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    _list.Build(_frame);
+    // A collection that another test causes can add the rest of the buffer of the thread to one measurement, so the
+    // least of a few is what a build takes.
+    var taken = long.MaxValue;
+    for (var turn = 0; turn < 5; turn++) {
+      var before = GC.GetAllocatedBytesForCurrentThread();
+      _list.Build(_frame);
+      taken = Math.Min(taken, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
     // Going through the meshes of the frame takes a little, whatever the number of instances.
-    Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1000);
+    Assert.InRange(taken, 0, 1000);
   }
 
   private void Add(int mesh, float z, float opacity)
