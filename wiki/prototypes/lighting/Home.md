@@ -30,7 +30,8 @@ file: the shapes are built in code.
 | Make an instance [transparent](../../Graphics.md#transparency) | `Place` and `AddFading` in `LightingScene.cs`                     |
 | Open the window, draw, and capture                             | `Program.cs`                                                      |
 
-Ambient occlusion, bloom, and tone mapping have no settings: the renderer applies them to every frame.
+Ambient occlusion and bloom have the values of a new frame here. A game can
+[change them or turn them off](../../Graphics.md#effects-of-the-image).
 
 ## Shapes that vanish
 

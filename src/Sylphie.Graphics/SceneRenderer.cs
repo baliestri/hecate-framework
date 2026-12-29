@@ -1,7 +1,6 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
-using System.Numerics;
 using SDL;
 using Sylphie.Assets;
 using Sylphie.Platform;
@@ -11,7 +10,6 @@ namespace Sylphie.Graphics;
 /// <summary>Draws a <see cref="RenderFrame" /> to the window of a device.</summary>
 public sealed unsafe partial class SceneRenderer : IDisposable {
   private const uint SHADOW_SIZE = 4096;
-  private readonly static Vector4 _settings = new(0.6f, 1.3f, 1.1f, 0.35f);
   private readonly BillboardBuffer _billboards;
   private readonly CardBuffer _cards;
   private readonly GpuDevice _device;
@@ -24,6 +22,8 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private bool _isDisposed;
   private SDL_GPUSampler* _linear;
   private SDL_GPUSampler* _nearest;
+  private SDL_GPUTexture* _noBloom;
+  private SDL_GPUTexture* _noOcclusion;
   private GpuPipelines? _pipelines;
   private SDL_GPUTexture* _shadow;
   private SDL_GPUSampler* _shadowSampler;
@@ -50,6 +50,8 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
       _linear = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR);
       _nearest = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_NEAREST);
       _shadowSampler = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, true);
+      _noBloom = device.CreateImage(1, 1, [0, 0, 0, 255], SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+      _noOcclusion = device.CreateImage(1, 1, [255], GpuPipelines.OCCLUSION_FORMAT);
       _shadow = device.CreateTexture(SHADOW_SIZE, SHADOW_SIZE, GpuPipelines.DEPTH_FORMAT,
         SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET |
         SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
@@ -80,6 +82,8 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _targets.Dispose();
     _pipelines?.Dispose();
     _pipelines = null;
+    ReleaseTexture(ref _noBloom);
+    ReleaseTexture(ref _noOcclusion);
     ReleaseTexture(ref _shadow);
     ReleaseSampler(ref _linear);
     ReleaseSampler(ref _nearest);

@@ -85,7 +85,7 @@ below 4 ms.
 ## Frames
 
 `RenderFrame` is made to be reused: `Clear` empties the instances, the billboards, the lights, and the overlay, and keeps the memory,
-the matrices, and the colors. It only forgets the meshes that the last frame did not draw.
+the matrices, the colors, and the effects. It only forgets the meshes that the last frame did not draw.
 
 | Member                        | Meaning                                                                                 |
 | ----------------------------- | --------------------------------------------------------------------------------------- |
@@ -96,6 +96,7 @@ the matrices, and the colors. It only forgets the meshes that the last frame did
 | `AmbientSky`, `AmbientGround` | Light that comes from above and from below, everywhere                                  |
 | `AddBillboard`                | A rectangle with an [image](#billboards), such as a character or a particle             |
 | `AddOverlay`                  | A rectangle over the scene; [UI](UI.md) produces them                                   |
+| `AmbientOcclusion`, `Bloom`   | [Effects of the image](#effects-of-the-image)                                           |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
@@ -293,6 +294,31 @@ Several pictures can share one image, side by side, without any space between th
 - The sides of a part must be between two pixels. A part that ends in the middle of a pixel shows that pixel.
 - [`ImageGrid`](Animation.md#frames-of-an-image) divides an image into equal parts, and `FrameClip` plays them.
 
+## Effects of the image
+
+The frame says how strong each effect is, so two cameras can have different ones, and a game can change them at any
+moment:
+
+```csharp
+frame.AmbientOcclusion = AmbientOcclusion.Default with { Strength = 0.8f };
+frame.Bloom = Bloom.Disabled;
+```
+
+| Effect             | Values                  | Default      | Does                                                                           |
+| ------------------ | ----------------------- | ------------ | ------------------------------------------------------------------------------ |
+| `AmbientOcclusion` | `Radius`, `Strength`    | 0.6 and 1.3  | Makes the places darker that something within the radius, in meters, surrounds |
+| `Bloom`            | `Threshold`, `Strength` | 1.1 and 0.35 | Adds a glow around the colors with a component above the threshold             |
+
+- **Turning off:** `Disabled` is the same as the default value of the type. An effect with a strength of 0 is off, and so is
+  an occlusion with a radius of 0. The renderer skips what an effect that is off would draw: the occlusion takes a pass
+  with the depth of the scene and 3 over the whole image, and the bloom takes 5.
+- **Little by little:** the strength goes to 0 without a jump. The radius can show steps on the way, because few points
+  around each place are looked at.
+- **Colors above 1:** emission and strong lights are what goes above the threshold. A threshold below 1 also takes what is
+  only light, such as a white wall.
+- A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set.
+- Tone mapping is always on, and the overlay receives no effect.
+
 ## Rendering
 
 - `Render` draws and presents. It returns false when there was nothing to show, such as with the window minimized.
@@ -301,8 +327,8 @@ Several pictures can share one image, side by side, without any space between th
   hidden behind others.
 - `Statistics` says what the last `Render` or `Capture` did: draws of each kind, changes of pipeline and of image, bytes
   sent to the GPU, and the time of the CPU.
-- Each frame goes through the shadow map of the sun, ambient occlusion, the scene with 4× MSAA, what is transparent in
-  it, bloom, and tone mapping. The overlay comes last and none of them changes its colors.
+- Each frame goes through the shadow map of the sun, [ambient occlusion](#effects-of-the-image), the scene with 4× MSAA,
+  what is transparent in it, bloom, and tone mapping. The overlay comes last and none of them changes its colors.
 
 ### The area with shadows
 

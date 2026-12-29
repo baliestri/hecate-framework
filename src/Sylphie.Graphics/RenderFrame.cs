@@ -39,6 +39,30 @@ public sealed class RenderFrame {
   /// <summary>Linear color of the light that reaches surfaces turned down.</summary>
   public Vector3 AmbientGround { get; set; } = new(0.3f, 0.21f, 0.16f);
 
+  /// <summary>How much darker the places are that little light reaches.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">A value is negative or is not finite.</exception>
+  public AmbientOcclusion AmbientOcclusion {
+    get;
+    set
+    {
+      VerifyAmount(value.Radius, nameof(value));
+      VerifyAmount(value.Strength, nameof(value));
+      field = value;
+    }
+  } = AmbientOcclusion.Default;
+
+  /// <summary>Glow around what is bright.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">A value is negative or is not finite.</exception>
+  public Bloom Bloom {
+    get;
+    set
+    {
+      VerifyAmount(value.Threshold, nameof(value));
+      VerifyAmount(value.Strength, nameof(value));
+      field = value;
+    }
+  } = Bloom.Default;
+
   /// <summary>Point lights of this frame.</summary>
   public IReadOnlyList<PointLight> Lights => _lights;
 
@@ -135,5 +159,11 @@ public sealed class RenderFrame {
     foreach (var mesh in _unused) _meshes.Remove(mesh);
 
     _unused.Clear();
+  }
+
+  private static void VerifyAmount(float amount, string name) {
+    if (amount is not (>= 0 and < float.PositiveInfinity)) {
+      throw new ArgumentOutOfRangeException(name, amount, "The values of an effect are finite and not negative.");
+    }
   }
 }
