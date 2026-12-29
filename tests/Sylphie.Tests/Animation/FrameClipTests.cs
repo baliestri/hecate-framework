@@ -84,10 +84,10 @@ public sealed class FrameClipTests {
   public void SamplingTakesNoMemory() {
     var clip = new FrameClip(_frames);
     var sum = clip.Sample(0).X;
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var step = 0; step < 1000; step++) sum += clip.Sample(step * 0.01f).X;
-
-    Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    Assert.Equal(0, Garbage.Measure(() =>
+    {
+      for (var step = 0; step < 1000; step++) sum += clip.Sample(step * 0.01f).X;
+    }));
     Assert.True(sum > 0);
   }
 

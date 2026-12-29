@@ -355,14 +355,17 @@ public sealed class ParticleEmitterTests {
     var emitter = Play(_varied with { Capacity = 2000, Rate = 5000 });
     for (var index = 0; index < 100; index++) emitter.Update(0.016f);
 
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var index = 0; index < 100; index++) emitter.Update(0.016f);
+    // Each round ends emitting again, so that the next one also has particles that die and are born.
+    Assert.Equal(0, Garbage.Measure(() =>
+    {
+      for (var index = 0; index < 40; index++) emitter.Update(0.016f);
 
-    emitter.Stop();
-    emitter.Play();
-    emitter.Update(1);
-    emitter.Reset();
-    Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+      emitter.Stop();
+      emitter.Play();
+      emitter.Update(1);
+      emitter.Reset();
+      emitter.Play();
+    }));
   }
 
   private static ParticleEmitter Play(ParticleEffect effect, ulong seed = 1, Matrix4x4? place = null) {

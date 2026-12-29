@@ -91,13 +91,11 @@ public sealed class ColorGradingTests {
   [Fact]
   public void ChangingItTakesNoMemory() {
     var frame = new RenderFrame();
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var index = 0; index < 100; index++) {
+    Assert.Equal(0, Garbage.Measure(index =>
+    {
       frame.ColorGrading = _warm with { Exposure = index / 100f };
       _ = PostUniforms.Create(frame, frame.Projection);
-    }
-
-    Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }));
   }
 
   private static void AssertClose(Vector3 expected, Vector3 actual)

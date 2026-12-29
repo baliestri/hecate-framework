@@ -34,9 +34,7 @@ public sealed class DepthOrderTests {
   public void UsesNoMemoryAfterTheFirstTime() {
     Fill();
     Fill();
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    Fill();
-    Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    Assert.Equal(0, Garbage.Measure(Fill));
 
     void Fill() {
       _order.Clear();
