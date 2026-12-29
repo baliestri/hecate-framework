@@ -12,6 +12,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   internal const SDL_GPUTextureFormat DEPTH_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
   internal const SDL_GPUTextureFormat OCCLUSION_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM;
   internal const SDL_GPUTextureFormat OVERLAY_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+  internal const SDL_GPUTextureFormat BLUR_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8_UNORM;
   internal const SDL_GPUSampleCount SAMPLES = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
 
   /// <summary>Puts a color over another one. The shaders already multiply the colors by the alpha.</summary>
@@ -26,35 +27,39 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   private readonly GpuDevice _device;
   private readonly string _directory;
+  private readonly ScenePipelines? _focusedScene;
+  private readonly ScenePipelines? _scene;
 
   internal GpuPipelines(GpuDevice device, string directory) {
     _device = device;
     _directory = directory;
     try {
       Depth = CreateGeometry("Depth.vert", "VSDepth\0"u8, "Depth.frag", "PSDepth\0"u8, GeometryKind.Depth);
-      Scene = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, GeometryKind.Opaque);
+      _scene = new ScenePipelines(this, false);
+      _focusedScene = new ScenePipelines(this, true);
       ThinShadow = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinShadow.frag", "PSThinShadow\0"u8,
         GeometryKind.Depth);
       ThinOcclusion = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinOcclusion.frag", "PSThinOcclusion\0"u8,
         GeometryKind.Depth);
-      // Both use the vertex shader of the scene, because the color only appears where the depths are equal.
-      TransparentDepth = CreateGeometry("Scene.vert", "VSMain\0"u8, "Depth.frag", "PSDepth\0"u8,
-        GeometryKind.TransparentDepth);
-      Transparent = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, GeometryKind.Transparent);
-      Billboard = CreateBillboard("Billboard.vert", "VSMain\0"u8, "Billboard.frag", "PSMain\0"u8);
-      FoggyBillboard = CreateBillboard("FoggyBillboard.vert", "VSFoggy\0"u8, "FoggyBillboard.frag", "PSFoggy\0"u8);
-      Card = CreateCard("Card.vert", "VSMain\0"u8, "Card.frag", "PSMain\0"u8, CardKind.Solid);
-      BlendedCard = CreateCard("Card.vert", "VSMain\0"u8, "Card.frag", "PSMain\0"u8, CardKind.Blended);
       CardShadow = CreateCard("CardShadow.vert", "VSShadow\0"u8, "CardShadow.frag", "PSShadow\0"u8, CardKind.Depth);
       CardOcclusion = CreateCard("CardOcclusion.vert", "VSOcclusion\0"u8, "CardOcclusion.frag", "PSOcclusion\0"u8,
         CardKind.Depth);
       Occlusion = CreateFullscreen("Occlusion.frag", "PSOcclusion\0"u8, 1, OCCLUSION_FORMAT);
       OcclusionBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, OCCLUSION_FORMAT);
+      Reduce = CreateFullscreen("Reduce.frag", "PSReduce\0"u8, 2, COLOR_FORMAT, 2);
+      Parts = CreateFullscreen("Reach.frag", "PSReach\0"u8, 1, OCCLUSION_FORMAT);
+      Reach = CreateFullscreen("Spread.frag", "PSSpread\0"u8, 1, OCCLUSION_FORMAT);
+      Disc = CreateFullscreen("Disc.frag", "PSDisc\0"u8, 3, COLOR_FORMAT, 2);
+      Fill = CreateFullscreen("Fill.frag", "PSFill\0"u8, 3, COLOR_FORMAT, 2);
+      Focus = CreateFullscreen("Focus.frag", "PSFocus\0"u8, 4, COLOR_FORMAT);
       Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
       BloomBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, COLOR_FORMAT);
       var windowFormat = SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window);
       Composite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2, windowFormat);
       CaptureComposite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2, FrameCapture.FORMAT);
+      GradedComposite = CreateFullscreen("GradedComposite.frag", "PSGradedComposite\0"u8, 2, windowFormat);
+      CaptureGradedComposite =
+        CreateFullscreen("GradedComposite.frag", "PSGradedComposite\0"u8, 2, FrameCapture.FORMAT);
       Overlay = CreateOverlay(windowFormat);
       CaptureOverlay = CreateOverlay(FrameCapture.FORMAT);
     }
@@ -65,36 +70,18 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   }
 
   internal SDL_GPUGraphicsPipeline* Depth { get; private set; }
-  internal SDL_GPUGraphicsPipeline* Scene { get; private set; }
+
+  /// <summary>What draws the scene when nothing is blurred.</summary>
+  internal ScenePipelines Scene => _scene!;
+
+  /// <summary>What draws the scene and also how much each pixel is blurred.</summary>
+  internal ScenePipelines FocusedScene => _focusedScene!;
 
   /// <summary>Same as <see cref="Depth" />, leaving out a part of the texels of the shadow map.</summary>
   internal SDL_GPUGraphicsPipeline* ThinShadow { get; private set; }
 
   /// <summary>Same as <see cref="Depth" />, leaving out a part of the pixels that the occlusion reads.</summary>
   internal SDL_GPUGraphicsPipeline* ThinOcclusion { get; private set; }
-
-  /// <summary>Writes the closest surface of a transparent instance, without changing the color.</summary>
-  internal SDL_GPUGraphicsPipeline* TransparentDepth { get; private set; }
-
-  /// <summary>Blends the surface that <see cref="TransparentDepth" /> found.</summary>
-  internal SDL_GPUGraphicsPipeline* Transparent { get; private set; }
-
-  /// <summary>
-  ///   Blends rectangles such as particles. They are hidden by what is in front of them, but hide nothing themselves.
-  /// </summary>
-  internal SDL_GPUGraphicsPipeline* Billboard { get; private set; }
-
-  /// <summary>
-  ///   Same as <see cref="Billboard" />, covered by fog. The others always calculate it, but particles cover each other
-  ///   many times, and without fog they must be as they were.
-  /// </summary>
-  internal SDL_GPUGraphicsPipeline* FoggyBillboard { get; private set; }
-
-  /// <summary>Draws the rectangles that hide what is behind their masks.</summary>
-  internal SDL_GPUGraphicsPipeline* Card { get; private set; }
-
-  /// <summary>Same as <see cref="Card" />, for the ones that are blended and hide nothing.</summary>
-  internal SDL_GPUGraphicsPipeline* BlendedCard { get; private set; }
 
   /// <summary>Writes the masks to the shadow map, leaving out a part of the ones that vanish.</summary>
   internal SDL_GPUGraphicsPipeline* CardShadow { get; private set; }
@@ -104,12 +91,37 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   internal SDL_GPUGraphicsPipeline* Occlusion { get; private set; }
   internal SDL_GPUGraphicsPipeline* OcclusionBlur { get; private set; }
+
+  /// <summary>Divides the scene into what is closer than the focus and what is farther, with half of the size.</summary>
+  internal SDL_GPUGraphicsPipeline* Reduce { get; private set; }
+
+  /// <summary>Finds how far what is closer is blurred in each part of the image.</summary>
+  internal SDL_GPUGraphicsPipeline* Parts { get; private set; }
+
+  /// <summary>Takes what <see cref="Parts" /> found to the parts around.</summary>
+  internal SDL_GPUGraphicsPipeline* Reach { get; private set; }
+
+  /// <summary>Blurs the two layers.</summary>
+  internal SDL_GPUGraphicsPipeline* Disc { get; private set; }
+
+  /// <summary>Hides the points that <see cref="Disc" /> leaves.</summary>
+  internal SDL_GPUGraphicsPipeline* Fill { get; private set; }
+
+  /// <summary>Puts the blurred layers behind and in front of what is sharp.</summary>
+  internal SDL_GPUGraphicsPipeline* Focus { get; private set; }
+
   internal SDL_GPUGraphicsPipeline* Bright { get; private set; }
   internal SDL_GPUGraphicsPipeline* BloomBlur { get; private set; }
   internal SDL_GPUGraphicsPipeline* Composite { get; private set; }
 
   /// <summary>Same as <see cref="Composite" />, in the format of a captured image.</summary>
   internal SDL_GPUGraphicsPipeline* CaptureComposite { get; private set; }
+
+  /// <summary>Same as <see cref="Composite" />, for a frame that changes the colors.</summary>
+  internal SDL_GPUGraphicsPipeline* GradedComposite { get; private set; }
+
+  /// <summary>Same as <see cref="GradedComposite" />, in the format of a captured image.</summary>
+  internal SDL_GPUGraphicsPipeline* CaptureGradedComposite { get; private set; }
 
   internal SDL_GPUGraphicsPipeline* Overlay { get; private set; }
 
@@ -118,15 +130,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   public void Dispose() {
     Release(Depth);
-    Release(Scene);
+    _scene?.Dispose();
+    _focusedScene?.Dispose();
     Release(ThinShadow);
     Release(ThinOcclusion);
-    Release(TransparentDepth);
-    Release(Transparent);
-    Release(Billboard);
-    Release(FoggyBillboard);
-    Release(Card);
-    Release(BlendedCard);
     Release(CardShadow);
     Release(CardOcclusion);
     Release(Occlusion);
@@ -135,20 +142,28 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(BloomBlur);
     Release(Composite);
     Release(CaptureComposite);
+    Release(GradedComposite);
+    Release(CaptureGradedComposite);
     Release(Overlay);
     Release(CaptureOverlay);
-    Depth = Scene = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = null;
-    Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = TransparentDepth = Transparent = Billboard = null;
-    Card = BlendedCard = CardShadow = CardOcclusion = FoggyBillboard = null;
+    Release(Reduce);
+    Release(Parts);
+    Release(Reach);
+    Release(Disc);
+    Release(Fill);
+    Release(Focus);
+    Depth = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = GradedComposite = null;
+    CaptureGradedComposite = Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = CardShadow = null;
+    CardOcclusion = Reduce = Parts = Reach = Disc = Fill = Focus = null;
   }
 
-  private void Release(SDL_GPUGraphicsPipeline* pipeline) {
+  internal void Release(SDL_GPUGraphicsPipeline* pipeline) {
     if (pipeline is not null) { SDL3.SDL_ReleaseGPUGraphicsPipeline(_device.Handle, pipeline); }
   }
 
   /// <summary>Pipeline for instanced meshes. Only <see cref="GeometryKind.Depth" /> has no multisampling.</summary>
-  private SDL_GPUGraphicsPipeline* CreateGeometry(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
-    ReadOnlySpan<byte> fragmentEntry, GeometryKind kind) {
+  internal SDL_GPUGraphicsPipeline* CreateGeometry(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
+    ReadOnlySpan<byte> fragmentEntry, GeometryKind kind, bool hasBlur = false) {
     var isLit = kind is GeometryKind.Opaque or GeometryKind.Transparent;
     var hasColor = kind is not GeometryKind.Depth;
     var buffers = stackalloc SDL_GPUVertexBufferDescription[2];
@@ -169,15 +184,13 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         location = 3 + row, buffer_slot = 1, format = FLOAT4, offset = row * 16
       };
 
-    var target = new SDL_GPUColorTargetDescription {
-      format = COLOR_FORMAT,
-      blend_state = kind switch {
-        GeometryKind.Transparent => _premultiplied,
-        // A mask of zero, so that the color stays as it is.
-        GeometryKind.TransparentDepth => new SDL_GPUColorTargetBlendState { enable_color_write_mask = true },
-        var _ => default
-      }
-    };
+    var targets = stackalloc SDL_GPUColorTargetDescription[2];
+    DescribeScene(targets, kind switch {
+      GeometryKind.Transparent => _premultiplied,
+      // A mask of zero, so that the color stays as it is.
+      GeometryKind.TransparentDepth => new SDL_GPUColorTargetBlendState { enable_color_write_mask = true },
+      var _ => default
+    });
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = buffers, num_vertex_buffers = 2, vertex_attributes = attributes,
@@ -197,7 +210,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
           : SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS
       },
       target_info = new SDL_GPUGraphicsPipelineTargetInfo {
-        color_target_descriptions = &target, num_color_targets = hasColor ? 1u : 0, has_depth_stencil_target = true,
+        color_target_descriptions = targets, num_color_targets = CountTargets(hasColor, hasBlur),
+        has_depth_stencil_target = true,
         depth_stencil_format = DEPTH_FORMAT
       }
     };
@@ -206,8 +220,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   }
 
   /// <summary>Pipeline for instanced rectangles in the scene. All of them share it, whatever they blend.</summary>
-  private SDL_GPUGraphicsPipeline* CreateBillboard(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
-    ReadOnlySpan<byte> fragmentEntry) {
+  internal SDL_GPUGraphicsPipeline* CreateBillboard(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
+    ReadOnlySpan<byte> fragmentEntry, bool hasBlur) {
     var buffer = new SDL_GPUVertexBufferDescription {
       slot = 0, pitch = (uint)sizeof(BillboardData),
       input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
@@ -219,7 +233,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4
       };
 
-    var target = new SDL_GPUColorTargetDescription { format = COLOR_FORMAT, blend_state = _premultiplied };
+    var targets = stackalloc SDL_GPUColorTargetDescription[2];
+    DescribeScene(targets, _premultiplied);
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = &buffer, num_vertex_buffers = 1, vertex_attributes = attributes,
@@ -231,7 +246,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         enable_depth_test = true, compare_op = SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL
       },
       target_info = new SDL_GPUGraphicsPipelineTargetInfo {
-        color_target_descriptions = &target, num_color_targets = 1, has_depth_stencil_target = true,
+        color_target_descriptions = targets, num_color_targets = CountTargets(true, hasBlur),
+        has_depth_stencil_target = true,
         depth_stencil_format = DEPTH_FORMAT
       }
     };
@@ -239,8 +255,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   }
 
   /// <summary>Pipeline for instanced <see cref="CardData" />, which are seen from both sides.</summary>
-  private SDL_GPUGraphicsPipeline* CreateCard(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
-    ReadOnlySpan<byte> fragmentEntry, CardKind kind) {
+  internal SDL_GPUGraphicsPipeline* CreateCard(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
+    ReadOnlySpan<byte> fragmentEntry, CardKind kind, bool hasBlur = false) {
     const uint VALUES = 8;
     var hasColor = kind is not CardKind.Depth;
     var buffer = new SDL_GPUVertexBufferDescription {
@@ -253,9 +269,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4
       };
 
-    var target = new SDL_GPUColorTargetDescription {
-      format = COLOR_FORMAT, blend_state = kind is CardKind.Blended ? _premultiplied : default
-    };
+    var targets = stackalloc SDL_GPUColorTargetDescription[2];
+    DescribeScene(targets, kind is CardKind.Blended ? _premultiplied : default);
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = &buffer, num_vertex_buffers = 1, vertex_attributes = attributes,
@@ -274,7 +289,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
           : SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS
       },
       target_info = new SDL_GPUGraphicsPipelineTargetInfo {
-        color_target_descriptions = &target, num_color_targets = hasColor ? 1u : 0, has_depth_stencil_target = true,
+        color_target_descriptions = targets, num_color_targets = CountTargets(hasColor, hasBlur),
+        has_depth_stencil_target = true,
         depth_stencil_format = DEPTH_FORMAT
       }
     };
@@ -282,14 +298,24 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       hasColor ? 2u : 0);
   }
 
-  /// <summary>Pipeline that covers the target with one triangle and reads the given number of textures.</summary>
+  /// <summary>Describes the color of the scene and the blur, which are mixed with what is behind in the same way.</summary>
+  private static void DescribeScene(SDL_GPUColorTargetDescription* targets, SDL_GPUColorTargetBlendState blend) {
+    targets[0] = new SDL_GPUColorTargetDescription { format = COLOR_FORMAT, blend_state = blend };
+    targets[1] = new SDL_GPUColorTargetDescription { format = BLUR_FORMAT, blend_state = blend };
+  }
+
+  private static uint CountTargets(bool hasColor, bool hasBlur)
+    => !hasColor ? 0u : hasBlur ? 2u : 1;
+
+  /// <summary>Pipeline that covers one or two targets with one triangle and reads the given number of textures.</summary>
   private SDL_GPUGraphicsPipeline* CreateFullscreen(string fragment, ReadOnlySpan<byte> entry, uint samplers,
-    SDL_GPUTextureFormat format) {
-    var target = new SDL_GPUColorTargetDescription { format = format };
+    SDL_GPUTextureFormat format, uint count = 1) {
+    var targets = stackalloc SDL_GPUColorTargetDescription[2];
+    targets[0] = targets[1] = new SDL_GPUColorTargetDescription { format = format };
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       rasterizer_state = new SDL_GPURasterizerState { enable_depth_clip = true },
       target_info = new SDL_GPUGraphicsPipelineTargetInfo {
-        color_target_descriptions = &target, num_color_targets = 1
+        color_target_descriptions = targets, num_color_targets = count
       }
     };
     return Create(info, "Post.vert", "VSMain\0"u8, 0, fragment, entry, 1, samplers);

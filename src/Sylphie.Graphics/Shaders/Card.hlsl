@@ -5,6 +5,7 @@ cbuffer Camera : register(b0, space1) {
 
 #define LIGHTS_REGISTER t3
 #define CELLS_REGISTER t4
+#include "Focus.hlsl"
 #include "Fog.hlsl"
 #include "Lighting.hlsl"
 #include "Region.hlsl"
@@ -117,6 +118,11 @@ float4 PSMain(CardOutput input, bool isFront : SV_IsFrontFace) : SV_Target0 {
   float4 color = image * float4(input.color.rgb * (GetLight(input, isFront) + input.settings.z), input.color.a) *
                  input.settings.y;
   return AddFog(color, FogColor.rgb, GetTransmittance(input.world, FogColor, FogPlane));
+}
+
+// The same with how much it is blurred.
+FocusedColor PSFocused(CardOutput input, bool isFront : SV_IsFrontFace) {
+  return AddBlur(PSMain(input, isFront), GetBlur(input.world, FocusPlane, FocusSettings));
 }
 
 // Seen by the camera, for what the occlusion reads. Without a mask, it takes no place.

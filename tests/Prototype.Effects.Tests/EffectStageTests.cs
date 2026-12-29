@@ -38,11 +38,49 @@ public sealed class EffectStageTests {
   }
 
   [Theory]
-  [InlineData(1)]
-  [InlineData(2)]
-  [InlineData(3)]
-  public void TheFogHasTheSameDistancesInEveryView(int turns)
-    => Assert.Equal(GetDepths(0), GetDepths(turns));
+  [InlineData(ImageEffect.Fog, 1)]
+  [InlineData(ImageEffect.Fog, 2)]
+  [InlineData(ImageEffect.Fog, 3)]
+  [InlineData(ImageEffect.DepthOfField, 1)]
+  [InlineData(ImageEffect.DepthOfField, 2)]
+  [InlineData(ImageEffect.DepthOfField, 3)]
+  public void HasTheSameDistancesInEveryView(ImageEffect effect, int turns)
+    => Assert.Equal(GetDepths(effect, 0), GetDepths(effect, turns));
+
+  /// <summary>Everything that is blurred in its own way, before the focus, in it, and after it.</summary>
+  [Theory]
+  [InlineData(-8, -4)]
+  [InlineData(-3, 3)]
+  [InlineData(4, 8)]
+  public void EveryKindOfThingIsOnBothSidesOfTheFocusAndInIt(float closest, float farthest) {
+    var frame = Fill(ImageEffect.DepthOfField);
+    var camera = CreateCamera(0);
+    var images = frame.Billboards.ToArray().Where(billboard => IsThere(billboard.Position)).ToArray();
+    Assert.Contains(images, image => image is { Cutoff: > 0, Color.W: 1 });
+    Assert.Contains(images, image => image is { Cutoff: > 0, Color.W: < 1 });
+    Assert.Contains(images, image => image is { Cutoff: 0, IsAdditive: false });
+    Assert.Contains(images, image => image.IsAdditive);
+    var boxes = frame.GetInstances(new MeshId(0)).ToArray().Where(box => IsThere(box.World.Translation)).ToArray();
+    // The ground is flat.
+    Assert.Contains(boxes, box => box.Tint.W >= 1 && box.World.M22 > 1);
+    Assert.Contains(boxes, box => box.Tint.W < 1);
+
+    // With the depth in the direction that the camera looks, from the center.
+    bool IsThere(Vector3 place) {
+      var depth = -Vector3.Dot(place with { Y = 0 }, camera.Direction);
+      return depth >= closest && depth <= farthest;
+    }
+  }
+
+  [Fact]
+  public void TheColorsGoFromGrayToEveryHue() {
+    var boxes = Fill(ImageEffect.ColorGrading).GetInstances(new MeshId(0)).ToArray();
+    Assert.True(boxes.Count(box => MathF.Abs(box.Tint.X - box.Tint.Y) < 0.001f &&
+                                   MathF.Abs(box.Tint.Y - box.Tint.Z) < 0.001f) >= 5);
+    Assert.Contains(boxes, box => box.Tint.X > box.Tint.Y * 4 && box.Tint.X > box.Tint.Z * 4);
+    Assert.Contains(boxes, box => box.Tint.Y > box.Tint.X * 2 && box.Tint.Y > box.Tint.Z * 2);
+    Assert.Contains(boxes, box => box.Tint.Z > box.Tint.X * 4 && box.Tint.Z > box.Tint.Y * 2);
+  }
 
   /// <summary>An instance, an image with a mask that vanishes, smoke, and a glow, all of them over the box of the center.</summary>
   [Theory]
@@ -75,6 +113,8 @@ public sealed class EffectStageTests {
   [InlineData(ImageEffect.Occlusion)]
   [InlineData(ImageEffect.Bloom)]
   [InlineData(ImageEffect.Fog)]
+  [InlineData(ImageEffect.DepthOfField)]
+  [InlineData(ImageEffect.ColorGrading)]
   public void TheSceneStaysOnTheGround(ImageEffect effect) {
     var frame = Fill(effect);
     Assert.All(frame.Billboards.ToArray(), billboard => Assert.True(billboard.Position.Y >= 0));
@@ -87,8 +127,8 @@ public sealed class EffectStageTests {
     => Assert.Throws<ArgumentException>(() => new EffectStage([new MeshId(0)], new ImageId(0)));
 
   /// <summary>Distance of everything from the camera, in order and in centimeters.</summary>
-  private int[] GetDepths(int turns) {
-    var frame = Fill(ImageEffect.Fog);
+  private int[] GetDepths(ImageEffect effect, int turns) {
+    var frame = Fill(effect);
     var view = CreateCamera(turns).View;
     return [
       .. frame.Meshes.SelectMany(mesh => frame.GetInstances(mesh).ToArray())

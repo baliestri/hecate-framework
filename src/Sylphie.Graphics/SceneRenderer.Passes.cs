@@ -15,6 +15,7 @@ public sealed unsafe partial class SceneRenderer {
     var post = PostUniforms.Create(frame);
     _device.Statistics = default;
     _targets.Resize(width, height);
+    _focus.Resize(width, height, frame.DepthOfField.IsEnabled);
     _instances.Upload(command, frame);
     _billboards.Upload(command, frame, _instances.List);
     _lights.Upload(command, frame);
@@ -25,7 +26,8 @@ public sealed unsafe partial class SceneRenderer {
     var camera = new CameraUniforms {
       ViewProjection = frame.View * frame.Projection, LightViewProjection = shadow.ViewProjection,
       Right = new Vector4(frame.View.M11, frame.View.M21, frame.View.M31, 0),
-      Up = new Vector4(frame.View.M12, frame.View.M22, frame.View.M32, 0), Fog = FogUniforms.Create(frame)
+      Up = new Vector4(frame.View.M12, frame.View.M22, frame.View.M32, 0), Fog = FogUniforms.Create(frame),
+      Focus = FocusUniforms.Create(frame)
     };
     var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE, shadow, _lights.Grid);
     DrawDepth(command, _shadow, shadow.ViewProjection, _pipelines!.ThinShadow, _pipelines.CardShadow,
@@ -33,10 +35,20 @@ public sealed unsafe partial class SceneRenderer {
     if (frame.AmbientOcclusion.IsEnabled) { DrawOcclusion(command, camera.ViewProjection, post, width, height); }
 
     DrawScene(command, frame, camera, lighting);
-    if (frame.Bloom.IsEnabled) { DrawBloom(command, post); }
+    var scene = _targets.Resolved;
+    if (frame.DepthOfField.IsEnabled) {
+      DrawDepthOfField(command);
+      scene = _focus.Focused;
+    }
 
-    var composite = isCapture ? _pipelines.CaptureComposite : _pipelines.Composite;
-    DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear,
+    if (frame.Bloom.IsEnabled) { DrawBloom(command, post, scene); }
+
+    var composite = frame.ColorGrading.IsEnabled
+      ? isCapture ? _pipelines.CaptureGradedComposite : _pipelines.GradedComposite
+      : isCapture
+        ? _pipelines.CaptureComposite
+        : _pipelines.Composite;
+    DrawFullscreen(command, composite, target, post, scene, _linear,
       frame.Bloom.IsEnabled ? _targets.Bloom : _noBloom);
     _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _linear, width, height);
     _device.Statistics.Recording = Stopwatch.GetElapsedTime(start);
@@ -52,7 +64,7 @@ public sealed unsafe partial class SceneRenderer {
     var camera = new CameraUniforms { ViewProjection = viewProjection };
     var depth = ClearedDepth(target, SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE);
     SDL3.SDL_PushGPUVertexUniformData(command, 0, (nint)(&camera), (uint)sizeof(CameraUniforms));
-    var pass = BeginPass(command, null, &depth);
+    var pass = BeginPass(command, null, &depth, 0);
     try {
       BindPipeline(pass, _pipelines!.Depth);
       DrawInstances(pass, _instances.List.Opaque);
@@ -71,21 +83,30 @@ public sealed unsafe partial class SceneRenderer {
     // An effect that is off has a texture in the place of its result, which would be the one of an older frame.
     var occlusion = frame.AmbientOcclusion.IsEnabled ? _targets.Occlusion : _noOcclusion;
     var background = frame.Fog.CoverBackground(_background, frame.Projection);
-    var color = new SDL_GPUColorTargetInfo {
+    var hasBlur = frame.DepthOfField.IsEnabled;
+    var blur = frame.DepthOfField.GetBlur(Fog.GetFarthestDepth(frame.Projection));
+    var pipelines = hasBlur ? _pipelines!.FocusedScene : _pipelines!.Scene;
+    var colors = stackalloc SDL_GPUColorTargetInfo[2];
+    colors[0] = new SDL_GPUColorTargetInfo {
       texture = _targets.Color, resolve_texture = _targets.Resolved,
       clear_color = new SDL_FColor { r = background.X, g = background.Y, b = background.Z, a = 1 },
+      load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE
+    };
+    colors[1] = new SDL_GPUColorTargetInfo {
+      texture = _focus.SampledBlur, resolve_texture = _focus.Blur,
+      clear_color = new SDL_FColor { r = blur.X, g = blur.Y },
       load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE
     };
     var depth = ClearedDepth(_targets.Depth, SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE);
     SDL3.SDL_PushGPUVertexUniformData(command, 0, (nint)(&camera), (uint)sizeof(CameraUniforms));
     SDL3.SDL_PushGPUFragmentUniformData(command, 0, (nint)(&lighting), (uint)sizeof(LightingUniforms));
-    var pass = BeginPass(command, &color, &depth);
+    var pass = BeginPass(command, colors, &depth, hasBlur ? 2u : 1);
     try {
-      BindPipeline(pass, _pipelines!.Scene);
+      BindPipeline(pass, pipelines.Opaque);
       BindLighting(pass, occlusion);
       DrawInstances(pass, _instances.List.Opaque);
-      DrawSolidCards(pass);
-      DrawTransparent(pass, occlusion, frame.Fog.IsEnabled ? _pipelines.FoggyBillboard : _pipelines.Billboard);
+      DrawSolidCards(pass, pipelines);
+      DrawTransparent(pass, pipelines, occlusion, frame.Fog.IsEnabled);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
   }
@@ -107,11 +128,30 @@ public sealed unsafe partial class SceneRenderer {
     Blur(command, _pipelines.OcclusionBlur, _targets.Occlusion, _targets.OcclusionScratch, post, width, height);
   }
 
-  private void DrawBloom(SDL_GPUCommandBuffer* command, PostUniforms post) {
-    DrawFullscreen(command, _pipelines!.Bright, _targets.Bloom, post, _targets.Resolved, _linear);
+  private void DrawBloom(SDL_GPUCommandBuffer* command, PostUniforms post, SDL_GPUTexture* scene) {
+    DrawFullscreen(command, _pipelines!.Bright, _targets.Bloom, post, scene, _linear);
     for (var repeat = 0; repeat < 2; repeat++)
       Blur(command, _pipelines.BloomBlur, _targets.Bloom, _targets.BloomScratch, post, _targets.BloomWidth,
         _targets.BloomHeight);
+  }
+
+  /// <summary>Blurs what is out of focus, from the resolved scene to another texture of the same size.</summary>
+  private void DrawDepthOfField(SDL_GPUCommandBuffer* command) {
+    // Each layer goes to the other texture and comes back.
+    DrawEffect(command, _pipelines!.Reduce, _focus.Closer, [Read(_targets.Resolved), Read(_focus.Blur)],
+      _focus.Farther);
+    DrawEffect(command, _pipelines.Parts, _focus.Parts, [Read(_focus.Closer)]);
+    DrawEffect(command, _pipelines.Reach, _focus.Reach, [Read(_focus.Parts)]);
+    DrawEffect(command, _pipelines.Disc, _focus.CloserBlur,
+      [Read(_focus.Closer), Read(_focus.Farther), Read(_focus.Reach)], _focus.FartherBlur);
+    DrawEffect(command, _pipelines.Fill, _focus.Closer,
+      [Read(_focus.CloserBlur), Read(_focus.FartherBlur), Read(_focus.Reach)], _focus.Farther);
+    DrawEffect(command, _pipelines.Focus, _focus.Focused,
+      [Read(_targets.Resolved), Read(_focus.Blur), Read(_focus.Closer), Read(_focus.Farther)]);
+
+    SDL_GPUTextureSamplerBinding Read(SDL_GPUTexture* texture) {
+      return new SDL_GPUTextureSamplerBinding { texture = texture, sampler = _linear };
+    }
   }
 
   /// <summary>Blurs a texture horizontally into the scratch texture, then vertically back into itself.</summary>
@@ -127,7 +167,8 @@ public sealed unsafe partial class SceneRenderer {
   ///   Draws what is transparent, from back to front. Each instance writes its depth before its color, so only its closest
   ///   surface appears. Billboards do not write theirs, so the ones that cross each other are all seen.
   /// </summary>
-  private void DrawTransparent(SDL_GPURenderPass* pass, SDL_GPUTexture* occlusion, SDL_GPUGraphicsPipeline* billboard) {
+  private void DrawTransparent(SDL_GPURenderPass* pass, ScenePipelines pipelines, SDL_GPUTexture* occlusion,
+    bool hasFog) {
     var isAfterBillboards = false;
     var isAfterCards = false;
     foreach (var range in _instances.List.Transparent) {
@@ -137,18 +178,18 @@ public sealed unsafe partial class SceneRenderer {
 
       if (range.Mesh is { } id) {
         var mesh = Bind(pass, id);
-        BindPipeline(pass, _pipelines!.TransparentDepth);
+        BindPipeline(pass, pipelines.TransparentDepth);
         DrawMesh(pass, mesh, range.First, 1);
-        BindPipeline(pass, _pipelines.Transparent);
+        BindPipeline(pass, pipelines.Transparent);
         DrawMesh(pass, mesh, range.First, 1);
       }
       else if (isBillboard) {
-        if (!isAfterBillboards) { BindRectangles(pass, billboard, _billboards.Handle); }
+        if (!isAfterBillboards) { BindRectangles(pass, pipelines.GetBillboard(hasFog), _billboards.Handle); }
 
         DrawRectangles(pass, 0, range.Image, range.First, range.Count);
       }
       else {
-        if (!isAfterCards) { BindRectangles(pass, _pipelines!.BlendedCard, _cards.Handle); }
+        if (!isAfterCards) { BindRectangles(pass, pipelines.BlendedCard, _cards.Handle); }
 
         DrawRectangles(pass, 2, range.Image, range.First, range.Count);
       }
@@ -158,10 +199,10 @@ public sealed unsafe partial class SceneRenderer {
   }
 
   /// <summary>Draws the cards that hide what is behind them. The depth decides, so they come in any order.</summary>
-  private void DrawSolidCards(SDL_GPURenderPass* pass) {
+  private void DrawSolidCards(SDL_GPURenderPass* pass, ScenePipelines pipelines) {
     if (_instances.List.SolidCards.IsEmpty) { return; }
 
-    BindRectangles(pass, _pipelines!.Card, _cards.Handle);
+    BindRectangles(pass, pipelines.Card, _cards.Handle);
     foreach (var range in _instances.List.SolidCards) DrawRectangles(pass, 2, range.Image, range.First, range.Count);
   }
 
@@ -225,18 +266,28 @@ public sealed unsafe partial class SceneRenderer {
   private void DrawFullscreen(SDL_GPUCommandBuffer* command, SDL_GPUGraphicsPipeline* pipeline,
     SDL_GPUTexture* target, PostUniforms uniforms, SDL_GPUTexture* source, SDL_GPUSampler* sampler,
     SDL_GPUTexture* second = null) {
-    var color = new SDL_GPUColorTargetInfo {
+    var first = new SDL_GPUTextureSamplerBinding { texture = source, sampler = sampler };
+    SDL3.SDL_PushGPUFragmentUniformData(command, 0, (nint)(&uniforms), (uint)sizeof(PostUniforms));
+    if (second is null) { DrawEffect(command, pipeline, target, [first]); }
+    else { DrawEffect(command, pipeline, target, [first, first with { texture = second }]); }
+  }
+
+  /// <summary>Covers one target, or two of the same size, with what a fragment shader makes of its sources.</summary>
+  private void DrawEffect(SDL_GPUCommandBuffer* command, SDL_GPUGraphicsPipeline* pipeline, SDL_GPUTexture* target,
+    ReadOnlySpan<SDL_GPUTextureSamplerBinding> sources, SDL_GPUTexture* second = null) {
+    var colors = stackalloc SDL_GPUColorTargetInfo[2];
+    colors[0] = colors[1] = new SDL_GPUColorTargetInfo {
       texture = target, load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_DONT_CARE,
       store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE
     };
-    SDL3.SDL_PushGPUFragmentUniformData(command, 0, (nint)(&uniforms), (uint)sizeof(PostUniforms));
-    var pass = BeginPass(command, &color, null);
+    colors[1].texture = second;
+    var pass = BeginPass(command, colors, null, second is null ? 1u : 2);
     try {
       BindPipeline(pass, pipeline);
-      var samplers = stackalloc SDL_GPUTextureSamplerBinding[2];
-      samplers[0] = new SDL_GPUTextureSamplerBinding { texture = source, sampler = sampler };
-      samplers[1] = new SDL_GPUTextureSamplerBinding { texture = second, sampler = sampler };
-      SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, second is null ? 1u : 2);
+      fixed (SDL_GPUTextureSamplerBinding* first = sources) {
+        SDL3.SDL_BindGPUFragmentSamplers(pass, 0, first, (uint)sources.Length);
+      }
+
       SDL3.SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
       _device.Statistics.EffectDraws++;
     }
@@ -250,9 +301,9 @@ public sealed unsafe partial class SceneRenderer {
       stencil_store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE
     };
 
-  private static SDL_GPURenderPass* BeginPass(SDL_GPUCommandBuffer* command, SDL_GPUColorTargetInfo* color,
-    SDL_GPUDepthStencilTargetInfo* depth) {
-    var pass = SDL3.SDL_BeginGPURenderPass(command, color, color is null ? 0u : 1, depth);
+  private static SDL_GPURenderPass* BeginPass(SDL_GPUCommandBuffer* command, SDL_GPUColorTargetInfo* colors,
+    SDL_GPUDepthStencilTargetInfo* depth, uint count) {
+    var pass = SDL3.SDL_BeginGPURenderPass(command, colors, count, depth);
     return pass is not null ? pass : throw SdlException.FromLastError("SDL_BeginGPURenderPass");
   }
 }

@@ -87,16 +87,17 @@ below 4 ms.
 `RenderFrame` is made to be reused: `Clear` empties the instances, the billboards, the lights, and the overlay, and keeps the memory,
 the matrices, the colors, and the effects. It only forgets the meshes that the last frame did not draw.
 
-| Member                             | Meaning                                                                                 |
-| ---------------------------------- | --------------------------------------------------------------------------------------- |
-| `View`, `Projection`               | The camera; [`OrbitCamera`](Engine.md#camera) provides both                             |
-| `AddInstance`                      | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency) |
-| `AddLight`                         | A point light with a position, a radius, and a color; at most 256                       |
-| `SunDirection`, `SunColor`         | The sun; the direction is a unit vector from the scene **to** the sun                   |
-| `AmbientSky`, `AmbientGround`      | Light that comes from above and from below, everywhere                                  |
-| `AddBillboard`                     | A rectangle with an [image](#billboards), such as a character or a particle             |
-| `AddOverlay`                       | A rectangle over the scene; [UI](UI.md) produces them                                   |
-| `AmbientOcclusion`, `Bloom`, `Fog` | [Effects of the image](#effects-of-the-image)                                           |
+| Member                             | Meaning                                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `View`, `Projection`               | The camera; [`OrbitCamera`](Engine.md#camera) provides both                                      |
+| `AddInstance`                      | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency)          |
+| `AddLight`                         | A point light with a position, a radius, and a color; at most 256                                |
+| `SunDirection`, `SunColor`         | The sun; the direction is a unit vector from the scene **to** the sun                            |
+| `AmbientSky`, `AmbientGround`      | Light that comes from above and from below, everywhere                                           |
+| `AddBillboard`                     | A rectangle with an [image](#billboards), such as a character or a particle                      |
+| `AddOverlay`                       | A rectangle over the scene; [UI](UI.md) produces them                                            |
+| `AmbientOcclusion`, `Bloom`, `Fog` | [Effects of the image](#effects-of-the-image)                                                    |
+| `DepthOfField`, `ColorGrading`     | [Depth of field](#depth-of-field) and [color grading](#color-grading), also effects of the image |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
@@ -314,13 +315,15 @@ The [effects showcase](prototypes/effects/Home.md) turns each one on and off, an
 
 - **Turning off:** `Disabled` is the same as the default value of the type. An effect with a strength of 0 is off, and so is
   an occlusion with a radius of 0. The renderer skips what an effect that is off would draw: the occlusion takes a pass
-  with the depth of the scene and 3 over the whole image, and the bloom takes 5.
+  with the depth of the scene and 3 over the whole image, the bloom takes 5, and the depth of field takes 6.
 - **Little by little:** the strength goes to 0 without a jump. The radius can show steps on the way, because few points
   around each place are looked at.
 - **Colors above 1:** emission and strong lights are what goes above the threshold. A threshold below 1 also takes what is
   only light, such as a white wall.
-- A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set.
-- Tone mapping is always on, and the overlay receives no effect.
+- **Order:** the fog is part of the scene. Then come the depth of field, the bloom, the color grading, and tone mapping,
+  which is always on. The overlay receives no effect.
+- A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set. Only [color grading](#color-grading) and
+  the start of the fog have negative values.
 
 ### Fog
 
@@ -354,6 +357,76 @@ frame.Fog = new Fog(new Vector3(0.35f, 0.42f, 0.5f), Density: 0.08f, Start: came
 - The projection must take the closest plane to 0 and the farthest one, which can be infinite, to 1, as the ones of
   `Matrix4x4` do. The renderer does not support a reversed depth.
 
+### Depth of field
+
+Depth of field keeps sharp what is at a distance from the camera and blurs what is closer and what is farther, which
+makes a scene look like a miniature. It is off in a new frame, and has no defaults, because they depend on the camera:
+
+```csharp
+frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f);
+```
+
+![Boxes, trees, glass, smoke, and sparks that are sharp across the center and blurred before it and after it](prototypes/effects/focus.png)
+
+| Value      | Meaning                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| `Distance` | Distance from the camera, in meters, of what is sharp, in the direction that the camera looks        |
+| `Range`    | Meters to each side of it that are also sharp                                                        |
+| `Strength` | How much the blur grows for each meter after that: its radius, in percent of the height of the image |
+
+- **Radius:** it is `min(2, Strength * max(0, abs(distance - Distance) - Range))` percent of the height, so the image looks
+  the same in any size. It never goes above 2%, which is 21 pixels at 1080p.
+- **With [`OrbitCamera`](Engine.md#camera)**, the target is always at `Distance`, and the blur goes with the camera, as the
+  [fog](#fog) does. The sharp part is a band across the center of the screen.
+- **Edges:** what is closer spreads over what is behind it. What is farther never spreads over something sharp, and
+  something sharp leaves no color around it.
+- **Changing it:** the strength goes to 0 and the distance goes from one place to another without a jump.
+- **Background:** it has the blur of the farthest plane of `Projection`.
+- **Turning off:** a strength of 0 turns it off. It then draws nothing, and the scene uses the shaders that do not know
+  it.
+- **Memory:** the first frame that uses it creates textures of 51 MB at 1920 × 1080 and of 206 MB at 3840 × 2160, which
+  took 9 and 13 ms of the CPU. They stay when the effect is turned off, for it to be turned on again at once, and are
+  released when the size changes while it is off.
+
+Each pixel has one color and one blur, and not one for each thing that is seen through another, so what is transparent is
+an approximation:
+
+- **What is transparent** mixes its blur with the one behind it, as much as its opacity. Sharp glass over a blurred ground
+  is a little blurred, and the ground is a little sharper through it.
+- **What adds its color** counts as much as it shines. A strong glow in focus shows a sharper ground behind it.
+- **Something closer that vanishes** also gets sharper, while its opacity goes from about 30% to 0.
+- **Behind something closer**, the image has no color to show at the edge that became transparent, so the renderer takes
+  the ones around it. A background with many details can look a little different there.
+- With no `Range` and a `Strength` near 1, the blur grows so fast that thin lines and dots can be seen at the edges of
+  what crosses the focus.
+
+### Color grading
+
+Color grading changes the colors of the whole image, for a time of the day or a mood, without changing the lights:
+
+```csharp
+frame.ColorGrading = new ColorGrading(Exposure: -1, Contrast: 0.15f, Saturation: -0.2f,
+  Tint: LinearColor.FromRgb(0x86A8FF) with { W = 0.8f });
+```
+
+![The same street in the light of a day and in the blue of a night](prototypes/effects/grading.png)
+
+| Value        | From, to | Does                                                                                            |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------- |
+| `Exposure`   | -10, 10  | Multiplies the light by 2 for each unit: 1 is twice as much, and -1 is half                     |
+| `Tint`       | 0, 1     | Multiplies by a linear color; `W` says how much of it, and 0 is none                            |
+| `Contrast`   | -1, 1    | Takes the colors away from middle gray, which is 0.18, or closer to it; -1 leaves only the gray |
+| `Saturation` | -1, 1    | Takes the colors away from their gray or closer to it; -1 is black and white                    |
+
+- **Order:** it is the one of the table, over linear colors, after the bloom and before tone mapping. A color above 1 stays
+  above 1 until tone mapping, so an exposure of -1 shows what was too bright to be seen.
+- **Black** stays black with any exposure, tint, and saturation, because they only multiply. Only a negative contrast
+  makes it brighter.
+- **The threshold of the bloom** does not see the grading, so a darker image does not lose its glow.
+- **Turning off:** every value is 0, which is `Disabled`. The amounts can go there together without a jump. It has no pass of
+  its own: tone mapping uses another shader.
+- A value out of its limits, or `NaN`, throws `ArgumentOutOfRangeException` when it is set.
+
 ## Rendering
 
 - `Render` draws and presents. It returns false when there was nothing to show, such as with the window minimized.
@@ -363,7 +436,7 @@ frame.Fog = new Fog(new Vector3(0.35f, 0.42f, 0.5f), Density: 0.08f, Start: came
 - `Statistics` says what the last `Render` or `Capture` did: draws of each kind, changes of pipeline and of image, bytes
   sent to the GPU, and the time of the CPU.
 - Each frame goes through the shadow map of the sun, [ambient occlusion](#effects-of-the-image), the scene with 4× MSAA,
-  what is transparent in it, bloom, and tone mapping. The overlay comes last and none of them changes its colors.
+  what is transparent in it, [depth of field](#depth-of-field), bloom, [color grading](#color-grading), and tone mapping. The overlay comes last and none of them changes its colors.
 
 ### The area with shadows
 

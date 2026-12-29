@@ -2,7 +2,9 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Globalization;
+using System.Numerics;
 using System.Runtime.InteropServices;
+using Sylphie.Core;
 using Sylphie.Graphics;
 
 namespace Prototype.Effects;
@@ -23,6 +25,12 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
 
   /// <summary>Fog in place of the one of the preset, or null.</summary>
   public Fog? Fog { get; private init; }
+
+  /// <summary>Depth of field in place of the one of the preset, or null.</summary>
+  public DepthOfField? DepthOfField { get; private init; }
+
+  /// <summary>Changes of the colors in place of the ones of the preset, or null.</summary>
+  public ColorGrading? ColorGrading { get; private init; }
 
   /// <summary>Quarter turns that the camera starts with.</summary>
   public int Turns { get; private init; }
@@ -51,6 +59,8 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
         "--occlusion" => options with { AmbientOcclusion = ParseOcclusion(value) },
         "--bloom" => options with { Bloom = ParseBloom(value) },
         "--fog" => options with { Fog = ParseFog(value) },
+        "--focus" => options with { DepthOfField = ParseFocus(value) },
+        "--grading" => options with { ColorGrading = ParseGrading(value) },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--zoom" => options with { Zoom = ParseDecimal(value) ?? throw Invalid(name, "a number") },
         "--capture" => options with { Capture = value },
@@ -74,7 +84,9 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
       "occlusion" => ImageEffect.Occlusion,
       "bloom" => ImageEffect.Bloom,
       "fog" => ImageEffect.Fog,
-      var _ => throw Invalid("--preset", "occlusion, bloom, or fog")
+      "focus" => ImageEffect.DepthOfField,
+      "grading" => ImageEffect.ColorGrading,
+      var _ => throw Invalid("--preset", "occlusion, bloom, fog, focus, or grading")
     };
 
   private static AmbientOcclusion ParseOcclusion(string value) {
@@ -101,11 +113,44 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
       : throw Invalid("--fog", "DENSITY,START with a density from 0, or off");
   }
 
-  private static (float First, float Second)? ParsePair(string value) {
+  private static DepthOfField ParseFocus(string value) {
+    if (value is OFF) { return Sylphie.Graphics.DepthOfField.Disabled; }
+
+    return ParseDecimals(value) is [>= 0 and var distance, >= 0 and var range, >= 0 and var strength]
+      ? new DepthOfField(distance, range, strength)
+      : throw Invalid("--focus", "DISTANCE,RANGE,STRENGTH from 0, or off");
+  }
+
+  private static ColorGrading ParseGrading(string value) {
+    if (value is OFF) { return Sylphie.Graphics.ColorGrading.Disabled; }
+
     var parts = value.Split(',');
-    return parts.Length == 2 && ParseDecimal(parts[0]) is { } first && ParseDecimal(parts[1]) is { } second
-      ? (first, second)
+    var tint = parts is [var _, var _, var _, var color, var amount]
+      ? ParseTint(color, amount)
+      : parts.Length == 3
+        ? Vector4.Zero
+        : null;
+    return tint is { } known && ParseDecimals(string.Join(',', parts[..3])) is
+      [>= -10 and <= 10 and var exposure, >= -1 and <= 1 and var contrast, >= -1 and <= 1 and var saturation]
+      ? new ColorGrading(exposure, contrast, saturation, known)
+      : throw Invalid("--grading",
+        "EXPOSURE,CONTRAST,SATURATION from -10 to 10 and from -1 to 1, with or without ,RRGGBB,AMOUNT from 0 to 1, or off");
+  }
+
+  private static Vector4? ParseTint(string color, string amount)
+    => color.Length == 6 &&
+       uint.TryParse(color, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var rgb) &&
+       ParseDecimal(amount) is >= 0 and <= 1 and var known
+      ? LinearColor.FromRgb(rgb) with { W = known }
       : null;
+
+  private static (float First, float Second)? ParsePair(string value)
+    => ParseDecimals(value) is [var first, var second] ? (first, second) : null;
+
+  /// <summary>Returns the numbers between commas, or none when one of them is not valid.</summary>
+  private static float[] ParseDecimals(string value) {
+    var numbers = value.Split(',').Select(ParseDecimal).ToArray();
+    return numbers.Contains(null) ? [] : [.. numbers.Select(number => number.GetValueOrDefault())];
   }
 
   private static float? ParseDecimal(string value) {

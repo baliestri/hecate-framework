@@ -12,5 +12,11 @@ public enum ImageEffect {
   Bloom,
 
   /// <summary>Everything that a scene can have, closer and farther in the four directions.</summary>
-  Fog
+  Fog,
+
+  /// <summary>The same things before the focus, in it, and after it, in the four directions.</summary>
+  DepthOfField,
+
+  /// <summary>A street with grays, with every hue, and with lamps.</summary>
+  ColorGrading
 }

@@ -13,11 +13,13 @@ public static class Markers {
   private const float SPACE = 10;
   private const float MARGIN = 24;
 
-  private readonly static Vector4[] _colors =
-    [new(0.55f, 0.6f, 0.68f, 1), new(1, 0.7f, 0.3f, 1), new(0.6f, 0.8f, 0.95f, 1)];
+  private readonly static Vector4[] _colors = [
+    new(0.55f, 0.6f, 0.68f, 1), new(1, 0.7f, 0.3f, 1), new(0.6f, 0.8f, 0.95f, 1), new(0.6f, 0.9f, 0.55f, 1),
+    new(0.95f, 0.5f, 0.6f, 1)
+  ];
 
   /// <summary>Opaque line that never changes, to see that no effect reaches the overlay.</summary>
-  public static RectangleF Line => new(MARGIN, MARGIN, SIDE * 3 + SPACE * 2, 6);
+  public static RectangleF Line => new(MARGIN, MARGIN, SIDE * _colors.Length + SPACE * (_colors.Length - 1), 6);
 
   /// <summary>Adds the line and the squares to a frame.</summary>
   /// <param name="frame">Frame to add to.</param>

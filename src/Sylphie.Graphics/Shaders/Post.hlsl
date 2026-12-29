@@ -3,6 +3,8 @@ cbuffer Post : register(b0, space3) {
   row_major float4x4 InverseProjection;
   float4 Texel; // xy: 1 / source size, zw: blur direction
   float4 Settings; // x: occlusion radius, y: occlusion strength, z: bloom threshold, w: bloom strength
+  float4 Filter; // xyz: what multiplies the colors
+  float4 Grading; // x: contrast, y: saturation, where 1 changes nothing
 };
 
 Texture2D<float4> Source : register(t0, space2);
@@ -65,10 +67,28 @@ float4 PSBlur(Fullscreen input) : SV_Target0 {
   return color;
 }
 
-float4 PSComposite(Fullscreen input) : SV_Target0 {
-  float3 color = Source.SampleLevel(SourceSampler, input.uv, 0).rgb;
-  color += Bloom.SampleLevel(BloomSampler, input.uv, 0).rgb * Settings.w;
+// Takes the linear colors of the scene to the ones of the screen.
+float4 MapTones(float3 color) {
   color = saturate(color * (2.51 * color + 0.03) / (color * (2.43 * color + 0.59) + 0.14));
   float3 encoded = lerp(color * 12.92, 1.055 * pow(color, 1 / 2.4) - 0.055, step(0.0031308, color));
   return float4(encoded, 1);
+}
+
+float4 PSComposite(Fullscreen input) : SV_Target0 {
+  float3 color = Source.SampleLevel(SourceSampler, input.uv, 0).rgb;
+  color += Bloom.SampleLevel(BloomSampler, input.uv, 0).rgb * Settings.w;
+  return MapTones(color);
+}
+
+// The same with the colors changed. They can still be above 1, because tone mapping comes after.
+float4 PSGradedComposite(Fullscreen input) : SV_Target0 {
+  static const float MIDDLE_GRAY = 0.18;
+  static const float3 LUMINANCE = float3(0.2126, 0.7152, 0.0722);
+  float3 color = Source.SampleLevel(SourceSampler, input.uv, 0).rgb;
+  color += Bloom.SampleLevel(BloomSampler, input.uv, 0).rgb * Settings.w;
+  color *= Filter.rgb;
+  // Without the smallest value, black with the least contrast would be zero to the power of zero.
+  color = MIDDLE_GRAY * pow(max(color, 0.000001) / MIDDLE_GRAY, Grading.x);
+  color = max(lerp(dot(color, LUMINANCE), color, Grading.y), 0);
+  return MapTones(color);
 }
