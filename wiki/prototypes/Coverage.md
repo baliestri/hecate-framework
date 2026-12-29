@@ -1,0 +1,155 @@
+# Coverage
+
+Where to see each capability of the framework in use. Each row is something that a module does, with the showcase that
+has it. The page of a showcase says in which file to look.
+
+A row is added in the same change that makes a showcase use what it describes.
+
+## Core
+
+| Capability                                                                   | Showcase                       |
+| ---------------------------------------------------------------------------- | ------------------------------ |
+| [Fixed-step clock](../Core.md#fixed-step-clock), for the ticks of the server | [Network](network/Home.md)     |
+| [Easing](../Core.md#easing): `SmoothStep` and `Damp`                         | [Scene](scene/Home.md)         |
+| [Linear colors](../Core.md#colors) from `0xRRGGBB`                           | [Lighting](lighting/Home.md)   |
+| [Signals](../Core.md#signals): values and lists that the interface follows   | [Interface](interface/Home.md) |
+| [Rays](../Core.md#rays): where one meets the ground                          | [Scene](scene/Home.md)         |
+
+## Input
+
+| Capability                                                                                         | Showcase                       |
+| -------------------------------------------------------------------------------------------------- | ------------------------------ |
+| [Reading](../Input.md#reading) keys and the wheel from `InputState`                                | [Lighting](lighting/Home.md)   |
+| Reading the pointer and its buttons                                                                | [Scene](scene/Home.md)         |
+| Reading the sticks and the triggers                                                                | [Input](input/Home.md)         |
+| [Actions](../Input.md#actions) with buttons, axes, and sticks, and their defaults                  | [Input](input/Home.md)         |
+| [Combinations](../Input.md#combinations) with modifiers                                            | [Input](input/Home.md)         |
+| [Maps](../Input.md#maps) that are turned on and off                                                | [Input](input/Home.md)         |
+| [The current device](../Input.md#the-current-device)                                               | [Input](input/Home.md)         |
+| [Families of controllers](../Input.md#families-of-controllers), and the choice of the player       | [Input](input/Home.md)         |
+| [Changing bindings](../Input.md#changing-bindings): capture, conflicts, reset, saving, and loading | [Input](input/Home.md)         |
+| [Writing](../Input.md#writing) text                                                                | [Interface](interface/Home.md) |
+
+## Assets
+
+| Capability                                                                                 | Showcase                       |
+| ------------------------------------------------------------------------------------------ | ------------------------------ |
+| [Models](../Assets.md#models) from `.glb`, with their nodes                                | [Scene](scene/Home.md)         |
+| [Animations](../Assets.md#animations) from `.glb`                                          | [Animation](animation/Home.md) |
+| [Fonts](../Assets.md#fonts) from TrueType                                                  | [Interface](interface/Home.md) |
+| [Images](../Assets.md#images) from PNG                                                     | [Interface](interface/Home.md) |
+| [Sounds](../Assets.md#sounds) from WAV                                                     | [Audio](audio/Home.md)         |
+| [Music](../Assets.md#music) from OGG                                                       | [Audio](audio/Home.md)         |
+| Meshes as data, sent to the renderer                                                       | [Lighting](lighting/Home.md)   |
+| [Loading](../Assets.md#loading-while-the-game-runs) files in the background, with progress | [Scene](scene/Home.md)         |
+| Reading files [from somewhere else](../Assets.md#files-from-somewhere-else)                | [Scene](scene/Home.md)         |
+
+## Animation
+
+| Capability                                                                                             | Showcase                       |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| [Skeleton](../Animation.md#skeleton) of a model                                                        | [Animation](animation/Home.md) |
+| [Clips](../Animation.md#clips) found by name and sampled                                               | [Animation](animation/Home.md) |
+| [Animator](../Animation.md#animator): playing, fading to the next clip, and the matrices of the joints | [Animation](animation/Home.md) |
+
+## Audio
+
+| Capability                                                                             | Showcase               |
+| -------------------------------------------------------------------------------------- | ---------------------- |
+| [Playing](../Audio.md#playing) sounds, stopping them, and fading them                  | [Audio](audio/Home.md) |
+| [Music](../Audio.md#music) that repeats, and the change from one to another            | [Audio](audio/Home.md) |
+| [Volumes](../Audio.md#volumes) of everything, of the music, of a group, and of a sound | [Audio](audio/Home.md) |
+| Sounds that [repeat](../Audio.md#playing)                                              | [Audio](audio/Home.md) |
+| [Positions](../Audio.md#position): distance, sides, and the listener                   | [Audio](audio/Home.md) |
+| The [limit](../Audio.md#limit) of sounds at the same time                              | [Audio](audio/Home.md) |
+| Mixing to a file, without a sound card                                                 | [Audio](audio/Home.md) |
+
+## Particles
+
+| Capability                                                                          | Showcase                       |
+| ----------------------------------------------------------------------------------- | ------------------------------ |
+| [Effects](../Particles.md#effects) with a burst, a rate, and a duration             | [Particles](particles/Home.md) |
+| Shapes: a cone, and a disc with parallel directions                                 | [Particles](particles/Home.md) |
+| [Curves](../Particles.md#curves) of speed, size, spin, color, opacity, and emission | [Particles](particles/Home.md) |
+| [Emitters](../Particles.md#emitters) that start, stop, and start again              | [Particles](particles/Home.md) |
+| Particles [in the world and in the emitter](../Particles.md#world-and-local)        | [Particles](particles/Home.md) |
+| Particles that take the ambient light                                               | [Particles](particles/Home.md) |
+
+## Platform
+
+| Capability                                                                  | Showcase                       |
+| --------------------------------------------------------------------------- | ------------------------------ |
+| [The window](../Platform.md#the-window), its events, and its size in pixels | [Lighting](lighting/Home.md)   |
+| [Text input](../Platform.md#text-input) turned on while a field is edited   | [Interface](interface/Home.md) |
+| [Controllers](../Platform.md#controllers) that connect and disconnect       | [Input](input/Home.md)         |
+| [Labels](../Platform.md#labels) of keys and buttons                         | [Input](input/Home.md)         |
+| [Sound](../Platform.md#sound) sent to the sound card                        | [Audio](audio/Home.md)         |
+
+## Graphics
+
+| Capability                                                                                         | Showcase                       |
+| -------------------------------------------------------------------------------------------------- | ------------------------------ |
+| [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window               | [Lighting](lighting/Home.md)   |
+| [Meshes](../Graphics.md#meshes) and their instances with a tint                                    | [Lighting](lighting/Home.md)   |
+| [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them                      | [Scene](scene/Home.md)         |
+| Point lights, up to the limit of a [frame](../Graphics.md#frames)                                  | [Lighting](lighting/Home.md)   |
+| The sun, its shadows, and the ambient colors                                                       | [Lighting](lighting/Home.md)   |
+| [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                  | [Lighting](lighting/Home.md)   |
+| [Transparency](../Graphics.md#transparency) of an instance                                         | [Lighting](lighting/Home.md)   |
+| Emission, bloom, ambient occlusion, and tone mapping                                               | [Lighting](lighting/Home.md)   |
+| [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent | [Particles](particles/Home.md) |
+| [Images](../Graphics.md#images) of the scene, with several pictures in one                         | [Particles](particles/Home.md) |
+| The [statistics](../Graphics.md#rendering) of a frame                                              | [Particles](particles/Home.md) |
+| The overlay and its image                                                                          | [Interface](interface/Home.md) |
+| [Capture](../Graphics.md#rendering) to PNG                                                         | [Lighting](lighting/Home.md)   |
+| VSync turned off for measurements                                                                  | [Scene](scene/Home.md)         |
+
+## UI
+
+| Capability                                                                                          | Showcase                       |
+| --------------------------------------------------------------------------------------------------- | ------------------------------ |
+| [Canvas](../UI.md#canvas), [atlas](../UI.md#atlas), and [font](../UI.md#font)                       | [Interface](interface/Home.md) |
+| [Elements](../Screens.md#elements): text, buttons, images, and spacers                              | [Interface](interface/Home.md) |
+| [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists                  | [Interface](interface/Home.md) |
+| [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition                 | [Interface](interface/Home.md) |
+| [Styles](../Screens.md#styles) and how they change when hovered, pressed, focused, and selected     | [Interface](interface/Home.md) |
+| [Motion](../Screens.md#motion): transitions, moves, and reveals                                     | [Interface](interface/Home.md) |
+| [Tooltips](../Screens.md#tooltips)                                                                  | [Interface](interface/Home.md) |
+| [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller              | [Interface](interface/Home.md) |
+| [Controls](../Screens.md#controls) of the interface, and the stack of screens                       | [Interface](interface/Home.md) |
+| [Focus](../Screens.md#focus) with the keyboard and the controller                                   | [Interface](interface/Home.md) |
+| [Focus](../Screens.md#focus) of a screen over a scene, which gives it back when it is hidden        | [Particles](particles/Home.md) |
+| [Commands](../Screens.md#commands) of the player, in the device in use and in a screen of controls  | [Input](input/Home.md)         |
+| [Symbols](../Screens.md#symbols) of the commands                                                    | [Input](input/Home.md)         |
+| [Colors and sizes](../Screens.md#colors-and-sizes) of the commands                                  | [Input](input/Home.md)         |
+| [Commands](../Screens.md#commands) of the virtual keyboard                                          | [Interface](interface/Home.md) |
+| [Values](../Screens.md#values): sliders, steppers, toggles, and progress bars                       | [Interface](interface/Home.md) |
+| Values without [signals](../Screens.md#bindings), and what happens at the end of a change           | [Audio](audio/Home.md)         |
+| [Text fields](../Screens.md#text-fields) and the [virtual keyboard](../Screens.md#virtual-keyboard) | [Interface](interface/Home.md) |
+
+## Network
+
+| Capability                                                                               | Showcase                                   |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Messages](../Network.md#messages) that are written, read, and listed in a catalog       | [Network](network/Home.md)                 |
+| [Events](../Network.md#events) read by one thread                                        | [Network](network/Home.md)                 |
+| [Connections](../Network.md#connections): sending, closing, and the reason why one ended | [Network](network/Home.md)                 |
+| [Client](../Network.md#client) that connects and comes back after a fall                 | [Network](network/Home.md)                 |
+| [State and failures](../Network.md#client) of a client, explained to who plays           | [Network](network/Home.md)                 |
+| [Pings](../Network.md#pings) that measure the latency and keep a quiet connection        | [Network](network/Home.md)                 |
+| [Authentication](../Network.md#authentication) done with messages of the protocol        | [Authentication](authentication/Home.md)   |
+| [Server](../Network.md#server) on a chosen address and port                              | [Network](network/Home.md)                 |
+| [Encryption](../Network.md#on-the-internet) by a proxy in front of the server            | [Network](network/Home.md#with-encryption) |
+| [Limits](../Network.md#limits) set by `NetworkOptions`                                   | [Network](network/Home.md)                 |
+
+## Engine
+
+| Capability                                                               | Showcase                       |
+| ------------------------------------------------------------------------ | ------------------------------ |
+| [Components](../Engine.md#components) on entities of a Roxy World        | [Scene](scene/Home.md)         |
+| [Extraction](../Engine.md#extraction) of the World to a frame            | [Scene](scene/Home.md)         |
+| [Extraction](../Engine.md#extraction) of the canvas to a frame           | [Interface](interface/Home.md) |
+| [Extraction](../Engine.md#extraction) of particles to a frame            | [Particles](particles/Home.md) |
+| [Camera](../Engine.md#camera): the view, turns, and zoom                 | [Lighting](lighting/Home.md)   |
+| The right of the camera, for sounds                                      | [Audio](audio/Home.md)         |
+| [Picking](../Engine.md#picking): from the screen to the ground, and back | [Scene](scene/Home.md)         |

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Sylphie.Assets/Sylphie.Assets.csproj" />
+    <ProjectReference Include="../Sylphie.Core/Sylphie.Core.csproj" />
+    <ProjectReference Include="../Sylphie.Input/Sylphie.Input.csproj" />
+    <InternalsVisibleTo Include="Sylphie.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Symbols/*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

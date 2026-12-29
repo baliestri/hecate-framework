@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Roxy.Entities" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Sylphie.Core/Sylphie.Core.csproj" />
+    <ProjectReference Include="../Sylphie.Graphics/Sylphie.Graphics.csproj" />
+    <ProjectReference Include="../Sylphie.Particles/Sylphie.Particles.csproj" />
+    <ProjectReference Include="../Sylphie.UI/Sylphie.UI.csproj" />
+  </ItemGroup>
+</Project>

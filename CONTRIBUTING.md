@@ -1,0 +1,163 @@
+# Contributing to Sylphie
+
+Thanks for your interest. This document covers how to build, validate, and submit changes. For how each part behaves,
+see the [wiki](wiki/Home.md).
+
+Sylphie grows with the games made on it, so a feature enters when a game or a prototype needs it. Before writing
+something large, open an issue to talk about it.
+
+## Prerequisites
+
+The client runs only on Windows x64, and development happens in WSL. [Getting started](wiki/Getting-Started.md) has the
+complete list. There are three ways to get the tools:
+
+| Way                          | Provides                                                                                  | You install                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, the tools of `sylphie:lint` and of the releases, and the tasks below | Nix and devenv                                                                          |
+| [mise](https://mise.jdx.dev) | The .NET SDK                                                                              | mise, `dxc`, the script tools if you change scripts, and `oxfmt` if you change Markdown |
+| By hand                      |                                                                                           | Everything                                                                              |
+
+`global.json` pins the SDK to **10.0.405** or a later patch, and `dotnet-tools.json` pins the ReSharper command line
+tools (`dotnet tool restore`).
+
+Clone the repository inside the Linux file system, not in a directory of Windows.
+
+## Repository layout
+
+```text
+src/
+  Sylphie.*                  modules of the framework
+  prototype/
+    Fonts                    font of the prototypes, with its license
+    Prototype.<Feature>      showcase of one capability, such as Prototype.Lighting
+tests/
+  Sylphie.Tests              one directory per module, and the rules of the showcases
+  Prototype.<Feature>.Tests  what a showcase decides without a window
+wiki/                        documentation of the framework
+  prototypes/<feature>/      documentation of each showcase
+docs/brand/                  logo, icon, social preview, and the scripts of the head in them
+eng/                         scripts
+```
+
+## Building and testing
+
+With devenv, the usual commands are tasks:
+
+| Task                                        | Does                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| `devenv tasks run sylphie:build`            | Builds the solution                                                 |
+| `devenv tasks run sylphie:test`             | Runs all tests                                                      |
+| `devenv tasks run sylphie:format`           | Runs the ReSharper cleanup on changed C# files and formats Markdown |
+| `devenv tasks run sylphie:inspect`          | Runs the ReSharper inspection on changed C# files                   |
+| `devenv tasks run sylphie:lint`             | Checks the workflows, the shell and Python scripts, and Markdown    |
+| `devenv tasks run sylphie:validate`         | Does all of the above, in the right order                           |
+| `devenv tasks run prototype:animation`      | Opens the animation showcase on Windows                             |
+| `devenv tasks run prototype:authentication` | Runs the tour of the authentication showcase in the terminal        |
+| `devenv tasks run prototype:audio`          | Opens the audio showcase on Windows                                 |
+| `devenv tasks run prototype:input`          | Opens the input showcase on Windows                                 |
+| `devenv tasks run prototype:interface`      | Opens the interface showcase on Windows                             |
+| `devenv tasks run prototype:lighting`       | Opens the lighting showcase on Windows                              |
+| `devenv tasks run prototype:particles`      | Opens the particles showcase on Windows                             |
+| `devenv tasks run prototype:network`        | Runs the tour of the network showcase in the terminal               |
+| `devenv tasks run prototype:scene`          | Opens the scene showcase on Windows                                 |
+
+`format` and `inspect` look at the C# files that changed since the branch left `develop`, committed or not, and at the
+new ones. A change can also cause a finding in a file that it did not touch, such as a member that lost its last use, and
+only the inspection of the whole solution shows it.
+
+The plain commands work everywhere:
+
+```bash
+dotnet build Sylphie.slnx
+dotnet test --solution Sylphie.slnx
+```
+
+Tests run on **Microsoft.Testing.Platform**, not VSTest, with xUnit v3. VSTest filters and options do not apply.
+
+## Before you submit
+
+Run `devenv tasks run sylphie:validate`, or these commands in order, which look at the whole solution:
+
+```bash
+dotnet tool restore
+dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Sylphie.slnx
+git ls-files -z '*.md' | xargs -0 oxfmt --write
+dotnet jb inspectcode Sylphie.slnx --stdout --format=Text
+dotnet build Sylphie.slnx
+dotnet test --solution Sylphie.slnx
+```
+
+- **The inspection must report nothing.** Its findings do not make the command fail, so read them: CI does fail on
+  them. Fix real problems. When a finding flags a deliberate choice, suppress it with `[SuppressMessage]` at the smallest
+  scope, with a concrete justification.
+- **Builds have no warnings.** Compiler and analyzer warnings are errors.
+- Review what the cleanup changed.
+
+Tests do not open a window. Depending on what you touched, also look at the result on Windows:
+
+| Change                          | Check                                                                                                                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Platform, Graphics, or shaders  | Open the showcases that use it, and compare their [captures](wiki/prototypes/lighting/Home.md#capture) before and after                                                            |
+| Something that runs every frame | The [benchmark](wiki/prototypes/scene/Home.md#benchmark) of the scene showcase, before and after                                                                                   |
+| Network                         | The [tour](wiki/prototypes/network/Home.md#the-tour) of the network and [authentication](wiki/prototypes/authentication/Home.md#the-tour) showcases, and a server with two clients |
+| A script that makes models      | [Build the files](wiki/prototypes/scene/Home.md#the-model) again and commit them together                                                                                          |
+
+## Continuous integration
+
+Every pull request to `develop` or `main` runs [`ci.yml`](.github/workflows/ci.yml):
+
+| Job                           | On      | Does                                                                             |
+| ----------------------------- | ------- | -------------------------------------------------------------------------------- |
+| Lint, formatting & inspection | Ubuntu  | `sylphie:lint`, the inspection of the solution, and the cleanup of changed files |
+| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases  |
+| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                         |
+
+The restore also audits the NuGet packages, and a known vulnerability fails it. The runners have no GPU, so nothing opens
+a window: the checks by eye above are still needed.
+
+## Releases
+
+A release is a pre-release on GitHub with its changelog, without packages or binaries. Its tag is `vYYYY.M.N`, such as
+`v2027.1.0`: the year, the month, and the number of the release in that month, from 0.
+
+The maintainer runs [`release.yml`](.github/workflows/release.yml) by hand. It validates `develop` with CI, writes
+`CHANGELOG.md` from the commits with [git-cliff](https://git-cliff.org), merges into `main`, tags, merges back into
+`develop`, and creates the pre-release.
+
+## Conventions
+
+- **Tests first.** Write the failing test, see it fail for the expected reason, then implement.
+- **Rules stay apart from what shows them.** Whatever can be decided without a window, a GPU, or a connection goes where
+  a test can reach it.
+- **Modules keep their boundaries.** See the [table of dependencies](wiki/Modules.md#dependencies). A type leaves a
+  prototype for a module only when it mentions nothing of a game.
+- **NuGet versions are central.** Put them in `Directory.Packages.props`, never on a `PackageReference`, and commit the
+  `packages.lock.json` changes that belong to your change.
+- **A showcase shows one capability.** It is one executable in `src/prototype/Prototype.<Feature>` with a page in
+  `wiki/prototypes/<feature>`, whose `Modules` table lists exactly the modules that it references. It references no
+  other prototype, mentions nothing of a game, and accepts `--capture`. One without a window has a tour instead, which
+  checks what it shows. `ShowcaseRulesTests` checks what it can of this.
+- **A changed message changes the version.** In the network showcase, it is `CounterProtocol.VERSION`.
+- **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
+  with `using System;` are complete programs and must compile.
+- Code, comments, messages, documentation, and what the showcases write on the screen are in English.
+- Public members need XML documentation, and the build fails without it. Tests are the exception.
+
+## Commits and branches
+
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org/), with the affected area as the scope:
+  `feat(network): ...`, `fix(input): ...`, `docs(wiki): ...`.
+- Keep commits atomic: one coherent change that builds and passes on its own.
+- Branches follow git-flow. `main` holds releases and `develop` is the integration branch. Start from `develop` on a
+  `feature/<name>` or `bugfix/<name>` branch and open the pull request against `develop`.
+
+## Reporting issues
+
+Include the SDK version (`dotnet --version`), the version of Windows, the graphics card for anything that is drawn, and
+the smallest steps that reproduce the problem.
+
+Do not open an issue for a vulnerability: report it in private, as the [security policy](SECURITY.md) says.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the [zlib/libpng License](LICENSE.md).

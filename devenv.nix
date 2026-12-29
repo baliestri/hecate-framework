@@ -1,0 +1,89 @@
+{ config, lib, pkgs, ... }:
+
+let
+  solution = "Sylphie.slnx";
+
+  # Runs a ReSharper command on the C# files that changed since the branch left develop, committed or not, and on the
+  # untracked ones, as `$changed`. CleanupCode fails when it finds nothing to clean.
+  onChangedFiles = command: ''
+    base="$(git merge-base HEAD develop 2>/dev/null || echo HEAD)"
+    tracked="$(git diff --name-only --diff-filter=d "$base" -- '*.cs')"
+    untracked="$(git ls-files --others --exclude-standard -- '*.cs')"
+    changed="$(printf '%s\n' "$tracked" "$untracked" | sed '/^$/d' | paste -sd ';')"
+    if [[ -n $changed ]]; then
+      dotnet tool restore
+      ${command}
+    else
+      echo "No modified or new C# files."
+    fi
+  '';
+
+  commands = {
+    build = "dotnet build ${solution}";
+    test = "dotnet test --solution ${solution}";
+    format = ''
+      ${onChangedFiles ''dotnet jb cleanupcode --profile="Built-in: Full Cleanup" --include="$changed" ${solution}''}
+      git ls-files -z '*.md' ':(exclude)CHANGELOG.md' | xargs -0 -r oxfmt --write
+    '';
+    inspect = onChangedFiles ''dotnet jb inspectcode ${solution} --include="$changed" --stdout --format=Text'';
+    lint = ''
+      actionlint
+      git ls-files -z '*.sh' | xargs -0 -r shellcheck
+      git ls-files -z '*.sh' | xargs -0 -r shfmt --diff --indent 2
+      git ls-files -z '*.py' | xargs -0 -r ruff check --no-cache
+      git ls-files -z '*.py' | xargs -0 -r ruff format --no-cache --check --line-length 120
+      git ls-files -z '*.md' ':(exclude)CHANGELOG.md' | xargs -0 -r oxfmt --check
+    '';
+  };
+
+  task = description: exec: {
+    inherit description;
+    exec = "set -euo pipefail\n${exec}";
+    cwd = config.devenv.root;
+    showOutput = true;
+  };
+in
+{
+  languages.dotnet = {
+    enable = true;
+    # The band that global.json asks for.
+    package = pkgs.dotnetCorePackages.sdk_10_0;
+  };
+
+  packages = [
+    pkgs.actionlint
+    pkgs.directx-shader-compiler
+    pkgs.git-cliff
+    pkgs.oxfmt
+    pkgs.ruff
+    pkgs.shellcheck
+    pkgs.shfmt
+    pkgs.typos
+  ];
+
+  tasks = {
+    "sylphie:build" = task "Build the solution" commands.build;
+    "sylphie:test" = task "Run all tests" commands.test;
+    "sylphie:format" = task "Clean up the modified and new C# files, and format Markdown" commands.format;
+    "sylphie:inspect" = task "Inspect the modified and new C# files" commands.inspect;
+    "sylphie:lint" = task "Check the workflows, the shell and Python scripts, and the format of Markdown" commands.lint;
+    "sylphie:validate" = task "Format, inspect, lint, build, and test, in this order" (
+      lib.concatStringsSep "\n" [
+        commands.format
+        commands.inspect
+        commands.lint
+        commands.build
+        commands.test
+      ]
+    );
+    "prototype:animation" = task "Open the animation showcase on Windows, from WSL" "./eng/run-showcase.sh animation";
+    "prototype:authentication" = task "Run the tour of the authentication showcase" "dotnet run --project src/prototype/Prototype.Authentication";
+    "prototype:audio" = task "Open the audio showcase on Windows, from WSL" "./eng/run-showcase.sh audio";
+    "prototype:input" = task "Open the input showcase on Windows, from WSL" "./eng/run-showcase.sh input";
+    "prototype:interface" = task "Open the interface showcase on Windows, from WSL" "./eng/run-showcase.sh interface";
+    "prototype:lighting" = task "Open the lighting showcase on Windows, from WSL" "./eng/run-showcase.sh lighting";
+    "prototype:network" = task "Run the tour of the network showcase" "dotnet run --project src/prototype/Prototype.Network";
+    "prototype:particles" = task "Open the particles showcase on Windows, from WSL" "./eng/run-showcase.sh particles";
+    "prototype:scene" = task "Open the scene showcase on Windows, from WSL" "./eng/run-showcase.sh scene";
+  };
+}

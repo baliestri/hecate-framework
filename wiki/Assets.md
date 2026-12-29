@@ -1,0 +1,167 @@
+# Assets
+
+`Sylphie.Assets` reads files into plain data: models and animations from binary glTF, fonts from TrueType, images
+from PNG, sounds from WAV, and music from OGG. It does not know the GPU or the sound card, so the same files can be
+checked by tests.
+
+## Example
+
+This complete `Program.cs` loads the tower of the [scene showcase](prototypes/scene/Home.md) and the font of the
+prototypes, from the root of the repository:
+
+```csharp
+using System;
+using System.Linq;
+using Sylphie.Assets;
+
+var model = ModelLoader.Load("src/prototype/Prototype.Scene/Assets/tower.glb");
+var tower = model.Nodes.Single(node => node.Name == "Tower");
+var mesh = model.Meshes[tower.Mesh!.Value];
+Console.WriteLine(model.Nodes.Count);        // 2
+Console.WriteLine(mesh.Indices.Length % 3);  // 0
+
+var font = FontLoader.Load("src/prototype/Fonts/VarelaRound-Regular.ttf", 22);
+Console.WriteLine(font.Image.Width);               // 512
+Console.WriteLine(font.Glyphs.ContainsKey('ç'));   // True
+Console.WriteLine(font.Image.Pixels.Length == font.Image.Width * font.Image.Height * 4); // True
+
+try { ModelLoader.Load("missing.glb"); }
+catch (AssetException) { Console.WriteLine("missing model"); } // missing model
+```
+
+## Reading from memory
+
+Every loader also has a `Read`, which takes the whole content of a file and a name for the message of an error. `Load`
+only reads the file and calls it. Use `Read` for what does not come from the disk, such as a download. It does not
+change the content that it receives.
+
+## Loading while the game runs
+
+`AssetSet` reads and decodes files in the background, so the window goes on. This complete `Program.cs` loads two of
+them:
+
+```csharp
+using System;
+using System.Threading;
+using Sylphie.Assets;
+
+using var cancellation = new CancellationTokenSource();
+var set = new AssetSet();
+var tower = set.Add("src/prototype/Prototype.Scene/Assets/tower.glb", ModelLoader.Read);
+var font = set.Add("src/prototype/Fonts/VarelaRound-Regular.ttf",
+  (content, name) => FontLoader.Read(content, name, 22));
+
+var loading = set.LoadAsync(cancellation.Token);
+while (!loading.IsCompleted) { Thread.Sleep(1); } // A game draws a frame here, with set.Progress.
+
+loading.GetAwaiter().GetResult(); // Throws AssetException when a file is missing or damaged.
+Console.WriteLine(set.Progress);                          // 1
+Console.WriteLine(tower.Value.Nodes.Count);               // 2
+Console.WriteLine(font.Value.Glyphs.ContainsKey('ç'));    // True
+```
+
+- **Look at the task, do not wait for it.** In the loop of a game, check `IsCompleted` in each frame, as above. The code
+  after an `await` could run in another thread, and the window and the renderer only accept the one that created them.
+- **Progress** counts the files that are ready, from 0 to 1, and never goes back. Every file counts the same, so it does
+  not tell how much time is left. It reaches 1 only when all of them are ready.
+- **The values** are available when the whole set is loaded. Before that, and after a failure or a cancellation, `Value`
+  throws `InvalidOperationException`.
+- **The first failure ends the set.** The task fails with an `AssetException` that has the path. Put what a game can
+  live without in another set.
+- **Cancelling** ends the task as cancelled, after the file in progress stops.
+- **Each set loads once.** To load again, create another.
+
+A set has nothing to dispose of. When it ends, it no longer refers to what it loaded, which stays in memory while the
+game keeps the `Asset` that `Add` returned. The meshes of a model are not needed after they are in the
+[GPU](Graphics.md#sending-in-parts). What two scenes use can go in a set of its own, which is not loaded again.
+
+### Files from somewhere else
+
+`AssetSet` receives a function that returns the content of a path, in place of reading from the disk:
+
+```csharp
+var set = new AssetSet(async (path, cancellation) => await http.GetByteArrayAsync(path, cancellation));
+```
+
+It should stop when the token is cancelled. Any error that it throws becomes an `AssetException` with the path.
+
+### With a single thread
+
+Files are decoded one at a time, outside the thread of the window. Where there is only one thread, such as in a browser,
+the set lets other work run between two files, but each file is still decoded at once: a large one stops a frame.
+
+## Models
+
+- `ModelData` has the nodes, meshes, and animations of a file, in the order of the file. Nodes point to their parent
+  and to their mesh by index.
+- `ModelNode.Local` is relative to the parent and `World` is relative to the model.
+- All the primitives of a mesh become a single list of vertices, with the color of each material written in them. There
+  are no textures.
+- The W of a vertex color is not transparency: it is how much the surface shines by itself, taken from the strength of
+  the material's emission. Zero means that only light makes it visible.
+- A mesh needs positions and normals.
+
+## Animations
+
+- Each `AnimationTrack` moves one node, with keys for translation, rotation, or both. Scale is ignored.
+- Keys are linear. Cubic curves are refused, and stepped ones are accepted only when their value never changes, which
+  is how Blender exports a channel that stands still.
+
+[Animation](Animation.md) plays them.
+
+## Fonts
+
+- `FontLoader.Load` draws the characters once, in white, at the given line size in pixels. Another size needs another
+  load.
+- It includes the Latin letters with their accents, digits, punctuation, dashes, curved quotes, the bullet, the
+  ellipsis, and the euro sign, as long as the font has them.
+- A font has a checksum of its own, which is checked first. One that was damaged or cut throws `AssetException`, and so
+  does a font of symbols, without Unicode.
+- The checksum does not protect from a file that was changed on purpose, which can end the program. Load only fonts that
+  you trust.
+- The image is 512 pixels wide, as tall as needed, and has a solid block at its corner, which lets
+  [UI](UI.md) draw plain shapes with the same image.
+
+## Images
+
+`ImageLoader.Load` returns an `ImageData`, with the red, green, blue, and alpha of each pixel. The colors are already
+multiplied by the alpha, so an image has no dark outline when it is stretched. Fonts use the same format.
+
+## Sounds
+
+`SoundLoader.Load` returns a `SoundData`, with samples from -1 to 1, in mono or stereo.
+
+- A WAV file can have 16 or 24 bits, or 32 bits in floating point.
+- It must have 48000 samples per second, the only rate that Sylphie uses. The error says which one the file has.
+
+Many sounds come with 44100. This converts one, with [FFmpeg](https://ffmpeg.org):
+
+```bash
+ffmpeg -i original.wav -ar 48000 -c:a pcm_s16le converted.wav
+```
+
+## Music
+
+`MusicLoader.Load` returns a `MusicData`, which stays compressed in memory: three minutes would take 69 MB as samples,
+and take about 3 MB like this. `Open` returns a `MusicReader`, which decodes a block at a time, always in stereo. The
+[mixer](Audio.md#music) opens and disposes of its readers by itself.
+
+- An OGG file must have Vorbis inside, in mono or stereo, with 48000 samples per second.
+- The loader checks the whole file, and refuses one that is damaged or not complete.
+
+This converts any music:
+
+```bash
+ffmpeg -i original.mp3 -vn -ar 48000 -c:a libvorbis -q:a 5 converted.ogg
+```
+
+## Errors
+
+Every failure, from a missing file to an unsupported curve, throws `AssetException` with the path in the message and
+the original error inside it.
+
+## Models from Blender
+
+Export as glTF Binary with +Y up and modifiers applied. Name the objects, because games find them by name, and keep
+the scale of animated nodes equal to 1: a [skeleton](Animation.md#skeleton) refuses anything else. The scene showcase
+builds its file [with a script](prototypes/scene/Home.md#the-model).

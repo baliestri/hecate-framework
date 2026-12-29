@@ -1,0 +1,138 @@
+name: CI
+
+# There is no push trigger: a pull request run already validates the merge result, and release.yml validates develop
+# in full before releasing. Run the workflow manually for commits that skipped a pull request.
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      target_ref:
+        description: "Git ref or commit to validate"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Lint, formatting & inspection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup devenv
+        uses: ./.github/actions/setup-devenv
+
+      - name: Check scripts, workflows, and Markdown
+        run: devenv tasks run sylphie:lint
+
+      - name: Restore
+        run: devenv shell -- bash -c 'dotnet tool restore && dotnet restore Sylphie.slnx --locked-mode'
+
+      - name: Build (Debug)
+        run: devenv shell -- dotnet build Sylphie.slnx -c Debug --no-restore
+
+      - name: Run ReSharper InspectCode
+        run: devenv shell -- ./.github/scripts/inspect.sh
+
+      - name: Verify ReSharper CleanupCode formatting
+        env:
+          # A pull request run checks out the merge commit, whose first parent is the base branch. Every other run has
+          # no base and checks the whole solution, including the one before a release.
+          FORMAT_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: devenv shell -- ./.github/scripts/verify-formatting.sh "$FORMAT_BASE"
+
+  linux:
+    name: Build & tests (linux-x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          persist-credentials: false
+
+      - name: Setup devenv
+        uses: ./.github/actions/setup-devenv
+
+      # The restore also audits the packages, and a known vulnerability fails it, because warnings are errors.
+      - name: Restore
+        run: devenv shell -- dotnet restore Sylphie.slnx --locked-mode
+
+      - name: Build (Release)
+        run: devenv shell -- dotnet build Sylphie.slnx -c Release --no-restore
+
+      - name: Run tests
+        run: devenv shell -- dotnet test --solution Sylphie.slnx -c Release --no-build -- --minimum-expected-tests 1
+
+      - name: Run the tours of the showcases without a window
+        run: |
+          devenv shell -- dotnet run --project src/prototype/Prototype.Network -c Release --no-build
+          devenv shell -- dotnet run --project src/prototype/Prototype.Authentication -c Release --no-build
+
+  windows:
+    name: Build & tests (win-x64)
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # Building Sylphie.Graphics compiles the shaders with dxc, which the Windows SDK of the runner has.
+      - name: Add dxc to the PATH
+        shell: pwsh
+        run: |
+          $dxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\dxc.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } |
+            Select-Object -Last 1
+          if (-not $dxc) { throw 'dxc.exe was not found in the Windows SDK.' }
+          $dxc.DirectoryName | Add-Content $env:GITHUB_PATH
+
+      - name: Restore
+        run: dotnet restore Sylphie.slnx --locked-mode
+
+      - name: Build (Release)
+        run: dotnet build Sylphie.slnx -c Release --no-restore
+
+      - name: Run tests
+        run: dotnet test --solution Sylphie.slnx -c Release --no-build -- --minimum-expected-tests 1
+
+      - name: Run the tours of the showcases without a window
+        run: |
+          dotnet run --project src/prototype/Prototype.Network -c Release --no-build
+          dotnet run --project src/prototype/Prototype.Authentication -c Release --no-build
+
+      # The runner has no GPU, so the showcases with a window are published but not opened.
+      - name: Publish the showcases that open a window
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in 'Animation', 'Audio', 'Input', 'Interface', 'Lighting', 'Particles', 'Scene') {
+            dotnet publish "src/prototype/Prototype.$name" -c Release -r win-x64 --self-contained -o "artifacts/$name"
+          }
