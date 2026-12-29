@@ -1,0 +1,116 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Diagnostics;
+using System.Numerics;
+using Prototype.Effects;
+using Sylphie.Assets;
+using Sylphie.Engine;
+using Sylphie.Graphics;
+using Sylphie.Input;
+using Sylphie.Platform;
+
+const float MOVE_SPEED = 10; // Meters per second.
+const double WARMUP_SECONDS = 2;
+
+try {
+  var options = EffectOptions.Parse(args);
+  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Effects");
+  using var device = new GpuDevice(window);
+  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
+  var stage = new EffectStage([.. Shapes.CreateAll().Select(renderer.AddMesh)],
+    renderer.AddImage(Pictures.CreateScene()));
+  renderer.SetOverlayImage(Pictures.CreateOverlay());
+  var frame = new RenderFrame();
+  var shown = options.Preset;
+  var camera = CreateCamera(options.Zoom);
+  camera.Turn(options.Turns);
+  camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
+  var mix = new EffectMix(shown, camera.Distance, options.AmbientOcclusion, options.Bloom, options.Fog);
+
+  if (options.Capture is { } path) {
+    PrepareFrame(new Vector2(options.Width, options.Height));
+    renderer.Capture(frame, options.Width, options.Height, path);
+    return 0;
+  }
+
+  Console.WriteLine("1, 2, 3: scenes of occlusion, bloom, fog. O, B, F: turn each effect on and off. " +
+                    "Z, X: make the effect of the scene weaker and stronger. Arrows: move. Q, E: turn. Wheel: zoom. " +
+                    "Escape: close.");
+  var input = new InputState();
+  var statistics = new FrameStatistics();
+  if (options.BenchmarkSeconds is not null) { device.SetVerticalSync(false); }
+
+  var start = Stopwatch.GetTimestamp();
+  var previous = start;
+  while (true) {
+    input.BeginFrame();
+    if (!window.PumpEvents(input) ||
+        input.WasPressed(Key.Escape)) { return 0; }
+
+    var now = Stopwatch.GetTimestamp();
+    if (options.BenchmarkSeconds is { } duration) {
+      var measured = Stopwatch.GetElapsedTime(start, now).TotalSeconds - WARMUP_SECONDS;
+      if (measured > 0) { statistics.Add(Stopwatch.GetElapsedTime(previous, now)); }
+
+      if (measured >= duration) {
+        Console.WriteLine(statistics);
+        return 0;
+      }
+    }
+
+    var seconds = MathF.Min((float)Stopwatch.GetElapsedTime(previous, now).TotalSeconds, 0.1f);
+    previous = now;
+    foreach (var effect in Enum.GetValues<ImageEffect>())
+      if (input.WasPressed(Key.Digit1 + (int)effect)) {
+        shown = effect;
+        camera = CreateCamera(0);
+        mix = new EffectMix(shown, camera.Distance);
+      }
+
+    if (input.WasPressed(Key.O)) { mix.Toggle(ImageEffect.Occlusion); }
+
+    if (input.WasPressed(Key.B)) { mix.Toggle(ImageEffect.Bloom); }
+
+    if (input.WasPressed(Key.F)) { mix.Toggle(ImageEffect.Fog); }
+
+    if (input.WasPressed(Key.Q)) { camera.Turn(-1); }
+
+    if (input.WasPressed(Key.E)) { camera.Turn(1); }
+
+    mix.Strengthen(shown, GetAxis(Key.Z, Key.X) * seconds);
+    var away = Vector3.Cross(Vector3.UnitY, camera.Right);
+    camera.Target += (camera.Right * GetAxis(Key.Left, Key.Right) + away * GetAxis(Key.Down, Key.Up)) *
+                     (MOVE_SPEED * seconds);
+    camera.Zoom(input.Wheel);
+    camera.Update(seconds);
+    PrepareFrame(window.PixelSize);
+    if (!renderer.Render(frame)) { Thread.Sleep(16); }
+
+    statistics.Last = renderer.Statistics;
+  }
+
+  OrbitCamera CreateCamera(float zoom) {
+    var created = new OrbitCamera { Target = new Vector3(0, 1, 0) };
+    created.Zoom(EffectStage.GetDefaultZoom(shown) + zoom);
+    created.Update(2);
+    return created;
+  }
+
+  void PrepareFrame(Vector2 size) {
+    frame.Clear();
+    frame.View = camera.View;
+    frame.Projection = camera.GetProjection(size.X / size.Y);
+    stage.Fill(frame, shown);
+    mix.Fill(frame);
+    Markers.Fill(frame, mix, size);
+  }
+
+  float GetAxis(Key negative, Key positive) {
+    return (input.IsDown(positive) ? 1 : 0) - (input.IsDown(negative) ? 1 : 0);
+  }
+}
+catch (Exception error) when (error is FormatException or AssetException or SdlException) {
+  Console.Error.WriteLine(error.Message);
+  return 1;
+}

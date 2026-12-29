@@ -304,6 +304,9 @@ frame.AmbientOcclusion = AmbientOcclusion.Default with { Strength = 0.8f };
 frame.Bloom = Bloom.Disabled;
 ```
 
+The [effects showcase](prototypes/effects/Home.md) turns each one on and off, and has
+[what each one costs](prototypes/effects/Home.md#benchmark).
+
 | Effect             | Values                  | Default      | Does                                                                           |
 | ------------------ | ----------------------- | ------------ | ------------------------------------------------------------------------------ |
 | `AmbientOcclusion` | `Radius`, `Strength`    | 0.6 and 1.3  | Makes the places darker that something within the radius, in meters, surrounds |

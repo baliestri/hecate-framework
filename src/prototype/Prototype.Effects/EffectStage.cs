@@ -1,0 +1,173 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Numerics;
+using Sylphie.Core;
+using Sylphie.Graphics;
+
+namespace Prototype.Effects;
+
+/// <summary>The scene of each effect. Nothing in them moves.</summary>
+/// <remarks>It only writes to a frame, so everything here runs without a window.</remarks>
+public sealed class EffectStage {
+  private const float GROUND = 160;
+
+  private readonly static uint[] _lamps = [
+    0xFF3B1F, 0xFF6A1F, 0xFF9A2A, 0xFFC23C, 0xFFE27A, 0xF4F0E6, 0xBFD8FF, 0x7FB2FF, 0x4F8BFF
+  ];
+
+  private readonly MeshId _ball;
+  private readonly MeshId _box;
+  private readonly ImageId _image;
+  private readonly MeshId _lamp;
+
+  /// <summary>Prepares the scenes.</summary>
+  /// <param name="meshes">The meshes of <see cref="Shapes.CreateAll" />, in the same order.</param>
+  /// <param name="image">The image of <see cref="Pictures.CreateScene" />.</param>
+  public EffectStage(IReadOnlyList<MeshId> meshes, ImageId image) {
+    ArgumentNullException.ThrowIfNull(meshes);
+    if (meshes.Count != 3) { throw new ArgumentException("The showcase has three meshes.", nameof(meshes)); }
+
+    (_box, _ball, _lamp, _image) = (meshes[0], meshes[1], meshes[2], image);
+  }
+
+  /// <summary>Balls that glow in the scene of <see cref="ImageEffect.Bloom" />.</summary>
+  public static int LampCount => _lamps.Length;
+
+  /// <summary>Returns how many meters the camera is zoomed in to see a scene well.</summary>
+  public static float GetDefaultZoom(ImageEffect effect)
+    => effect switch {
+      ImageEffect.Occlusion or ImageEffect.Bloom => 5,
+      var _ => -3
+    };
+
+  /// <summary>Adds a scene to a frame, with its light.</summary>
+  public void Fill(RenderFrame frame, ImageEffect effect) {
+    ArgumentNullException.ThrowIfNull(frame);
+    switch (effect) {
+      case ImageEffect.Occlusion:
+        FillOcclusion(frame);
+        break;
+      case ImageEffect.Bloom:
+        FillBloom(frame);
+        break;
+      case ImageEffect.Fog:
+        FillFog(frame);
+        break;
+      default:
+        throw new ArgumentOutOfRangeException(nameof(effect), effect, "There is no such scene.");
+    }
+  }
+
+  /// <summary>A weak sun and much light from everywhere, which is what the occlusion takes from the corners.</summary>
+  private void FillOcclusion(RenderFrame frame) {
+    SetLight(frame, 0.2f, new Vector3(0.52f, 0.55f, 0.62f), new Vector3(0.34f, 0.32f, 0.3f));
+    AddBox(frame, 0xC9CDD2, new Vector3(0, -1, 0), new Vector3(GROUND, 1, GROUND));
+    // The same cube of blocks in three sizes, with gaps between the blocks that grow with them.
+    AddBlocks(frame, new Vector3(-0.8f, 0, 2.2f), 0.8f);
+    AddBlocks(frame, new Vector3(1.7f, 0, 2.2f), 0.45f);
+    AddBlocks(frame, new Vector3(3, 0, 2.2f), 0.2f);
+    // Stairs against two walls, and a ball that touches the ground.
+    AddBox(frame, 0xE4DDD2, new Vector3(0, 0, -2.6f), new Vector3(7.4f, 2.4f, 0.4f));
+    AddBox(frame, 0xE4DDD2, new Vector3(-3.5f, 0, 0.8f), new Vector3(0.4f, 2.4f, 6.4f));
+    for (var step = 0; step < 4; step++)
+      AddBox(frame, 0xB9C4CE, new Vector3(-3 + step * 0.6f, 0, -1.6f), new Vector3(0.6f, 1.6f - step * 0.4f, 1.6f));
+
+    AddMesh(frame, _ball, Color(0xC9A28A), new Vector3(2.4f, 0.6f, -0.9f), new Vector3(1.2f));
+  }
+
+  private void AddBlocks(RenderFrame frame, Vector3 place, float side) {
+    for (var index = 0; index < 27; index++) {
+      var (right, up, back) = (index % 3, index / 9, index / 3 % 3);
+      var cell = new Vector3(right - 1, up, back - 1);
+      AddBox(frame, 0xE8ECEF, place + cell * side, new Vector3(side * 0.94f));
+    }
+  }
+
+  /// <summary>Almost no light, so that all that is seen is what glows.</summary>
+  private void FillBloom(RenderFrame frame) {
+    SetLight(frame, 0, new Vector3(0.14f, 0.15f, 0.2f), new Vector3(0.08f));
+    AddBox(frame, 0x4A4E58, new Vector3(0, -1, 0), new Vector3(GROUND, 1, GROUND));
+    for (var index = 0; index < _lamps.Length; index++) {
+      // Along the screen, and each one brighter than the one before it.
+      var place = new Vector3(1, 0, -1) * ((index - (_lamps.Length - 1) / 2f) * 1.05f);
+      var color = Color(_lamps[index]);
+      var light = 0.5f * MathF.Pow(1.4f, index);
+      AddMesh(frame, _lamp, new Vector4(color.AsVector3() * light, 1), place + new Vector3(0, 0.6f, 0),
+        new Vector3(1.2f));
+      AddMesh(frame, _ball, Color(0x8890A0), place + new Vector3(1.2f, 0.45f, 1.2f), new Vector3(0.9f));
+      frame.AddLight(new PointLight(place + new Vector3(0, 0.6f, 0), 4, color.AsVector3() * light));
+    }
+  }
+
+  /// <summary>The same things in the four directions, so that each view has the same distances.</summary>
+  private void FillFog(RenderFrame frame) {
+    SetLight(frame, 1, new Vector3(0.42f, 0.44f, 0.58f), new Vector3(0.3f, 0.21f, 0.16f));
+    AddBox(frame, 0x6A7D62, new Vector3(0, -1, 0), new Vector3(GROUND, 1, GROUND));
+    AddBox(frame, 0xE9E2D4, Vector3.Zero, new Vector3(1.6f, 3.4f, 1.6f));
+    for (var quarter = 0; quarter < 4; quarter++) {
+      var turn = Matrix4x4.CreateRotationY(quarter * MathF.PI / 2);
+      for (var ring = 1; ring <= 5; ring++) AddRing(frame, turn, ring);
+
+      AddTogether(frame, turn);
+    }
+  }
+
+  /// <summary>One of each kind of thing, in a line that crosses the view and is farther in each ring.</summary>
+  private void AddRing(RenderFrame frame, Matrix4x4 turn, int ring) {
+    var distance = ring * 5;
+    AddBox(frame, 0xE07A4F, At(turn, distance, -1.5f), new Vector3(1, 2.6f, 1));
+    AddTree(frame, At(turn, distance, 3), 2.6f, 1);
+    AddMesh(frame, _box, Color(0x4FA3D8) with { W = 0.5f }, At(turn, distance, 0), new Vector3(1.4f, 1.8f, 1.4f));
+    AddSmoke(frame, At(turn, distance, 1.5f) + new Vector3(0, 1.3f, 0), 2.2f);
+    AddGlow(frame, At(turn, distance, -3) + new Vector3(0, 1.3f, 0), 1.6f);
+  }
+
+  /// <summary>Each way to be transparent over the others, with the opaque box of the center behind all of them.</summary>
+  private void AddTogether(RenderFrame frame, Matrix4x4 turn) {
+    AddMesh(frame, _box, Color(0x4FA3D8) with { W = 0.4f }, Toward(turn, 1.5f), new Vector3(0.9f, 2.2f, 0.9f));
+    AddTree(frame, Toward(turn, 2.4f), 2.2f, 0.6f);
+    AddSmoke(frame, Toward(turn, 2.8f) + new Vector3(0, 1.7f, 0), 1.8f);
+    AddGlow(frame, Toward(turn, 3.2f) + new Vector3(0, 1.4f, 0), 1.1f);
+  }
+
+  /// <summary>Returns a point of the ground, straight from the center to a side and then across.</summary>
+  private static Vector3 At(Matrix4x4 turn, float distance, float across)
+    => Vector3.Transform(new Vector3(across * 1.4f, 0, distance), turn);
+
+  /// <summary>Returns a point of the ground between the center and one of the four places of the camera.</summary>
+  private static Vector3 Toward(Matrix4x4 turn, float distance)
+    => Vector3.Transform(Vector3.Normalize(new Vector3(1, 0, 1)) * distance, turn);
+
+  private static void SetLight(RenderFrame frame, float sun, Vector3 sky, Vector3 ground) {
+    frame.SunDirection = Vector3.Normalize(new Vector3(0.35f, 0.85f, 0.6f));
+    frame.SunColor = new Vector3(1.6f, 1.25f, 0.9f) * sun;
+    (frame.AmbientSky, frame.AmbientGround) = (sky, ground);
+  }
+
+  private void AddTree(RenderFrame frame, Vector3 place, float height, float opacity)
+    => frame.AddBillboard(new Billboard(place, new Vector2(height * 0.8f, height), Color(0x4F8A4A) with { W = opacity }) {
+      Image = _image, Source = Pictures.Tree, Pivot = new Vector2(0.5f, 0), Facing = BillboardFacing.Upright,
+      Cutoff = 0.5f, CastsShadow = true, Lighting = BillboardLighting.Full
+    });
+
+  private void AddSmoke(RenderFrame frame, Vector3 place, float side)
+    => frame.AddBillboard(new Billboard(place, new Vector2(side), Color(0xB8B4C8) with { W = 0.8f }) {
+      Image = _image, Source = Pictures.Cloud, Lighting = BillboardLighting.Ambient
+    });
+
+  private void AddGlow(RenderFrame frame, Vector3 place, float side)
+    => frame.AddBillboard(new Billboard(place, new Vector2(side), Color(0xFFA040)) {
+      Image = _image, Source = Pictures.Cloud, IsAdditive = true, Emission = 2
+    });
+
+  private void AddBox(RenderFrame frame, uint color, Vector3 place, Vector3 size)
+    => AddMesh(frame, _box, Color(color), place, size);
+
+  private static void AddMesh(RenderFrame frame, MeshId mesh, Vector4 tint, Vector3 place, Vector3 size)
+    => frame.AddInstance(mesh,
+      new MeshInstance(Matrix4x4.CreateScale(size) * Matrix4x4.CreateTranslation(place), tint));
+
+  private static Vector4 Color(uint rgb)
+    => LinearColor.FromRgb(rgb);
+}

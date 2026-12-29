@@ -30,8 +30,8 @@ Eleven [modules](wiki/Modules.md), from the lowest to the highest:
 - **`Sylphie.Particles`.** Fire, smoke, rain, and other effects described by data, with a simulation that repeats.
 - **`Sylphie.Platform`.** The window, its events, and the output of the sound, on SDL3.
 - **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, images that stand in
-  the scene with its light and shadows, a sun with soft shadows, up to 256 point lights, ambient occlusion, bloom, and
-  frame capture to PNG.
+  the scene with its light and shadows, a sun with soft shadows, up to 256 point lights, ambient occlusion, bloom, fog,
+  and frame capture to PNG.
 - **`Sylphie.UI`.** Screens composed from C# functions, text, and images, as rectangles that any renderer can draw.
 - **`Sylphie.Network`.** Binary messages over WebSocket, for servers and clients, with limits on size, queue, and
   silence.
@@ -115,6 +115,7 @@ content, and is the place to learn an API.
 | [Animation](wiki/prototypes/animation/Home.md)           | Clips, a skeleton, and fading from one clip to the next                   |
 | [Audio](wiki/prototypes/audio/Home.md)                   | Sounds and music, their volumes and positions, and a recording of the mix |
 | [Authentication](wiki/prototypes/authentication/Home.md) | Accounts in a server, passwords, and tickets                              |
+| [Effects](wiki/prototypes/effects/Home.md)               | Ambient occlusion, bloom, and fog, on and off                             |
 | [Images](wiki/prototypes/images/Home.md)                 | Characters and plants drawn as images, with light and shadows             |
 | [Input](wiki/prototypes/input/Home.md)                   | Actions, controllers, and changing the bindings                           |
 | [Interface](wiki/prototypes/interface/Home.md)           | Controls, layout, text, dragging, options, and what a game shows          |

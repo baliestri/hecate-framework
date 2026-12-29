@@ -30,6 +30,7 @@ A showcase demonstrates one capability of the framework by itself: it is an exam
 | [Animation](prototypes/animation/Home.md)           | Showcase of clips, a skeleton, and fading from one clip to the next                   |
 | [Audio](prototypes/audio/Home.md)                   | Showcase of sounds and music, their volumes and positions, and a recording of the mix |
 | [Authentication](prototypes/authentication/Home.md) | Showcase of accounts in a server, passwords, and tickets                              |
+| [Effects](prototypes/effects/Home.md)               | Showcase of ambient occlusion, bloom, and fog, on and off                             |
 | [Images](prototypes/images/Home.md)                 | Showcase of characters and plants drawn as images, with light and shadows             |
 | [Input](prototypes/input/Home.md)                   | Showcase of actions, controllers, and changing the bindings                           |
 | [Interface](prototypes/interface/Home.md)           | Showcase of controls, layout, text, dragging, and a HUD                               |
