@@ -14,14 +14,14 @@ public sealed class EffectMix {
   private const float MOST_FOG = 0.5f;
   private const float MOST_BLUR = 1;
   private const float MOST_GRADING = 2;
+
+  // A cold night, from the light of a day.
+  private readonly ColorGrading _grading = new(-1, 0.15f, -0.2f, LinearColor.FromRgb(0x86A8FF) with { W = 0.8f });
   private readonly bool[] _isOn = [true, true, true, true, true];
   private AmbientOcclusion _ambientOcclusion = AmbientOcclusion.Default;
   private Bloom _bloom = Bloom.Default;
   private DepthOfField _focus;
   private Fog _fog;
-
-  // A cold night, from the light of a day.
-  private readonly ColorGrading _grading = new(-1, 0.15f, -0.2f, LinearColor.FromRgb(0x86A8FF) with { W = 0.8f });
   private float _gradingAmount = 1;
 
   /// <summary>Starts with the effects that suit the scene of one of them, unless others are given.</summary>
