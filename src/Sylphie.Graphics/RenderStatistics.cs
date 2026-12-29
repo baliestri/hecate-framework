@@ -14,7 +14,10 @@ public record struct RenderStatistics {
   /// <summary>Draws of billboards, each one with all the neighbors in the order that share an image.</summary>
   public int BillboardDraws { get; internal set; }
 
-  /// <summary>Draws of the effects of the image, such as bloom. They do not depend on the scene.</summary>
+  /// <summary>
+  ///   Draws of the effects of the image, such as bloom, and what finds the light of the air. They do not depend on the
+  ///   scene.
+  /// </summary>
   public int EffectDraws { get; internal set; }
 
   /// <summary>Draws of the overlay.</summary>

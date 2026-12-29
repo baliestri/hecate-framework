@@ -31,6 +31,18 @@
     <Shader Include="FoggyBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFoggy" />
     <Shader Include="FocusedBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFocused" />
     <Shader Include="FocusedBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFocused" />
+    <!-- The same shaders for a frame with air, which reads one more image. -->
+    <Shader Include="AirScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMain" Options="-D AIR" />
+    <Shader Include="AirFocusedScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSFocused" Options="-D AIR" />
+    <Shader Include="AirCard.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSMain" Options="-D AIR" />
+    <Shader Include="AirFocusedCard.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSFocused" Options="-D AIR" />
+    <Shader Include="AirBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFoggy" Options="-D AIR" />
+    <Shader Include="AirBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFoggy" Options="-D AIR" />
+    <Shader Include="AirFocusedBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFocused" Options="-D AIR" />
+    <Shader Include="AirFocusedBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFocused" Options="-D AIR" />
+    <Shader Include="AirBackground.vert" Source="Shaders/AirBackground.hlsl" Profile="vs_6_0" Entry="VSMain" />
+    <Shader Include="AirBackground.frag" Source="Shaders/AirBackground.hlsl" Profile="ps_6_0" Entry="PSMain" />
+    <Shader Include="AirGrid.comp" Source="Shaders/AirGrid.hlsl" Profile="cs_6_0" Entry="CSMain" />
     <Shader Include="Card.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Card.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="FocusedCard.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSFocused" />
@@ -60,6 +72,6 @@
   <Target Name="CompileShaders" BeforeTargets="PrepareForBuild" Inputs="@(ShaderSource)"
           Outputs="$(ShaderOutput)%(Shader.Identity).dxil" Condition="'$(DesignTimeBuild)' != 'true'">
     <MakeDir Directories="$(ShaderOutput)" />
-    <Exec Command="dxc -nologo -WX -T %(Shader.Profile) -E %(Shader.Entry) -Fo &quot;$(ShaderOutput)%(Shader.Identity).dxil&quot; &quot;%(Shader.Source)&quot;" />
+    <Exec Command="dxc -nologo -WX -T %(Shader.Profile) -E %(Shader.Entry) %(Shader.Options) -Fo &quot;$(ShaderOutput)%(Shader.Identity).dxil&quot; &quot;%(Shader.Source)&quot;" />
   </Target>
 </Project>

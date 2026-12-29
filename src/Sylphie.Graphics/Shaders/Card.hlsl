@@ -3,8 +3,18 @@ cbuffer Camera : register(b0, space1) {
   row_major float4x4 LightViewProjection;
 };
 
+#ifdef AIR
+#define IMAGE_REGISTER t3
+#define IMAGE_SAMPLER_REGISTER s3
+#define LIGHTS_REGISTER t4
+#define CELLS_REGISTER t5
+#include "Air.hlsl"
+#else
+#define IMAGE_REGISTER t2
+#define IMAGE_SAMPLER_REGISTER s2
 #define LIGHTS_REGISTER t3
 #define CELLS_REGISTER t4
+#endif
 #include "Focus.hlsl"
 #include "Fog.hlsl"
 #include "Lighting.hlsl"
@@ -12,8 +22,8 @@ cbuffer Camera : register(b0, space1) {
 #include "Thin.hlsl"
 
 // The color reads the image after what lights it, and the depth reads nothing else.
-Texture2D<float4> Image : register(t2, space2);
-SamplerState ImageSampler : register(s2, space2);
+Texture2D<float4> Image : register(IMAGE_REGISTER, space2);
+SamplerState ImageSampler : register(IMAGE_SAMPLER_REGISTER, space2);
 Texture2D<float4> Mask : register(t0, space2);
 SamplerState MaskSampler : register(s0, space2);
 
@@ -117,7 +127,11 @@ float4 PSMain(CardOutput input, bool isFront : SV_IsFrontFace) : SV_Target0 {
   // The only place where the color is multiplied by the opacity.
   float4 color = image * float4(input.color.rgb * (GetLight(input, isFront) + input.settings.z), input.color.a) *
                  input.settings.y;
-  return AddFog(color, FogColor.rgb, GetTransmittance(input.world, FogColor, FogPlane));
+  color = AddFog(color, FogColor.rgb, GetTransmittance(input.world, FogColor, FogPlane));
+#ifdef AIR
+  color = AddAir(color, input.position.xy, input.world);
+#endif
+  return color;
 }
 
 // The same with how much it is blurred.

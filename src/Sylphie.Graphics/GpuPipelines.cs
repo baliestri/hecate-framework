@@ -25,6 +25,9 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     dst_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA
   };
 
+  private readonly ScenePipelines? _airFocusedScene;
+  private readonly ScenePipelines? _airScene;
+
   private readonly GpuDevice _device;
   private readonly string _directory;
   private readonly ScenePipelines? _focusedScene;
@@ -35,8 +38,11 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     _directory = directory;
     try {
       Depth = CreateGeometry("Depth.vert", "VSDepth\0"u8, "Depth.frag", "PSDepth\0"u8, GeometryKind.Depth);
-      _scene = new ScenePipelines(this, false);
-      _focusedScene = new ScenePipelines(this, true);
+      _scene = new ScenePipelines(this, false, false);
+      _focusedScene = new ScenePipelines(this, true, false);
+      _airScene = new ScenePipelines(this, false, true);
+      _airFocusedScene = new ScenePipelines(this, true, true);
+      AirGrid = ShaderLoader.LoadCompute(device, Path.Combine(directory, "AirGrid.comp.dxil"), "CSMain\0"u8, 1, 2);
       ThinShadow = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinShadow.frag", "PSThinShadow\0"u8,
         GeometryKind.Depth);
       ThinOcclusion = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinOcclusion.frag", "PSThinOcclusion\0"u8,
@@ -73,11 +79,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   internal SDL_GPUGraphicsPipeline* Depth { get; private set; }
 
-  /// <summary>What draws the scene when nothing is blurred.</summary>
-  internal ScenePipelines Scene => _scene!;
-
-  /// <summary>What draws the scene and also how much each pixel is blurred.</summary>
-  internal ScenePipelines FocusedScene => _focusedScene!;
+  /// <summary>Finds the light of the air.</summary>
+  internal SDL_GPUComputePipeline* AirGrid { get; private set; }
 
   /// <summary>Same as <see cref="Depth" />, leaving out a part of the texels of the shadow map.</summary>
   internal SDL_GPUGraphicsPipeline* ThinShadow { get; private set; }
@@ -140,6 +143,11 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(Depth);
     _scene?.Dispose();
     _focusedScene?.Dispose();
+    _airScene?.Dispose();
+    _airFocusedScene?.Dispose();
+    if (AirGrid is not null) { SDL3.SDL_ReleaseGPUComputePipeline(_device.Handle, AirGrid); }
+
+    AirGrid = null;
     Release(ThinShadow);
     Release(ThinOcclusion);
     Release(CardShadow);
@@ -167,13 +175,24 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     CardOcclusion = Reduce = Parts = Reach = Disc = Fill = Focus = Stretch = CaptureStretch = null;
   }
 
+  /// <summary>Returns what draws the scene of a frame.</summary>
+  /// <param name="hasBlur">Whether it also writes how much each pixel is blurred.</param>
+  /// <param name="hasAir">Whether it puts the air in front of everything.</param>
+  internal ScenePipelines GetScene(bool hasBlur, bool hasAir)
+    => (hasBlur, hasAir) switch {
+      (false, false) => _scene!,
+      (true, false) => _focusedScene!,
+      (false, true) => _airScene!,
+      (true, true) => _airFocusedScene!
+    };
+
   internal void Release(SDL_GPUGraphicsPipeline* pipeline) {
     if (pipeline is not null) { SDL3.SDL_ReleaseGPUGraphicsPipeline(_device.Handle, pipeline); }
   }
 
   /// <summary>Pipeline for instanced meshes. Only <see cref="GeometryKind.Depth" /> has no multisampling.</summary>
   internal SDL_GPUGraphicsPipeline* CreateGeometry(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
-    ReadOnlySpan<byte> fragmentEntry, GeometryKind kind, bool hasBlur = false) {
+    ReadOnlySpan<byte> fragmentEntry, GeometryKind kind, bool hasBlur = false, bool hasAir = false) {
     var isLit = kind is GeometryKind.Opaque or GeometryKind.Transparent;
     var hasColor = kind is not GeometryKind.Depth;
     var buffers = stackalloc SDL_GPUVertexBufferDescription[2];
@@ -225,13 +244,13 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         depth_stencil_format = DEPTH_FORMAT
       }
     };
-    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, isLit ? 1u : 0, isLit ? 2u : 0,
-      isLit ? 2u : 0);
+    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, isLit ? hasAir ? 2u : 1 : 0,
+      isLit ? hasAir ? 3u : 2 : 0, isLit ? 2u : 0);
   }
 
   /// <summary>Pipeline for instanced rectangles in the scene. All of them share it, whatever they blend.</summary>
   internal SDL_GPUGraphicsPipeline* CreateBillboard(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
-    ReadOnlySpan<byte> fragmentEntry, bool hasBlur) {
+    ReadOnlySpan<byte> fragmentEntry, bool hasBlur, bool hasAir) {
     var buffer = new SDL_GPUVertexBufferDescription {
       slot = 0, pitch = (uint)sizeof(BillboardData),
       input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
@@ -261,12 +280,13 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         depth_stencil_format = DEPTH_FORMAT
       }
     };
-    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, 0, 1);
+    // The air has the same place in every shader, after what only the others read.
+    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, hasAir ? 2u : 0, hasAir ? 3u : 1);
   }
 
   /// <summary>Pipeline for instanced <see cref="CardData" />, which are seen from both sides.</summary>
   internal SDL_GPUGraphicsPipeline* CreateCard(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
-    ReadOnlySpan<byte> fragmentEntry, CardKind kind, bool hasBlur = false) {
+    ReadOnlySpan<byte> fragmentEntry, CardKind kind, bool hasBlur = false, bool hasAir = false) {
     const uint VALUES = 8;
     var hasColor = kind is not CardKind.Depth;
     var buffer = new SDL_GPUVertexBufferDescription {
@@ -304,8 +324,32 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         depth_stencil_format = DEPTH_FORMAT
       }
     };
-    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, hasColor ? 1u : 0, hasColor ? 3u : 1,
-      hasColor ? 2u : 0);
+    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, hasColor ? hasAir ? 2u : 1 : 0,
+      hasColor ? hasAir ? 4u : 3 : 1, hasColor ? 2u : 0);
+  }
+
+  /// <summary>Pipeline that puts the air in front of what has nothing drawn. It does not change how much it is blurred.</summary>
+  internal SDL_GPUGraphicsPipeline* CreateBackground(bool hasBlur) {
+    var targets = stackalloc SDL_GPUColorTargetDescription[2];
+    DescribeScene(targets, new SDL_GPUColorTargetBlendState { enable_color_write_mask = true });
+    // The shader gives the light of the air, and in the alpha how much of the color behind it stays.
+    targets[0].blend_state = _premultiplied with {
+      dst_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_SRC_ALPHA,
+      src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ZERO,
+      dst_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE
+    };
+    var info = new SDL_GPUGraphicsPipelineCreateInfo {
+      rasterizer_state = new SDL_GPURasterizerState { enable_depth_clip = true },
+      multisample_state = new SDL_GPUMultisampleState { sample_count = SAMPLES },
+      depth_stencil_state = new SDL_GPUDepthStencilState {
+        enable_depth_test = true, compare_op = SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL
+      },
+      target_info = new SDL_GPUGraphicsPipelineTargetInfo {
+        color_target_descriptions = targets, num_color_targets = CountTargets(true, hasBlur),
+        has_depth_stencil_target = true, depth_stencil_format = DEPTH_FORMAT
+      }
+    };
+    return Create(info, "AirBackground.vert", "VSMain\0"u8, 0, "AirBackground.frag", "PSMain\0"u8, 2, 3);
   }
 
   /// <summary>Describes the color of the scene and the blur, which are mixed with what is behind in the same way.</summary>

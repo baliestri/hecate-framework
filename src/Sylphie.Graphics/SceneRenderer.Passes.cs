@@ -37,6 +37,8 @@ public sealed unsafe partial class SceneRenderer {
       _instances.List.HasCasters);
     if (frame.AmbientOcclusion.IsEnabled) { DrawOcclusion(command, camera.ViewProjection, post, area); }
 
+    if (frame.Air.IsEnabled) { FillAir(command, frame, area, shadow); }
+
     DrawScene(command, frame, camera, lighting);
     var scene = _targets.Resolved;
     if (frame.DepthOfField.IsEnabled) {
@@ -88,6 +90,14 @@ public sealed unsafe partial class SceneRenderer {
     finally { SDL3.SDL_EndGPURenderPass(pass); }
   }
 
+  /// <summary>Finds the light of the air, and gives the shaders of the scene the place where to read it.</summary>
+  private void FillAir(SDL_GPUCommandBuffer* command, RenderFrame frame, in SceneArea area, in ShadowArea shadow) {
+    var grid = AirGrid.Create(frame.View, frame.Projection);
+    var uniforms = AirLightUniforms.Create(frame, area, grid, shadow, _lights.Grid);
+    _air.Fill(command, _pipelines!.AirGrid, grid, uniforms, _shadow, _shadowSampler, _lights);
+    SDL3.SDL_PushGPUFragmentUniformData(command, 1, (nint)(&uniforms.Place), (uint)sizeof(AirUniforms));
+  }
+
   private void DrawScene(SDL_GPUCommandBuffer* command, RenderFrame frame, CameraUniforms camera,
     LightingUniforms lighting) {
     // An effect that is off has a texture in the place of its result, which would be the one of an older frame.
@@ -95,7 +105,7 @@ public sealed unsafe partial class SceneRenderer {
     var background = frame.Fog.CoverBackground(_background, frame.Projection);
     var hasBlur = frame.DepthOfField.IsEnabled;
     var blur = frame.DepthOfField.GetBlur(Fog.GetFarthestDepth(frame.Projection));
-    var pipelines = hasBlur ? _pipelines!.FocusedScene : _pipelines!.Scene;
+    var pipelines = _pipelines!.GetScene(hasBlur, frame.Air.IsEnabled);
     var colors = stackalloc SDL_GPUColorTargetInfo[2];
     colors[0] = new SDL_GPUColorTargetInfo {
       texture = _targets.Color, resolve_texture = _targets.Resolved,
@@ -114,8 +124,12 @@ public sealed unsafe partial class SceneRenderer {
     try {
       BindPipeline(pass, pipelines.Opaque);
       BindLighting(pass, occlusion);
+      if (frame.Air.IsEnabled) { BindAir(pass); }
+
       DrawInstances(pass, _instances.List.Opaque);
       DrawSolidCards(pass, pipelines);
+      if (frame.Air.IsEnabled) { DrawBackground(pass, pipelines); }
+
       DrawTransparent(pass, pipelines, occlusion, frame.Fog.IsEnabled);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
@@ -128,6 +142,19 @@ public sealed unsafe partial class SceneRenderer {
     samplers[1] = new SDL_GPUTextureSamplerBinding { texture = occlusion, sampler = _linear };
     SDL3.SDL_BindGPUFragmentSamplers(pass, 0, samplers, 2);
     _lights.Bind(pass);
+  }
+
+  /// <summary>Gives the air to every shader of the scene. Nothing else takes its place.</summary>
+  private void BindAir(SDL_GPURenderPass* pass) {
+    var air = new SDL_GPUTextureSamplerBinding { texture = _air.Handle, sampler = _linear };
+    SDL3.SDL_BindGPUFragmentSamplers(pass, 2, &air, 1);
+  }
+
+  /// <summary>Puts the air in front of the background, which is only a color that the pass starts with.</summary>
+  private void DrawBackground(SDL_GPURenderPass* pass, ScenePipelines pipelines) {
+    BindPipeline(pass, pipelines.Background);
+    SDL3.SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    _device.Statistics.EffectDraws++;
   }
 
   private void DrawOcclusion(SDL_GPUCommandBuffer* command, Matrix4x4 viewProjection, PostUniforms post,
@@ -208,7 +235,7 @@ public sealed unsafe partial class SceneRenderer {
       else {
         if (!isAfterCards) { BindRectangles(pass, pipelines.BlendedCard, _cards.Handle); }
 
-        DrawRectangles(pass, 2, range.Image, range.First, range.Count);
+        DrawRectangles(pass, pipelines.ImageSlot, range.Image, range.First, range.Count);
       }
 
       (isAfterBillboards, isAfterCards) = (isBillboard, range.IsCard);
@@ -220,7 +247,8 @@ public sealed unsafe partial class SceneRenderer {
     if (_instances.List.SolidCards.IsEmpty) { return; }
 
     BindRectangles(pass, pipelines.Card, _cards.Handle);
-    foreach (var range in _instances.List.SolidCards) DrawRectangles(pass, 2, range.Image, range.First, range.Count);
+    foreach (var range in _instances.List.SolidCards)
+      DrawRectangles(pass, pipelines.ImageSlot, range.Image, range.First, range.Count);
   }
 
   /// <summary>Writes the depth of the masks of the cards. The shader leaves out what has no place in the pass.</summary>

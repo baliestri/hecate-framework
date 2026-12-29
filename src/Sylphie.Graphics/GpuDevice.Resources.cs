@@ -17,6 +17,19 @@ public sealed unsafe partial class GpuDevice {
     return texture is not null ? texture : throw SdlException.FromLastError("SDL_CreateGPUTexture");
   }
 
+  /// <summary>Creates a texture with depth, which a compute shader fills and the others read.</summary>
+  internal SDL_GPUTexture* CreateVolume(uint width, uint height, uint depth, SDL_GPUTextureFormat format) {
+    var info = new SDL_GPUTextureCreateInfo {
+      type = SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_3D, format = format,
+      usage = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER |
+              SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE,
+      width = width, height = height, layer_count_or_depth = depth, num_levels = 1,
+      sample_count = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1
+    };
+    var texture = SDL3.SDL_CreateGPUTexture(Handle, &info);
+    return texture is not null ? texture : throw SdlException.FromLastError("SDL_CreateGPUTexture");
+  }
+
   /// <summary>Creates a texture to be read by the shaders and sends its pixels, with four bytes for each one.</summary>
   internal SDL_GPUTexture* CreateImage(uint width, uint height, ReadOnlySpan<byte> pixels,
     SDL_GPUTextureFormat format) {

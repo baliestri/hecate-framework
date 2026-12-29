@@ -87,6 +87,30 @@ public sealed class RenderFrame {
     }
   }
 
+  /// <summary>Air that shows the light that crosses it.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   A height is not finite, or the top is below the bottom, or another value is negative or is not finite.
+  /// </exception>
+  public Air Air {
+    get;
+    set
+    {
+      VerifyAmount(value.Color.X, nameof(value));
+      VerifyAmount(value.Color.Y, nameof(value));
+      VerifyAmount(value.Color.Z, nameof(value));
+      VerifyAmount(value.Density, nameof(value));
+      // NaN is not above anything.
+      if (!float.IsFinite(value.Bottom) ||
+          !float.IsFinite(value.Top) ||
+          value.Top < value.Bottom) {
+        throw new ArgumentOutOfRangeException(nameof(value), value.Top,
+          "The heights of the air are finite, and the top is not below the bottom.");
+      }
+
+      field = value;
+    }
+  }
+
   /// <summary>Blur of what is closer or farther than what matters.</summary>
   /// <exception cref="ArgumentOutOfRangeException">A value is negative or is not finite.</exception>
   public DepthOfField DepthOfField {

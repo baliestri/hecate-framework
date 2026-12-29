@@ -3,8 +3,14 @@ cbuffer Camera : register(b0, space1) {
   row_major float4x4 LightViewProjection;
 };
 
+#ifdef AIR
+#define LIGHTS_REGISTER t3
+#define CELLS_REGISTER t4
+#include "Air.hlsl"
+#else
 #define LIGHTS_REGISTER t2
 #define CELLS_REGISTER t3
+#endif
 #include "Focus.hlsl"
 #include "Fog.hlsl"
 #include "Lighting.hlsl"
@@ -81,7 +87,11 @@ float4 PSMain(VertexOutput input) : SV_Target0 {
   light = AddLights(light, input.world, normal, true, occlusion);
   // The only place where the color is multiplied by the opacity.
   float4 color = float4(input.color.rgb * (light + input.color.a), 1) * input.opacity;
-  return AddFog(color, FogColor.rgb, GetTransmittance(input.world, FogColor, FogPlane));
+  color = AddFog(color, FogColor.rgb, GetTransmittance(input.world, FogColor, FogPlane));
+#ifdef AIR
+  color = AddAir(color, input.position.xy, input.world);
+#endif
+  return color;
 }
 
 // The same with how much it is blurred.
