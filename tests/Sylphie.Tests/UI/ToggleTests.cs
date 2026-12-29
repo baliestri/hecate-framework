@@ -136,7 +136,7 @@ public sealed class ToggleTests {
   [Fact]
   public void AChangingValueCreatesNoGarbage() {
     Open();
-    Assert.Equal(0, TestLook.MeasureGarbage(index =>
+    Assert.Equal(0, Garbage.Measure(index =>
     {
       _isOn.Value = index % 2 == 0;
       _stack.Draw(0.01f);
@@ -148,7 +148,7 @@ public sealed class ToggleTests {
   public void AValueWithoutSignalsCreatesNoGarbage() {
     var isOn = false;
     _stack.Open(() => Compose.Toggle(Bind.EachFrame(() => isOn, value => isOn = value), TestLook.Toggle), true);
-    Assert.Equal(0, TestLook.MeasureGarbage(index =>
+    Assert.Equal(0, Garbage.Measure(index =>
     {
       isOn = index % 2 == 0;
       _stack.Draw(0.01f);

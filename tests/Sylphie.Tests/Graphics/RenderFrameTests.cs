@@ -36,9 +36,7 @@ public sealed class RenderFrameTests {
     var frame = new RenderFrame();
     Draw();
     Draw();
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    Draw();
-    Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    Assert.Equal(0, Garbage.Measure(Draw));
 
     void Draw() {
       frame.Clear();

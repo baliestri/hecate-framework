@@ -78,12 +78,10 @@ public sealed class ImageEffectsTests {
   [Fact]
   public void ChangingTheEffectsTakesNoMemory() {
     var frame = new RenderFrame();
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var index = 0; index < 100; index++) {
+    Assert.Equal(0, Garbage.Measure(index =>
+    {
       frame.AmbientOcclusion = AmbientOcclusion.Default with { Strength = index };
       frame.Bloom = index % 2 == 0 ? Bloom.Default : Bloom.Disabled;
-    }
-
-    Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }));
   }
 }

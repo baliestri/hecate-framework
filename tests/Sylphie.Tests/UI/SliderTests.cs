@@ -266,7 +266,7 @@ public sealed class SliderTests {
   public void AChangingValueCreatesNoGarbage() {
     Open();
     Down(120, 20);
-    Assert.Equal(0, TestLook.MeasureGarbage(index =>
+    Assert.Equal(0, Garbage.Measure(index =>
     {
       _stack.Input.BeginFrame();
       _stack.Input.MovePointer(new Vector2(20 + index * 4, 20), new Vector2(1920, 1080));

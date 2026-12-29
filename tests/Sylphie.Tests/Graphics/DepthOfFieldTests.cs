@@ -99,14 +99,12 @@ public sealed class DepthOfFieldTests {
   [Fact]
   public void ChangingItTakesNoMemory() {
     var frame = new RenderFrame();
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var index = 0; index < 100; index++) {
+    Assert.Equal(0, Garbage.Measure(index =>
+    {
       frame.DepthOfField = _focus with { Distance = index };
       _ = FocusUniforms.Create(frame);
       _ = frame.DepthOfField.GetBlur(Fog.GetFarthestDepth(frame.Projection));
-    }
-
-    Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }));
   }
 
   /// <summary>The sizes of the textures, for images of any size.</summary>

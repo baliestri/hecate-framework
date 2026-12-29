@@ -126,7 +126,7 @@ public sealed class VirtualKeyboardTests {
   public void AStillKeyboardCreatesNoGarbage() {
     Open(CreateField);
     Assert.True(IsShown());
-    Assert.Equal(0, TestLook.MeasureGarbage(_ => _stack.Draw(0.01f)));
+    Assert.Equal(0, Garbage.Measure(_ => _stack.Draw(0.01f)));
     Assert.True(IsShown());
   }
 

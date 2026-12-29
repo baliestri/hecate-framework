@@ -123,10 +123,10 @@ public sealed class LightGridTests {
     var random = new Random(7);
     var frames = Enumerable.Range(0, 20).Select(index => Scatter(random, 256 - index, 30)).ToArray();
     _grid.Build([.. Enumerable.Repeat(Lamp(Vector3.Zero, 100), 256)]); // The most that a grid can hold.
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    foreach (var lights in frames) _grid.Build(lights);
-
-    Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    Assert.Equal(0, Garbage.Measure(() =>
+    {
+      foreach (var lights in frames) _grid.Build(lights);
+    }));
   }
 
   private void AssertFindsWhatReaches(PointLight[] lights, Vector3 point) {

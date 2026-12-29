@@ -48,9 +48,7 @@ public sealed class ParticleExtractorTests {
   public void TakesNoMemoryAfterTheFirstFrames() {
     var emitter = Create(new ParticleEffect { Capacity = 5000, Burst = 5000, Lifetime = new FloatRange(9) });
     Extract();
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    Extract();
-    Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    Assert.Equal(0, Garbage.Measure(Extract));
 
     void Extract() {
       _frame.Clear();

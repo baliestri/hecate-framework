@@ -4,7 +4,6 @@
 using System.Numerics;
 using Sylphie.Engine;
 using Sylphie.Graphics;
-using Sylphie.Tests.UI;
 
 namespace Sylphie.Tests.Graphics;
 
@@ -166,7 +165,7 @@ public sealed class AirTests {
   public void PreparingTheAirTakesNoMemory() {
     var frame = new RenderFrame { Air = _air };
     var area = SceneArea.Create(SceneResolution.Window, 1600, 900);
-    Assert.Equal(0, TestLook.MeasureGarbage(_ => Prepare()));
+    Assert.Equal(0, Garbage.Measure(_ => Prepare()));
 
     void Prepare() {
       frame.Air = _air;
