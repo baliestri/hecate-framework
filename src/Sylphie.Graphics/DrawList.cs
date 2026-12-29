@@ -38,6 +38,15 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
   /// <summary>Number of cards to draw: first the solid ones, and then the transparent ones.</summary>
   internal int CardCount { get; private set; }
 
+  /// <summary>Box around the cards that cast or receive a shadow, which does not depend on the camera.</summary>
+  internal Bounds CardBounds { get; private set; }
+
+  /// <summary>Whether a card to draw has a mask, which the occlusion reads.</summary>
+  internal bool HasMasks { get; private set; }
+
+  /// <summary>Whether a card to draw casts a shadow.</summary>
+  internal bool HasCasters { get; private set; }
+
   /// <summary>Number of instances to draw.</summary>
   internal int Count { get; private set; }
 
@@ -53,6 +62,8 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
     _solid.Clear();
     _transparent.Clear();
     BillboardCount = CardCount = Count = 0;
+    CardBounds = Bounds.Empty;
+    HasMasks = HasCasters = false;
     foreach (var mesh in frame.MeshSpan) {
       var opaque = 0;
       var center = getBounds(mesh).Center;
@@ -156,8 +167,16 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
   }
 
   private void AddCard(in Billboard billboard, int index, in CardAxes standing, in Matrix4x4 view) {
+    // One that vanished still counts, as an instance does, so that the other shadows stay as they are.
+    if (billboard.CastsShadow ||
+        billboard.Lighting is BillboardLighting.Full) {
+      CardBounds = CardBounds.Union(CardPlane.GetBounds(billboard));
+    }
+
     if (!billboard.IsVisible) { return; }
 
+    HasMasks |= billboard.Cutoff > 0;
+    HasCasters |= billboard.CastsShadow;
     if (billboard.IsSolid) {
       _solid.Add(index, billboard.Image);
       return;

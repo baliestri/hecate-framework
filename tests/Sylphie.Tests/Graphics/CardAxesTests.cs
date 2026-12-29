@@ -60,6 +60,25 @@ public sealed class CardAxesTests {
     AssertNear(Vector3.UnitX, CardAxes.Stand(CardAxes.OfScreen(view)).Right);
   }
 
+  [Theory]
+  [InlineData(1, 1, 0, 0, 0, -1)]
+  [InlineData(0, 0.1f, 1, 1, 0, 0)]
+  [InlineData(0, 5, -1, -1, 0, 0)]
+  public void TurnsToTheSunAroundTheVertical(float x, float y, float z, float rightX, float rightY, float rightZ) {
+    var axes = CardAxes.TurnToSun(Vector3.Normalize(new Vector3(x, y, z)));
+    Assert.Equal(Vector3.UnitY, axes.Up);
+    AssertNear(new Vector3(rightX, rightY, rightZ), axes.Right);
+  }
+
+  [Theory]
+  [InlineData(1)]
+  [InlineData(-1)]
+  public void TheSunRightAboveStillGivesADirection(float y) {
+    var axes = CardAxes.TurnToSun(new Vector3(0, y, 0));
+    AssertNear(Vector3.UnitX, axes.Right);
+    Assert.Equal(Vector3.UnitY, axes.Up);
+  }
+
   [Fact]
   public void AFixedOneFollowsItsOrientation() {
     var still = CardAxes.Turn(Quaternion.Identity);

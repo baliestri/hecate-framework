@@ -58,8 +58,11 @@ public readonly record struct Billboard(Vector3 Position, Vector2 Size, Vector4 
   /// </summary>
   public float Cutoff { get; init; }
 
-  /// <summary>Whether it needs more than a particle does: a direction of its own, or a mask.</summary>
-  internal bool IsCard => Facing is not BillboardFacing.Camera || Cutoff > 0;
+  /// <summary>Whether the sun casts a shadow with the shape of the mask, which <see cref="Cutoff" /> must give.</summary>
+  public bool CastsShadow { get; init; }
+
+  /// <summary>Whether it needs more than a particle does: a direction of its own, a mask, or the light of the scene.</summary>
+  internal bool IsCard => Facing is not BillboardFacing.Camera || Cutoff > 0 || Lighting is BillboardLighting.Full;
 
   /// <summary>Whether it hides what is behind it.</summary>
   internal bool IsSolid => Cutoff > 0 && Color.W >= 1;

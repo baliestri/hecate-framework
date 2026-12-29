@@ -28,8 +28,9 @@ Eleven [modules](wiki/Modules.md), from the lowest to the highest:
   to the next, and mixes everything.
 - **`Sylphie.Particles`.** Fire, smoke, rain, and other effects described by data, with a simulation that repeats.
 - **`Sylphie.Platform`.** The window, its events, and the output of the sound, on SDL3.
-- **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, images that face the
-  camera, a sun with soft shadows, up to 256 point lights, ambient occlusion, bloom, and frame capture to PNG.
+- **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, images that stand in
+  the scene with its light and shadows, a sun with soft shadows, up to 256 point lights, ambient occlusion, bloom, and
+  frame capture to PNG.
 - **`Sylphie.UI`.** Screens composed from C# functions, text, and images, as rectangles that any renderer can draw.
 - **`Sylphie.Network`.** Binary messages over WebSocket, for servers and clients, with limits on size, queue, and
   silence.

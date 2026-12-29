@@ -42,8 +42,11 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         GeometryKind.TransparentDepth);
       Transparent = CreateGeometry("Scene.vert", "VSMain\0"u8, "Scene.frag", "PSMain\0"u8, GeometryKind.Transparent);
       Billboard = CreateBillboard();
-      Card = CreateCard(CardKind.Solid);
-      BlendedCard = CreateCard(CardKind.Blended);
+      Card = CreateCard("Card.vert", "VSMain\0"u8, "Card.frag", "PSMain\0"u8, CardKind.Solid);
+      BlendedCard = CreateCard("Card.vert", "VSMain\0"u8, "Card.frag", "PSMain\0"u8, CardKind.Blended);
+      CardShadow = CreateCard("CardShadow.vert", "VSShadow\0"u8, "CardShadow.frag", "PSShadow\0"u8, CardKind.Depth);
+      CardOcclusion = CreateCard("CardOcclusion.vert", "VSOcclusion\0"u8, "CardOcclusion.frag", "PSOcclusion\0"u8,
+        CardKind.Depth);
       Occlusion = CreateFullscreen("Occlusion.frag", "PSOcclusion\0"u8, 1, OCCLUSION_FORMAT);
       OcclusionBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, OCCLUSION_FORMAT);
       Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
@@ -86,6 +89,12 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   /// <summary>Same as <see cref="Card" />, for the ones that are blended and hide nothing.</summary>
   internal SDL_GPUGraphicsPipeline* BlendedCard { get; private set; }
 
+  /// <summary>Writes the masks to the shadow map, leaving out a part of the ones that vanish.</summary>
+  internal SDL_GPUGraphicsPipeline* CardShadow { get; private set; }
+
+  /// <summary>Writes the masks to what the occlusion reads, leaving out a part of the ones that vanish.</summary>
+  internal SDL_GPUGraphicsPipeline* CardOcclusion { get; private set; }
+
   internal SDL_GPUGraphicsPipeline* Occlusion { get; private set; }
   internal SDL_GPUGraphicsPipeline* OcclusionBlur { get; private set; }
   internal SDL_GPUGraphicsPipeline* Bright { get; private set; }
@@ -110,6 +119,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(Billboard);
     Release(Card);
     Release(BlendedCard);
+    Release(CardShadow);
+    Release(CardOcclusion);
     Release(Occlusion);
     Release(OcclusionBlur);
     Release(Bright);
@@ -120,7 +131,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(CaptureOverlay);
     Depth = Scene = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = null;
     Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = TransparentDepth = Transparent = Billboard = null;
-    Card = BlendedCard = null;
+    Card = BlendedCard = CardShadow = CardOcclusion = null;
   }
 
   private void Release(SDL_GPUGraphicsPipeline* pipeline) {
@@ -219,8 +230,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   }
 
   /// <summary>Pipeline for instanced <see cref="CardData" />, which are seen from both sides.</summary>
-  private SDL_GPUGraphicsPipeline* CreateCard(CardKind kind) {
-    const uint VALUES = 5;
+  private SDL_GPUGraphicsPipeline* CreateCard(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
+    ReadOnlySpan<byte> fragmentEntry, CardKind kind) {
+    const uint VALUES = 8;
+    var hasColor = kind is not CardKind.Depth;
     var buffer = new SDL_GPUVertexBufferDescription {
       slot = 0, pitch = (uint)sizeof(CardData), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
     };
@@ -242,7 +255,9 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       rasterizer_state = new SDL_GPURasterizerState {
         front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE, enable_depth_clip = true
       },
-      multisample_state = new SDL_GPUMultisampleState { sample_count = SAMPLES },
+      multisample_state = new SDL_GPUMultisampleState {
+        sample_count = hasColor ? SAMPLES : SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1
+      },
       depth_stencil_state = new SDL_GPUDepthStencilState {
         enable_depth_test = true, enable_depth_write = kind is not CardKind.Blended,
         compare_op = kind is CardKind.Blended
@@ -250,11 +265,12 @@ internal sealed unsafe class GpuPipelines : IDisposable {
           : SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS
       },
       target_info = new SDL_GPUGraphicsPipelineTargetInfo {
-        color_target_descriptions = &target, num_color_targets = 1, has_depth_stencil_target = true,
+        color_target_descriptions = &target, num_color_targets = hasColor ? 1u : 0, has_depth_stencil_target = true,
         depth_stencil_format = DEPTH_FORMAT
       }
     };
-    return Create(info, "Card.vert", "VSMain\0"u8, 1, "Card.frag", "PSMain\0"u8, 0, 1);
+    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, hasColor ? 1u : 0, hasColor ? 3u : 1,
+      hasColor ? 2u : 0);
   }
 
   /// <summary>Pipeline that covers the target with one triangle and reads the given number of textures.</summary>

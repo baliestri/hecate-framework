@@ -66,25 +66,26 @@ public sealed class RenderFrameTests {
   }
 
   [Theory]
-  [InlineData(0, false)]
-  [InlineData(0, true)]
-  [InlineData(0.5f, false)]
-  [InlineData(1, false)]
-  public void AcceptsMasks(float cutoff, bool isAdditive) {
+  [InlineData(0, false, false)]
+  [InlineData(0, true, false)]
+  [InlineData(0.5f, false, false)]
+  [InlineData(1, false, true)]
+  public void AcceptsMasks(float cutoff, bool isAdditive, bool castsShadow) {
     var frame = new RenderFrame();
-    frame.AddBillboard(Square() with { Cutoff = cutoff, IsAdditive = isAdditive });
+    frame.AddBillboard(Square() with { Cutoff = cutoff, IsAdditive = isAdditive, CastsShadow = castsShadow });
     Assert.Single(frame.Billboards.ToArray());
   }
 
   [Theory]
-  [InlineData(-0.1f, false)]
-  [InlineData(1.1f, false)]
-  [InlineData(float.NaN, false)]
-  [InlineData(0.5f, true)]
-  public void RefusesAMaskThatMakesNoSense(float cutoff, bool isAdditive) {
+  [InlineData(-0.1f, false, false)]
+  [InlineData(1.1f, false, false)]
+  [InlineData(float.NaN, false, false)]
+  [InlineData(0.5f, true, false)]
+  [InlineData(0, false, true)]
+  public void RefusesAMaskThatMakesNoSense(float cutoff, bool isAdditive, bool castsShadow) {
     var frame = new RenderFrame();
     Assert.Throws<ArgumentException>(() =>
-      frame.AddBillboard(Square() with { Cutoff = cutoff, IsAdditive = isAdditive }));
+      frame.AddBillboard(Square() with { Cutoff = cutoff, IsAdditive = isAdditive, CastsShadow = castsShadow }));
     Assert.Empty(frame.Billboards.ToArray());
   }
 

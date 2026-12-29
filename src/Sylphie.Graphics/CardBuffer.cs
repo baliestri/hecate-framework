@@ -19,11 +19,13 @@ internal sealed unsafe class CardBuffer(GpuDevice device) : IDisposable {
   /// <param name="command">Command that sends them.</param>
   /// <param name="frame">Frame that has them.</param>
   /// <param name="list">What <see cref="DrawList.Build" /> found in the same frame.</param>
-  internal void Upload(SDL_GPUCommandBuffer* command, RenderFrame frame, DrawList list) {
+  /// <param name="shadow">Area with shadows of the same frame.</param>
+  internal void Upload(SDL_GPUCommandBuffer* command, RenderFrame frame, DrawList list, in ShadowArea shadow) {
     if (list.CardCount == 0) { return; }
 
     var count = (uint)list.CardCount;
-    list.CopyCards(frame, CardView.Create(frame), new Span<CardData>(_buffer.Map(count), list.CardCount));
+    list.CopyCards(frame, CardView.Create(frame, shadow.Texel),
+      new Span<CardData>(_buffer.Map(count), list.CardCount));
     _buffer.Upload(command, count);
   }
 }

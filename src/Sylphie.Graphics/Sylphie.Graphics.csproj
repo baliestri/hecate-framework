@@ -28,6 +28,10 @@
     <Shader Include="Billboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="Card.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Card.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSMain" />
+    <Shader Include="CardShadow.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSShadow" />
+    <Shader Include="CardShadow.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSShadow" />
+    <Shader Include="CardOcclusion.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSOcclusion" />
+    <Shader Include="CardOcclusion.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSOcclusion" />
     <Shader Include="Post.vert" Source="Shaders/Post.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Occlusion.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSOcclusion" />
     <Shader Include="Bright.frag" Source="Shaders/Post.hlsl" Profile="ps_6_0" Entry="PSBright" />

@@ -88,8 +88,8 @@ public sealed class RenderFrame {
   ///   farthest to the closest.
   /// </summary>
   /// <exception cref="ArgumentException">
-  ///   The mask is not from zero to one, or is of a rectangle that adds its color, or the orientation of a fixed one
-  ///   is not a turn.
+  ///   The mask is not from zero to one, or is of a rectangle that adds its color, or there is a shadow without a mask,
+  ///   or the orientation of a fixed one is not a turn.
   /// </exception>
   public void AddBillboard(in Billboard billboard) {
     if (billboard.Cutoff is not (>= 0 and <= 1)) {
@@ -98,6 +98,10 @@ public sealed class RenderFrame {
 
     if (billboard is { Cutoff: > 0, IsAdditive: true }) {
       throw new ArgumentException("A billboard with a mask is solid, so it cannot add its color.", nameof(billboard));
+    }
+
+    if (billboard is { Cutoff: 0, CastsShadow: true }) {
+      throw new ArgumentException("A billboard needs a mask to cast a shadow.", nameof(billboard));
     }
 
     if (billboard.Facing is BillboardFacing.Fixed &&

@@ -12,5 +12,11 @@ public enum BillboardLighting {
   ///   The average of the two ambient colors of the frame, without the sun, the point lights, the shadows, or the
   ///   occlusion.
   /// </summary>
-  Ambient
+  Ambient,
+
+  /// <summary>
+  ///   The whole light of the scene, with its shadows. A <see cref="BillboardFacing.Fixed" /> one is lit as a mesh. The
+  ///   others turn with the camera, so they are lit as the flat ground under them, and by the point lights from any side.
+  /// </summary>
+  Full
 }

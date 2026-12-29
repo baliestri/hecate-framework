@@ -167,8 +167,8 @@ also a character, a plant, or a sign drawn as an image:
 ```csharp
 var plants = renderer.AddImage(ImageLoader.Load("plants.png"), ImageFilter.Nearest);
 frame.AddBillboard(new Billboard(new Vector3(2, 0, 1), new Vector2(1.5f, 1.8f), new Vector4(1, 1, 1, 1)) {
-  Image = plants, Pivot = new Vector2(0.5f, 0), Facing = BillboardFacing.Upright, Cutoff = 0.5f,
-  Lighting = BillboardLighting.Ambient
+  Image = plants, Pivot = new Vector2(0.5f, 0), Facing = BillboardFacing.Upright, Cutoff = 0.5f, CastsShadow = true,
+  Lighting = BillboardLighting.Full
 });
 ```
 
@@ -183,9 +183,10 @@ frame.AddBillboard(new Billboard(new Vector3(2, 0, 1), new Vector2(1.5f, 1.8f), 
 | `Image`            | Null       | An image of `AddImage`, or null for the color alone                               |
 | `Source`           | All of it  | Part of the image, from (0, 0) at the top left to (1, 1) at the bottom right      |
 | `Emission`         | 0          | Light of its own, which is added to the one that it receives; above 1, it glows   |
-| `Lighting`         | `Unlit`    | `Ambient` multiplies the color by the average of `AmbientSky` and `AmbientGround` |
+| `Lighting`         | `Unlit`    | [What lights it](#light-on-billboards)                                            |
 | `IsAdditive`       | False      | Whether it adds to what is behind it instead of covering it                       |
 | `Cutoff`           | 0          | Least alpha of the image that appears, or 0 without a [mask](#masks)              |
+| `CastsShadow`      | False      | Whether it casts the [shadow](#shadows-of-billboards) of its mask                 |
 
 - An opaque instance in front of a billboard hides it.
 - Billboards and [transparent](#transparency) instances share one order, from the farthest to the closest, by the
@@ -236,11 +237,38 @@ hides what is behind it, in any order, and two that cross each other show a clea
 | Above 0  | Between 0 and 1 | The same shape, blended in the order of what is [transparent](#transparency) |
 
 - The cutoff is only for the alpha of the image, and not for the opacity, so a character that vanishes keeps the shape.
-- While it vanishes, it does not hide the transparent things behind it.
+- While it vanishes, it does not hide the transparent things behind it. Its shadow and its ambient occlusion get weaker
+  with it, in the same steps as an instance.
 - Solid ones with the same image are drawn together, wherever they are.
 - The border has no smoothing, which suits pixel art. A soft border, such as the one of smoke, is for blending.
-- `AddBillboard` throws `ArgumentException` for a cutoff that is not from 0 to 1, for a mask with `IsAdditive`,
-  and for a `Fixed` one whose orientation is not a turn.
+- `AddBillboard` throws `ArgumentException` for a cutoff that is not from 0 to 1, for a mask with `IsAdditive`, for
+  `CastsShadow` without a mask, and for a `Fixed` one whose orientation is not a turn.
+
+### Light on billboards
+
+| `Lighting` | Takes                                                                  |
+| ---------- | ---------------------------------------------------------------------- |
+| `Unlit`    | Nothing: the color is what appears                                     |
+| `Ambient`  | The average of `AmbientSky` and `AmbientGround`                        |
+| `Full`     | That, the sun and its shadows, the point lights, and ambient occlusion |
+
+With `Full`, a `Fixed` one is lit as a mesh is, by the side that is seen. The others turn with the camera, so an angle
+would make them lighter in one view than in another. They take light without one:
+
+- The sun reaches them as it reaches flat ground, so early in the morning they are as dark as the ground around them.
+- A point light only gets weaker with the distance, whatever its side.
+- Each point takes the shadow at the same place of a rectangle that stands at the feet and faces the sun. The shadow of a
+  narrow wall covers only a part of a character, and it is the same part in every view.
+- Ambient occlusion is only for the ones with a mask.
+
+### Shadows of billboards
+
+- What turns with the camera casts its shadow as if it stood and faced the sun, so turning the camera changes nothing. The
+  shadow has the shape of the part of the image in `Source`, and gets shorter as the sun goes up, like the ones of the
+  meshes.
+- It can be the mirror of what is on the screen, because the sun sees the image from its own side.
+- With the sun right above, the shadow of what stands is only a line.
+- A `Fixed` one casts its own shadow. When its side is to the sun, it is a line too.
 
 ### Images
 
@@ -277,7 +305,8 @@ Several pictures can share one image, side by side, without any space between th
 The shadow map is a square of 4096 × 4096 texels seen from the sun. In every frame, the renderer places it over what the
 camera sees, so a scene can have any size and be anywhere, and a game sets nothing.
 
-- The area surrounds the part of the view between the lowest and the highest point of all the instances. With
+- The area surrounds the part of the view between the lowest and the highest point of all the instances, and of the
+  billboards that cast or take a shadow. With
   [`OrbitCamera`](Engine.md#camera) at its initial height and a scene 4 meters tall, that is about 40 meters, with 1 cm
   for each texel.
 - It follows the zoom: the closer the camera, the sharper the shadows. Moving or turning the camera keeps the edges of

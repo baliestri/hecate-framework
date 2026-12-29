@@ -29,6 +29,11 @@ internal readonly record struct CardAxes(Vector3 Right, Vector3 Up) {
     return new CardAxes(Normalize(right, Vector3.UnitX), Vector3.UnitY);
   }
 
+  /// <summary>Returns the axes of what stands and faces the sun. Right under it, any direction gives the same line.</summary>
+  /// <param name="sun">Vector from the scene to the sun.</param>
+  internal static CardAxes TurnToSun(Vector3 sun)
+    => new(Normalize(Vector3.Cross(Vector3.UnitY, sun), Vector3.UnitX), Vector3.UnitY);
+
   /// <summary>Returns the axes of a rectangle with an orientation of its own.</summary>
   internal static CardAxes Turn(Quaternion orientation) {
     var turn = Quaternion.Normalize(orientation);

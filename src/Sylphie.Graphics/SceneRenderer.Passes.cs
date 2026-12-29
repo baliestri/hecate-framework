@@ -18,17 +18,19 @@ public sealed unsafe partial class SceneRenderer {
     _billboards.Upload(command, frame, _instances.List);
     _lights.Upload(command, frame);
     _overlay.Upload(command, frame);
-    _cards.Upload(command, frame, _instances.List);
-    var shadow = ShadowArea.Create(frame.View, frame.Projection, frame.SunDirection, _meshes.GetBounds(frame),
-      SHADOW_SIZE);
+    var shadow = ShadowArea.Create(frame.View, frame.Projection, frame.SunDirection,
+      _meshes.GetBounds(frame).Union(_instances.List.CardBounds), SHADOW_SIZE);
+    _cards.Upload(command, frame, _instances.List, shadow);
     var camera = new CameraUniforms {
       ViewProjection = frame.View * frame.Projection, LightViewProjection = shadow.ViewProjection,
       Right = new Vector4(frame.View.M11, frame.View.M21, frame.View.M31, 0),
       Up = new Vector4(frame.View.M12, frame.View.M22, frame.View.M32, 0)
     };
     var lighting = LightingUniforms.Create(frame, width, height, SHADOW_SIZE, shadow, _lights.Grid);
-    DrawDepth(command, _shadow, shadow.ViewProjection, _pipelines!.ThinShadow);
-    DrawDepth(command, _targets.SampledDepth, camera.ViewProjection, _pipelines.ThinOcclusion);
+    DrawDepth(command, _shadow, shadow.ViewProjection, _pipelines!.ThinShadow, _pipelines.CardShadow,
+      _instances.List.HasCasters);
+    DrawDepth(command, _targets.SampledDepth, camera.ViewProjection, _pipelines.ThinOcclusion, _pipelines.CardOcclusion,
+      _instances.List.HasMasks);
     if (!Matrix4x4.Invert(frame.Projection, out var inverse)) {
       throw new ArgumentException("The projection cannot be inverted.", nameof(frame));
     }
@@ -45,11 +47,11 @@ public sealed unsafe partial class SceneRenderer {
   }
 
   /// <summary>
-  ///   Writes only the depth of the scene, seen through the given matrix. The pipeline is for what is transparent, and
-  ///   leaves out a part of it.
+  ///   Writes only the depth of the scene, seen through the given matrix. The pipelines are for instances that are
+  ///   transparent, of which they leave out a part, and for cards.
   /// </summary>
   private void DrawDepth(SDL_GPUCommandBuffer* command, SDL_GPUTexture* target, Matrix4x4 viewProjection,
-    SDL_GPUGraphicsPipeline* thin) {
+    SDL_GPUGraphicsPipeline* thin, SDL_GPUGraphicsPipeline* card, bool hasCards) {
     var camera = new CameraUniforms { ViewProjection = viewProjection };
     var depth = ClearedDepth(target, SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE);
     SDL3.SDL_PushGPUVertexUniformData(command, 0, (nint)(&camera), (uint)sizeof(CameraUniforms));
@@ -57,10 +59,12 @@ public sealed unsafe partial class SceneRenderer {
     try {
       BindPipeline(pass, _pipelines!.Depth);
       DrawInstances(pass, _instances.List.Opaque);
-      if (_instances.List.TransparentRuns.IsEmpty) { return; }
+      if (!_instances.List.TransparentRuns.IsEmpty) {
+        BindPipeline(pass, thin);
+        DrawInstances(pass, _instances.List.TransparentRuns);
+      }
 
-      BindPipeline(pass, thin);
-      DrawInstances(pass, _instances.List.TransparentRuns);
+      if (hasCards) { DrawMasks(pass, card); }
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
   }
@@ -120,29 +124,33 @@ public sealed unsafe partial class SceneRenderer {
   ///   surface appears. Billboards do not write theirs, so the ones that cross each other are all seen.
   /// </summary>
   private void DrawTransparent(SDL_GPURenderPass* pass) {
-    var hasLighting = _instances.List.SolidCards.IsEmpty;
-    bool? isCard = null;
-    foreach (var range in _instances.List.Transparent)
-      if (range.Mesh is { } id) {
-        // The image of a rectangle took the place of the shadow map.
-        if (!hasLighting) { BindLighting(pass); }
+    var isAfterBillboards = false;
+    var isAfterCards = false;
+    foreach (var range in _instances.List.Transparent) {
+      var isBillboard = range is { Mesh: null, IsCard: false };
+      // The image of the billboards took the place of the shadow map.
+      if (isAfterBillboards && !isBillboard) { BindLighting(pass); }
 
-        (hasLighting, isCard) = (true, null);
+      if (range.Mesh is { } id) {
         var mesh = Bind(pass, id);
         BindPipeline(pass, _pipelines!.TransparentDepth);
         DrawMesh(pass, mesh, range.First, 1);
         BindPipeline(pass, _pipelines.Transparent);
         DrawMesh(pass, mesh, range.First, 1);
       }
-      else {
-        if (isCard != range.IsCard) {
-          BindRectangles(pass, range.IsCard ? _pipelines!.BlendedCard : _pipelines!.Billboard,
-            range.IsCard ? _cards.Handle : _billboards.Handle);
-        }
+      else if (isBillboard) {
+        if (!isAfterBillboards) { BindRectangles(pass, _pipelines!.Billboard, _billboards.Handle); }
 
-        (hasLighting, isCard) = (false, range.IsCard);
-        DrawRectangles(pass, range.Image, range.First, range.Count);
+        DrawRectangles(pass, 0, range.Image, range.First, range.Count);
       }
+      else {
+        if (!isAfterCards) { BindRectangles(pass, _pipelines!.BlendedCard, _cards.Handle); }
+
+        DrawRectangles(pass, 2, range.Image, range.First, range.Count);
+      }
+
+      (isAfterBillboards, isAfterCards) = (isBillboard, range.IsCard);
+    }
   }
 
   /// <summary>Draws the cards that hide what is behind them. The depth decides, so they come in any order.</summary>
@@ -150,7 +158,16 @@ public sealed unsafe partial class SceneRenderer {
     if (_instances.List.SolidCards.IsEmpty) { return; }
 
     BindRectangles(pass, _pipelines!.Card, _cards.Handle);
-    foreach (var range in _instances.List.SolidCards) DrawRectangles(pass, range.Image, range.First, range.Count);
+    foreach (var range in _instances.List.SolidCards) DrawRectangles(pass, 2, range.Image, range.First, range.Count);
+  }
+
+  /// <summary>Writes the depth of the masks of the cards. The shader leaves out what has no place in the pass.</summary>
+  private void DrawMasks(SDL_GPURenderPass* pass, SDL_GPUGraphicsPipeline* pipeline) {
+    BindRectangles(pass, pipeline, _cards.Handle);
+    foreach (var range in _instances.List.SolidCards) DrawRectangles(pass, 0, range.Image, range.First, range.Count);
+
+    foreach (var range in _instances.List.Transparent)
+      if (range.IsCard) { DrawRectangles(pass, 0, range.Image, range.First, range.Count); }
   }
 
   private void BindRectangles(SDL_GPURenderPass* pass, SDL_GPUGraphicsPipeline* pipeline, SDL_GPUBuffer* rectangles) {
@@ -160,15 +177,16 @@ public sealed unsafe partial class SceneRenderer {
   }
 
   /// <param name="pass">Pass to draw in.</param>
+  /// <param name="slot">Where the shader reads the image.</param>
   /// <param name="id">Image that the rectangles share.</param>
   /// <param name="first">Place of the first one in the buffer.</param>
   /// <param name="count">How many there are.</param>
-  private void DrawRectangles(SDL_GPURenderPass* pass, ImageId? id, uint first, uint count) {
+  private void DrawRectangles(SDL_GPURenderPass* pass, uint slot, ImageId? id, uint first, uint count) {
     var image = _images!.Get(id);
     var binding = new SDL_GPUTextureSamplerBinding {
       texture = image.Texture, sampler = image.Filter is ImageFilter.Nearest ? _nearest : _linear
     };
-    SDL3.SDL_BindGPUFragmentSamplers(pass, 0, &binding, 1);
+    SDL3.SDL_BindGPUFragmentSamplers(pass, slot, &binding, 1);
     SDL3.SDL_DrawGPUPrimitives(pass, 6, count, 0, first);
     _device.Statistics.ImageChanges++;
     _device.Statistics.BillboardDraws++;

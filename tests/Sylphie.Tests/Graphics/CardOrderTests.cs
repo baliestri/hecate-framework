@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
+using Sylphie.Engine;
 using Sylphie.Graphics;
 
 namespace Sylphie.Tests.Graphics;
@@ -83,7 +84,7 @@ public sealed class CardOrderTests {
   [Fact]
   public void OneWithoutAMaskIsBlended() {
     _frame.AddBillboard(Mask(0, _a) with { Cutoff = 0, Facing = BillboardFacing.Fixed });
-    _frame.AddBillboard(Mask(1, _a) with { Cutoff = 0 });
+    _frame.AddBillboard(Mask(1, _a) with { Cutoff = 0, Lighting = BillboardLighting.Full });
     Build();
     Assert.Equal([new TransparentRange(null, _a, 0, 2, true)], _list.Transparent.ToArray());
     Assert.Empty(_list.SolidCards.ToArray());
@@ -103,6 +104,42 @@ public sealed class CardOrderTests {
     Assert.Equal([_b, _a, _b], _list.Transparent.ToArray().Select(range => range.Image));
   }
 
+  /// <summary>As with meshes, a shadow that vanishes must not change the others at the end.</summary>
+  [Fact]
+  public void WhatVanishedStillCountsForTheAreaWithShadows() {
+    _frame.AddBillboard(Mask(0, _a, 0) with { Position = new Vector3(0, 50, 0), CastsShadow = true });
+    Build();
+    Assert.Equal(50, _list.CardBounds.Center.Y);
+  }
+
+  [Fact]
+  public void OnlyWhatCastsOrTakesAShadowCountsForItsArea() {
+    _frame.AddBillboard(Particle(0, _a));
+    _frame.AddBillboard(Particle(0, _a) with { Facing = BillboardFacing.Upright });
+    _frame.AddBillboard(Mask(0, _a));
+    Build();
+    Assert.True(_list.CardBounds.IsEmpty);
+    _frame.AddBillboard(Particle(0, _a) with { Lighting = BillboardLighting.Full });
+    Build();
+    Assert.False(_list.CardBounds.IsEmpty);
+  }
+
+  /// <summary>Without any, the pass of the shadows or the one of the occlusion skips the cards.</summary>
+  [Theory]
+  [InlineData(0, false, 1, false, false)]
+  [InlineData(0.5f, false, 1, true, false)]
+  [InlineData(0.5f, true, 1, true, true)]
+  [InlineData(0.5f, true, 0.5f, true, true)]
+  [InlineData(0.5f, true, 0, false, false)]
+  public void KnowsWhichPassesHaveCards(float cutoff, bool castsShadow, float opacity, bool hasMasks, bool hasCasters) {
+    _frame.AddBillboard(Mask(0, _a, opacity) with { Cutoff = cutoff, CastsShadow = castsShadow });
+    Build();
+    Assert.Equal((hasMasks, hasCasters), (_list.HasMasks, _list.HasCasters));
+    _frame.Clear();
+    Build();
+    Assert.Equal((false, false), (_list.HasMasks, _list.HasCasters));
+  }
+
   [Fact]
   public void AFrameWithoutCardsHasNothingNew() {
     AddMesh(0);
@@ -110,6 +147,24 @@ public sealed class CardOrderTests {
     Build();
     Assert.Empty(_list.SolidCards.ToArray());
     Assert.Equal(0, _list.CardCount);
+    Assert.True(_list.CardBounds.IsEmpty);
+  }
+
+  [Fact]
+  public void TurningTheCameraMovesOnlyWhatIsSeen() {
+    var camera = new OrbitCamera();
+    _frame.AddBillboard(Mask(2, _a) with { CastsShadow = true, Lighting = BillboardLighting.Full });
+    _frame.View = camera.View;
+    var before = Build()[0];
+    var bounds = _list.CardBounds;
+    camera.Turn(1);
+    camera.Update(10);
+    _frame.View = camera.View;
+    var after = Build()[0];
+    Assert.NotEqual(before.Right, after.Right);
+    Assert.Equal((before.ShadowCorner, before.ShadowRight, before.ShadowUp),
+      (after.ShadowCorner, after.ShadowRight, after.ShadowUp));
+    Assert.Equal(bounds, _list.CardBounds);
   }
 
   [Fact]
@@ -133,7 +188,7 @@ public sealed class CardOrderTests {
         _frame.AddBillboard(Mask(index * 7919 % 1000, index % 3 == 0 ? _a : _b, index % 5 == 0 ? 0.5f : 1));
 
       _list.Build(_frame);
-      _list.CopyCards(_frame, CardView.Create(_frame), data);
+      _list.CopyCards(_frame, CardView.Create(_frame, 0.01f), data);
     }
   }
 
@@ -153,7 +208,7 @@ public sealed class CardOrderTests {
   private CardData[] Build() {
     _list.Build(_frame);
     var drawn = new CardData[_list.CardCount];
-    _list.CopyCards(_frame, CardView.Create(_frame), drawn);
+    _list.CopyCards(_frame, CardView.Create(_frame, 0.01f), drawn);
     return drawn;
   }
 }
