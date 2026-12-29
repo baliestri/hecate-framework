@@ -5,7 +5,7 @@ using SDL;
 
 namespace Sylphie.Graphics;
 
-/// <summary>Textures that follow the size of the image being drawn.</summary>
+/// <summary>Textures that follow the size of the scene.</summary>
 internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
   private const SDL_GPUTextureUsageFlags COLOR = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
   private const SDL_GPUTextureUsageFlags DEPTH = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
@@ -32,6 +32,12 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
   internal uint BloomWidth => Math.Max(1, _width / 2);
   internal uint BloomHeight => Math.Max(1, _height / 2);
 
+  /// <summary>
+  ///   The finished scene, before it is stretched to the window. It only exists after a frame whose scene has another size
+  ///   than the window.
+  /// </summary>
+  internal SDL_GPUTexture* Finished { get; private set; }
+
   public void Dispose() {
     Release(Color);
     Release(Depth);
@@ -41,14 +47,23 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
     Release(OcclusionScratch);
     Release(Bloom);
     Release(BloomScratch);
+    Release(Finished);
+    Finished = null;
     Color = Depth = Resolved = SampledDepth = Occlusion = OcclusionScratch = Bloom = BloomScratch = null;
     _width = _height = 0;
   }
 
-  internal void Resize(uint width, uint height) {
-    if (_width == width &&
-        _height == height) { return; }
+  /// <summary>Prepares the textures for a scene, and does nothing when it has the size of the last one.</summary>
+  internal void Resize(uint width, uint height, bool isStretched) {
+    if (_width != width ||
+        _height != height) { Create(width, height); }
 
+    if (isStretched && Finished is null) {
+      Finished = device.CreateTexture(width, height, FrameCapture.FORMAT, COLOR | SAMPLED);
+    }
+  }
+
+  private void Create(uint width, uint height) {
     Dispose();
     _width = width;
     _height = height;

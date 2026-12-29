@@ -1,7 +1,7 @@
 cbuffer Post : register(b0, space3) {
   row_major float4x4 Projection;
   row_major float4x4 InverseProjection;
-  float4 Texel; // xy: 1 / source size, zw: blur direction
+  float4 Texel; // xy: step of the blur, or the part of the source that the window shows, zw: blur direction
   float4 Settings; // x: occlusion radius, y: occlusion strength, z: bloom threshold, w: bloom strength
   float4 Filter; // xyz: what multiplies the colors
   float4 Grading; // x: contrast, y: saturation, where 1 changes nothing
@@ -65,6 +65,12 @@ float4 PSBlur(Fullscreen input) : SV_Target0 {
     color += Source.SampleLevel(SourceSampler, input.uv - offset, 0) * WEIGHTS[index];
   }
   return color;
+}
+
+// Stretches the finished scene to the window. The colors are already the ones of the screen, and mixing them as they are
+// makes an even line between what is bright and what is dark.
+float4 PSStretch(Fullscreen input) : SV_Target0 {
+  return float4(Source.SampleLevel(SourceSampler, input.uv * Texel.xy, 0).rgb, 1);
 }
 
 // Takes the linear colors of the scene to the ones of the screen.

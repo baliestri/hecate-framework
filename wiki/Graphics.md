@@ -98,6 +98,7 @@ the matrices, the colors, and the effects. It only forgets the meshes that the l
 | `AddOverlay`                       | A rectangle over the scene; [UI](UI.md) produces them                                            |
 | `AmbientOcclusion`, `Bloom`, `Fog` | [Effects of the image](#effects-of-the-image)                                                    |
 | `DepthOfField`, `ColorGrading`     | [Depth of field](#depth-of-field) and [color grading](#color-grading), also effects of the image |
+| `Resolution`                       | [Size](#resolution-of-the-scene) at which the scene is drawn, before it is stretched             |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
@@ -386,7 +387,8 @@ frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f)
   it.
 - **Memory:** the first frame that uses it creates textures of 51 MB at 1920 × 1080 and of 206 MB at 3840 × 2160, which
   took 9 and 13 ms of the CPU. They stay when the effect is turned off, for it to be turned on again at once, and are
-  released when the size changes while it is off.
+  released when the size changes while it is off. The size is the one of the [scene](#resolution-of-the-scene), so half of
+  it takes a quarter of the memory.
 
 Each pixel has one color and one blur, and not one for each thing that is seen through another, so what is transparent is
 an approximation:
@@ -427,16 +429,72 @@ frame.ColorGrading = new ColorGrading(Exposure: -1, Contrast: 0.15f, Saturation:
   its own: tone mapping uses another shader.
 - A value out of its limits, or `NaN`, throws `ArgumentOutOfRangeException` when it is set.
 
+## Resolution of the scene
+
+A scene can have fewer pixels than the window. It is drawn faster, and then stretched, while the overlay keeps the size
+of the window and its text stays sharp:
+
+```csharp
+frame.Resolution = SceneResolution.Window; // The one of a new frame.
+frame.Resolution = SceneResolution.FromScale(0.5f); // Half of the width and of the height.
+frame.Resolution = SceneResolution.FromHeight(360, ImageFilter.Nearest); // Large pixels.
+```
+
+![The same scene at half of the size, smooth on the left and with large pixels on the right, under sharp text](prototypes/effects/resolution.png)
+
+| `ImageFilter` | Size of the scene                               | Looks                                   |
+| ------------- | ----------------------------------------------- | --------------------------------------- |
+| `Linear`      | What was asked for                              | Smooth, a little blurred                |
+| `Nearest`     | The window divided by a whole number, see below | Squares, all of them with the same size |
+
+With `Nearest`, each pixel of the scene covers a whole number of pixels of the window. The number is rounded down, so
+the scene never has fewer pixels than what was asked for. With a height of 360:
+
+| Window      | Scene     | Each pixel covers |
+| ----------- | --------- | ----------------- |
+| 1920 × 1080 | 640 × 360 | 3 × 3             |
+| 1600 × 900  | 800 × 450 | 2 × 2             |
+| 3840 × 2160 | 640 × 360 | 6 × 6             |
+| 1601 × 901  | 801 × 451 | 2 × 2             |
+
+- **What is seen:** it is the same part of the world at any resolution, without bars or distortion. When the division is
+  not exact, as in the last line, the pixels at the right and at the bottom are cut by the edge of the window.
+- **Pointer:** every point of the world stays at the same place of the window. A game goes on giving the frame the
+  projection for the window, and [picking](Engine.md#picking) does not know the resolution.
+- **Limits:** a scale goes from above 0 to 1, a height starts at 1, and other values throw `ArgumentOutOfRangeException`.
+  The scene is never larger than the window. With `Nearest`, asking for more than half of the window gives the size of
+  the window.
+- **`GetSize`** returns the size of the scene for a window, such as to show it to the player.
+- **Changing it:** it can change in any frame, but the renderer then creates its textures again. It suits a menu, and not
+  a value that changes in every frame.
+- **Cost:** the size of the window has none. Any other one adds a draw over the whole window. The
+  [effects showcase](prototypes/effects/Home.md#resolution) has the time at some resolutions.
+
+The effects are drawn at the size of the scene, and look alike at any resolution:
+
+| Effect            | At a lower resolution                                                                               |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| Bloom             | The glow has about the same width in the window; below half of the size, it gets wider              |
+| Ambient occlusion | The same radius in meters, with softer edges                                                        |
+| Depth of field    | The same radius, because it is a part of the height                                                 |
+| Fog, grading      | The same                                                                                            |
+| Shadows           | The same map and the same [area](#the-area-with-shadows), because they do not follow the resolution |
+
+- Edges have MSAA before the stretching, so large pixels have colors in between at the edges of the meshes.
+- With large pixels, edges shimmer while the camera moves by less than one of them.
+
 ## Rendering
 
 - `Render` draws and presents. It returns false when there was nothing to show, such as with the window minimized.
   Nothing waits for VSync in that case, so the loop should pause by itself.
-- `Capture` draws outside the window, at any size, waits for the GPU, and writes a PNG file. The window may stay
+- `Capture` draws outside the window, at any size, which takes the place of the one of the window for the
+  [resolution](#resolution-of-the-scene). It waits for the GPU and writes a PNG file. The window may stay
   hidden behind others.
 - `Statistics` says what the last `Render` or `Capture` did: draws of each kind, changes of pipeline and of image, bytes
   sent to the GPU, and the time of the CPU.
 - Each frame goes through the shadow map of the sun, [ambient occlusion](#effects-of-the-image), the scene with 4× MSAA,
-  what is transparent in it, [depth of field](#depth-of-field), bloom, [color grading](#color-grading), and tone mapping. The overlay comes last and none of them changes its colors.
+  what is transparent in it, [depth of field](#depth-of-field), bloom, [color grading](#color-grading), and tone mapping. A scene that is smaller than the
+  window is then [stretched](#resolution-of-the-scene). The overlay comes last and none of them changes its colors.
 
 ### The area with shadows
 

@@ -68,12 +68,12 @@ public sealed class ImageEffectsTests {
   [Fact]
   public void GivesTheShadersTheValuesInTheirOrder() {
     var frame = new RenderFrame { AmbientOcclusion = new AmbientOcclusion(1, 2), Bloom = new Bloom(3, 4) };
-    Assert.Equal(new Vector4(1, 2, 3, 4), PostUniforms.Create(frame).Settings);
+    Assert.Equal(new Vector4(1, 2, 3, 4), PostUniforms.Create(frame, frame.Projection).Settings);
   }
 
   [Fact]
   public void RefusesAProjectionThatCannotBeInverted()
-    => Assert.Throws<ArgumentException>(() => PostUniforms.Create(new RenderFrame { Projection = default }));
+    => Assert.Throws<ArgumentException>(() => PostUniforms.Create(new RenderFrame(), default));
 
   [Fact]
   public void ChangingTheEffectsTakesNoMemory() {

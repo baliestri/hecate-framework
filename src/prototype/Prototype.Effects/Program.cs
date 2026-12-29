@@ -9,6 +9,7 @@ using Sylphie.Engine;
 using Sylphie.Graphics;
 using Sylphie.Input;
 using Sylphie.Platform;
+using Sylphie.UI;
 
 const float MOVE_SPEED = 10; // Meters per second.
 const double WARMUP_SECONDS = 2;
@@ -20,9 +21,11 @@ try {
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var stage = new EffectStage([.. Shapes.CreateAll().Select(renderer.AddMesh)],
     renderer.AddImage(Pictures.CreateScene()));
-  renderer.SetOverlayImage(Pictures.CreateOverlay());
+  var canvas = new Canvas(ShowcaseFont.Load());
+  renderer.SetOverlayImage(canvas.Font.Data.Image);
   var frame = new RenderFrame();
   var shown = options.Preset;
+  var resolution = options.Resolution;
   var camera = CreateCamera(options.Zoom);
   camera.Turn(options.Turns);
   camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
@@ -37,8 +40,8 @@ try {
 
   Console.WriteLine("1 to 5: scenes of occlusion, bloom, fog, focus, and colors. " +
                     "O, B, F, D, G: turn each effect on and off. " +
-                    "Z, X: make the effect of the scene weaker and stronger. Arrows: move. Q, E: turn. Wheel: zoom. " +
-                    "Escape: close.");
+                    "Z, X: make the effect of the scene weaker and stronger. R: change the resolution. " +
+                    "Arrows: move. Q, E: turn. Wheel: zoom. Escape: close.");
   var input = new InputState();
   var statistics = new FrameStatistics();
   if (options.BenchmarkSeconds is not null) { device.SetVerticalSync(false); }
@@ -56,7 +59,9 @@ try {
       if (measured > 0) { statistics.Add(Stopwatch.GetElapsedTime(previous, now)); }
 
       if (measured >= duration) {
-        Console.WriteLine(statistics);
+        var size = window.PixelSize;
+        var (width, height) = resolution.GetSize((int)size.X, (int)size.Y);
+        Console.WriteLine($"scene={width}x{height} {statistics}");
         return 0;
       }
     }
@@ -79,6 +84,8 @@ try {
     if (input.WasPressed(Key.D)) { mix.Toggle(ImageEffect.DepthOfField); }
 
     if (input.WasPressed(Key.G)) { mix.Toggle(ImageEffect.ColorGrading); }
+
+    if (input.WasPressed(Key.R)) { resolution = ResolutionPanel.GetNext(resolution); }
 
     if (input.WasPressed(Key.Q)) { camera.Turn(-1); }
 
@@ -109,7 +116,11 @@ try {
     frame.Projection = camera.GetProjection(size.X / size.Y);
     stage.Fill(frame, shown);
     mix.Fill(frame);
-    Markers.Fill(frame, mix, size);
+    frame.Resolution = resolution;
+    canvas.Begin(size);
+    Markers.Draw(canvas, mix);
+    ResolutionPanel.Draw(canvas, resolution);
+    CanvasExtractor.Extract(canvas, frame);
   }
 
   float GetAxis(Key negative, Key positive) {

@@ -3,7 +3,7 @@
 
 using System.Drawing;
 using System.Numerics;
-using Sylphie.Graphics;
+using Sylphie.UI;
 
 namespace Prototype.Effects;
 
@@ -21,22 +21,17 @@ public static class Markers {
   /// <summary>Opaque line that never changes, to see that no effect reaches the overlay.</summary>
   public static RectangleF Line => new(MARGIN, MARGIN, SIDE * _colors.Length + SPACE * (_colors.Length - 1), 6);
 
-  /// <summary>Adds the line and the squares to a frame.</summary>
-  /// <param name="frame">Frame to add to.</param>
+  /// <summary>Draws the line and the squares.</summary>
+  /// <param name="canvas">Canvas to draw on.</param>
   /// <param name="mix">Effects to show.</param>
-  /// <param name="screen">Width and height of the screen, in pixels.</param>
-  public static void Fill(RenderFrame frame, EffectMix mix, Vector2 screen) {
-    ArgumentNullException.ThrowIfNull(frame);
+  public static void Draw(Canvas canvas, EffectMix mix) {
+    ArgumentNullException.ThrowIfNull(canvas);
     ArgumentNullException.ThrowIfNull(mix);
-    Add(Line, new Vector4(0.5f, 0.75f, 0.65f, 1), 0, 0);
+    canvas.Fill(Line, new Vector4(0.5f, 0.75f, 0.65f, 1));
     foreach (var effect in Enum.GetValues<ImageEffect>()) {
-      var left = MARGIN + (int)effect * (SIDE + SPACE);
-      Add(new RectangleF(left, Line.Bottom + SPACE, SIDE, SIDE), _colors[(int)effect], 4, mix.IsOn(effect) ? 0 : 2);
-    }
-
-    void Add(RectangleF area, Vector4 color, float radius, float thickness) {
-      frame.AddOverlay(new OverlayQuad(area, new RectangleF(0, 0, 1, 1), color,
-        new RectangleF(0, 0, screen.X, screen.Y), radius, thickness));
+      var area = new RectangleF(MARGIN + (int)effect * (SIDE + SPACE), Line.Bottom + SPACE, SIDE, SIDE);
+      if (mix.IsOn(effect)) { canvas.Fill(area, _colors[(int)effect], 4); }
+      else { canvas.Outline(area, _colors[(int)effect], 2, 4); }
     }
   }
 }

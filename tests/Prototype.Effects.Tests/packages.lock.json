@@ -135,7 +135,8 @@
           "Sylphie.Engine": "[1.0.0, )",
           "Sylphie.Graphics": "[1.0.0, )",
           "Sylphie.Input": "[1.0.0, )",
-          "Sylphie.Platform": "[1.0.0, )"
+          "Sylphie.Platform": "[1.0.0, )",
+          "Sylphie.UI": "[1.0.0, )"
         }
       },
       "sylphie.assets": {

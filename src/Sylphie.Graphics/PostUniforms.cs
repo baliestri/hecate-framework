@@ -20,15 +20,17 @@ internal struct PostUniforms {
   /// <summary>Contrast and saturation, where one changes nothing.</summary>
   internal Vector4 Grading;
 
-  /// <exception cref="ArgumentException">The projection of the frame cannot be inverted.</exception>
-  internal static PostUniforms Create(RenderFrame frame)
-    => Matrix4x4.Invert(frame.Projection, out var inverse)
+  /// <param name="frame">Frame with the effects.</param>
+  /// <param name="projection">Projection with which the scene is drawn, which can differ from the one of the frame.</param>
+  /// <exception cref="ArgumentException">The projection cannot be inverted.</exception>
+  internal static PostUniforms Create(RenderFrame frame, in Matrix4x4 projection)
+    => Matrix4x4.Invert(projection, out var inverse)
       ? new PostUniforms {
-        Projection = frame.Projection, InverseProjection = inverse,
+        Projection = projection, InverseProjection = inverse,
         Settings = new Vector4(frame.AmbientOcclusion.Radius, frame.AmbientOcclusion.Strength, frame.Bloom.Threshold,
           frame.Bloom.Strength),
         Filter = new Vector4(frame.ColorGrading.GetFilter(), 0),
         Grading = new Vector4(1 + frame.ColorGrading.Contrast, 1 + frame.ColorGrading.Saturation, 0, 0)
       }
-      : throw new ArgumentException("The projection cannot be inverted.", nameof(frame));
+      : throw new ArgumentException("The projection cannot be inverted.", nameof(projection));
 }

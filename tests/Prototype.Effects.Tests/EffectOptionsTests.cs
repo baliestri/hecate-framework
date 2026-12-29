@@ -16,6 +16,7 @@ public sealed class EffectOptionsTests {
     Assert.Null(options.Fog);
     Assert.Null(options.DepthOfField);
     Assert.Null(options.ColorGrading);
+    Assert.Equal(SceneResolution.Window, options.Resolution);
   }
 
   [Fact]
@@ -44,6 +45,17 @@ public sealed class EffectOptionsTests {
     Assert.Equal(Fog.Disabled, options.Fog);
     Assert.Equal(DepthOfField.Disabled, options.DepthOfField);
     Assert.Equal(ColorGrading.Disabled, options.ColorGrading);
+  }
+
+  [Theory]
+  [InlineData("0.5", 0.5f, null, ImageFilter.Linear)]
+  [InlineData("0.25,nearest", 0.25f, null, ImageFilter.Nearest)]
+  [InlineData("1", 1f, null, ImageFilter.Linear)]
+  [InlineData("360p", null, 360, ImageFilter.Linear)]
+  [InlineData("360p,nearest", null, 360, ImageFilter.Nearest)]
+  public void ReadsTheResolution(string value, float? scale, int? height, ImageFilter filter) {
+    var resolution = EffectOptions.Parse(["--resolution", value]).Resolution;
+    Assert.Equal((scale, height, filter), (resolution.Scale, resolution.Height, resolution.Filter));
   }
 
   [Fact]
@@ -77,6 +89,13 @@ public sealed class EffectOptionsTests {
   [InlineData("--focus", "-1,2,1")]
   [InlineData("--focus", "40,-2,1")]
   [InlineData("--focus", "40,2,-1")]
+  [InlineData("--resolution", "0")]
+  [InlineData("--resolution", "1.5")]
+  [InlineData("--resolution", "0p")]
+  [InlineData("--resolution", "p")]
+  [InlineData("--resolution", "360")]
+  [InlineData("--resolution", "0.5,linear")]
+  [InlineData("--resolution", "0.5,nearest,1")]
   [InlineData("--grading", "1,0")]
   [InlineData("--grading", "11,0,0")]
   [InlineData("--grading", "0,1.1,0")]
