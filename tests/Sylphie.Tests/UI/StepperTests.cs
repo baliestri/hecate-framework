@@ -168,7 +168,7 @@ public sealed class StepperTests {
   public void CreatesNoGarbageWhileStill() {
     Open();
     _stack.Press(Key.Right);
-    Assert.Equal(0, TestLook.MeasureGarbage(_ => _stack.Draw(0.01f)));
+    Assert.Equal(0, Garbage.Measure(_ => _stack.Draw(0.01f)));
     Assert.Equal(14, _number.Value);
   }
 

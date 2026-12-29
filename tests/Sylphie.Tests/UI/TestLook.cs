@@ -60,17 +60,4 @@ internal static class TestLook {
   /// <summary>Returns what appears of the only rectangle with a color, or null when nothing does.</summary>
   internal static RectangleF? See(IEnumerable<UiQuad> quads, uint color)
     => Find(quads, color) is { } quad ? RectangleF.Intersect(quad.Area, quad.Clip) : null;
-
-  /// <summary>Returns the least garbage of a round, because the runtime itself allocates once in a while.</summary>
-  internal static long MeasureGarbage(Action<int> frame) {
-    var least = long.MaxValue;
-    for (var round = 0; round < 10; round++) {
-      var before = GC.GetAllocatedBytesForCurrentThread();
-      for (var index = 0; index < 50; index++) frame(index);
-
-      least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-    }
-
-    return least;
-  }
 }

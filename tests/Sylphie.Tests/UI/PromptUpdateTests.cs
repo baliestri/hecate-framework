@@ -194,7 +194,7 @@ public sealed class PromptUpdateTests : IDisposable {
       Compose.InputPrompt(TestPrompts.Copy), Compose.InputBindings(TestPrompts.Move, InputDevice.KeyboardAndMouse),
       Compose.InputBindings(TestPrompts.Turn, InputDevice.Gamepad)));
     var before = _test.Read();
-    Assert.Equal(0, TestLook.MeasureGarbage(_ => _test.Stack.Draw(0.01f)));
+    Assert.Equal(0, Garbage.Measure(_ => _test.Stack.Draw(0.01f)));
     Assert.Equal(before, _test.Read());
   }
 

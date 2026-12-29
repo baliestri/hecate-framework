@@ -4,7 +4,6 @@
 using System.Numerics;
 using Sylphie.Engine;
 using Sylphie.Graphics;
-using Sylphie.Tests.UI;
 
 namespace Sylphie.Tests.Graphics;
 
@@ -120,7 +119,7 @@ public sealed class FogTests {
   [Fact]
   public void AFrameWithEveryEffectTakesNoMemory() {
     var frame = new RenderFrame();
-    Assert.Equal(0, TestLook.MeasureGarbage(_ => Prepare()));
+    Assert.Equal(0, Garbage.Measure(_ => Prepare()));
 
     void Prepare() {
       frame.AmbientOcclusion = AmbientOcclusion.Default;

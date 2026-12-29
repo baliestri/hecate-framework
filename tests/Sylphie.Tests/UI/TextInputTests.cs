@@ -116,7 +116,7 @@ public sealed class TextInputTests {
     _text.Value = text;
     _stack.Open(CreateField, true);
     Assert.True(_stack.Screens.IsEditing);
-    Assert.Equal(0, TestLook.MeasureGarbage(_ => _stack.Draw(0.01f)));
+    Assert.Equal(0, Garbage.Measure(_ => _stack.Draw(0.01f)));
   }
 
   private void Type(string text)

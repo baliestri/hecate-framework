@@ -105,7 +105,7 @@ public sealed class ProgressTests {
     var signal = new Signal<float>(0);
     _stack.Open(() => Compose.Column(Compose.Progress(Bind.EachFrame(() => value), TestLook.Progress),
       Compose.Progress(Bind.OneWay(signal), TestLook.Progress)));
-    Assert.Equal(0, TestLook.MeasureGarbage(index =>
+    Assert.Equal(0, Garbage.Measure(index =>
     {
       signal.Value = value = index / 50f;
       _stack.Draw(0.01f);
