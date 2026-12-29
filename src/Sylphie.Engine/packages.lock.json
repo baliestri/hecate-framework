@@ -40,6 +40,9 @@
           "Sylphie.Core": "[1.0.0, )"
         }
       },
+      "sylphie.particles": {
+        "type": "Project"
+      },
       "sylphie.platform": {
         "type": "Project",
         "dependencies": {

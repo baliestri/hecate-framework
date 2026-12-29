@@ -161,7 +161,8 @@ transparent, and 3 ms when all of them are.
 
 ## Billboards
 
-A `Billboard` is a rectangle that always faces the camera. It suits smoke, fire, and signs over the scene:
+A `Billboard` is a rectangle that always faces the camera. It is what a [particle](Particles.md) looks like, but a frame
+takes any of them:
 
 ```csharp
 var smoke = renderer.AddImage(ImageLoader.Load("smoke.png"));

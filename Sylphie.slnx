@@ -19,6 +19,7 @@
     <Project Path="src/Sylphie.Graphics/Sylphie.Graphics.csproj" />
     <Project Path="src/Sylphie.Input/Sylphie.Input.csproj" />
     <Project Path="src/Sylphie.Network/Sylphie.Network.csproj" />
+    <Project Path="src/Sylphie.Particles/Sylphie.Particles.csproj" />
     <Project Path="src/Sylphie.Platform/Sylphie.Platform.csproj" />
     <Project Path="src/Sylphie.UI/Sylphie.UI.csproj" />
   </Folder>

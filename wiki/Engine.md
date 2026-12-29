@@ -55,6 +55,9 @@ Console.WriteLine(frame.GetInstances(new MeshId(0)).Length); // 1
   frame or set the camera and the lights, which belong to the game.
 - Create one extractor per World and keep it: it holds a prepared query.
 - `CanvasExtractor` copies the rectangles of a [canvas](UI.md#canvas) to the overlay of the frame.
+- `ParticleExtractor` adds one [billboard](Graphics.md#billboards) to the frame for each particle of an
+  [emitter](Particles.md#emitters). The image is an argument, because Particles does not know the renderer. The emitters
+  belong to the game, which updates them before.
 
 ## Camera
 
