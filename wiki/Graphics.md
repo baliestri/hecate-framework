@@ -97,6 +97,7 @@ the matrices, the colors, and the effects. It only forgets the meshes that the l
 | `AddBillboard`                     | A rectangle with an [image](#billboards), such as a character or a particle             |
 | `AddOverlay`                       | A rectangle over the scene; [UI](UI.md) produces them                                   |
 | `AmbientOcclusion`, `Bloom`, `Fog` | [Effects of the image](#effects-of-the-image)                                           |
+| `ColorGrading`                     | [Color grading](#color-grading), also an effect of the image                            |
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
@@ -319,8 +320,10 @@ The [effects showcase](prototypes/effects/Home.md) turns each one on and off, an
   around each place are looked at.
 - **Colors above 1:** emission and strong lights are what goes above the threshold. A threshold below 1 also takes what is
   only light, such as a white wall.
-- A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set.
-- Tone mapping is always on, and the overlay receives no effect.
+- **Order:** the fog is part of the scene. Then come the bloom, the color grading, and tone mapping,
+  which is always on. The overlay receives no effect.
+- A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set. Only [color grading](#color-grading) and
+  the start of the fog have negative values.
 
 ### Fog
 
@@ -354,6 +357,31 @@ frame.Fog = new Fog(new Vector3(0.35f, 0.42f, 0.5f), Density: 0.08f, Start: came
 - The projection must take the closest plane to 0 and the farthest one, which can be infinite, to 1, as the ones of
   `Matrix4x4` do. The renderer does not support a reversed depth.
 
+### Color grading
+
+Color grading changes the colors of the whole image, for a time of the day or a mood, without changing the lights:
+
+```csharp
+frame.ColorGrading = new ColorGrading(Exposure: -1, Contrast: 0.15f, Saturation: -0.2f,
+  Tint: LinearColor.FromRgb(0x86A8FF) with { W = 0.8f });
+```
+
+| Value        | From, to | Does                                                                                            |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------- |
+| `Exposure`   | -10, 10  | Multiplies the light by 2 for each unit: 1 is twice as much, and -1 is half                     |
+| `Tint`       | 0, 1     | Multiplies by a linear color; `W` says how much of it, and 0 is none                            |
+| `Contrast`   | -1, 1    | Takes the colors away from middle gray, which is 0.18, or closer to it; -1 leaves only the gray |
+| `Saturation` | -1, 1    | Takes the colors away from their gray or closer to it; -1 is black and white                    |
+
+- **Order:** it is the one of the table, over linear colors, after the bloom and before tone mapping. A color above 1 stays
+  above 1 until tone mapping, so an exposure of -1 shows what was too bright to be seen.
+- **Black** stays black with any exposure, tint, and saturation, because they only multiply. Only a negative contrast
+  makes it brighter.
+- **The threshold of the bloom** does not see the grading, so a darker image does not lose its glow.
+- **Turning off:** every value is 0, which is `Disabled`. The amounts can go there together without a jump. It has no pass of
+  its own: tone mapping uses another shader.
+- A value out of its limits, or `NaN`, throws `ArgumentOutOfRangeException` when it is set.
+
 ## Rendering
 
 - `Render` draws and presents. It returns false when there was nothing to show, such as with the window minimized.
@@ -363,7 +391,7 @@ frame.Fog = new Fog(new Vector3(0.35f, 0.42f, 0.5f), Density: 0.08f, Start: came
 - `Statistics` says what the last `Render` or `Capture` did: draws of each kind, changes of pipeline and of image, bytes
   sent to the GPU, and the time of the CPU.
 - Each frame goes through the shadow map of the sun, [ambient occlusion](#effects-of-the-image), the scene with 4× MSAA,
-  what is transparent in it, bloom, and tone mapping. The overlay comes last and none of them changes its colors.
+  what is transparent in it, bloom, [color grading](#color-grading), and tone mapping. The overlay comes last and none of them changes its colors.
 
 ### The area with shadows
 

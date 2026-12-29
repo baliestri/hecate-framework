@@ -55,6 +55,9 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       var windowFormat = SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window);
       Composite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2, windowFormat);
       CaptureComposite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2, FrameCapture.FORMAT);
+      GradedComposite = CreateFullscreen("GradedComposite.frag", "PSGradedComposite\0"u8, 2, windowFormat);
+      CaptureGradedComposite =
+        CreateFullscreen("GradedComposite.frag", "PSGradedComposite\0"u8, 2, FrameCapture.FORMAT);
       Overlay = CreateOverlay(windowFormat);
       CaptureOverlay = CreateOverlay(FrameCapture.FORMAT);
     }
@@ -111,6 +114,12 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   /// <summary>Same as <see cref="Composite" />, in the format of a captured image.</summary>
   internal SDL_GPUGraphicsPipeline* CaptureComposite { get; private set; }
 
+  /// <summary>Same as <see cref="Composite" />, for a frame that changes the colors.</summary>
+  internal SDL_GPUGraphicsPipeline* GradedComposite { get; private set; }
+
+  /// <summary>Same as <see cref="GradedComposite" />, in the format of a captured image.</summary>
+  internal SDL_GPUGraphicsPipeline* CaptureGradedComposite { get; private set; }
+
   internal SDL_GPUGraphicsPipeline* Overlay { get; private set; }
 
   /// <summary>Same as <see cref="Overlay" />, in the format of a captured image.</summary>
@@ -135,11 +144,13 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(BloomBlur);
     Release(Composite);
     Release(CaptureComposite);
+    Release(GradedComposite);
+    Release(CaptureGradedComposite);
     Release(Overlay);
     Release(CaptureOverlay);
     Depth = Scene = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = null;
     Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = TransparentDepth = Transparent = Billboard = null;
-    Card = BlendedCard = CardShadow = CardOcclusion = FoggyBillboard = null;
+    Card = BlendedCard = CardShadow = CardOcclusion = FoggyBillboard = GradedComposite = CaptureGradedComposite = null;
   }
 
   private void Release(SDL_GPUGraphicsPipeline* pipeline) {

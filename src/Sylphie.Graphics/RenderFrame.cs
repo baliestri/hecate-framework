@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
 
@@ -79,6 +80,23 @@ public sealed class RenderFrame {
         throw new ArgumentOutOfRangeException(nameof(value), value.Start, "The start of the fog is finite.");
       }
 
+      field = value;
+    }
+  }
+
+  /// <summary>Changes of the colors of the whole scene, but not of the overlay.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">A value is out of the limits that it has.</exception>
+  public ColorGrading ColorGrading {
+    get;
+    set
+    {
+      VerifyRange(value.Exposure, -ColorGrading.GREATEST_EXPOSURE, ColorGrading.GREATEST_EXPOSURE, nameof(value));
+      VerifyRange(value.Contrast, -1, 1, nameof(value));
+      VerifyRange(value.Saturation, -1, 1, nameof(value));
+      VerifyRange(value.Tint.X, 0, 1, nameof(value));
+      VerifyRange(value.Tint.Y, 0, 1, nameof(value));
+      VerifyRange(value.Tint.Z, 0, 1, nameof(value));
+      VerifyRange(value.Tint.W, 0, 1, nameof(value));
       field = value;
     }
   }
@@ -184,6 +202,14 @@ public sealed class RenderFrame {
   private static void VerifyAmount(float amount, string name) {
     if (amount is not (>= 0 and < float.PositiveInfinity)) {
       throw new ArgumentOutOfRangeException(name, amount, "The values of an effect are finite and not negative.");
+    }
+  }
+
+  private static void VerifyRange(float amount, float least, float most, string name) {
+    // NaN is not in any range.
+    if (!(amount >= least && amount <= most)) {
+      throw new ArgumentOutOfRangeException(name, amount,
+        string.Create(CultureInfo.InvariantCulture, $"This value of an effect goes from {least} to {most}."));
     }
   }
 }

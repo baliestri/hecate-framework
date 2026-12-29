@@ -35,7 +35,9 @@ public sealed unsafe partial class SceneRenderer {
     DrawScene(command, frame, camera, lighting);
     if (frame.Bloom.IsEnabled) { DrawBloom(command, post); }
 
-    var composite = isCapture ? _pipelines.CaptureComposite : _pipelines.Composite;
+    var composite = frame.ColorGrading.IsEnabled
+      ? isCapture ? _pipelines.CaptureGradedComposite : _pipelines.GradedComposite
+      : isCapture ? _pipelines.CaptureComposite : _pipelines.Composite;
     DrawFullscreen(command, composite, target, post, _targets.Resolved, _linear,
       frame.Bloom.IsEnabled ? _targets.Bloom : _noBloom);
     _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _linear, width, height);
