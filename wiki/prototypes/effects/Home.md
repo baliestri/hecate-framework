@@ -7,14 +7,14 @@ Nothing in the scenes moves, so all that changes is the effect.
 
 ![Boxes, trees, smoke, and glows that the fog covers more the farther they are](fog.png)
 
-| Preset      | Shows                                                                                         | Look at                                                                                 |
-| ----------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `occlusion` | Blocks with gaps in three sizes, stairs, walls, and a ball                                    | The corners and the contacts, which almost vanish without the effect                    |
-| `bloom`     | A line of balls, each one brighter than the one before it                                     | The ball where the glow starts, which changes with the threshold                        |
-| `fog`       | Boxes, glass, trees, smoke, and glows, in rings around an opaque box                          | What is farther, which is more covered, and how it is the same from the four sides      |
-| `focus`     | One of each kind of thing, twice before the focus and twice after it, on a floor with squares | The edges of what is closer and of what is sharp, and the sparks, which open into discs |
-| `air`       | A wall with gaps, trees, lanterns in the shade, low blocks, and towers taller than the air    | The beams between the shades, the glow of each lantern, and where the towers come out   |
-| `grading`   | Houses with lamps, a line of grays, and a line with every hue                                 | The black, which stays black, and the lamps, which stay bright                          |
+| Preset      | Shows                                                                                         | Look at                                                                                |
+| ----------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `occlusion` | Blocks with gaps in three sizes, stairs, walls, and a ball                                    | The corners and the contacts, which almost vanish without the effect                   |
+| `bloom`     | A line of balls, each one brighter than the one before it                                     | The ball where the glow starts, which changes with the threshold                       |
+| `fog`       | Boxes, glass, trees, smoke, and glows, in rings around an opaque box                          | What is farther, which is more covered, and how it is the same from the four sides     |
+| `focus`     | One of each kind of thing, twice before the focus and twice after it, on a floor with squares | The edges of what is closer and of what is sharp, and the floor through the tall glass |
+| `air`       | A wall with gaps, trees, lanterns in the shade, low blocks, and towers taller than the air    | The beams between the shades, the glow of each lantern, and where the towers come out  |
+| `grading`   | Houses with lamps, a line of grays, and a line with every hue                                 | The black, which stays black, and the lamps, which stay bright                         |
 
 ![The same scene with ambient occlusion and without it](occlusion.png)
 
@@ -28,6 +28,9 @@ behind appear through it.
 
 The floor of the focus shows how the blur grows with the distance. The two groups at each side of the screen are as far
 from the camera as the center, so they are sharp. The camera can turn, and each group then takes the place of another.
+
+Between the two lines of each group are a tall glass, a tall tree that is vanishing, and a glow. At the sides of the screen
+they are sharp, while the floor that is seen through them is far behind and as blurred as around them.
 
 ![The same street in the light of a day and in the blue of a night](grading.png)
 
@@ -62,6 +65,7 @@ was asked for. Its text and the squares stay sharp, because they do not belong t
 | Release what the effects of the scene before needed         | `isNewScene` in `Program.cs`                         |
 | Move the top of the air without a jump                      | `RaiseAir` in `EffectMix.cs`                         |
 | Choose a light that shows beams, and a shade for lanterns   | `FillAir` in `EffectStage.cs`                        |
+| Put something sharp and transparent over a blurred ground   | `AddTall` in `EffectStage.cs`                        |
 | Mix all that can be transparent                             | `AddTogether` in `EffectStage.cs`                    |
 | Draw an image in code, for a mask and for smoke             | `Pictures.cs`                                        |
 
@@ -126,18 +130,20 @@ program with exit code 1.
 and 99 of the time between frames, the size of the scene, and how many draws the last frame had. A large size makes the GPU, and not the CPU,
 what is measured. On a GeForce RTX 3060, with `--preset fog` at 3840 × 2160, the 50th percentile was:
 
-| Effects on        | Time    | More than without effects | Draws over the whole image |
-| ----------------- | ------- | ------------------------- | -------------------------- |
-| None              | 2.74 ms |                           | 1                          |
-| Ambient occlusion | 5.95 ms | 3.21 ms                   | 4                          |
-| Bloom             | 3.21 ms | 0.47 ms                   | 6                          |
-| Fog               | 2.75 ms | 0.01 ms                   | 1                          |
-| Depth of field    | 4.98 ms | 2.24 ms                   | 7                          |
-| Color grading     | 2.74 ms | 0.00 ms                   | 1                          |
-| All of them       | 8.99 ms | 6.26 ms                   | 15                         |
+| Effects on        | Time     | More than without effects | Draws over the whole image |
+| ----------------- | -------- | ------------------------- | -------------------------- |
+| None              | 2.71 ms  |                           | 1                          |
+| Ambient occlusion | 6.41 ms  | 3.70 ms                   | 4                          |
+| Bloom             | 3.20 ms  | 0.49 ms                   | 6                          |
+| Fog               | 2.74 ms  | 0.03 ms                   | 1                          |
+| Depth of field    | 7.47 ms  | 4.76 ms                   | 12                         |
+| Color grading     | 2.75 ms  | 0.04 ms                   | 1                          |
+| All of them       | 11.75 ms | 9.04 ms                   | 20                         |
 
 This is the time between frames, and not the one of the GPU alone. An effect that is off draws nothing. The
-fog has no pass that could be skipped, and the difference that it makes is as small as the one between two runs.
+fog has no pass that could be skipped, and the difference that it makes is as small as the one between two runs. The
+depth of field takes this much because the scene is full of things that are transparent, which it
+[blurs apart](../../Graphics.md#depth-of-field).
 
 #### Resolution
 
@@ -145,13 +151,12 @@ The same scene, in the same window of 3840 × 2160, with `--resolution`:
 
 | Resolution     | Scene       | Without effects | With all of them |
 | -------------- | ----------- | --------------- | ---------------- |
-| `1`            | 3840 × 2160 | 3.05 ms         | 9.55 ms          |
-| `0.75`         | 2880 × 1620 | 2.01 ms         | 5.49 ms          |
-| `0.5`          | 1920 × 1080 | 1.26 ms         | 2.72 ms          |
-| `360p,nearest` | 640 × 360   | 0.71 ms         | 0.88 ms          |
+| `1`            | 3840 × 2160 | 2.71 ms         | 11.75 ms         |
+| `0.75`         | 2880 × 1620 | 1.75 ms         | 6.55 ms          |
+| `0.5`          | 1920 × 1080 | 1.10 ms         | 2.99 ms          |
+| `360p,nearest` | 640 × 360   | 0.68 ms         | 0.97 ms          |
 
-These were measured on another day than the table above, so only compare the lines of each one. A resolution other than
-the one of the window has one more draw, which is in these times.
+A resolution other than the one of the window has one more draw, which is in these times.
 
 #### Light in the air
 

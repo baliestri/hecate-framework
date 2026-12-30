@@ -72,6 +72,34 @@ public sealed class EffectStageTests {
     }
   }
 
+  /// <summary>
+  ///   Things in the focus with a ground behind them that is out of it, which is where one blur for each pixel would show.
+  /// </summary>
+  [Theory]
+  [InlineData(0)]
+  [InlineData(1)]
+  [InlineData(2)]
+  [InlineData(3)]
+  public void WhatIsTransparentAndSharpHasABlurredGroundBehindIt(int turns) {
+    var frame = Fill(ImageEffect.DepthOfField);
+    new EffectMix(ImageEffect.DepthOfField, 40).Fill(frame);
+    var camera = CreateCamera(turns);
+    var glass = frame.GetInstances(new MeshId(0)).ToArray().Where(box => box.Tint.W < 1)
+      .Select(box => box.World.Translation + new Vector3(0, box.World.M22, 0));
+    Assert.Contains(glass, IsSharpOverABlurredGround);
+    var images = frame.Billboards.ToArray();
+    Assert.Contains(images, image => image is { Cutoff: > 0, Color.W: < 1 } &&
+                                     IsSharpOverABlurredGround(image.Position + new Vector3(0, image.Size.Y, 0)));
+    Assert.Contains(images, image => image.IsAdditive && IsSharpOverABlurredGround(image.Position));
+
+    // From the top of a thing, the ground is where the camera looks through it.
+    bool IsSharpOverABlurredGround(Vector3 top) {
+      var depth = -Vector3.Dot(top, camera.Direction);
+      var behind = top.Y / camera.Direction.Y;
+      return MathF.Abs(depth) < frame.DepthOfField.Range && depth + behind > frame.DepthOfField.Range + 2;
+    }
+  }
+
   [Fact]
   public void TheColorsGoFromGrayToEveryHue() {
     var boxes = Fill(ImageEffect.ColorGrading).GetInstances(new MeshId(0)).ToArray();
