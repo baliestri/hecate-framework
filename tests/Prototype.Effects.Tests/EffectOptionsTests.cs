@@ -17,6 +17,7 @@ public sealed class EffectOptionsTests {
     Assert.Null(options.DepthOfField);
     Assert.Null(options.ColorGrading);
     Assert.Null(options.Air);
+    Assert.Null(options.Table);
     Assert.Equal(SceneResolution.Window, options.Resolution);
   }
 
@@ -66,6 +67,19 @@ public sealed class EffectOptionsTests {
     => Assert.Equal(new ColorGrading(1, 0, 0.5f, Vector4.Zero),
       EffectOptions.Parse(["--grading", "1,0,0.5"]).ColorGrading);
 
+  [Fact]
+  public void ReadsTheColorTables() {
+    Assert.Equal(new TableChoice("dusk"), Read("dusk"));
+    Assert.Equal(new TableChoice("faded", "dusk", 0.25f), Read("faded,dusk,0.25"));
+    Assert.Equal(new TableChoice(@"C:\my looks\Night.CUBE"), Read(@"C:\my looks\Night.CUBE"));
+    Assert.Equal(new TableChoice("dusk", "night.cube", 1), Read("dusk,night.cube,1"));
+    Assert.Null(Read("off"));
+
+    static TableChoice? Read(string value) {
+      return EffectOptions.Parse(["--table", value]).Table;
+    }
+  }
+
   [Theory]
   [InlineData("occlusion", ImageEffect.Occlusion)]
   [InlineData("bloom", ImageEffect.Bloom)]
@@ -77,6 +91,13 @@ public sealed class EffectOptionsTests {
     => Assert.Equal(expected, EffectOptions.Parse(["--preset", value]).Preset);
 
   [Theory]
+  [InlineData("--table", "night")]
+  [InlineData("--table", "")]
+  [InlineData("--table", "look.png")]
+  [InlineData("--table", "dusk,faded")]
+  [InlineData("--table", "dusk,night,0.5")]
+  [InlineData("--table", "dusk,faded,1.1")]
+  [InlineData("--table", "dusk,faded,half")]
   [InlineData("--size", "1920")]
   [InlineData("--size", "0x1080")]
   [InlineData("--preset", "blur")]

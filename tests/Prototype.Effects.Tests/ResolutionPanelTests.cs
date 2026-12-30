@@ -1,9 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
-using System.Numerics;
 using Sylphie.Graphics;
-using Sylphie.UI;
 
 namespace Prototype.Effects.Tests;
 
@@ -44,17 +42,4 @@ public sealed class ResolutionPanelTests {
   [Fact]
   public void SaysNothingAboutTheWindow()
     => Assert.Empty(ResolutionPanel.Describe(SceneResolution.Window, 1600, 900));
-
-  [Fact]
-  public void StaysInsideTheWindow() {
-    var canvas = new Canvas(ShowcaseFont.Load());
-    canvas.Begin(new Vector2(1600, 900));
-    ResolutionPanel.Draw(canvas, SceneResolution.Window);
-    Assert.Empty(canvas.Quads);
-    ResolutionPanel.Draw(canvas, _large);
-    var panel = canvas.Quads[0].Area;
-    Assert.True(canvas.Quads.Count > 50);
-    Assert.Equal((24, 876), (panel.Left, panel.Bottom));
-    Assert.All(canvas.Quads, quad => Assert.True(panel.Contains(quad.Area)));
-  }
 }

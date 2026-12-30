@@ -38,6 +38,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Animations](../Assets.md#animations) from `.glb`                                          | [Animation](animation/Home.md) |
 | [Fonts](../Assets.md#fonts) from TrueType                                                  | [Interface](interface/Home.md) |
 | [Images](../Assets.md#images) from PNG                                                     | [Interface](interface/Home.md) |
+| [Color tables](../Assets.md#color-tables) from `.cube`, and made in code                   | [Effects](effects/Home.md)     |
 | [Sounds](../Assets.md#sounds) from WAV                                                     | [Audio](audio/Home.md)         |
 | [Music](../Assets.md#music) from OGG                                                       | [Audio](audio/Home.md)         |
 | Meshes as data, sent to the renderer                                                       | [Lighting](lighting/Home.md)   |
@@ -103,6 +104,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Light in the air](../Graphics.md#light-in-the-air), with the sun, lamps, and what is transparent         | [Effects](effects/Home.md)     |
 | [Depth of field](../Graphics.md#depth-of-field) on what is opaque, transparent, and added                 | [Effects](effects/Home.md)     |
 | [Color grading](../Graphics.md#color-grading), little by little and turned off                            | [Effects](effects/Home.md)     |
+| [Color tables](../Graphics.md#color-tables), little by little and from one to another                     | [Effects](effects/Home.md)     |
 | [Resolution](../Graphics.md#resolution-of-the-scene) of the scene, smooth and with large pixels           | [Effects](effects/Home.md)     |
 | [Releasing](../Graphics.md#rendering) the textures of the effects that another scene does not use         | [Effects](effects/Home.md)     |
 | [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent        | [Particles](particles/Home.md) |
