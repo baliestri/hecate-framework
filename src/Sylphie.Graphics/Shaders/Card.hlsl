@@ -139,6 +139,10 @@ FocusedColor PSFocused(CardOutput input, bool isFront : SV_IsFrontFace) {
   return AddBlur(PSMain(input, isFront), GetBlur(input.world, FocusPlane, FocusSettings));
 }
 
+LayeredColor PSLayered(CardOutput input, bool isFront : SV_IsFrontFace) {
+  return AddLayer(PSMain(input, isFront), GetBlur(input.world, FocusPlane, FocusSettings));
+}
+
 // Seen by the camera, for what the occlusion reads. Without a mask, it takes no place.
 MaskOutput VSOcclusion(CardInput input) {
   float2 corner = GetCorner(input.vertex);

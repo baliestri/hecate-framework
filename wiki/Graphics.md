@@ -317,7 +317,8 @@ The [effects showcase](prototypes/effects/Home.md) turns each one on and off, an
 
 - **Turning off:** `Disabled` is the same as the default value of the type. An effect with a strength of 0 is off, and so is
   an occlusion with a radius of 0. The renderer skips what an effect that is off would draw: the occlusion takes a pass
-  with the depth of the scene and 3 over the whole image, the bloom takes 5, and the depth of field takes 6.
+  with the depth of the scene and 3 over the whole image, the bloom takes 5, and the depth of field takes 6, or 11 when
+  something is transparent.
 - **Memory:** depth of field, the air, and a scene with another size than the window create their own textures in the first
   frame that uses them, and keep them for the next time. [`ReleaseUnusedTextures`](#rendering) releases them.
 - **Little by little:** the strength goes to 0 without a jump. The radius can show steps on the way, because few points
@@ -434,6 +435,9 @@ frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f)
   the same in any size. It never goes above 2%, which is 21 pixels at 1080p.
 - **With [`OrbitCamera`](Engine.md#camera)**, the target is always at `Distance`, and the blur goes with the camera, as the
   [fog](#fog) does. The sharp part is a band across the center of the screen.
+- **What is transparent** has the blur of its own distance, at any opacity, and so has what is seen through it. Sharp
+  glass over a blurred ground stays sharp, the ground stays blurred, and something closer that vanishes keeps its blur
+  until the end. This is also true for what adds its color.
 - **Edges:** what is closer spreads over what is behind it. What is farther never spreads over something sharp, and
   something sharp leaves no color around it.
 - **Changing it:** the strength goes to 0 and the distance goes from one place to another without a jump.
@@ -444,16 +448,22 @@ frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f)
   took 5 and 9 ms of the CPU. They stay when the effect is turned off, for it to be turned on again at once, and are
   released when the size changes while it is off. The size is the one of the [scene](#resolution-of-the-scene), so half of
   it takes a quarter of the memory. The effect also uses the textures of the bloom, which always exist.
+- **With something transparent** in the frame, it creates 63 MiB more at 1920 × 1080 and 253 MiB more at 3840 × 2160, and
+  the frame that does it takes about twice the time of the CPU. The GPU then takes from 0.3 to 0.6 ms more at
+  1920 × 1080, and from 1.5 to 2.3 ms more at 3840 × 2160, on a GeForce RTX 3060. A scene without anything transparent
+  pays nothing of it, and [`ReleaseUnusedTextures`](#rendering) also releases these textures alone.
 
-Each pixel has one color and one blur, and not one for each thing that is seen through another, so what is transparent is
-an approximation:
+The image has two layers, each one with one color and one blur in each pixel: what is opaque, and all that is transparent.
+The rest is an approximation:
 
-- **What is transparent** mixes its blur with the one behind it, as much as its opacity. Sharp glass over a blurred ground
-  is a little blurred, and the ground is a little sharper through it.
-- **What adds its color** counts as much as it shines. A strong glow in focus shows a sharper ground behind it.
-- **Something closer that vanishes** also gets sharper, while its opacity goes from about 30% to 0.
+- **Two transparent things in the same pixel** share one blur, which is between both, as much as the opacity of each one.
+  Where sharp glass is over distant smoke, the edge of the smoke is a little sharper and the one of the glass a little
+  softer.
+- **From opaque to transparent**, something out of focus changes a little at its edges when its opacity leaves 100%,
+  because it goes from one layer to the other. The rest of the way to 0 has no jump.
 - **Behind something closer**, the image has no color to show at the edge that became transparent, so the renderer takes
-  the ones around it. A background with many details can look a little different there.
+  the ones around it. A background with many details, or something sharp and transparent, can look a little different
+  there.
 - With no `Range` and a `Strength` near 1, the blur grows so fast that thin lines and dots can be seen at the edges of
   what crosses the focus.
 
@@ -547,7 +557,8 @@ The effects are drawn at the size of the scene, and look alike at any resolution
   [resolution](#resolution-of-the-scene). It waits for the GPU and writes a PNG file. The window may stay
   hidden behind others.
 - `ReleaseUnusedTextures` releases the textures that the last frame did not use, of the ones that only some frames need:
-  the ones of [depth of field](#depth-of-field), of the [air](#light-in-the-air), and of a scene with another
+  the ones of [depth of field](#depth-of-field), with the ones that only what is transparent needs apart, of the
+  [air](#light-in-the-air), and of a scene with another
   [size](#resolution-of-the-scene) than the window. Call it after a frame without an effect that will not come back soon,
   such as in another place of the game.
   - The next frame that needs them creates them again, which can take as long as the first time.

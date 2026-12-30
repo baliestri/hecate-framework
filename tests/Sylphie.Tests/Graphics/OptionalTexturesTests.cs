@@ -16,18 +16,18 @@ public sealed class OptionalTexturesTests {
 
   [Fact]
   public void EachOneIsNeededByItsOwnEffect() {
-    Assert.Equal(new OptionalTextures(true, false, false), Find(new RenderFrame { DepthOfField = _focus }));
-    Assert.Equal(new OptionalTextures(false, true, false), Find(new RenderFrame { Air = _air }));
-    Assert.Equal(new OptionalTextures(false, false, true),
+    Assert.Equal(new OptionalTextures(true, false, false, false), Find(new RenderFrame { DepthOfField = _focus }));
+    Assert.Equal(new OptionalTextures(false, false, true, false), Find(new RenderFrame { Air = _air }));
+    Assert.Equal(new OptionalTextures(false, false, false, true),
       Find(new RenderFrame { Resolution = SceneResolution.FromScale(0.5f) }));
   }
 
   [Fact]
   public void AFrameCanNeedAllOfThem()
-    => Assert.Equal(new OptionalTextures(true, true, true),
+    => Assert.Equal(new OptionalTextures(true, true, true, true),
       Find(new RenderFrame {
         DepthOfField = _focus, Air = _air, Resolution = SceneResolution.FromHeight(180, ImageFilter.Nearest)
-      }));
+      }, true));
 
   /// <summary>Values that are kept while the effect is off, and a resolution that gives the size of the window.</summary>
   [Fact]
@@ -38,6 +38,14 @@ public sealed class OptionalTexturesTests {
         Resolution = SceneResolution.FromHeight(2000)
       }));
 
-  private static OptionalTextures Find(RenderFrame frame)
-    => OptionalTextures.Create(frame, SceneArea.Create(frame.Resolution, 640, 360));
+  /// <summary>Something transparent only needs more with depth of field, and depth of field only with it.</summary>
+  [Fact]
+  public void WhatIsTransparentNeedsItsOwnOnlyWhenItIsBlurred() {
+    Assert.Equal(new OptionalTextures(true, true, false, false), Find(new RenderFrame { DepthOfField = _focus }, true));
+    Assert.Equal(default, Find(new RenderFrame(), true));
+    Assert.Equal(default, Find(new RenderFrame { DepthOfField = _focus with { Strength = 0 } }, true));
+  }
+
+  private static OptionalTextures Find(RenderFrame frame, bool hasTransparent = false)
+    => OptionalTextures.Create(frame, SceneArea.Create(frame.Resolution, 640, 360), hasTransparent);
 }

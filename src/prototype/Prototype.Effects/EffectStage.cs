@@ -149,23 +149,34 @@ public sealed class EffectStage {
       var turn = Matrix4x4.CreateRotationY(quarter * MathF.PI / 2);
       AddLine(frame, turn, 6.5f);
       AddLine(frame, turn, 12);
+      AddTall(frame, turn, 9.25f);
     }
+  }
+
+  /// <summary>
+  ///   Glass, a tree that is vanishing, and a glow, all of them so tall that the ground behind them is far from the focus.
+  /// </summary>
+  private void AddTall(RenderFrame frame, Matrix4x4 turn, float distance) {
+    AddMesh(frame, _box, Color(0x4FA3D8) with { W = 0.35f }, Beside(turn, distance, -1.4f), new Vector3(0.9f, 5, 0.9f));
+    AddTree(frame, Beside(turn, distance, 0.4f), 5, 0.4f);
+    AddGlow(frame, Beside(turn, distance, 2.6f) + new Vector3(0, 3.6f, 0), 2.4f);
   }
 
   /// <summary>One of each kind of thing, side by side in front of one of the four places of the camera.</summary>
   private void AddLine(RenderFrame frame, Matrix4x4 turn, float distance) {
-    AddBox(frame, 0xE07A4F, Beside(-2.2f), new Vector3(0.9f, 1.8f, 0.9f));
-    AddTree(frame, Beside(-1.1f), 2.2f, 1);
-    AddMesh(frame, _box, Color(0x4FA3D8) with { W = 0.5f }, Beside(0), new Vector3(0.9f, 1.8f, 0.9f));
-    AddTree(frame, Beside(1.1f), 2.2f, 0.5f);
-    AddSmoke(frame, Beside(2.2f) + new Vector3(0, 1.1f, 0), 1.8f);
+    AddBox(frame, 0xE07A4F, Beside(turn, distance, -2.2f), new Vector3(0.9f, 1.8f, 0.9f));
+    AddTree(frame, Beside(turn, distance, -1.1f), 2.2f, 1);
+    AddMesh(frame, _box, Color(0x4FA3D8) with { W = 0.5f }, Beside(turn, distance, 0), new Vector3(0.9f, 1.8f, 0.9f));
+    AddTree(frame, Beside(turn, distance, 1.1f), 2.2f, 0.5f);
+    AddSmoke(frame, Beside(turn, distance, 2.2f) + new Vector3(0, 1.1f, 0), 1.8f);
     for (var spark = 0; spark < 9; spark++)
-      AddGlow(frame, Beside(2.9f + spark % 3 * 0.25f) + new Vector3(0, 0.5f + spark * 0.15f, 0), 0.25f);
+      AddGlow(frame, Beside(turn, distance, 2.9f + spark % 3 * 0.25f) + new Vector3(0, 0.5f + spark * 0.15f, 0), 0.25f);
+  }
 
-    Vector3 Beside(float across) {
-      var toward = Vector3.Normalize(new Vector3(1, 0, 1));
-      return Vector3.Transform(toward * distance + new Vector3(toward.X, 0, -toward.Z) * across, turn);
-    }
+  /// <summary>Returns a point of the ground in front of one of the four places of the camera, and then across its view.</summary>
+  private static Vector3 Beside(Matrix4x4 turn, float distance, float across) {
+    var toward = Vector3.Normalize(new Vector3(1, 0, 1));
+    return Vector3.Transform(toward * distance + new Vector3(toward.X, 0, -toward.Z) * across, turn);
   }
 
   /// <summary>Houses in the light of a day, over a line of grays and one of hues, with lamps that are always on.</summary>

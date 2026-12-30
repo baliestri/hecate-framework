@@ -1,7 +1,7 @@
 // What the scene writes when the image has depth of field: its color, and how much each pixel is blurred.
 struct FocusedColor {
   float4 color : SV_Target0;
-  float4 blur : SV_Target1; // x: closer than the focus, y: farther, a: how much it covers what is behind
+  float4 blur : SV_Target1; // x: closer than the focus, y: farther
 };
 
 // Returns the radius of the blur of a point, where 1 is the greatest one: in X when it is closer than the focus, and in Y
@@ -14,12 +14,26 @@ float2 GetBlur(float3 world, float4 plane, float4 settings) {
   return distance < 0 ? float2(radius, 0) : float2(0, radius);
 }
 
-// Adds the blur to a color that is already multiplied by its opacity. What only adds its color has no alpha, so it takes
-// the place of the blur behind it as much as it shines.
+// What the transparent things write over it. Their blur starts from nothing, so it does not mix with the one behind them.
+struct LayeredColor {
+  float4 color : SV_Target0;
+  float4 blur : SV_Target1; // xy: the same, multiplied by the weight, z: weight, which is how much the blur counts
+};
+
+// Adds the blur to the color of something opaque.
 FocusedColor AddBlur(float4 color, float2 blur) {
-  float weight = saturate(max(color.a, max(color.r, max(color.g, color.b))));
   FocusedColor output;
   output.color = color;
-  output.blur = float4(blur * weight, 0, weight);
+  output.blur = float4(blur, 0, 1);
+  return output;
+}
+
+// Adds the blur to a color that is already multiplied by its opacity. What only adds its color has no alpha, so it counts
+// as much as it shines.
+LayeredColor AddLayer(float4 color, float2 blur) {
+  float weight = saturate(max(color.a, max(color.r, max(color.g, color.b))));
+  LayeredColor output;
+  output.color = color;
+  output.blur = float4(float3(blur, 1) * weight, weight);
   return output;
 }
