@@ -42,6 +42,13 @@ let
     '';
   };
 
+  # The site has its own packages, which pnpm installs from its lock file.
+  inSite = command: ''
+    cd site
+    pnpm install --frozen-lockfile
+    ${command}
+  '';
+
   task = description: exec: {
     inherit description;
     exec = "set -euo pipefail\n${exec}";
@@ -60,7 +67,9 @@ in
     pkgs.actionlint
     pkgs.directx-shader-compiler
     pkgs.git-cliff
+    pkgs.nodejs
     pkgs.oxfmt
+    pkgs.pnpm
     pkgs.ruff
     pkgs.shellcheck
     pkgs.shfmt
@@ -82,6 +91,22 @@ in
         commands.test
       ]
     );
+    "site:dev" = task "Serve the site with the wiki on disk, and reload it when the site changes" (
+      inSite "pnpm run dev"
+    );
+    "site:validate" =
+      task "Check, test, and build the site, with the wiki on disk and with the releases only" (inSite ''
+        pnpm run lint
+        pnpm run test
+        pnpm run build:working-tree
+        pnpm run typecheck
+        pnpm run build
+      '');
+    "site:preview" =
+      task "Build the site with the wiki on disk and serve the result, with the search" (inSite ''
+        pnpm run build:working-tree
+        pnpm run preview
+      '');
     "prototype:animation" = task "Open the animation showcase on Windows, from WSL" "./eng/run-showcase.sh animation";
     "prototype:authentication" = task "Run the tour of the authentication showcase" "dotnet run --project src/prototype/Prototype.Authentication";
     "prototype:audio" = task "Open the audio showcase on Windows, from WSL" "./eng/run-showcase.sh audio";
