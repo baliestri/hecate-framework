@@ -17,13 +17,12 @@ public sealed unsafe partial class GpuDevice {
     return texture is not null ? texture : throw SdlException.FromLastError("SDL_CreateGPUTexture");
   }
 
-  /// <summary>Creates a texture with depth, which a compute shader fills and the others read.</summary>
-  internal SDL_GPUTexture* CreateVolume(uint width, uint height, uint depth, SDL_GPUTextureFormat format) {
+  /// <summary>Creates a texture with depth.</summary>
+  internal SDL_GPUTexture* CreateVolume(uint width, uint height, uint depth, SDL_GPUTextureFormat format,
+    SDL_GPUTextureUsageFlags usage) {
     var info = new SDL_GPUTextureCreateInfo {
-      type = SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_3D, format = format,
-      usage = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER |
-              SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE,
-      width = width, height = height, layer_count_or_depth = depth, num_levels = 1,
+      type = SDL_GPUTextureType.SDL_GPU_TEXTURETYPE_3D, format = format, usage = usage, width = width, height = height,
+      layer_count_or_depth = depth, num_levels = 1,
       sample_count = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1
     };
     var texture = SDL3.SDL_CreateGPUTexture(Handle, &info);
@@ -34,26 +33,38 @@ public sealed unsafe partial class GpuDevice {
   internal SDL_GPUTexture* CreateImage(uint width, uint height, ReadOnlySpan<byte> pixels,
     SDL_GPUTextureFormat format) {
     var image = CreateTexture(width, height, format, SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    Fill(image, width, height, 1, pixels);
+    return image;
+  }
+
+  /// <summary>Creates a texture with the same number of texels on its three sides, and sends them.</summary>
+  internal SDL_GPUTexture* CreateCube(uint size, ReadOnlySpan<byte> texels, SDL_GPUTextureFormat format) {
+    var cube = CreateVolume(size, size, size, format, SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    Fill(cube, size, size, size, texels);
+    return cube;
+  }
+
+  /// <summary>Sends the content of a whole new texture, which is released when this fails.</summary>
+  private void Fill(SDL_GPUTexture* texture, uint width, uint height, uint depth, ReadOnlySpan<byte> content) {
     SDL_GPUTransferBuffer* transfer = null;
     try {
-      transfer = CreateTransferBuffer((uint)pixels.Length,
+      transfer = CreateTransferBuffer((uint)content.Length,
         SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD);
       var mapped = SDL3.SDL_MapGPUTransferBuffer(Handle, transfer, false);
       if (mapped == 0) { throw SdlException.FromLastError("SDL_MapGPUTransferBuffer"); }
 
-      pixels.CopyTo(new Span<byte>((void*)mapped, pixels.Length));
+      content.CopyTo(new Span<byte>((void*)mapped, content.Length));
       SDL3.SDL_UnmapGPUTransferBuffer(Handle, transfer);
       var command = AcquireCommand();
       var pass = SDL3.SDL_BeginGPUCopyPass(command);
       var source = new SDL_GPUTextureTransferInfo { transfer_buffer = transfer };
-      var destination = new SDL_GPUTextureRegion { texture = image, w = width, h = height, d = 1 };
+      var destination = new SDL_GPUTextureRegion { texture = texture, w = width, h = height, d = depth };
       SDL3.SDL_UploadToGPUTexture(pass, &source, &destination, false);
       SDL3.SDL_EndGPUCopyPass(pass);
       Submit(command);
-      return image;
     }
     catch {
-      SDL3.SDL_ReleaseGPUTexture(Handle, image);
+      SDL3.SDL_ReleaseGPUTexture(Handle, texture);
       throw;
     }
     finally {

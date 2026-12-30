@@ -196,7 +196,7 @@ public sealed class EffectStage {
       var place = across * ((index - 1) * 4.2f) - toward * 1.5f;
       AddBox(frame, 0xE9DCC3, place, new Vector3(2.2f, 2, 2.2f));
       AddBox(frame, _hues[index * 2], place + new Vector3(0, 2, 0), new Vector3(2.6f, 0.5f, 2.6f));
-      AddTree(frame, place + across * 2.1f, 2.4f, 1);
+      AddTree(frame, place + across * 2.1f - toward, 2.4f, 1);
       AddLamp(frame, place + toward * 2.1f + new Vector3(0, 0.9f, 0));
     }
   }

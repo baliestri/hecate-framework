@@ -141,6 +141,23 @@ public sealed class RenderFrame {
     }
   }
 
+  /// <summary>Tables that change the colors of the finished scene, but not of the overlay.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">A value is not from 0 to 1.</exception>
+  /// <exception cref="ArgumentException">It blends with a next table, and there is none.</exception>
+  public ColorLookup ColorLookup {
+    get;
+    set
+    {
+      VerifyRange(value.Amount, 0, 1, nameof(value));
+      VerifyRange(value.Blend, 0, 1, nameof(value));
+      if (value is { Next: null, Blend: > 0 }) {
+        throw new ArgumentException("There is no next color table to blend with.", nameof(value));
+      }
+
+      field = value;
+    }
+  }
+
   /// <summary>Point lights of this frame.</summary>
   public IReadOnlyList<PointLight> Lights => _lights;
 

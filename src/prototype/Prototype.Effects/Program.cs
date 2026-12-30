@@ -22,6 +22,7 @@ try {
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var stage = new EffectStage([.. Shapes.CreateAll().Select(renderer.AddMesh)],
     renderer.AddImage(Pictures.CreateScene()));
+  var tables = LoadTables();
   var canvas = new Canvas(ShowcaseFont.Load());
   renderer.SetOverlayImage(canvas.Font.Data.Image);
   var frame = new RenderFrame();
@@ -32,6 +33,7 @@ try {
   camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
   var mix = new EffectMix(shown, camera.Distance, options.AmbientOcclusion, options.Bloom, options.Fog,
     options.DepthOfField, options.ColorGrading, options.Air);
+  var table = new TableCycle(tables, options.Table);
 
   if (options.Capture is { } path) {
     PrepareFrame(new Vector2(options.Width, options.Height));
@@ -42,7 +44,8 @@ try {
   Console.WriteLine("1 to 6: scenes of occlusion, bloom, fog, focus, colors, and air. " +
                     "O, B, F, D, G, L: turn each effect on and off. " +
                     "Z, X: make the effect of the scene weaker and stronger. R: change the resolution. " +
-                    "C, V: lower and raise the air. S, P: turn the sun and the lanterns of its scene on and off. " +
+                    "T: go to the next color table. C, V: lower and raise the air. " +
+                    "S, P: turn the sun and the lanterns of its scene on and off. " +
                     "Arrows: move. Q, E: turn. Wheel: zoom. Escape: close.");
   var input = new InputState();
   var statistics = new FrameStatistics();
@@ -76,6 +79,7 @@ try {
         shown = effect;
         camera = CreateCamera(0);
         mix = new EffectMix(shown, camera.Distance);
+        table = new TableCycle(tables);
         isNewScene = true;
       }
 
@@ -88,6 +92,8 @@ try {
     if (input.WasPressed(Key.D)) { mix.Toggle(ImageEffect.DepthOfField); }
 
     if (input.WasPressed(Key.G)) { mix.Toggle(ImageEffect.ColorGrading); }
+
+    if (input.WasPressed(Key.T)) { table.Advance(); }
 
     if (input.WasPressed(Key.L)) { mix.Toggle(ImageEffect.Air); }
 
@@ -102,6 +108,7 @@ try {
     if (input.WasPressed(Key.E)) { camera.Turn(1); }
 
     mix.Strengthen(shown, GetAxis(Key.Z, Key.X) * seconds);
+    table.Update(seconds);
     mix.RaiseAir(GetAxis(Key.C, Key.V) * AIR_SPEED * seconds);
     var away = Vector3.Cross(Vector3.UnitY, camera.Right);
     camera.Target += (camera.Right * GetAxis(Key.Left, Key.Right) + away * GetAxis(Key.Down, Key.Up)) *
@@ -119,6 +126,16 @@ try {
     statistics.Last = renderer.Statistics;
   }
 
+  // The tables of the showcase, and then the files of the command line.
+  (string Name, ColorTableId Table)[] LoadTables() {
+    string?[] asked = [options.Table?.First, options.Table?.Second];
+    return [
+      .. Looks.Names.Select(name => (name, renderer.AddColorTable(Looks.Create(name)))),
+      .. asked.OfType<string>().Except(Looks.Names, StringComparer.Ordinal).Select(file
+        => (file, renderer.AddColorTable(ColorTableLoader.Load(file))))
+    ];
+  }
+
   OrbitCamera CreateCamera(float zoom) {
     var created = new OrbitCamera { Target = new Vector3(0, 1, 0) };
     created.Zoom(EffectStage.GetDefaultZoom(shown) + zoom);
@@ -132,10 +149,11 @@ try {
     frame.Projection = camera.GetProjection(size.X / size.Y);
     stage.Fill(frame, shown);
     mix.Fill(frame);
+    frame.ColorLookup = table.GetLookup();
     frame.Resolution = resolution;
     canvas.Begin(size);
     Markers.Draw(canvas, mix);
-    ResolutionPanel.Draw(canvas, resolution);
+    TextPanel.Draw(canvas, [.. ResolutionPanel.Describe(resolution, (int)size.X, (int)size.Y), .. table.Describe()]);
     CanvasExtractor.Extract(canvas, frame);
   }
 

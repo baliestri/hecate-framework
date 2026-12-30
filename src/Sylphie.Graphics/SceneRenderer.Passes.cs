@@ -50,21 +50,17 @@ public sealed unsafe partial class SceneRenderer {
 
     if (frame.Bloom.IsEnabled) { DrawBloom(command, post, scene, area.Scale); }
 
+    var final = _pipelines.GetFinal(isCapture);
     // A scene to stretch has the format of a capture.
-    var composite = frame.ColorGrading.IsEnabled
-      ? isCapture || area.IsStretched ? _pipelines.CaptureGradedComposite : _pipelines.GradedComposite
-      : isCapture || area.IsStretched
-        ? _pipelines.CaptureComposite
-        : _pipelines.Composite;
-    DrawFullscreen(command, composite, area.IsStretched ? _targets.Finished : target, post, scene, _linear,
-      frame.Bloom.IsEnabled ? _targets.Bloom : _noBloom);
+    DrawComposite(command, frame, area.IsStretched ? _targets.Finished : target, post, scene,
+      area.IsStretched ? _pipelines.GetFinal(true) : final);
     if (area.IsStretched) {
       post.Texel = new Vector4(area.Shown, 0, 0);
-      DrawFullscreen(command, isCapture ? _pipelines.CaptureStretch : _pipelines.Stretch, target, post,
+      DrawFullscreen(command, final.Stretch, target, post,
         _targets.Finished, frame.Resolution.Filter is ImageFilter.Nearest ? _nearest : _linear);
     }
 
-    _overlay.Draw(command, isCapture ? _pipelines.CaptureOverlay : _pipelines.Overlay, target, _linear, width, height);
+    _overlay.Draw(command, final.Overlay, target, _linear, width, height);
     _device.Statistics.Recording = Stopwatch.GetElapsedTime(start);
     Statistics = _device.Statistics;
     _used = used;
@@ -218,6 +214,29 @@ public sealed unsafe partial class SceneRenderer {
     for (var repeat = 0; repeat < 2; repeat++)
       Blur(command, _pipelines.BloomBlur, _targets.Bloom, _targets.BloomScratch, post, _targets.BloomWidth,
         _targets.BloomHeight, scale);
+  }
+
+  /// <summary>Joins the scene and its glow, and takes the colors to the ones of the screen.</summary>
+  /// <param name="command">Where to record it.</param>
+  /// <param name="frame">What to draw.</param>
+  /// <param name="target">Where to draw it.</param>
+  /// <param name="post">Values of the effects.</param>
+  /// <param name="scene">What the glow is added to.</param>
+  /// <param name="pipelines">The ones for the format of the target.</param>
+  private void DrawComposite(SDL_GPUCommandBuffer* command, RenderFrame frame, SDL_GPUTexture* target,
+    PostUniforms post, SDL_GPUTexture* scene, FinalPipelines pipelines) {
+    var bloom = frame.Bloom.IsEnabled ? _targets.Bloom : _noBloom;
+    if (frame.ColorLookup.IsEnabled) {
+      var (first, second) = frame.ColorLookup.GetSeen();
+      SDL3.SDL_PushGPUFragmentUniformData(command, 0, (nint)(&post), (uint)sizeof(PostUniforms));
+      // The shader does not read the second place when it has no table of its own.
+      DrawEffect(command, pipelines.TabledComposite, target,
+        [Read(scene), Read(bloom), Read(_colorTables!.Get(first)), Read(_colorTables.Get(second ?? first))]);
+      return;
+    }
+
+    DrawFullscreen(command, frame.ColorGrading.IsEnabled ? pipelines.GradedComposite : pipelines.Composite, target,
+      post, scene, _linear, bloom);
   }
 
   /// <summary>Blurs what is out of focus, from the resolved scene to another texture of the same size.</summary>

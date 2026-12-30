@@ -1,7 +1,7 @@
 # Assets
 
 `Sylphie.Assets` reads files into plain data: models and animations from binary glTF, fonts from TrueType, images
-from PNG, sounds from WAV, and music from OGG. It does not know the GPU or the sound card, so the same files can be
+from PNG, color tables from `.cube`, sounds from WAV, and music from OGG. It does not know the GPU or the sound card, so the same files can be
 checked by tests.
 
 ## Example
@@ -126,6 +126,22 @@ the set lets other work run between two files, but each file is still decoded at
 
 `ImageLoader.Load` returns an `ImageData`, with the red, green, blue, and alpha of each pixel. The colors are already
 multiplied by the alpha, so an image has no dark outline when it is stretched. Fonts use the same format.
+
+## Color tables
+
+`ColorTableLoader.Load` returns a `ColorTableData`, which says the final color for each color of an image. The renderer
+uses it to [change the colors of the scene](Graphics.md#color-tables). DaVinci Resolve, Photoshop, and other editors
+write these `.cube` files.
+
+- The table has three dimensions, with 2 to 65 steps on each side. Files with 17, 33, and 65 are the usual ones.
+- It is for colors from 0 to 1. A `DOMAIN_MIN`, `DOMAIN_MAX`, or `LUT_3D_INPUT_RANGE` with other limits is refused.
+- The file does not say for which kind of color it was made. Export it for sRGB, and not for a logarithmic or HDR one,
+  which would give wrong colors without an error.
+- The message of an error has the number of the line, such as `Line 12: a color is three numbers, with a point for the
+  decimals.`
+
+A game can also make a `ColorTableData` in code. Its `Values` are the red, the green, and the blue of each color, and the
+red of the color that is looked for changes first, then the green, and then the blue.
 
 ## Sounds
 

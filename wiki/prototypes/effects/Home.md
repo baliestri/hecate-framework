@@ -34,6 +34,13 @@ they are sharp, while the floor that is seen through them is far behind and as b
 
 ![The same street in the light of a day and in the blue of a night](grading.png)
 
+`T` goes from one [color table](../../Graphics.md#color-tables) to the next one, in 2 seconds: from none to `dusk`, with
+blue shadows under orange lights, to `faded`, an old photograph, and back to none. Another press during a change does
+nothing. It works in every scene, over the color grading or without it, and the text at the bottom left says which table
+is in use.
+
+![The same street without a table, with blue shadows under orange lights, and as an old photograph](tables.png)
+
 ![Beams of sun between the shadows of a wall, lanterns with a glow, and towers that rise out of the mist](air.png)
 
 The scene of the air has the three things that the [light in the air](../../Graphics.md#light-in-the-air) is for: beams of
@@ -59,6 +66,8 @@ was asked for. Its text and the squares stay sharp, because they do not belong t
 | Start the fog at what the camera looks at                   | `mix` in `Program.cs`, which uses `Distance`         |
 | Keep sharp what the camera looks at                         | `_focus` in `EffectMix.cs`, with the same `Distance` |
 | Make a night of a day, little by little                     | `GetGrading` in `EffectMix.cs`                       |
+| Make a color table in code                                  | `Looks.cs`                                           |
+| Go from one color table to another, and to none             | `GetLookup` in `TableCycle.cs`                       |
 | Make something bright enough to glow                        | `FillBloom` in `EffectStage.cs`                      |
 | Choose a light that shows the occlusion                     | `FillOcclusion` in `EffectStage.cs`                  |
 | Change the resolution, and say which one is drawn           | `ResolutionPanel.cs`                                 |
@@ -75,7 +84,7 @@ was asked for. Its text and the squares stay sharp, because they do not belong t
 | ----------------------------- | ------------------------------------------------------- |
 | [Graphics](../../Graphics.md) | The effects, the frame, the statistics, and the capture |
 | [Engine](../../Engine.md)     | The isometric camera, and its distance                  |
-| [Assets](../../Assets.md)     | The meshes and the images that are made in code         |
+| [Assets](../../Assets.md)     | The meshes, the images, and the color tables            |
 | [UI](../../UI.md)             | The text and the squares over the scene                 |
 | [Core](../../Core.md)         | Linear colors                                           |
 | [Platform](../../Platform.md) | The window                                              |
@@ -93,6 +102,7 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 | ----------------------- | ------------------------------------------------------------------------ |
 | `1` to `6`              | Scenes of occlusion, bloom, fog, focus, grading, and air                 |
 | `O`, `B`, `F`, `D`, `G` | Turn occlusion, bloom, fog, depth of field, and color grading on and off |
+| `T`                     | Go to the next color table                                               |
 | `L`                     | Turn the air on and off                                                  |
 | `C`, `V`                | Lower and raise the top of the air                                       |
 | `S`, `P`                | Turn the sun and the lanterns of the `air` scene on and off              |
@@ -116,6 +126,7 @@ program with exit code 1.
 | `--fog 0.15,35`             | `off`       | Density and start of the fog, or `off`; the `fog` preset starts with `0.08,40`                                                                                        |
 | `--focus 40,3,0.3`          | `off`       | Distance, range, and strength of the depth of field, or `off`; the `focus` preset starts with these                                                                   |
 | `--grading 1,0,0.5`         | `off`       | Exposure, contrast, and saturation, or `off`; the `grading` preset starts with `-1,0.15,-0.2,86A8FF,0.8`, where the last two are the color and the amount of the tint |
+| `--table dusk`              | `off`       | Color table: `dusk`, `faded`, the path of a `.cube` file, two of them and a blend, such as `dusk,faded,0.5`, or `off`                                                 |
 | `--air 0.05,0,4`            | `off`       | Density, bottom, and top of the air, or `off`; the `air` preset starts with these                                                                                     |
 | `--resolution 360p,nearest` | `1`         | Part of the window, such as `0.5`, or height, such as `360p`, at which the scene is drawn, with or without `,nearest` for large pixels                                |
 | `--turns 1`                 | `0`         | How many 90° turns the camera starts with                                                                                                                             |

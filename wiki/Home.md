@@ -3,22 +3,22 @@
 Reference documentation for the modules of Sylphie. The [README](../README.md) explains what the project is and where
 it is going; these pages describe how each part behaves today.
 
-| Page                                  | Covers                                                                                                                              |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| [Getting started](Getting-Started.md) | Requirements, building, referencing the modules, and a first window                                                                 |
-| [Modules](Modules.md)                 | What each module may depend on, and the units and axes that all of them share                                                       |
-| [Core](Core.md)                       | Fixed-step clock, easing, linear colors, signals, and rays                                                                          |
-| [Input](Input.md)                     | Keyboard, mouse, and controller, and the actions that players can bind to them                                                      |
-| [Assets](Assets.md)                   | Models and animations from glTF, fonts from TrueType, images from PNG, sounds from WAV, music from OGG, and what the loaders refuse |
-| [Animation](Animation.md)             | Skeletons, clips, fading from one to the next, and the frames of an image                                                           |
-| [Audio](Audio.md)                     | Playing sounds and music, their volumes and positions, and how many fit at once                                                     |
-| [Particles](Particles.md)             | Effects described by data, and the emitters that move their particles                                                               |
-| [Platform](Platform.md)               | The window, its events, the output of the sound, and the thread that owns them                                                      |
-| [Graphics](Graphics.md)               | The device, the renderer, frames, lights, billboards, and capture to PNG                                                            |
-| [UI](UI.md)                           | Text, pictures, text fields, and buttons                                                                                            |
-| [Screens](Screens.md)                 | Composing the interface, its layout, its look, and how it follows the state of the game                                             |
-| [Network](Network.md)                 | Messages, servers, clients, and their limits                                                                                        |
-| [Engine](Engine.md)                   | Components, the isometric camera, and extracting a frame from a World                                                               |
+| Page                                  | Covers                                                                                                                                                         |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Getting started](Getting-Started.md) | Requirements, building, referencing the modules, and a first window                                                                                            |
+| [Modules](Modules.md)                 | What each module may depend on, and the units and axes that all of them share                                                                                  |
+| [Core](Core.md)                       | Fixed-step clock, easing, linear colors, signals, and rays                                                                                                     |
+| [Input](Input.md)                     | Keyboard, mouse, and controller, and the actions that players can bind to them                                                                                 |
+| [Assets](Assets.md)                   | Models and animations from glTF, fonts from TrueType, images from PNG, color tables from `.cube`, sounds from WAV, music from OGG, and what the loaders refuse |
+| [Animation](Animation.md)             | Skeletons, clips, fading from one to the next, and the frames of an image                                                                                      |
+| [Audio](Audio.md)                     | Playing sounds and music, their volumes and positions, and how many fit at once                                                                                |
+| [Particles](Particles.md)             | Effects described by data, and the emitters that move their particles                                                                                          |
+| [Platform](Platform.md)               | The window, its events, the output of the sound, and the thread that owns them                                                                                 |
+| [Graphics](Graphics.md)               | The device, the renderer, frames, lights, billboards, and capture to PNG                                                                                       |
+| [UI](UI.md)                           | Text, pictures, text fields, and buttons                                                                                                                       |
+| [Screens](Screens.md)                 | Composing the interface, its layout, its look, and how it follows the state of the game                                                                        |
+| [Network](Network.md)                 | Messages, servers, clients, and their limits                                                                                                                   |
+| [Engine](Engine.md)                   | Components, the isometric camera, and extracting a frame from a World                                                                                          |
 
 ## Prototypes
 

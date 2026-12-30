@@ -35,6 +35,9 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
   /// <summary>Air in place of the one of the preset, or null.</summary>
   public Air? Air { get; private init; }
 
+  /// <summary>Color tables to start with, or null.</summary>
+  public TableChoice? Table { get; private init; }
+
   /// <summary>Size at which the scene is drawn.</summary>
   public SceneResolution Resolution { get; private init; }
 
@@ -67,6 +70,7 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
         "--fog" => options with { Fog = ParseFog(value) },
         "--focus" => options with { DepthOfField = ParseFocus(value) },
         "--grading" => options with { ColorGrading = ParseGrading(value) },
+        "--table" => options with { Table = ParseTable(value) },
         "--air" => options with { Air = ParseAir(value) },
         "--resolution" => options with { Resolution = ParseResolution(value) },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
@@ -144,6 +148,25 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
       ? new ColorGrading(exposure, contrast, saturation, known)
       : throw Invalid("--grading",
         "EXPOSURE,CONTRAST,SATURATION from -10 to 10 and from -1 to 1, with or without ,RRGGBB,AMOUNT from 0 to 1, or off");
+  }
+
+  private static TableChoice? ParseTable(string value) {
+    if (value is OFF) { return null; }
+
+    return value.Split(',') switch {
+      [var name] when IsTable(name) => new TableChoice(name),
+      [var first, var second, var part] when IsTable(first) &&
+                                             IsTable(second) &&
+                                             ParseDecimal(part) is >= 0 and <= 1 and var blend =>
+        new TableChoice(first, second, blend),
+      var _ => throw Invalid("--table",
+        $"{string.Join(", ", Looks.Names)}, or the path of a .cube file, or two of them and a blend from 0 to 1, or off")
+    };
+
+    static bool IsTable(string name) {
+      return Looks.Names.Contains(name, StringComparer.Ordinal) ||
+             name.EndsWith(".cube", StringComparison.OrdinalIgnoreCase);
+    }
   }
 
   private static Air ParseAir(string value) {
