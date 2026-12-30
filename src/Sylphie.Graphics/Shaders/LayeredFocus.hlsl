@@ -5,7 +5,11 @@
 #include "DepthOfField.hlsl"
 
 static const float ROUNDED = 0.3; // Weight below which the radius comes more from the pixels around, for the rounding.
+#ifdef POLYGON
+static const int POINTS = SAMPLES; // The corners need all of them.
+#else
 static const int POINTS = 24; // Of the disc. This layer has no small details that the other one keeps.
+#endif
 static const int FEW = 8; // Of the disc, for what does not need all of them.
 static const float FAINT = 0.02; // Weight below which a point has the radius of what reaches a place.
 
@@ -116,13 +120,12 @@ float2 PSLayeredSpread(Fullscreen input) : SV_Target0 {
 // Finds what is sharp and transparent around something opaque and closer, whose edge lets it be seen. Nobody knows what
 // is behind that edge, so what is next to it counts the most.
 float4 FindBehind(float2 uv, float2 size, float radius) {
-  static const int COUNT = 24;
   int2 whole = (int2)GetSize(Scene);
   float greatest = GREATEST_RADIUS * whole.y;
   float4 color = 0;
   float weights = 0;
-  for (int index = 0; index < COUNT; index++) {
-    float2 offset = GetPoint(index, COUNT) * (radius * 1.25 + 1);
+  for (int index = 0; index < POINTS; index++) {
+    float2 offset = GetPoint(index, POINTS) * (radius * 1.25 + 1);
     int2 place = clamp((int2)floor((uv + offset / size) * whole), 0, whole - 1);
     float weight = GetSeen(GetPlace(Blur.Load(int3(place, 0))), 0, greatest) / pow(1 + dot(offset, offset), 2);
     Fragment found = LoadFragment(place, 0);
@@ -143,7 +146,7 @@ float4 FindFront(float2 uv, float2 size, float here, float radius) {
     float2 offset = GetPoint(index, FEW) * here * greatest;
     float2 place = uv + offset / size;
     float next = Second.SampleLevel(SecondSampler, place, 0).w;
-    float weight = GetWeight(max(next, 0) * greatest, length(offset));
+    float weight = GetWeight(max(next, 0) * greatest, GetDistance(index, FEW, offset, here * greatest));
     float share = (1 - GetSeen(next, radius, greatest * 2)) * weight;
     front += float4(Scene.SampleLevel(SceneSampler, place, 0).rgb, 1) * share;
     weights += weight;
@@ -172,7 +175,7 @@ Layers PSLayeredDisc(Fullscreen input) {
       float closer = GetShare(place.x, place.y);
       float2 own = place.z * float2(closer, 1 - closer);
       float2 limit = max(place.xy / max(own, 0.00001) * greatest, 1);
-      float2 weight = saturate(limit - length(offset) + 0.5) / (limit * limit);
+      float2 weight = saturate(limit - GetDistance(index, FEW, offset, reach) + 0.5) / (limit * limit);
       radii += place.xy * weight;
       found += own * weight;
     }
@@ -190,14 +193,14 @@ Layers PSLayeredDisc(Fullscreen input) {
       float2 own = place.z * float2(closer, 1 - closer);
       float2 radius = (place.xy + FAINT * radii) / (own + FAINT);
       float2 limit = max(radius * greatest, 1);
-      float2 weight = saturate(limit - length(offset) + 0.5) / (limit * limit);
+      float2 weight = saturate(limit - GetDistance(index, POINTS, offset, reach) + 0.5) / (limit * limit);
       // Nobody knows what is behind something opaque, which is not the same as nothing.
       float2 seen = float2(GetSeen(place.w, -radius.x, greatest * 2), GetSeen(place.w, radius.y, greatest * 2));
-      weight *= seen;
+      weight *= seen * GetPointWeight(index, POINTS);
       output.closer += color * weight.x * closer;
       output.farther += color * weight.y * (1 - closer);
       weights += weight;
-      covered += 1 - GetSeen(place.w, -radii.x, greatest * 2);
+      covered += (1 - GetSeen(place.w, -radii.x, greatest * 2)) * GetPointWeight(index, POINTS);
     }
     output.closer *= (1 - covered / POINTS) / max(weights.x, 0.000001);
     output.farther /= max(weights.y, 0.000001);

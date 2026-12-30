@@ -23,6 +23,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private readonly LightBuffer _lights;
   private readonly MeshStore _meshes;
   private readonly OverlayPass _overlay;
+  private readonly ShapePoints _shapePoints = new();
   private readonly RenderTargets _targets;
   private ColorTableStore? _colorTables;
   private ImageStore? _images;

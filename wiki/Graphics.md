@@ -431,6 +431,7 @@ frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f)
 | `Distance` | Distance from the camera, in meters, of what is sharp, in the direction that the camera looks        |
 | `Range`    | Meters to each side of it that are also sharp                                                        |
 | `Strength` | How much the blur grows for each meter after that: its radius, in percent of the height of the image |
+| `Shape`    | [Shape](#shape-of-the-blur) of the blur, which is a disc in the beginning                            |
 
 - **Radius:** it is `min(2, Strength * max(0, abs(distance - Distance) - Range))` percent of the height, so the image looks
   the same in any size. It never goes above 2%, which is 21 pixels at 1080p.
@@ -467,6 +468,35 @@ The rest is an approximation:
   there.
 - With no `Range` and a `Strength` near 1, the blur grows so fast that thin lines and dots can be seen at the edges of
   what crosses the focus.
+
+#### Shape of the blur
+
+A small bright light that is out of focus becomes a disc. In a photograph it can also be a polygon, which has the sides
+of the opening of the lens:
+
+```csharp
+frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f) {
+  Shape = new BlurShape(Sides: 6, Rotation: MathF.PI / 12)
+};
+```
+
+![The same lights as discs, triangles, pentagons, and hexagons](prototypes/effects/shapes.png)
+
+- **Sides:** from 3 to 8. With more of them, nobody would see the difference from a disc. `BlurShape.Disc` is the default.
+- **Rotation:** in radians, counterclockwise on the screen, and any finite number. Without it, a corner points up. It is the
+  same wherever the camera looks, and on a disc it changes nothing.
+- **Size:** a polygon has the area of the disc that is in its place, so the scene is as blurred and the lights are as bright
+  with any shape. The corners go farther than the disc: 1.56 times its radius in a triangle, 1.25 in a square, and 1.10 in a
+  hexagon.
+- **Where it can be seen:** on lights that are much smaller than their blur, and much brighter than what is around them. On
+  everything else, the shape changes little. A light of the scene needs a side of about 6 pixels at 1080p, or its blur
+  before the focus is uneven, with any shape.
+- **Resolution:** with a radius of 21 pixels, as at 1080p, every shape can be seen. At
+  [360 pixels](#resolution-of-the-scene) of height the greatest radius is 7, and a polygon with 6 sides or more looks like
+  a disc.
+- **Changing it:** another shape or rotation applies to the next frame and creates nothing. The rotation can change little
+  by little without a jump, but there is nothing between two numbers of sides.
+- **Memory and draws** are the same with any shape.
 
 ### Color grading
 
