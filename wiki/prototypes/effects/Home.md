@@ -7,14 +7,14 @@ Nothing in the scenes moves, so all that changes is the effect.
 
 ![Boxes, trees, smoke, and glows that the fog covers more the farther they are](fog.png)
 
-| Preset      | Shows                                                                                         | Look at                                                                                |
-| ----------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `occlusion` | Blocks with gaps in three sizes, stairs, walls, and a ball                                    | The corners and the contacts, which almost vanish without the effect                   |
-| `bloom`     | A line of balls, each one brighter than the one before it                                     | The ball where the glow starts, which changes with the threshold                       |
-| `fog`       | Boxes, glass, trees, smoke, and glows, in rings around an opaque box                          | What is farther, which is more covered, and how it is the same from the four sides     |
-| `focus`     | One of each kind of thing, twice before the focus and twice after it, on a floor with squares | The edges of what is closer and of what is sharp, and the floor through the tall glass |
-| `air`       | A wall with gaps, trees, lanterns in the shade, low blocks, and towers taller than the air    | The beams between the shades, the glow of each lantern, and where the towers come out  |
-| `grading`   | Houses with lamps, a line of grays, and a line with every hue                                 | The black, which stays black, and the lamps, which stay bright                         |
+| Preset      | Shows                                                                                      | Look at                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `occlusion` | Blocks with gaps in three sizes, stairs, walls, and a ball                                 | The corners and the contacts, which almost vanish without the effect                  |
+| `bloom`     | A line of balls, each one brighter than the one before it                                  | The ball where the glow starts, which changes with the threshold                      |
+| `fog`       | Boxes, glass, trees, smoke, and glows, in rings around an opaque box                       | What is farther, which is more covered, and how it is the same from the four sides    |
+| `focus`     | One of each kind of thing, twice before the focus and twice after it, and small lights     | The edges of what is closer and of what is sharp, and the shape of the lights         |
+| `air`       | A wall with gaps, trees, lanterns in the shade, low blocks, and towers taller than the air | The beams between the shades, the glow of each lantern, and where the towers come out |
+| `grading`   | Houses with lamps, a line of grays, and a line with every hue                              | The black, which stays black, and the lamps, which stay bright                        |
 
 ![The same scene with ambient occlusion and without it](occlusion.png)
 
@@ -24,13 +24,20 @@ behind appear through it.
 
 ![Balls from dark red to bright blue, with a glow that starts at the fourth](bloom.png)
 
-![Boxes, trees, glass, smoke, and sparks that are sharp only across the center](focus.png)
+![Boxes, trees, glass, smoke, and lights that are sharp only across the center](focus.png)
 
 The floor of the focus shows how the blur grows with the distance. The two groups at each side of the screen are as far
 from the camera as the center, so they are sharp. The camera can turn, and each group then takes the place of another.
 
 Between the two lines of each group are a tall glass, a tall tree that is vanishing, and a glow. At the sides of the screen
 they are sharp, while the floor that is seen through them is far behind and as blurred as around them.
+
+The dark boards have small bright lights, which show the [shape of the blur](../../Graphics.md#shape-of-the-blur). The ones
+of the row below are opaque, and the ones above add their color, because the renderer blurs each kind in its own way. `H`
+goes from the disc to 3, 4, 5, 6, and 8 sides and back to the disc, and the text at the bottom left says which polygon is in
+use. A new scene starts with the disc.
+
+![The same lights as discs, triangles, pentagons, and hexagons](shapes.png)
 
 ![The same street in the light of a day and in the blue of a night](grading.png)
 
@@ -65,6 +72,8 @@ was asked for. Its text and the squares stay sharp, because they do not belong t
 | Turn an effect off and on again with the values that it had | `Toggle` in `EffectMix.cs`                           |
 | Start the fog at what the camera looks at                   | `mix` in `Program.cs`, which uses `Distance`         |
 | Keep sharp what the camera looks at                         | `_focus` in `EffectMix.cs`, with the same `Distance` |
+| Choose the shape of the blur                                | `Fill` in `EffectMix.cs`, and `ShapePanel.cs`        |
+| Make lights that show the shape of the blur                 | `AddLights` in `EffectStage.cs`                      |
 | Make a night of a day, little by little                     | `GetGrading` in `EffectMix.cs`                       |
 | Make a color table in code                                  | `Looks.cs`                                           |
 | Go from one color table to another, and to none             | `GetLookup` in `TableCycle.cs`                       |
@@ -103,6 +112,7 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 | `1` to `6`              | Scenes of occlusion, bloom, fog, focus, grading, and air                 |
 | `O`, `B`, `F`, `D`, `G` | Turn occlusion, bloom, fog, depth of field, and color grading on and off |
 | `T`                     | Go to the next color table                                               |
+| `H`                     | Go to the next shape of the blur                                         |
 | `L`                     | Turn the air on and off                                                  |
 | `C`, `V`                | Lower and raise the top of the air                                       |
 | `S`, `P`                | Turn the sun and the lanterns of the `air` scene on and off              |
@@ -125,6 +135,7 @@ program with exit code 1.
 | `--bloom 1.1,0.8`           | `1.1,0.35`  | Threshold and strength of the bloom, or `off`                                                                                                                         |
 | `--fog 0.15,35`             | `off`       | Density and start of the fog, or `off`; the `fog` preset starts with `0.08,40`                                                                                        |
 | `--focus 40,3,0.3`          | `off`       | Distance, range, and strength of the depth of field, or `off`; the `focus` preset starts with these                                                                   |
+| `--shape 6,15`              | `disc`      | Shape of the blur: `disc`, or how many sides it has, from 3 to 8, with or without the degrees that it is turned                                                       |
 | `--grading 1,0,0.5`         | `off`       | Exposure, contrast, and saturation, or `off`; the `grading` preset starts with `-1,0.15,-0.2,86A8FF,0.8`, where the last two are the color and the amount of the tint |
 | `--table dusk`              | `off`       | Color table: `dusk`, `faded`, the path of a `.cube` file, two of them and a blend, such as `dusk,faded,0.5`, or `off`                                                 |
 | `--air 0.05,0,4`            | `off`       | Density, bottom, and top of the air, or `off`; the `air` preset starts with these                                                                                     |

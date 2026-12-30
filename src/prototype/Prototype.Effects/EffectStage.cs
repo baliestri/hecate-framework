@@ -150,6 +150,30 @@ public sealed class EffectStage {
       AddLine(frame, turn, 6.5f);
       AddLine(frame, turn, 12);
       AddTall(frame, turn, 9.25f);
+      AddLights(frame, turn, 13);
+    }
+  }
+
+  /// <summary>
+  ///   Small lights on a dark board, which show the shape of the blur. The ones below are opaque, and the ones above add
+  ///   their color. Both are seen from the two sides of the board.
+  /// </summary>
+  private void AddLights(RenderFrame frame, Matrix4x4 turn, float distance) {
+    const int COLUMNS = 4;
+    const float MIDDLE = -5.6f;
+    const float SIDE = 0.16f;
+    const float LIGHT = 24; // The blur spreads it over about 16 times its area.
+    var board = Matrix4x4.CreateScale(4.4f, 2.3f, 0.04f) * Matrix4x4.CreateRotationY(MathF.PI / 4) * turn;
+    frame.AddInstance(_box,
+      new MeshInstance(board * Matrix4x4.CreateTranslation(Beside(turn, distance, MIDDLE)), Color(0x23262E)));
+    for (var column = 0; column < COLUMNS; column++) {
+      var across = MIDDLE + (column - (COLUMNS - 1) / 2f) * 1.1f;
+      var color = Color(_lamps[column * 2 + 1]).AsVector3();
+      AddMesh(frame, _lamp, new Vector4(color * LIGHT, 1), Beside(turn, distance, across) + new Vector3(0, 0.55f, 0),
+        new Vector3(SIDE));
+      foreach (var side in new[] { -0.12f, 0.12f })
+        frame.AddBillboard(new Billboard(Beside(turn, distance + side, across) + new Vector3(0, 1.65f, 0),
+          new Vector2(SIDE), new Vector4(color, 1)) { IsAdditive = true, Emission = LIGHT - 1 });
     }
   }
 

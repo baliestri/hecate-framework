@@ -74,6 +74,11 @@
     <Shader Include="LayeredDisc.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredDisc" />
     <Shader Include="LayeredFill.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredFill" />
     <Shader Include="LayeredFocus.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredFocus" />
+    <!-- The same shaders for a blur with the shape of a polygon. -->
+    <Shader Include="PolygonDisc.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSDisc" Options="-D POLYGON" />
+    <Shader Include="PolygonFill.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSFill" Options="-D POLYGON" />
+    <Shader Include="PolygonLayeredDisc.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredDisc" Options="-D POLYGON" />
+    <Shader Include="PolygonLayeredFill.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredFill" Options="-D POLYGON" />
     <Shader Include="Overlay.vert" Source="Shaders/Overlay.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Overlay.frag" Source="Shaders/Overlay.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <None Include="@(Shader->'$(ShaderOutput)%(Identity).dxil')" Link="Shaders/%(Filename)%(Extension)"

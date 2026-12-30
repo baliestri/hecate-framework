@@ -112,7 +112,9 @@ public sealed class RenderFrame {
   }
 
   /// <summary>Blur of what is closer or farther than what matters.</summary>
-  /// <exception cref="ArgumentOutOfRangeException">A value is negative or is not finite.</exception>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   A value is negative or is not finite, or there is no shape with that number of sides.
+  /// </exception>
   public DepthOfField DepthOfField {
     get;
     set
@@ -120,6 +122,11 @@ public sealed class RenderFrame {
       VerifyAmount(value.Distance, nameof(value));
       VerifyAmount(value.Range, nameof(value));
       VerifyAmount(value.Strength, nameof(value));
+      VerifyRange(value.Shape.Rotation, float.MinValue, float.MaxValue, nameof(value));
+      if (!value.Shape.IsDisc) {
+        VerifyRange(value.Shape.Sides, BlurShape.LEAST_SIDES, BlurShape.GREATEST_SIDES, nameof(value));
+      }
+
       field = value;
     }
   }

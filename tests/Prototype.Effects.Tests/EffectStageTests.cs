@@ -72,6 +72,34 @@ public sealed class EffectStageTests {
     }
   }
 
+  /// <summary>Only a small light with the largest blur shows its shape well, and each kind is blurred in its own way.</summary>
+  [Theory]
+  [InlineData(0)]
+  [InlineData(1)]
+  [InlineData(2)]
+  [InlineData(3)]
+  public void SmallLightsHaveTheLargestBlurOnBothSidesOfTheFocus(int turns) {
+    const float LARGEST_BLUR = 2;
+    var frame = Fill(ImageEffect.DepthOfField);
+    var camera = CreateCamera(turns);
+    new EffectMix(ImageEffect.DepthOfField, camera.Distance).Fill(frame);
+    var focus = frame.DepthOfField;
+    var opaque = frame.GetInstances(_lamp).ToArray().Select(lamp => lamp.World.Translation).ToArray();
+    var added = frame.Billboards.ToArray().Where(image => image is { IsAdditive: true, Emission: > 10 })
+      .Select(image => image.Position).ToArray();
+    foreach (var lights in new[] { opaque, added }) {
+      var blurs = lights.Select(GetBlur).ToArray();
+      Assert.True(blurs.Count(blur => blur <= -LARGEST_BLUR) >= 4);
+      Assert.True(blurs.Count(blur => blur >= LARGEST_BLUR) >= 4);
+    }
+
+    // Before the focus when it is negative.
+    float GetBlur(Vector3 place) {
+      var away = Vector3.Dot(place - camera.Target, -camera.Direction);
+      return MathF.CopySign(MathF.Max(MathF.Abs(away) - focus.Range, 0) * focus.Strength, away);
+    }
+  }
+
   /// <summary>
   ///   Things in the focus with a ground behind them that is out of it, which is where one blur for each pixel would show.
   /// </summary>

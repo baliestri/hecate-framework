@@ -131,12 +131,52 @@ float PSSpread(Fullscreen input) : SV_Target0 {
   return reach;
 }
 
+#ifdef POLYGON
+
+// The points of ShapePoints.cs, 48 and then 8. xy: place, z: size of the polygon that reaches it, w: how much it counts.
+cbuffer Shape : register(b0, space3) {
+  float4 Points[56];
+};
+
+float4 FindPoint(int index, int count) {
+  return Points[count == SAMPLES ? index : SAMPLES + index];
+}
+
+// Returns a point of a polygon with the area of a disc with a radius of 1.
+float2 GetPoint(int index, int count) {
+  return FindPoint(index, count).xy;
+}
+
+// Returns the radius that the blur of a point needs to reach a place, which is not the distance between both: the
+// corners of a polygon are farther than its sides.
+// offset: the point of this index, multiplied by the scale
+float GetDistance(int index, int count, float2 offset, float scale) {
+  return FindPoint(index, count).z * scale;
+}
+
+// Returns how much a point counts, which is around 1. Without it, six sides or more would make a light larger.
+float GetPointWeight(int index, int count) {
+  return FindPoint(index, count).w;
+}
+
+#else
+
 // Returns a point of a disc with a radius of 1. All of them are at about the same distance of each other.
 float2 GetPoint(int index, int count) {
   float sine, cosine;
   sincos(index * 2.3999632, sine, cosine);
   return sqrt((index + 0.5) / count) * float2(cosine, sine);
 }
+
+float GetDistance(int index, int count, float2 offset, float scale) {
+  return length(offset);
+}
+
+float GetPointWeight(int index, int count) {
+  return 1;
+}
+
+#endif
 
 float3 GetColor(float4 layer) {
   return layer.rgb / max(layer.a, 0.00001);
@@ -158,7 +198,9 @@ float4 BlurFarther(Texture2D<float4> layer, SamplerState state, float2 uv, float
   for (int index = 0; index < count; index++) {
     float2 offset = GetPoint(index, count) * radius * scale;
     float4 found = layer.SampleLevel(state, uv + offset / size, 0);
-    color += float4(GetColor(found), 1) * GetWeight(found.a * greatest, length(offset));
+    color += float4(GetColor(found), 1) *
+             (GetWeight(found.a * greatest, GetDistance(index, count, offset, radius * scale)) *
+              GetPointWeight(index, count));
   }
   // From nothing at the smallest radius, or the edges would jump when the focus moves.
   return float4(lerp(GetColor(here), color.rgb / color.a, saturate(radius * 4 - 1)), 1) * here.a;
@@ -185,13 +227,23 @@ Layers PSDisc(Fullscreen input) {
     float2 offset = GetPoint(index, SAMPLES) * reach;
     float4 closer = Closer.SampleLevel(CloserSampler, input.uv + offset / size, 0);
     float4 farther = Farther.SampleLevel(FartherSampler, input.uv + offset / size, 0);
+#ifdef POLYGON
+    // Between a small light and what is around it, the radius is still the one of the light, and only a part of the
+    // place is covered. With a smaller radius, the light would lose its corners.
+    float4 near = Closer.GatherAlpha(CloserSampler, input.uv + offset / size);
+    float whole = max(max(near.x, near.y), max(near.z, near.w));
+    float radius = whole * greatest;
+    float share = min(GetShare(closer.a, farther.a), closer.a / max(whole, 0.0001)) * GetAmount(radius * 2).x;
+#else
     float radius = closer.a * greatest;
     float share = GetShare(closer.a, farther.a) * GetAmount(radius * 2).x;
-    float distance = length(offset);
+#endif
+    float distance = GetDistance(index, SAMPLES, offset, reach);
     float limit = max(radius, 1);
     float weight = share * saturate(limit - distance + 0.5) * reach * reach / (limit * limit);
+    weight *= GetPointWeight(index, SAMPLES);
     cover += float4(GetColor(closer), 1) * weight;
-    around += float2(share, 1) * saturate(own * greatest - distance + 0.5);
+    around += float2(share, 1) * (saturate(own * greatest - distance + 0.5) * GetPointWeight(index, SAMPLES));
     behind += farther / pow(1 + distance * distance, 2);
   }
   // The first is how much covers the place, and the second leaves no holes in what is closer when few points are found.

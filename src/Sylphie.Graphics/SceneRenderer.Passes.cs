@@ -44,7 +44,7 @@ public sealed unsafe partial class SceneRenderer {
     DrawScene(command, frame, camera, lighting, used.Layer);
     var scene = _targets.Resolved;
     if (frame.DepthOfField.IsEnabled) {
-      DrawDepthOfField(command, used.Layer);
+      DrawDepthOfField(command, frame.DepthOfField.Shape, used.Layer);
       scene = _focus.Focused;
     }
 
@@ -240,31 +240,40 @@ public sealed unsafe partial class SceneRenderer {
   }
 
   /// <summary>Blurs what is out of focus, from the resolved scene to another texture of the same size.</summary>
-  private void DrawDepthOfField(SDL_GPUCommandBuffer* command, bool hasLayer) {
+  private void DrawDepthOfField(SDL_GPUCommandBuffer* command, BlurShape shape, bool hasLayer) {
+    var pipelines = _pipelines!;
+    if (!shape.IsDisc) {
+      fixed (Vector4* points = _shapePoints.Get(shape)) {
+        SDL3.SDL_PushGPUFragmentUniformData(command, 0, (nint)points, ShapePoints.SIZE);
+      }
+    }
+
     // Each layer goes to a texture of the bloom, which is only drawn later, and comes back.
-    DrawEffect(command, _pipelines!.Reduce, _focus.Closer, [Read(_targets.Resolved), Read(_focus.Blur)],
+    DrawEffect(command, pipelines.Reduce, _focus.Closer, [Read(_targets.Resolved), Read(_focus.Blur)],
       _focus.Farther);
-    DrawEffect(command, _pipelines.Parts, _focus.Parts, [Read(_focus.Closer)]);
-    DrawEffect(command, _pipelines.Reach, _focus.Reach, [Read(_focus.Parts)]);
-    DrawEffect(command, _pipelines.Disc, _targets.Bloom,
+    DrawEffect(command, pipelines.Parts, _focus.Parts, [Read(_focus.Closer)]);
+    DrawEffect(command, pipelines.Reach, _focus.Reach, [Read(_focus.Parts)]);
+    DrawEffect(command, shape.IsDisc ? pipelines.Disc : pipelines.PolygonDisc, _targets.Bloom,
       [Read(_focus.Closer), Read(_focus.Farther), Read(_focus.Reach)], _targets.BloomScratch);
-    DrawEffect(command, _pipelines.Fill, _focus.Closer,
+    DrawEffect(command, shape.IsDisc ? pipelines.Fill : pipelines.PolygonFill, _focus.Closer,
       [Read(_targets.Bloom), Read(_targets.BloomScratch), Read(_focus.Reach)], _focus.Farther);
-    if (hasLayer) { DrawLayeredFocus(command); }
+    if (hasLayer) { DrawLayeredFocus(command, pipelines, shape.IsDisc); }
     else {
-      DrawEffect(command, _pipelines.Focus, _focus.Focused,
+      DrawEffect(command, pipelines.Focus, _focus.Focused,
         [Read(_targets.Resolved), Read(_focus.Blur), Read(_focus.Closer), Read(_focus.Farther)]);
     }
   }
 
   /// <summary>Blurs what is transparent, through the same textures, and puts it among what is opaque.</summary>
-  private void DrawLayeredFocus(SDL_GPUCommandBuffer* command) {
-    Draw(_pipelines!.LayeredReduce, _targets.Bloom, _targets.BloomScratch, _layer.Closer, _layer.Farther, _focus.Reach);
-    Draw(_pipelines.LayeredParts, _focus.Parts, null, _targets.Bloom, _targets.BloomScratch, _focus.Reach);
-    Draw(_pipelines.LayeredReach, _focus.Reach, null, _targets.Bloom, _targets.BloomScratch, _focus.Parts);
-    Draw(_pipelines.LayeredDisc, _layer.Closer, _layer.Farther, _targets.Bloom, _targets.BloomScratch, _focus.Reach);
-    Draw(_pipelines.LayeredFill, _targets.Bloom, _targets.BloomScratch, _layer.Closer, _layer.Farther, _focus.Reach);
-    Draw(_pipelines.LayeredFocus, _focus.Focused, null, _targets.Bloom, _targets.BloomScratch, _focus.Reach);
+  private void DrawLayeredFocus(SDL_GPUCommandBuffer* command, GpuPipelines pipelines, bool isDisc) {
+    Draw(pipelines.LayeredReduce, _targets.Bloom, _targets.BloomScratch, _layer.Closer, _layer.Farther, _focus.Reach);
+    Draw(pipelines.LayeredParts, _focus.Parts, null, _targets.Bloom, _targets.BloomScratch, _focus.Reach);
+    Draw(pipelines.LayeredReach, _focus.Reach, null, _targets.Bloom, _targets.BloomScratch, _focus.Parts);
+    Draw(isDisc ? pipelines.LayeredDisc : pipelines.PolygonLayeredDisc, _layer.Closer, _layer.Farther, _targets.Bloom,
+      _targets.BloomScratch, _focus.Reach);
+    Draw(isDisc ? pipelines.LayeredFill : pipelines.PolygonLayeredFill, _targets.Bloom, _targets.BloomScratch,
+      _layer.Closer, _layer.Farther, _focus.Reach);
+    Draw(pipelines.LayeredFocus, _focus.Focused, null, _targets.Bloom, _targets.BloomScratch, _focus.Reach);
 
     // The shaders share a list of textures, although not all of them read every one.
     void Draw(SDL_GPUGraphicsPipeline* pipeline, SDL_GPUTexture* target, SDL_GPUTexture* second, SDL_GPUTexture* first,

@@ -38,6 +38,19 @@ public sealed class EffectOptionsTests {
     Assert.Equal((3, -1.5f, "fog.png", 15), (options.Turns, options.Zoom, options.Capture, options.BenchmarkSeconds));
   }
 
+  [Theory]
+  [InlineData("disc", 0, 0)]
+  [InlineData("3", 3, 0)]
+  [InlineData("6,15", 6, 15)]
+  [InlineData("8,-22.5", 8, -22.5f)]
+  public void ReadsTheShapeOfTheBlur(string value, int sides, float degrees)
+    => Assert.Equal(new BlurShape(sides, float.DegreesToRadians(degrees)),
+      EffectOptions.Parse(["--shape", value]).Shape);
+
+  [Fact]
+  public void TheBlurIsADiscUnlessAskedFor()
+    => Assert.Equal(BlurShape.Disc, EffectOptions.Parse([]).Shape);
+
   [Fact]
   public void TurnsEffectsOff() {
     var options = EffectOptions.Parse([
@@ -110,6 +123,14 @@ public sealed class EffectOptionsTests {
   [InlineData("--fog", "-0.1,40")]
   [InlineData("--fog", "0.1,NaN")]
   [InlineData("--fog", "OFF")]
+  [InlineData("--shape", "Disc")]
+  [InlineData("--shape", "2")]
+  [InlineData("--shape", "9")]
+  [InlineData("--shape", "0")]
+  [InlineData("--shape", "6,")]
+  [InlineData("--shape", "6,NaN")]
+  [InlineData("--shape", "6,15,1")]
+  [InlineData("--shape", "off")]
   [InlineData("--focus", "40,2")]
   [InlineData("--focus", "-1,2,1")]
   [InlineData("--focus", "40,-2,1")]

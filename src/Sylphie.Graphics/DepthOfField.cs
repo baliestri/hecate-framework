@@ -21,6 +21,9 @@ public readonly record struct DepthOfField(float Distance, float Range, float St
   /// <summary>Blurs nothing and takes no time. Same as the default value of the type, and the one of a new frame.</summary>
   public static DepthOfField Disabled => default;
 
+  /// <summary>Shape that a small light has when it is out of focus. The default is a disc.</summary>
+  public BlurShape Shape { get; init; }
+
   internal bool IsEnabled => Strength > 0;
 
   /// <summary>Part of the greatest radius that the blur grows for each meter.</summary>

@@ -79,6 +79,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       LayeredReach = CreateFullscreen("LayeredSpread.frag", "PSLayeredSpread\0"u8, 9, BLUR_FORMAT);
       LayeredDisc = CreateFullscreen("LayeredDisc.frag", "PSLayeredDisc\0"u8, 9, COLOR_FORMAT, 2);
       LayeredFill = CreateFullscreen("LayeredFill.frag", "PSLayeredFill\0"u8, 9, COLOR_FORMAT, 2);
+      PolygonDisc = CreateFullscreen("PolygonDisc.frag", "PSDisc\0"u8, 3, COLOR_FORMAT, 2);
+      PolygonFill = CreateFullscreen("PolygonFill.frag", "PSFill\0"u8, 3, COLOR_FORMAT, 2);
+      PolygonLayeredDisc = CreateFullscreen("PolygonLayeredDisc.frag", "PSLayeredDisc\0"u8, 9, COLOR_FORMAT, 2);
+      PolygonLayeredFill = CreateFullscreen("PolygonLayeredFill.frag", "PSLayeredFill\0"u8, 9, COLOR_FORMAT, 2);
       LayeredFocus = CreateFullscreen("LayeredFocus.frag", "PSLayeredFocus\0"u8, 9, COLOR_FORMAT);
       Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
       BloomBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, COLOR_FORMAT);
@@ -147,6 +151,18 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   /// <summary>Same as <see cref="Focus" />, with what is transparent in its place among what is opaque.</summary>
   internal SDL_GPUGraphicsPipeline* LayeredFocus { get; private set; }
 
+  /// <summary>Same as <see cref="Disc" />, with the shape of a polygon.</summary>
+  internal SDL_GPUGraphicsPipeline* PolygonDisc { get; private set; }
+
+  /// <summary>Same as <see cref="Fill" />, with the shape of a polygon.</summary>
+  internal SDL_GPUGraphicsPipeline* PolygonFill { get; private set; }
+
+  /// <summary>Same as <see cref="LayeredDisc" />, with the shape of a polygon.</summary>
+  internal SDL_GPUGraphicsPipeline* PolygonLayeredDisc { get; private set; }
+
+  /// <summary>Same as <see cref="LayeredFill" />, with the shape of a polygon.</summary>
+  internal SDL_GPUGraphicsPipeline* PolygonLayeredFill { get; private set; }
+
   internal SDL_GPUGraphicsPipeline* Bright { get; private set; }
   internal SDL_GPUGraphicsPipeline* BloomBlur { get; private set; }
 
@@ -181,9 +197,14 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(LayeredDisc);
     Release(LayeredFill);
     Release(LayeredFocus);
+    Release(PolygonDisc);
+    Release(PolygonFill);
+    Release(PolygonLayeredDisc);
+    Release(PolygonLayeredFill);
     Depth = Occlusion = OcclusionBlur = Bright = BloomBlur = ThinShadow = ThinOcclusion = CardShadow = null;
     CardOcclusion = Reduce = Parts = Reach = Disc = Fill = Focus = null;
     LayeredReduce = LayeredParts = LayeredReach = LayeredDisc = LayeredFill = LayeredFocus = null;
+    PolygonDisc = PolygonFill = PolygonLayeredDisc = PolygonLayeredFill = null;
   }
 
   /// <summary>Returns what draws the scene of a frame.</summary>

@@ -55,6 +55,20 @@ public sealed class EffectMixTests {
     }
   }
 
+  /// <summary>The shape goes with any values of the blur, and stays while it is off or gets stronger.</summary>
+  [Fact]
+  public void KeepsTheShapeOfTheBlur() {
+    var mix = new EffectMix(ImageEffect.DepthOfField, 40, focus: _focus) { Shape = new BlurShape(6, 1) };
+    Assert.Equal(_focus with { Shape = new BlurShape(6, 1) }, Fill(mix).DepthOfField);
+    mix.Toggle(ImageEffect.DepthOfField);
+    Assert.Equal(DepthOfField.Disabled, Fill(mix).DepthOfField);
+    mix.Toggle(ImageEffect.DepthOfField);
+    mix.Strengthen(ImageEffect.DepthOfField, 1);
+    Assert.Equal(new BlurShape(6, 1), Fill(mix).DepthOfField.Shape);
+    mix.Shape = BlurShape.Disc;
+    Assert.Equal(BlurShape.Disc, Fill(mix).DepthOfField.Shape);
+  }
+
   [Fact]
   public void KeepsTheValuesOfWhatIsOff() {
     var mix = new EffectMix(ImageEffect.Bloom, 40, bloom: new Bloom(2, 1));

@@ -29,6 +29,9 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
   /// <summary>Depth of field in place of the one of the preset, or null.</summary>
   public DepthOfField? DepthOfField { get; private init; }
 
+  /// <summary>Shape of the blur, which is the disc unless another one was asked for.</summary>
+  public BlurShape Shape { get; private init; }
+
   /// <summary>Changes of the colors in place of the ones of the preset, or null.</summary>
   public ColorGrading? ColorGrading { get; private init; }
 
@@ -69,6 +72,7 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
         "--bloom" => options with { Bloom = ParseBloom(value) },
         "--fog" => options with { Fog = ParseFog(value) },
         "--focus" => options with { DepthOfField = ParseFocus(value) },
+        "--shape" => options with { Shape = ParseShape(value) },
         "--grading" => options with { ColorGrading = ParseGrading(value) },
         "--table" => options with { Table = ParseTable(value) },
         "--air" => options with { Air = ParseAir(value) },
@@ -132,6 +136,20 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
     return ParseDecimals(value) is [>= 0 and var distance, >= 0 and var range, >= 0 and var strength]
       ? new DepthOfField(distance, range, strength)
       : throw Invalid("--focus", "DISTANCE,RANGE,STRENGTH from 0, or off");
+  }
+
+  private static BlurShape ParseShape(string value) {
+    if (value is "disc") { return BlurShape.Disc; }
+
+    var parts = value.Split(',');
+    var degrees = parts.Length == 1 ? 0 : ParseDecimal(parts[1]);
+    return parts.Length <= 2 &&
+           degrees is { } known &&
+           int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var sides) &&
+           sides is >= BlurShape.LEAST_SIDES and <= BlurShape.GREATEST_SIDES
+      ? new BlurShape(sides, float.DegreesToRadians(known))
+      : throw Invalid("--shape",
+        $"disc, or SIDES from {BlurShape.LEAST_SIDES} to {BlurShape.GREATEST_SIDES}, with or without ,DEGREES");
   }
 
   private static ColorGrading ParseGrading(string value) {
