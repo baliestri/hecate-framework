@@ -164,4 +164,4 @@ the original error inside it.
 
 Export as glTF Binary with +Y up and modifiers applied. Name the objects, because games find them by name, and keep
 the scale of animated nodes equal to 1: a [skeleton](Animation.md#skeleton) refuses anything else. The scene showcase
-builds its file [with a script](prototypes/scene/Home.md#the-model).
+builds its file [with a script](prototypes/scene/Home.md#the-models).

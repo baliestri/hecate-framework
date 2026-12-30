@@ -1,0 +1,33 @@
+---
+import { type DocVersion, pagePath } from "../lib/docs.ts";
+
+interface Props {
+  version: DocVersion;
+  slug: string;
+}
+
+const { version, slug } = Astro.props;
+const link =
+  "block rounded-md px-2.5 py-1.5 text-muted hover:bg-surface hover:text-ink aria-[current]:bg-accent-soft aria-[current]:font-semibold aria-[current]:text-accent-strong";
+---
+
+<div class="space-y-5 text-sm">
+  {version.navigation.map((group) => (
+    <div>
+      <p class="text-subtle mb-1 px-2.5 text-xs font-semibold">{group.label}</p>
+      <ul>
+        {group.items.map((item) => (
+          <li>
+            <a
+              href={pagePath(item.slug, version.name)}
+              aria-current={item.slug === slug ? "page" : undefined}
+              class={link}
+            >
+              {item.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</div>

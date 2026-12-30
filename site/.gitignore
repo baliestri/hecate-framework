@@ -1,0 +1,5 @@
+.astro/
+.versions/
+dist/
+node_modules/
+public/wiki/
