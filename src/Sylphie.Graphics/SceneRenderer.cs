@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using SDL;
 using Sylphie.Assets;
@@ -23,6 +24,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private readonly MeshStore _meshes;
   private readonly OverlayPass _overlay;
   private readonly RenderTargets _targets;
+  private ColorTableStore? _colorTables;
   private ImageStore? _images;
   private bool _isDisposed;
   private SDL_GPUSampler* _linear;
@@ -55,6 +57,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _device.AttachRenderer();
     try {
       _pipelines = new GpuPipelines(device, shaderDirectory);
+      _colorTables = new ColorTableStore(device);
       _images = new ImageStore(device);
       _linear = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR);
       _nearest = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_NEAREST);
@@ -83,6 +86,8 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _air.Dispose();
     _billboards.Dispose();
     _cards.Dispose();
+    _colorTables?.Dispose();
+    _colorTables = null;
     _images?.Dispose();
     _images = null;
     _instances.Dispose();
@@ -166,6 +171,33 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _images!.Remove(image);
   }
 
+  /// <summary>
+  ///   Sends a color table to the GPU at once, for <see cref="RenderFrame.ColorLookup" />, where it stays until it is
+  ///   removed or the renderer is disposed.
+  /// </summary>
+  /// <param name="table">Table for colors in sRGB. What it has below 0 or above 1 is cut.</param>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   The size is not from <see cref="ColorTableData.LEAST_SIZE" /> to <see cref="ColorTableData.GREATEST_SIZE" />, or
+  ///   the number of values is not the one of the size.
+  /// </exception>
+  /// <exception cref="ArgumentException">A value is not finite.</exception>
+  public ColorTableId AddColorTable(ColorTableData table) {
+    ArgumentNullException.ThrowIfNull(table);
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    return _colorTables!.Add(table);
+  }
+
+  /// <summary>Releases a color table. What was already drawn is not affected, and the next frames cannot use it.</summary>
+  /// <exception cref="ArgumentException">The table was already removed, or is not of this renderer.</exception>
+  [SuppressMessage("ReSharper", "UnusedMember.Global",
+    Justification = "For a game that loads the looks of each place. The showcase keeps all of its own.")]
+  public void RemoveColorTable(ColorTableId table) {
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    _colorTables!.Remove(table);
+  }
+
   /// <summary>Sets the image used by the overlay of every frame, in place of the previous one.</summary>
   public void SetOverlayImage(ImageData image) {
     ArgumentNullException.ThrowIfNull(image);
@@ -175,12 +207,13 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>Draws and presents a frame. Returns false when the window has nothing to show, such as when minimized.</summary>
-  /// <exception cref="ArgumentException">The frame uses a mesh or an image that was removed.</exception>
+  /// <exception cref="ArgumentException">The frame uses a mesh, an image, or a color table that was removed.</exception>
   public bool Render(RenderFrame frame) {
     ArgumentNullException.ThrowIfNull(frame);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
     _meshes.Verify(frame);
     _images!.Verify(frame);
+    _colorTables!.Verify(frame);
     if (_device.IsMinimized) { return false; }
 
     var command = _device.AcquireCommand();
@@ -204,7 +237,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>Draws a frame outside the window and saves it as a PNG file.</summary>
-  /// <exception cref="ArgumentException">The frame uses a mesh or an image that was removed.</exception>
+  /// <exception cref="ArgumentException">The frame uses a mesh, an image, or a color table that was removed.</exception>
   public void Capture(RenderFrame frame, int width, int height, string path) {
     ArgumentNullException.ThrowIfNull(frame);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
@@ -213,6 +246,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     ObjectDisposedException.ThrowIf(_isDisposed, this);
     _meshes.Verify(frame);
     _images!.Verify(frame);
+    _colorTables!.Verify(frame);
     using var capture = new FrameCapture(_device, (uint)width, (uint)height);
     var command = _device.AcquireCommand();
     try {

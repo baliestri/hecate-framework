@@ -53,7 +53,9 @@ internal sealed unsafe class AirVolume(GpuDevice device) : IDisposable {
         _rows == rows) { return; }
 
     Dispose();
-    Handle = device.CreateVolume(columns, rows, AirGrid.SLICES + 1, GpuPipelines.COLOR_FORMAT);
+    Handle = device.CreateVolume(columns, rows, AirGrid.SLICES + 1, GpuPipelines.COLOR_FORMAT,
+      SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER |
+      SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE);
     // Only now, so that an error on the way is tried again.
     (_columns, _rows) = (columns, rows);
   }

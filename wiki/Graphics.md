@@ -98,6 +98,7 @@ the matrices, the colors, and the effects. It only forgets the meshes that the l
 | `AddOverlay`                       | A rectangle over the scene; [UI](UI.md) produces them                                            |
 | `AmbientOcclusion`, `Bloom`, `Fog` | [Effects of the image](#effects-of-the-image)                                                    |
 | `DepthOfField`, `ColorGrading`     | [Depth of field](#depth-of-field) and [color grading](#color-grading), also effects of the image |
+| `ColorLookup`                      | [Color tables](#color-tables) that change the colors of the finished scene                       |
 | `Air`                              | [Air](#light-in-the-air) that shows the light that crosses it                                    |
 | `Resolution`                       | [Size](#resolution-of-the-scene) at which the scene is drawn, before it is stretched             |
 
@@ -325,8 +326,8 @@ The [effects showcase](prototypes/effects/Home.md) turns each one on and off, an
   around each place are looked at.
 - **Colors above 1:** emission and strong lights are what goes above the threshold. A threshold below 1 also takes what is
   only light, such as a white wall.
-- **Order:** the [air](#light-in-the-air) and the fog are part of the scene. Then come the depth of field, the bloom, the color grading, and tone mapping,
-  which is always on. The overlay receives no effect.
+- **Order:** the [air](#light-in-the-air) and the fog are part of the scene. Then come the depth of field, the bloom, the color grading, tone mapping,
+  which is always on, and the [color tables](#color-tables). The overlay receives no effect.
 - A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set. Only [color grading](#color-grading),
   the start of the fog, and the heights of the air have negative values.
 
@@ -494,6 +495,54 @@ frame.ColorGrading = new ColorGrading(Exposure: -1, Contrast: 0.15f, Saturation:
   its own: tone mapping uses another shader.
 - A value out of its limits, or `NaN`, throws `ArgumentOutOfRangeException` when it is set.
 
+### Color tables
+
+A color table says the final color for each color of the scene. It makes looks that the four values of the
+[color grading](#color-grading) cannot, such as blue shadows under orange lights, or one that was made in an editor of
+images:
+
+```csharp
+var dusk = renderer.AddColorTable(ColorTableLoader.Load("dusk.cube"));
+frame.ColorLookup = new ColorLookup(dusk, Amount: 0.8f);
+```
+
+![The same street without a table, with blue shadows under orange lights, and as an old photograph](prototypes/effects/tables.png)
+
+Two tables can be mixed, to go from one time of the day to another:
+
+```csharp
+frame.ColorLookup = new ColorLookup(day) { Next = dusk, Blend = 0.3f };
+```
+
+| Value    | Does                                                                                   |
+| -------- | -------------------------------------------------------------------------------------- |
+| `Table`  | The table to use                                                                       |
+| `Amount` | How much of the result is used, from 0 to 1; 0 turns it off                            |
+| `Next`   | A table to mix with the first one, or null; it can have another size                   |
+| `Blend`  | How much of the next one there is, from 0, only the first one, to 1, only the next one |
+
+- **Order:** it comes after tone mapping, so a table receives and returns the colors of the screen, in sRGB. What an editor
+  does to a [capture](#rendering), a table does to the scene. What was above 1 is already gone, and only the exposure of
+  the color grading brings it back.
+- **Making one:** save a capture, change its colors in an editor, and export the change as a `.cube` file for sRGB. A
+  change that depends on the place in the image, such as a blur, does not fit in a table.
+- **Little by little:** nothing jumps while `Amount` and `Blend` change. A blend of 1 is the same as having the next table
+  alone, so a game can then make it the first one and choose another next one.
+- **Overlay:** it does not change.
+- **Many colors:** the colors between two steps of a table are mixed, so one with sudden changes needs more steps. Tables
+  with 33 suit most looks.
+- **Limits:** what a table has below 0 or above 1 is cut when it is sent, before the mix between two steps. A table for HDR
+  or for logarithmic colors does not work.
+- **Errors:** an `Amount` or a `Blend` that is not from 0 to 1 throws `ArgumentOutOfRangeException` when it is set, and a
+  `Blend` without a `Next` throws `ArgumentException`. `AddColorTable` also refuses a table made in code with a size
+  that does not match its values, or with one that is not finite.
+- **Removing:** `RemoveColorTable` releases a table, and a frame that uses it later throws `ArgumentException`. One that is
+  not seen, because the amount or the blend leaves it out, is not checked, so it can be removed when a change ends.
+- **Cost:** it has no pass of its own, and tone mapping uses another shader, which reads each table that is seen once. With
+  33 steps, a table takes 281 KiB of the GPU, and with 65, 2.1 MiB. One with less than 17 gets 17 to 31
+  texels on each side, so that the GPU finds the colors between two steps without error. Without a table, nothing is
+  sent.
+
 ## Resolution of the scene
 
 A scene can have fewer pixels than the window. It is drawn faster, and then stretched, while the overlay keeps the size
@@ -542,7 +591,7 @@ The effects are drawn at the size of the scene, and look alike at any resolution
 | Bloom             | The glow has about the same width in the window; below half of the size, it gets wider              |
 | Ambient occlusion | The same radius in meters, with softer edges                                                        |
 | Depth of field    | The same radius, because it is a part of the height                                                 |
-| Fog, grading      | The same                                                                                            |
+| Fog, colors       | The same                                                                                            |
 | Air               | The same grid, so the same detail and the same cost to calculate it                                 |
 | Shadows           | The same map and the same [area](#the-area-with-shadows), because they do not follow the resolution |
 
@@ -568,7 +617,7 @@ The effects are drawn at the size of the scene, and look alike at any resolution
 - `Statistics` says what the last `Render` or `Capture` did: draws of each kind, changes of pipeline and of image, bytes
   sent to the GPU, and the time of the CPU.
 - Each frame goes through the shadow map of the sun, [ambient occlusion](#effects-of-the-image), the light of the [air](#light-in-the-air), the scene with 4× MSAA,
-  what is transparent in it, [depth of field](#depth-of-field), bloom, [color grading](#color-grading), and tone mapping. A scene that is smaller than the
+  what is transparent in it, [depth of field](#depth-of-field), bloom, [color grading](#color-grading), tone mapping, and [color tables](#color-tables). A scene that is smaller than the
   window is then [stretched](#resolution-of-the-scene). The overlay comes last and none of them changes its colors.
 
 ### The area with shadows

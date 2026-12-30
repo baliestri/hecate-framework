@@ -129,8 +129,9 @@ multiplied by the alpha, so an image has no dark outline when it is stretched. F
 
 ## Color tables
 
-`ColorTableLoader.Load` returns a `ColorTableData`, which says the final color for each color of an image.
-DaVinci Resolve, Photoshop, and other editors write these `.cube` files.
+`ColorTableLoader.Load` returns a `ColorTableData`, which says the final color for each color of an image. The renderer
+uses it to [change the colors of the scene](Graphics.md#color-tables). DaVinci Resolve, Photoshop, and other editors
+write these `.cube` files.
 
 - The table has three dimensions, with 2 to 65 steps on each side. Files with 17, 33, and 65 are the usual ones.
 - It is for colors from 0 to 1. A `DOMAIN_MIN`, `DOMAIN_MAX`, or `LUT_3D_INPUT_RANGE` with other limits is refused.

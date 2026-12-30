@@ -45,7 +45,9 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   private readonly GpuDevice _device;
   private readonly string _directory;
   private readonly ScenePipelines? _focusedScene;
+  private readonly FinalPipelines? _image;
   private readonly ScenePipelines? _scene;
+  private readonly FinalPipelines? _window;
 
   internal GpuPipelines(GpuDevice device, string directory) {
     _device = device;
@@ -80,16 +82,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       LayeredFocus = CreateFullscreen("LayeredFocus.frag", "PSLayeredFocus\0"u8, 9, COLOR_FORMAT);
       Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
       BloomBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, COLOR_FORMAT);
-      var windowFormat = SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window);
-      Composite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2, windowFormat);
-      CaptureComposite = CreateFullscreen("Composite.frag", "PSComposite\0"u8, 2, FrameCapture.FORMAT);
-      GradedComposite = CreateFullscreen("GradedComposite.frag", "PSGradedComposite\0"u8, 2, windowFormat);
-      CaptureGradedComposite =
-        CreateFullscreen("GradedComposite.frag", "PSGradedComposite\0"u8, 2, FrameCapture.FORMAT);
-      Stretch = CreateFullscreen("Stretch.frag", "PSStretch\0"u8, 1, windowFormat);
-      CaptureStretch = CreateFullscreen("Stretch.frag", "PSStretch\0"u8, 1, FrameCapture.FORMAT);
-      Overlay = CreateOverlay(windowFormat);
-      CaptureOverlay = CreateOverlay(FrameCapture.FORMAT);
+      _window = new FinalPipelines(this, SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window));
+      _image = new FinalPipelines(this, FrameCapture.FORMAT);
     }
     catch {
       Dispose();
@@ -155,27 +149,6 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   internal SDL_GPUGraphicsPipeline* Bright { get; private set; }
   internal SDL_GPUGraphicsPipeline* BloomBlur { get; private set; }
-  internal SDL_GPUGraphicsPipeline* Composite { get; private set; }
-
-  /// <summary>Same as <see cref="Composite" />, in the format of a captured image and of a scene to stretch.</summary>
-  internal SDL_GPUGraphicsPipeline* CaptureComposite { get; private set; }
-
-  /// <summary>Same as <see cref="Composite" />, for a frame that changes the colors.</summary>
-  internal SDL_GPUGraphicsPipeline* GradedComposite { get; private set; }
-
-  /// <summary>Same as <see cref="GradedComposite" />, in the format of a captured image and of a scene to stretch.</summary>
-  internal SDL_GPUGraphicsPipeline* CaptureGradedComposite { get; private set; }
-
-  /// <summary>Takes a scene with fewer pixels than the window to it.</summary>
-  internal SDL_GPUGraphicsPipeline* Stretch { get; private set; }
-
-  /// <summary>Same as <see cref="Stretch" />, in the format of a captured image.</summary>
-  internal SDL_GPUGraphicsPipeline* CaptureStretch { get; private set; }
-
-  internal SDL_GPUGraphicsPipeline* Overlay { get; private set; }
-
-  /// <summary>Same as <see cref="Overlay" />, in the format of a captured image.</summary>
-  internal SDL_GPUGraphicsPipeline* CaptureOverlay { get; private set; }
 
   public void Dispose() {
     Release(Depth);
@@ -183,6 +156,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     _focusedScene?.Dispose();
     _airScene?.Dispose();
     _airFocusedScene?.Dispose();
+    _window?.Dispose();
+    _image?.Dispose();
     if (AirGrid is not null) { SDL3.SDL_ReleaseGPUComputePipeline(_device.Handle, AirGrid); }
 
     AirGrid = null;
@@ -194,14 +169,6 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(OcclusionBlur);
     Release(Bright);
     Release(BloomBlur);
-    Release(Composite);
-    Release(CaptureComposite);
-    Release(GradedComposite);
-    Release(CaptureGradedComposite);
-    Release(Stretch);
-    Release(CaptureStretch);
-    Release(Overlay);
-    Release(CaptureOverlay);
     Release(Reduce);
     Release(Parts);
     Release(Reach);
@@ -214,9 +181,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(LayeredDisc);
     Release(LayeredFill);
     Release(LayeredFocus);
-    Depth = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = GradedComposite = null;
-    CaptureGradedComposite = Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = CardShadow = null;
-    CardOcclusion = Reduce = Parts = Reach = Disc = Fill = Focus = Stretch = CaptureStretch = null;
+    Depth = Occlusion = OcclusionBlur = Bright = BloomBlur = ThinShadow = ThinOcclusion = CardShadow = null;
+    CardOcclusion = Reduce = Parts = Reach = Disc = Fill = Focus = null;
     LayeredReduce = LayeredParts = LayeredReach = LayeredDisc = LayeredFill = LayeredFocus = null;
   }
 
@@ -230,6 +196,11 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       (false, true) => _airScene!,
       (true, true) => _airFocusedScene!
     };
+
+  /// <summary>Returns what ends a frame.</summary>
+  /// <param name="isImage">Whether the target has the format of a capture, which a scene to stretch also has.</param>
+  internal FinalPipelines GetFinal(bool isImage)
+    => isImage ? _image! : _window!;
 
   internal void Release(SDL_GPUGraphicsPipeline* pipeline) {
     if (pipeline is not null) { SDL3.SDL_ReleaseGPUGraphicsPipeline(_device.Handle, pipeline); }
@@ -411,7 +382,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     => !hasColor ? 0u : hasBlur ? 2u : 1;
 
   /// <summary>Pipeline that covers one or two targets with one triangle and reads the given number of textures.</summary>
-  private SDL_GPUGraphicsPipeline* CreateFullscreen(string fragment, ReadOnlySpan<byte> entry, uint samplers,
+  internal SDL_GPUGraphicsPipeline* CreateFullscreen(string fragment, ReadOnlySpan<byte> entry, uint samplers,
     SDL_GPUTextureFormat format, uint count = 1) {
     var targets = stackalloc SDL_GPUColorTargetDescription[2];
     targets[0] = targets[1] = new SDL_GPUColorTargetDescription { format = format };
@@ -425,7 +396,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   }
 
   /// <summary>Pipeline that blends instanced rectangles over the target.</summary>
-  private SDL_GPUGraphicsPipeline* CreateOverlay(SDL_GPUTextureFormat format) {
+  internal SDL_GPUGraphicsPipeline* CreateOverlay(SDL_GPUTextureFormat format) {
     var buffer = new SDL_GPUVertexBufferDescription {
       slot = 0, pitch = (uint)sizeof(OverlayQuad), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
     };
