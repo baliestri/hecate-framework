@@ -18,6 +18,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private readonly GpuDevice _device;
   private readonly FocusTargets _focus;
   private readonly InstanceBuffer _instances;
+  private readonly LayerTargets _layer;
   private readonly LightBuffer _lights;
   private readonly MeshStore _meshes;
   private readonly OverlayPass _overlay;
@@ -49,6 +50,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _instances = new InstanceBuffer(device, mesh => _meshes[mesh].Bounds);
     _overlay = new OverlayPass(device);
     _focus = new FocusTargets(device);
+    _layer = new LayerTargets(device);
     _targets = new RenderTargets(device);
     _device.AttachRenderer();
     try {
@@ -88,6 +90,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _meshes.Dispose();
     _overlay.Dispose();
     _focus.Dispose();
+    _layer.Dispose();
     _targets.Dispose();
     _pipelines?.Dispose();
     _pipelines = null;
@@ -225,8 +228,9 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>
-  ///   Releases the textures that the last frame did not use: the ones of the depth of field, of the light in the air, and
-  ///   of a scene with another size than the window. The next frame that needs them creates them again, which takes time.
+  ///   Releases the textures that the last frame did not use: the ones of the depth of field, the ones that it only needs
+  ///   for what is transparent, the ones of the light in the air, and of a scene with another size than the window. The next
+  ///   frame that needs them creates them again, which takes time.
   ///   The last frame is the one that <see cref="Render" /> or <see cref="Capture" /> drew. Nothing waits for the GPU, so
   ///   the memory is only free after it finishes the frames that use them.
   /// </summary>
@@ -234,6 +238,8 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _device.Verify();
     ObjectDisposedException.ThrowIf(_isDisposed, this);
     if (!_used.Focus) { _focus.Dispose(); }
+
+    if (!_used.Layer) { _layer.Dispose(); }
 
     if (!_used.Air) { _air.Dispose(); }
 

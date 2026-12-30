@@ -13,13 +13,14 @@ public sealed unsafe partial class SceneRenderer {
     bool isCapture) {
     var start = Stopwatch.GetTimestamp();
     var area = SceneArea.Create(frame.Resolution, width, height);
-    var used = OptionalTextures.Create(frame, area);
     var projection = area.Adjust(frame.Projection);
     var post = PostUniforms.Create(frame, projection);
     _device.Statistics = default;
+    _instances.Upload(command, frame);
+    var used = OptionalTextures.Create(frame, area, !_instances.List.Transparent.IsEmpty);
     _targets.Resize(area.Width, area.Height, used.Finished);
     _focus.Resize(area.Width, area.Height, used.Focus);
-    _instances.Upload(command, frame);
+    _layer.Resize(area.Width, area.Height, used.Layer);
     _billboards.Upload(command, frame, _instances.List);
     _lights.Upload(command, frame);
     _overlay.Upload(command, frame);
@@ -40,10 +41,10 @@ public sealed unsafe partial class SceneRenderer {
 
     if (frame.Air.IsEnabled) { FillAir(command, frame, area, shadow); }
 
-    DrawScene(command, frame, camera, lighting);
+    DrawScene(command, frame, camera, lighting, used.Layer);
     var scene = _targets.Resolved;
     if (frame.DepthOfField.IsEnabled) {
-      DrawDepthOfField(command);
+      DrawDepthOfField(command, used.Layer);
       scene = _focus.Focused;
     }
 
@@ -100,8 +101,13 @@ public sealed unsafe partial class SceneRenderer {
     SDL3.SDL_PushGPUFragmentUniformData(command, 1, (nint)(&uniforms.Place), (uint)sizeof(AirUniforms));
   }
 
+  /// <param name="command">Where to record it.</param>
+  /// <param name="frame">What to draw.</param>
+  /// <param name="camera">Values for the vertex shaders.</param>
+  /// <param name="lighting">Values for the fragment shaders.</param>
+  /// <param name="hasLayer">Whether what is transparent is blurred apart, and so drawn in a pass of its own.</param>
   private void DrawScene(SDL_GPUCommandBuffer* command, RenderFrame frame, CameraUniforms camera,
-    LightingUniforms lighting) {
+    LightingUniforms lighting, bool hasLayer) {
     // An effect that is off has a texture in the place of its result, which would be the one of an older frame.
     var occlusion = frame.AmbientOcclusion.IsEnabled ? _targets.Occlusion : _noOcclusion;
     var background = frame.Fog.CoverBackground(_background, frame.Projection);
@@ -112,14 +118,19 @@ public sealed unsafe partial class SceneRenderer {
     colors[0] = new SDL_GPUColorTargetInfo {
       texture = _targets.Color, resolve_texture = _targets.Resolved,
       clear_color = new SDL_FColor { r = background.X, g = background.Y, b = background.Z, a = 1 },
-      load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE
+      load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR,
+      store_op = hasLayer
+        ? SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE_AND_STORE
+        : SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE
     };
     colors[1] = new SDL_GPUColorTargetInfo {
       texture = _focus.SampledBlur, resolve_texture = _focus.Blur,
       clear_color = new SDL_FColor { r = blur.X, g = blur.Y },
       load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR, store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE
     };
-    var depth = ClearedDepth(_targets.Depth, SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE);
+    var depth = ClearedDepth(_targets.Depth, hasLayer
+      ? SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE
+      : SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE);
     SDL3.SDL_PushGPUVertexUniformData(command, 0, (nint)(&camera), (uint)sizeof(CameraUniforms));
     SDL3.SDL_PushGPUFragmentUniformData(command, 0, (nint)(&lighting), (uint)sizeof(LightingUniforms));
     var pass = BeginPass(command, colors, &depth, hasBlur ? 2u : 1);
@@ -131,6 +142,36 @@ public sealed unsafe partial class SceneRenderer {
       DrawInstances(pass, _instances.List.Opaque);
       DrawSolidCards(pass, pipelines);
       if (frame.Air.IsEnabled) { DrawBackground(pass, pipelines); }
+
+      if (!hasLayer) { DrawTransparent(pass, pipelines, occlusion, frame.Fog.IsEnabled); }
+    }
+    finally { SDL3.SDL_EndGPURenderPass(pass); }
+
+    if (hasLayer) { DrawLayer(command, frame, pipelines, occlusion); }
+  }
+
+  /// <summary>
+  ///   Draws what is transparent over the samples of what is opaque, as without depth of field, but to other textures. The
+  ///   difference between both is what is blurred apart, and the edges keep their samples.
+  /// </summary>
+  private void DrawLayer(SDL_GPUCommandBuffer* command, RenderFrame frame, ScenePipelines pipelines,
+    SDL_GPUTexture* occlusion) {
+    var colors = stackalloc SDL_GPUColorTargetInfo[2];
+    colors[0] = new SDL_GPUColorTargetInfo {
+      texture = _targets.Color, resolve_texture = _layer.Joined, load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_LOAD,
+      store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE
+    };
+    colors[1] = new SDL_GPUColorTargetInfo {
+      texture = _layer.SampledBlur, resolve_texture = _layer.Blur, load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR,
+      store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE
+    };
+    var depth = ClearedDepth(_targets.Depth, SDL_GPUStoreOp.SDL_GPU_STOREOP_DONT_CARE) with {
+      load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_LOAD
+    };
+    var pass = BeginPass(command, colors, &depth, 2);
+    try {
+      BindLighting(pass, occlusion);
+      if (frame.Air.IsEnabled) { BindAir(pass); }
 
       DrawTransparent(pass, pipelines, occlusion, frame.Fog.IsEnabled);
     }
@@ -180,7 +221,7 @@ public sealed unsafe partial class SceneRenderer {
   }
 
   /// <summary>Blurs what is out of focus, from the resolved scene to another texture of the same size.</summary>
-  private void DrawDepthOfField(SDL_GPUCommandBuffer* command) {
+  private void DrawDepthOfField(SDL_GPUCommandBuffer* command, bool hasLayer) {
     // Each layer goes to a texture of the bloom, which is only drawn later, and comes back.
     DrawEffect(command, _pipelines!.Reduce, _focus.Closer, [Read(_targets.Resolved), Read(_focus.Blur)],
       _focus.Farther);
@@ -190,13 +231,35 @@ public sealed unsafe partial class SceneRenderer {
       [Read(_focus.Closer), Read(_focus.Farther), Read(_focus.Reach)], _targets.BloomScratch);
     DrawEffect(command, _pipelines.Fill, _focus.Closer,
       [Read(_targets.Bloom), Read(_targets.BloomScratch), Read(_focus.Reach)], _focus.Farther);
-    DrawEffect(command, _pipelines.Focus, _focus.Focused,
-      [Read(_targets.Resolved), Read(_focus.Blur), Read(_focus.Closer), Read(_focus.Farther)]);
-
-    SDL_GPUTextureSamplerBinding Read(SDL_GPUTexture* texture) {
-      return new SDL_GPUTextureSamplerBinding { texture = texture, sampler = _linear };
+    if (hasLayer) { DrawLayeredFocus(command); }
+    else {
+      DrawEffect(command, _pipelines.Focus, _focus.Focused,
+        [Read(_targets.Resolved), Read(_focus.Blur), Read(_focus.Closer), Read(_focus.Farther)]);
     }
   }
+
+  /// <summary>Blurs what is transparent, through the same textures, and puts it among what is opaque.</summary>
+  private void DrawLayeredFocus(SDL_GPUCommandBuffer* command) {
+    Draw(_pipelines!.LayeredReduce, _targets.Bloom, _targets.BloomScratch, _layer.Closer, _layer.Farther, _focus.Reach);
+    Draw(_pipelines.LayeredParts, _focus.Parts, null, _targets.Bloom, _targets.BloomScratch, _focus.Reach);
+    Draw(_pipelines.LayeredReach, _focus.Reach, null, _targets.Bloom, _targets.BloomScratch, _focus.Parts);
+    Draw(_pipelines.LayeredDisc, _layer.Closer, _layer.Farther, _targets.Bloom, _targets.BloomScratch, _focus.Reach);
+    Draw(_pipelines.LayeredFill, _targets.Bloom, _targets.BloomScratch, _layer.Closer, _layer.Farther, _focus.Reach);
+    Draw(_pipelines.LayeredFocus, _focus.Focused, null, _targets.Bloom, _targets.BloomScratch, _focus.Reach);
+
+    // The shaders share a list of textures, although not all of them read every one.
+    void Draw(SDL_GPUGraphicsPipeline* pipeline, SDL_GPUTexture* target, SDL_GPUTexture* second, SDL_GPUTexture* first,
+      SDL_GPUTexture* other, SDL_GPUTexture* around) {
+      DrawEffect(command, pipeline, target,
+      [
+        Read(_targets.Resolved), Read(_focus.Blur), Read(_focus.Closer), Read(_focus.Farther), Read(_layer.Joined),
+        Read(_layer.Blur), Read(first), Read(other), Read(around)
+      ], second);
+    }
+  }
+
+  private SDL_GPUTextureSamplerBinding Read(SDL_GPUTexture* texture)
+    => new() { texture = texture, sampler = _linear };
 
   /// <summary>
   ///   Blurs a texture horizontally into the scratch texture, then vertically back into itself. The step is in pixels.

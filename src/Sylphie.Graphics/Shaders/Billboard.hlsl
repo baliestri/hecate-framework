@@ -42,7 +42,7 @@ struct FoggyOutput {
 #endif
 };
 
-struct FocusedOutput {
+struct LayeredOutput {
   FoggyOutput foggy;
   nointerpolation float2 blur : TEXCOORD4;
 };
@@ -90,13 +90,13 @@ float4 PSFoggy(FoggyOutput input) : SV_Target0 {
 }
 
 // The same with how much it is blurred.
-FocusedOutput VSFocused(BillboardInput input) {
-  FocusedOutput output;
+LayeredOutput VSLayered(BillboardInput input) {
+  LayeredOutput output;
   output.foggy = VSFoggy(input);
   output.blur = GetBlur(input.place.xyz, FocusPlane, FocusSettings);
   return output;
 }
 
-FocusedColor PSFocused(FocusedOutput input) {
-  return AddBlur(PSFoggy(input.foggy), input.blur);
+LayeredColor PSLayered(LayeredOutput input) {
+  return AddLayer(PSFoggy(input.foggy), input.blur);
 }

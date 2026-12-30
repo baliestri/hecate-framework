@@ -20,6 +20,7 @@
     <Shader Include="Scene.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Scene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="FocusedScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSFocused" />
+    <Shader Include="LayeredScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSLayered" />
     <Shader Include="Depth.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSDepth" />
     <Shader Include="Depth.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSDepth" />
     <Shader Include="Thin.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSThin" />
@@ -29,23 +30,26 @@
     <Shader Include="Billboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="FoggyBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFoggy" />
     <Shader Include="FoggyBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFoggy" />
-    <Shader Include="FocusedBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFocused" />
-    <Shader Include="FocusedBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFocused" />
+    <Shader Include="LayeredBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSLayered" />
+    <Shader Include="LayeredBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSLayered" />
     <!-- The same shaders for a frame with air, which reads one more image. -->
     <Shader Include="AirScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMain" Options="-D AIR" />
     <Shader Include="AirFocusedScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSFocused" Options="-D AIR" />
+    <Shader Include="AirLayeredScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSLayered" Options="-D AIR" />
     <Shader Include="AirCard.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSMain" Options="-D AIR" />
     <Shader Include="AirFocusedCard.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSFocused" Options="-D AIR" />
+    <Shader Include="AirLayeredCard.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSLayered" Options="-D AIR" />
     <Shader Include="AirBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFoggy" Options="-D AIR" />
     <Shader Include="AirBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFoggy" Options="-D AIR" />
-    <Shader Include="AirFocusedBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFocused" Options="-D AIR" />
-    <Shader Include="AirFocusedBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSFocused" Options="-D AIR" />
+    <Shader Include="AirLayeredBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSLayered" Options="-D AIR" />
+    <Shader Include="AirLayeredBillboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSLayered" Options="-D AIR" />
     <Shader Include="AirBackground.vert" Source="Shaders/AirBackground.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="AirBackground.frag" Source="Shaders/AirBackground.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="AirGrid.comp" Source="Shaders/AirGrid.hlsl" Profile="cs_6_0" Entry="CSMain" />
     <Shader Include="Card.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Card.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="FocusedCard.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSFocused" />
+    <Shader Include="LayeredCard.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSLayered" />
     <Shader Include="CardShadow.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSShadow" />
     <Shader Include="CardShadow.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSShadow" />
     <Shader Include="CardOcclusion.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSOcclusion" />
@@ -63,6 +67,12 @@
     <Shader Include="Disc.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSDisc" />
     <Shader Include="Fill.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSFill" />
     <Shader Include="Focus.frag" Source="Shaders/DepthOfField.hlsl" Profile="ps_6_0" Entry="PSFocus" />
+    <Shader Include="LayeredReduce.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredReduce" />
+    <Shader Include="LayeredReach.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredReach" />
+    <Shader Include="LayeredSpread.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredSpread" />
+    <Shader Include="LayeredDisc.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredDisc" />
+    <Shader Include="LayeredFill.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredFill" />
+    <Shader Include="LayeredFocus.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredFocus" />
     <Shader Include="Overlay.vert" Source="Shaders/Overlay.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Overlay.frag" Source="Shaders/Overlay.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <None Include="@(Shader->'$(ShaderOutput)%(Identity).dxil')" Link="Shaders/%(Filename)%(Extension)"

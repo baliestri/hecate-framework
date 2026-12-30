@@ -98,3 +98,7 @@ float4 PSMain(VertexOutput input) : SV_Target0 {
 FocusedColor PSFocused(VertexOutput input) {
   return AddBlur(PSMain(input), GetBlur(input.world, FocusPlane, FocusSettings));
 }
+
+LayeredColor PSLayered(VertexOutput input) {
+  return AddLayer(PSMain(input), GetBlur(input.world, FocusPlane, FocusSettings));
+}

@@ -17,17 +17,20 @@ internal sealed unsafe class ScenePipelines : IDisposable {
     ImageSlot = hasAir ? 3u : 2;
     var prefix = (hasAir ? "Air" : "") + (hasBlur ? "Focused" : "");
     var entry = hasBlur ? "PSFocused\0"u8 : "PSMain\0"u8;
+    // What is transparent is blurred apart.
+    var layer = (hasAir ? "Air" : "") + (hasBlur ? "Layered" : "");
+    var layerEntry = hasBlur ? "PSLayered\0"u8 : "PSMain\0"u8;
     try {
       Opaque = factory.CreateGeometry("Scene.vert", "VSMain\0"u8, $"{prefix}Scene.frag", entry, GeometryKind.Opaque,
         hasBlur, hasAir);
       // Both use the vertex shader of the scene, because the color only appears where the depths are equal.
       TransparentDepth = factory.CreateGeometry("Scene.vert", "VSMain\0"u8, "Depth.frag", "PSDepth\0"u8,
         GeometryKind.TransparentDepth, hasBlur);
-      Transparent = factory.CreateGeometry("Scene.vert", "VSMain\0"u8, $"{prefix}Scene.frag", entry,
+      Transparent = factory.CreateGeometry("Scene.vert", "VSMain\0"u8, $"{layer}Scene.frag", layerEntry,
         GeometryKind.Transparent, hasBlur, hasAir);
       Card = factory.CreateCard("Card.vert", "VSMain\0"u8, $"{prefix}Card.frag", entry, CardKind.Solid, hasBlur,
         hasAir);
-      BlendedCard = factory.CreateCard("Card.vert", "VSMain\0"u8, $"{prefix}Card.frag", entry, CardKind.Blended,
+      BlendedCard = factory.CreateCard("Card.vert", "VSMain\0"u8, $"{layer}Card.frag", layerEntry, CardKind.Blended,
         hasBlur, hasAir);
       if (hasAir) { Background = factory.CreateBackground(hasBlur); }
 
@@ -39,8 +42,8 @@ internal sealed unsafe class ScenePipelines : IDisposable {
 
       // What is out of focus or in the air changes anyway, so it needs no shader without fog.
       FoggyBillboard = hasBlur
-        ? factory.CreateBillboard($"{prefix}Billboard.vert", "VSFocused\0"u8, $"{prefix}Billboard.frag",
-          "PSFocused\0"u8, true, hasAir)
+        ? factory.CreateBillboard($"{layer}Billboard.vert", "VSLayered\0"u8, $"{layer}Billboard.frag", layerEntry, true,
+          hasAir)
         : factory.CreateBillboard($"{(hasAir ? "Air" : "Foggy")}Billboard.vert", "VSFoggy\0"u8,
           $"{(hasAir ? "Air" : "Foggy")}Billboard.frag", "PSFoggy\0"u8, false, hasAir);
     }

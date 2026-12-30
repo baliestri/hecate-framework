@@ -223,7 +223,15 @@ Layers PSFill(Fullscreen input) {
   return output;
 }
 
-float4 PSFocus(Fullscreen input) : SV_Target0 {
+// What is opaque in a pixel: the sharp image and the farther layer behind, and the closer layer in front.
+struct Opaque {
+  float4 closer;
+  float3 behind;
+  float3 farther;
+  float left; // How much of what is behind is seen. The farther layer is seen in what is still missing.
+};
+
+Opaque FindOpaque(Fullscreen input) {
   int2 size = (int2)GetSize(Scene);
   int2 place = (int2)input.position.xy;
   float3 sharp = Scene.Load(int3(place, 0)).rgb;
@@ -255,7 +263,15 @@ float4 PSFocus(Fullscreen input) : SV_Target0 {
   color += (farther - Scene.Load(int3(farthest, 0)).rgb) * (share * (amounts.y - amounts.x));
 
   // Where something closer is, what is seen around it takes the place of its sharp image.
-  float4 closer = CloserBlur.SampleLevel(CloserBlurSampler, input.uv, 0);
-  float left = min(1 - closer.a, 1 - GetShare(here.x, here.y) * GetAmount(here.x * greatest).x);
-  return float4(closer.rgb + max(color, 0) * left + farther * (1 - closer.a - left), 1);
+  Opaque output;
+  output.closer = CloserBlur.SampleLevel(CloserBlurSampler, input.uv, 0);
+  output.behind = max(color, 0);
+  output.farther = farther;
+  output.left = min(1 - output.closer.a, 1 - GetShare(here.x, here.y) * GetAmount(here.x * greatest).x);
+  return output;
+}
+
+float4 PSFocus(Fullscreen input) : SV_Target0 {
+  Opaque found = FindOpaque(input);
+  return float4(found.closer.rgb + found.behind * found.left + found.farther * (1 - found.closer.a - found.left), 1);
 }

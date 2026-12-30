@@ -13,6 +13,13 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   internal const SDL_GPUTextureFormat OCCLUSION_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM;
   internal const SDL_GPUTextureFormat OVERLAY_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
   internal const SDL_GPUTextureFormat BLUR_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8_UNORM;
+
+  /// <summary>
+  ///   How much what is transparent is blurred to each side of the focus, and the weight. Eight bits are not enough: what
+  ///   almost vanishes would jump from one radius to another.
+  /// </summary>
+  internal const SDL_GPUTextureFormat LAYER_FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R10G10B10A2_UNORM;
+
   internal const SDL_GPUSampleCount SAMPLES = SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4;
 
   /// <summary>Puts a color over another one. The shaders already multiply the colors by the alpha.</summary>
@@ -23,6 +30,13 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     alpha_blend_op = SDL_GPUBlendOp.SDL_GPU_BLENDOP_ADD,
     src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE,
     dst_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA
+  };
+
+  /// <summary>
+  ///   The same, but the alpha of the target says how much is still seen of what was there before. It starts at one.
+  /// </summary>
+  private readonly static SDL_GPUColorTargetBlendState _layered = _premultiplied with {
+    src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ZERO
   };
 
   private readonly ScenePipelines? _airFocusedScene;
@@ -53,11 +67,17 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       Occlusion = CreateFullscreen("Occlusion.frag", "PSOcclusion\0"u8, 1, OCCLUSION_FORMAT);
       OcclusionBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, OCCLUSION_FORMAT);
       Reduce = CreateFullscreen("Reduce.frag", "PSReduce\0"u8, 2, COLOR_FORMAT, 2);
-      Parts = CreateFullscreen("Reach.frag", "PSReach\0"u8, 1, OCCLUSION_FORMAT);
-      Reach = CreateFullscreen("Spread.frag", "PSSpread\0"u8, 1, OCCLUSION_FORMAT);
+      Parts = CreateFullscreen("Reach.frag", "PSReach\0"u8, 1, BLUR_FORMAT);
+      Reach = CreateFullscreen("Spread.frag", "PSSpread\0"u8, 1, BLUR_FORMAT);
       Disc = CreateFullscreen("Disc.frag", "PSDisc\0"u8, 3, COLOR_FORMAT, 2);
       Fill = CreateFullscreen("Fill.frag", "PSFill\0"u8, 3, COLOR_FORMAT, 2);
       Focus = CreateFullscreen("Focus.frag", "PSFocus\0"u8, 4, COLOR_FORMAT);
+      LayeredReduce = CreateFullscreen("LayeredReduce.frag", "PSLayeredReduce\0"u8, 9, COLOR_FORMAT, 2);
+      LayeredParts = CreateFullscreen("LayeredReach.frag", "PSLayeredReach\0"u8, 9, BLUR_FORMAT);
+      LayeredReach = CreateFullscreen("LayeredSpread.frag", "PSLayeredSpread\0"u8, 9, BLUR_FORMAT);
+      LayeredDisc = CreateFullscreen("LayeredDisc.frag", "PSLayeredDisc\0"u8, 9, COLOR_FORMAT, 2);
+      LayeredFill = CreateFullscreen("LayeredFill.frag", "PSLayeredFill\0"u8, 9, COLOR_FORMAT, 2);
+      LayeredFocus = CreateFullscreen("LayeredFocus.frag", "PSLayeredFocus\0"u8, 9, COLOR_FORMAT);
       Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
       BloomBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, COLOR_FORMAT);
       var windowFormat = SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window);
@@ -115,6 +135,24 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   /// <summary>Puts the blurred layers behind and in front of what is sharp.</summary>
   internal SDL_GPUGraphicsPipeline* Focus { get; private set; }
 
+  /// <summary>Separates what is transparent and blurred from what is opaque, with half of the size.</summary>
+  internal SDL_GPUGraphicsPipeline* LayeredReduce { get; private set; }
+
+  /// <summary>Same as <see cref="Parts" />, for what is transparent, and for each side of the focus.</summary>
+  internal SDL_GPUGraphicsPipeline* LayeredParts { get; private set; }
+
+  /// <summary>Takes what <see cref="LayeredParts" /> found to the parts around.</summary>
+  internal SDL_GPUGraphicsPipeline* LayeredReach { get; private set; }
+
+  /// <summary>Blurs what is transparent, to each side of the focus.</summary>
+  internal SDL_GPUGraphicsPipeline* LayeredDisc { get; private set; }
+
+  /// <summary>Hides the points that <see cref="LayeredDisc" /> leaves.</summary>
+  internal SDL_GPUGraphicsPipeline* LayeredFill { get; private set; }
+
+  /// <summary>Same as <see cref="Focus" />, with what is transparent in its place among what is opaque.</summary>
+  internal SDL_GPUGraphicsPipeline* LayeredFocus { get; private set; }
+
   internal SDL_GPUGraphicsPipeline* Bright { get; private set; }
   internal SDL_GPUGraphicsPipeline* BloomBlur { get; private set; }
   internal SDL_GPUGraphicsPipeline* Composite { get; private set; }
@@ -170,9 +208,16 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(Disc);
     Release(Fill);
     Release(Focus);
+    Release(LayeredReduce);
+    Release(LayeredParts);
+    Release(LayeredReach);
+    Release(LayeredDisc);
+    Release(LayeredFill);
+    Release(LayeredFocus);
     Depth = Occlusion = OcclusionBlur = Bright = BloomBlur = Composite = CaptureComposite = GradedComposite = null;
     CaptureGradedComposite = Overlay = CaptureOverlay = ThinShadow = ThinOcclusion = CardShadow = null;
     CardOcclusion = Reduce = Parts = Reach = Disc = Fill = Focus = Stretch = CaptureStretch = null;
+    LayeredReduce = LayeredParts = LayeredReach = LayeredDisc = LayeredFill = LayeredFocus = null;
   }
 
   /// <summary>Returns what draws the scene of a frame.</summary>
@@ -215,11 +260,11 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
     var targets = stackalloc SDL_GPUColorTargetDescription[2];
     DescribeScene(targets, kind switch {
-      GeometryKind.Transparent => _premultiplied,
+      GeometryKind.Transparent => hasBlur ? _layered : _premultiplied,
       // A mask of zero, so that the color stays as it is.
       GeometryKind.TransparentDepth => new SDL_GPUColorTargetBlendState { enable_color_write_mask = true },
       var _ => default
-    });
+    }, hasBlur && kind is not GeometryKind.Opaque);
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = buffers, num_vertex_buffers = 2, vertex_attributes = attributes,
@@ -263,7 +308,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       };
 
     var targets = stackalloc SDL_GPUColorTargetDescription[2];
-    DescribeScene(targets, _premultiplied);
+    DescribeScene(targets, hasBlur ? _layered : _premultiplied, hasBlur);
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = &buffer, num_vertex_buffers = 1, vertex_attributes = attributes,
@@ -300,7 +345,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       };
 
     var targets = stackalloc SDL_GPUColorTargetDescription[2];
-    DescribeScene(targets, kind is CardKind.Blended ? _premultiplied : default);
+    var isLayer = hasBlur && kind is CardKind.Blended;
+    DescribeScene(targets, isLayer ? _layered : kind is CardKind.Blended ? _premultiplied : default, isLayer);
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = &buffer, num_vertex_buffers = 1, vertex_attributes = attributes,
@@ -331,7 +377,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   /// <summary>Pipeline that puts the air in front of what has nothing drawn. It does not change how much it is blurred.</summary>
   internal SDL_GPUGraphicsPipeline* CreateBackground(bool hasBlur) {
     var targets = stackalloc SDL_GPUColorTargetDescription[2];
-    DescribeScene(targets, new SDL_GPUColorTargetBlendState { enable_color_write_mask = true });
+    DescribeScene(targets, new SDL_GPUColorTargetBlendState { enable_color_write_mask = true }, false);
     // The shader gives the light of the air, and in the alpha how much of the color behind it stays.
     targets[0].blend_state = _premultiplied with {
       dst_color_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_SRC_ALPHA,
@@ -353,9 +399,12 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   }
 
   /// <summary>Describes the color of the scene and the blur, which are mixed with what is behind in the same way.</summary>
-  private static void DescribeScene(SDL_GPUColorTargetDescription* targets, SDL_GPUColorTargetBlendState blend) {
+  private static void DescribeScene(SDL_GPUColorTargetDescription* targets, SDL_GPUColorTargetBlendState blend,
+    bool isLayer) {
     targets[0] = new SDL_GPUColorTargetDescription { format = COLOR_FORMAT, blend_state = blend };
-    targets[1] = new SDL_GPUColorTargetDescription { format = BLUR_FORMAT, blend_state = blend };
+    targets[1] = new SDL_GPUColorTargetDescription {
+      format = isLayer ? LAYER_FORMAT : BLUR_FORMAT, blend_state = blend
+    };
   }
 
   private static uint CountTargets(bool hasColor, bool hasBlur)

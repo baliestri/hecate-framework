@@ -27,7 +27,10 @@ internal sealed unsafe class FocusTargets(GpuDevice device) : IDisposable {
   /// <summary>Half-size layer of what is farther than the focus.</summary>
   internal SDL_GPUTexture* Farther { get; private set; }
 
-  /// <summary>Greatest radius of what is closer in each part of the image.</summary>
+  /// <summary>
+  ///   Greatest radius of what is closer in each part of the image. Later in the frame, the ones of each side of the focus,
+  ///   for what is transparent.
+  /// </summary>
   internal SDL_GPUTexture* Parts { get; private set; }
 
   /// <summary>The same as <see cref="Parts" />, with the parts around each one.</summary>
@@ -57,13 +60,12 @@ internal sealed unsafe class FocusTargets(GpuDevice device) : IDisposable {
     if (!isNeeded) { return; }
 
     var sizes = FocusSizes.Create(width, height);
-    const SDL_GPUTextureFormat PARTS = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8_UNORM;
     SampledBlur = device.CreateTexture(width, height, GpuPipelines.BLUR_FORMAT, COLOR, GpuPipelines.SAMPLES);
     Blur = device.CreateTexture(width, height, GpuPipelines.BLUR_FORMAT, COLOR | SAMPLED);
     Closer = device.CreateTexture(sizes.Width, sizes.Height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
     Farther = device.CreateTexture(sizes.Width, sizes.Height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
-    Parts = device.CreateTexture(sizes.Columns, sizes.Rows, PARTS, COLOR | SAMPLED);
-    Reach = device.CreateTexture(sizes.Columns, sizes.Rows, PARTS, COLOR | SAMPLED);
+    Parts = device.CreateTexture(sizes.Columns, sizes.Rows, GpuPipelines.BLUR_FORMAT, COLOR | SAMPLED);
+    Reach = device.CreateTexture(sizes.Columns, sizes.Rows, GpuPipelines.BLUR_FORMAT, COLOR | SAMPLED);
     Focused = device.CreateTexture(width, height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
     // Only now, so that an error on the way is tried again.
     (_width, _height) = (width, height);
