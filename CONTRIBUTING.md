@@ -102,7 +102,7 @@ Tests do not open a window. Depending on what you touched, also look at the resu
 | Platform, Graphics, or shaders  | Open the showcases that use it, and compare their [captures](wiki/prototypes/lighting/Home.md#capture) before and after                                                            |
 | Something that runs every frame | The [benchmark](wiki/prototypes/scene/Home.md#benchmark) of the scene showcase, before and after                                                                                   |
 | Network                         | The [tour](wiki/prototypes/network/Home.md#the-tour) of the network and [authentication](wiki/prototypes/authentication/Home.md#the-tour) showcases, and a server with two clients |
-| A script that makes models      | [Build the files](wiki/prototypes/scene/Home.md#the-model) again and commit them together                                                                                          |
+| A script that makes models      | [Build the files](wiki/prototypes/scene/Home.md#the-models) again and commit them together                                                                                         |
 
 ## Continuous integration
 
