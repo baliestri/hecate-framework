@@ -2,13 +2,14 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
+using System.Text;
 using Sylphie.Assets;
 
 namespace Sylphie.Tests.Assets;
 
 /// <summary>What is read from memory, without a file.</summary>
 public sealed class MemoryTests {
-  public static TheoryData<string> Kinds => ["model", "image", "font", "sound", "music"];
+  public static TheoryData<string> Kinds => ["model", "image", "font", "sound", "music", "color table"];
 
   [Fact]
   public void ReadsAModel() {
@@ -78,6 +79,7 @@ public sealed class MemoryTests {
       "image" => Convert.FromBase64String(ImageLoaderTests.PNG),
       "font" => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "VarelaRound-Regular.ttf")),
       "sound" => TestWave.Create(TestWave.PCM, 1, SoundData.SAMPLE_RATE, 16, 0x00, 0xC0),
+      "color table" => Encoding.UTF8.GetBytes("LUT_3D_SIZE 2\n" + string.Concat(Enumerable.Repeat("0.5 0 1\n", 8))),
       var _ => File.ReadAllBytes(TestMusic.GetPath("low"))
     };
 
@@ -87,6 +89,7 @@ public sealed class MemoryTests {
       "image" => ImageLoader.Read(content, name),
       "font" => FontLoader.Read(content, name, 22),
       "sound" => SoundLoader.Read(content, name),
+      "color table" => ColorTableLoader.Read(content, name),
       var _ => MusicLoader.Read(content, name)
     };
 }
