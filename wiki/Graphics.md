@@ -424,7 +424,7 @@ makes a scene look like a miniature. It is off in a new frame, and has no defaul
 frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f);
 ```
 
-![Boxes, trees, glass, smoke, and sparks that are sharp across the center and blurred before it and after it](prototypes/effects/focus.png)
+![Boxes, trees, glass, smoke, and lights that are sharp across the center and blurred before it and after it](prototypes/effects/focus.png)
 
 | Value      | Meaning                                                                                              |
 | ---------- | ---------------------------------------------------------------------------------------------------- |

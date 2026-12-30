@@ -32,7 +32,7 @@ try {
   camera.Turn(options.Turns);
   camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
   var mix = new EffectMix(shown, camera.Distance, options.AmbientOcclusion, options.Bloom, options.Fog,
-    options.DepthOfField, options.ColorGrading, options.Air);
+    options.DepthOfField, options.ColorGrading, options.Air) { Shape = options.Shape };
   var table = new TableCycle(tables, options.Table);
 
   if (options.Capture is { } path) {
@@ -44,7 +44,7 @@ try {
   Console.WriteLine("1 to 6: scenes of occlusion, bloom, fog, focus, colors, and air. " +
                     "O, B, F, D, G, L: turn each effect on and off. " +
                     "Z, X: make the effect of the scene weaker and stronger. R: change the resolution. " +
-                    "T: go to the next color table. C, V: lower and raise the air. " +
+                    "T: go to the next color table. H: change the shape of the blur. C, V: lower and raise the air. " +
                     "S, P: turn the sun and the lanterns of its scene on and off. " +
                     "Arrows: move. Q, E: turn. Wheel: zoom. Escape: close.");
   var input = new InputState();
@@ -90,6 +90,8 @@ try {
     if (input.WasPressed(Key.F)) { mix.Toggle(ImageEffect.Fog); }
 
     if (input.WasPressed(Key.D)) { mix.Toggle(ImageEffect.DepthOfField); }
+
+    if (input.WasPressed(Key.H)) { mix.Shape = ShapePanel.GetNext(mix.Shape); }
 
     if (input.WasPressed(Key.G)) { mix.Toggle(ImageEffect.ColorGrading); }
 
@@ -153,7 +155,10 @@ try {
     frame.Resolution = resolution;
     canvas.Begin(size);
     Markers.Draw(canvas, mix);
-    TextPanel.Draw(canvas, [.. ResolutionPanel.Describe(resolution, (int)size.X, (int)size.Y), .. table.Describe()]);
+    TextPanel.Draw(canvas, [
+      .. ResolutionPanel.Describe(resolution, (int)size.X, (int)size.Y),
+      .. mix.IsOn(ImageEffect.DepthOfField) ? ShapePanel.Describe(mix.Shape) : [], .. table.Describe()
+    ]);
     CanvasExtractor.Extract(canvas, frame);
   }
 

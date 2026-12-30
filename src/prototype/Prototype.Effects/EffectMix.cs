@@ -67,6 +67,9 @@ public sealed class EffectMix {
   /// <summary>Linear color of the fog in every scene.</summary>
   public static Vector3 FogColor => new(0.3f, 0.38f, 0.5f);
 
+  /// <summary>Shape of the blur. It stays while the blur is off, and any values of the blur can have it.</summary>
+  public BlurShape Shape { get; set; }
+
   /// <summary>Whether an effect is on.</summary>
   public bool IsOn(ImageEffect effect)
     => _isOn[(int)effect];
@@ -115,7 +118,7 @@ public sealed class EffectMix {
     frame.AmbientOcclusion = IsOn(ImageEffect.Occlusion) ? _ambientOcclusion : AmbientOcclusion.Disabled;
     frame.Bloom = IsOn(ImageEffect.Bloom) ? _bloom : Bloom.Disabled;
     frame.Fog = IsOn(ImageEffect.Fog) ? _fog : Fog.Disabled;
-    frame.DepthOfField = IsOn(ImageEffect.DepthOfField) ? _focus : DepthOfField.Disabled;
+    frame.DepthOfField = IsOn(ImageEffect.DepthOfField) ? _focus with { Shape = Shape } : DepthOfField.Disabled;
     frame.ColorGrading = IsOn(ImageEffect.ColorGrading) ? GetGrading() : ColorGrading.Disabled;
     frame.Air = IsOn(ImageEffect.Air) ? _air : Air.Disabled;
   }
