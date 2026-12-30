@@ -34,6 +34,8 @@ else
     # What only the lint looks at, or nothing does.
     wiki/* | docs/* | eng/* | CHANGELOG.md | CONTRIBUTING.md | LICENSE.md | README.md | SECURITY.md) ;;
     cliff.toml | mise.toml | .github/CODEOWNERS | .github/workflows/release.yml | .github/scripts/next-version.sh) ;;
+    # The site has a workflow of its own.
+    site/* | .github/workflows/site.yml) ;;
     *)
       linux=true
       windows=true

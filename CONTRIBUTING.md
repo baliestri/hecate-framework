@@ -144,6 +144,10 @@ Every pull request to `develop` or `main` runs [`ci.yml`](.github/workflows/ci.y
 [`changes.sh`](.github/scripts/changes.sh) says which paths need what. One that it does not list needs both builds, so
 list only what they do not read.
 
+[`site.yml`](.github/workflows/site.yml) is apart, so that a problem in the site does not stop a release. It checks the
+pull requests that change the site or the wiki, and publishes the site after a change to it in `develop` and after each
+release.
+
 The validation before a release, and a run started by hand, do everything, and inspect and clean the whole solution. A
 finding in a file that the pull request did not touch only appears there.
 
