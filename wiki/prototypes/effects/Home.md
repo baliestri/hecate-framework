@@ -164,23 +164,24 @@ program with exit code 1.
 ### Benchmark
 
 `--benchmark` turns VSync off, ignores the first 2 seconds, and then measures. The terminal shows the percentiles 50, 95,
-and 99 of the time between frames, the size of the scene, and how many draws the last frame had. A large size makes the GPU, and not the CPU,
-what is measured. On a GeForce RTX 3060, with `--preset fog` at 3840 × 2160, the 50th percentile was:
+and 99 of the time between frames, the size of the scene, and how many draws the last frame had. A large size makes the
+GPU, and not the CPU, what is measured. On a GeForce RTX 3060, with `--preset fog`, the 50th percentile
+[was](../../Graphics.md#how-the-times-were-measured):
 
-| Effects on        | Time     | More than without effects | Draws over the whole image |
-| ----------------- | -------- | ------------------------- | -------------------------- |
-| None              | 2.71 ms  |                           | 1                          |
-| Ambient occlusion | 6.41 ms  | 3.70 ms                   | 4                          |
-| Bloom             | 3.20 ms  | 0.49 ms                   | 6                          |
-| Fog               | 2.74 ms  | 0.03 ms                   | 1                          |
-| Depth of field    | 7.47 ms  | 4.76 ms                   | 12                         |
-| Color grading     | 2.75 ms  | 0.04 ms                   | 1                          |
-| All of them       | 11.75 ms | 9.04 ms                   | 20                         |
+| Effects on        | 1920 × 1080 | 3840 × 2160 | 3840 × 2160, with the scene at half | Draws over the whole image |
+| ----------------- | ----------- | ----------- | ----------------------------------- | -------------------------- |
+| None              | 0.97 ms     | 2.66 ms     | 1.11 ms                             | 1                          |
+| Ambient occlusion | 1.55 ms     | 5.79 ms     | 1.69 ms                             | 4                          |
+| Bloom             | 1.10 ms     | 3.10 ms     | 1.22 ms                             | 6                          |
+| Fog               | 0.97 ms     | 2.67 ms     | 1.11 ms                             | 1                          |
+| Depth of field    | 1.98 ms     | 6.67 ms     | 2.08 ms                             | 12                         |
+| Color grading     | 0.97 ms     | 2.67 ms     | 1.11 ms                             | 1                          |
+| All of them       | 2.70 ms     | 10.46 ms    | 2.81 ms                             | 20                         |
 
-This is the time between frames, and not the one of the GPU alone. An effect that is off draws nothing. The
-fog has no pass that could be skipped, and the difference that it makes is as small as the one between two runs. The
-depth of field takes this much because the scene is full of things that are transparent, which it
-[blurs apart](../../Graphics.md#depth-of-field).
+This is the time between frames, and not the one of the GPU alone. An effect that is off draws nothing. The fog and the
+color grading have no pass of their own, and the difference that they make is as small as the one between two runs. The
+depth of field takes this much because the scene is full of things that are transparent, which it [blurs
+apart](../../Graphics.md#depth-of-field).
 
 #### Resolution
 
@@ -188,26 +189,44 @@ The same scene, in the same window of 3840 × 2160, with `--resolution`:
 
 | Resolution     | Scene       | Without effects | With all of them |
 | -------------- | ----------- | --------------- | ---------------- |
-| `1`            | 3840 × 2160 | 2.71 ms         | 11.75 ms         |
-| `0.75`         | 2880 × 1620 | 1.75 ms         | 6.55 ms          |
-| `0.5`          | 1920 × 1080 | 1.10 ms         | 2.99 ms          |
-| `360p,nearest` | 640 × 360   | 0.68 ms         | 0.97 ms          |
+| `1`            | 3840 × 2160 | 2.66 ms         | 10.46 ms         |
+| `0.75`         | 2880 × 1620 | 1.76 ms         | 5.83 ms          |
+| `0.5`          | 1920 × 1080 | 1.11 ms         | 2.81 ms          |
+| `360p,nearest` | 640 × 360   | 0.59 ms         | 0.86 ms          |
 
 A resolution other than the one of the window has one more draw, which is in these times.
+
+#### Color tables, shapes, and cameras
+
+The same scene without effects, with `--table`:
+
+| Color tables | 1920 × 1080 | 3840 × 2160 | 3840 × 2160, with the scene at half |
+| ------------ | ----------- | ----------- | ----------------------------------- |
+| None         | 0.97 ms     | 2.66 ms     | 1.11 ms                             |
+| One          | 1.00 ms     | 2.75 ms     | 1.14 ms                             |
+| Two, mixed   | 1.03 ms     | 2.90 ms     | 1.18 ms                             |
+
+- **Shape of the blur:** with `--preset focus` at 3840 × 2160, a frame takes 10.79 ms with the disc, and from 11.09 to
+  11.19 ms with 3 to 8 sides.
+- **Cameras:** `--camera perspective` takes the same as the orthographic one, with less than 1% of difference at the
+  three sizes above, with `--preset fog`.
 
 #### Light in the air
 
 The air has two costs. Its light is calculated in a grid with the same size at any resolution, and then each pixel reads
-it. These are times of the GPU alone, from a test build that asked it for them, with lights of a radius of 5 meters over
-28 × 28 meters:
+it. These are times of the GPU alone, from a test build that asked it for them, in the `air` scene without its lanterns,
+with lights of a radius of 5 meters over 28 × 28 meters:
 
 | Lights                                   | Grid    | Pixels at 1920 × 1080 | Pixels at 3840 × 2160 |
 | ---------------------------------------- | ------- | --------------------- | --------------------- |
-| None                                     | 0.31 ms | 0.02 ms               | 0.09 ms               |
-| 64                                       | 0.31 ms | 0.02 ms               | 0.09 ms               |
-| 256                                      | 0.56 ms | 0.03 ms               | 0.11 ms               |
-| None, with 10,000 particles in the air   | 0.32 ms | 0.05 ms               | 0.16 ms               |
-| 256 in 4 × 4 meters, with a radius of 12 | 2.8 ms  | 0.23 ms               | less than the noise   |
+| None                                     | 0.37 ms | 0.03 ms               | 0.11 ms               |
+| 64                                       | 0.30 ms | 0.03 ms               | 0.12 ms               |
+| 256                                      | 0.48 ms | 0.04 ms               | 0.13 ms               |
+| None, with 10,000 particles in the air   | 0.37 ms | 0.07 ms               | 0.21 ms               |
+| 256 in 4 × 4 meters, with a radius of 12 | 2.7 ms  | 0.07 ms               | 0.3 ms                |
+
+A few lights make no clear difference: the grid took from 0.3 to 0.4 ms with 0 to 64 of them, and the least with 64.
+With the perspective, it took 0.23 ms where the orthographic camera took 0.37 ms.
 
 As with the light of the ground, what counts is [how many lights reach the same place](../../Graphics.md#many-lights). In
 the third line, each cell of the ground has 27 lights on average, and in the last one, which no game should have, 175.

@@ -106,6 +106,22 @@ Tests do not open a window. Depending on what you touched, also look at the resu
 | `site/`, `wiki/`, or `cliff.toml` | `site:validate`                                                                                                                                                                    |
 | A script that makes models        | [Build the files](wiki/prototypes/scene/Home.md#the-models) again and commit them together                                                                                         |
 
+### Measuring
+
+The wiki has the times of many things, all of them from [one computer](wiki/Graphics.md#how-the-times-were-measured). To
+measure the tables of the showcases again, close everything else that uses the CPU or the GPU, and run this from WSL. It
+needs an NVIDIA GPU:
+
+```bash
+./eng/measure.py --list           # the names of the tables
+./eng/measure.py effects lighting # some of them, or all without a name
+```
+
+It publishes the showcases, opens and closes their windows for some minutes, and writes the median of three rounds, with
+the smallest and the largest one. The first row of each table is measured twice, which shows how much of a difference is
+noise. When something else was running, it measures the table again. Compare only times from the same session: to know
+the cost of a change, measure before and after it.
+
 ## Documentation site
 
 [sylphie.baliestri.dev](https://sylphie.baliestri.dev) shows the `wiki/` of every release tag, so a change to the wiki
