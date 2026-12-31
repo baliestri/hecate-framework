@@ -70,7 +70,8 @@ public static class Pictures {
 
   /// <summary>
   ///   Returns how tall a rectangle that stands must be for the pixels of its image to be square on the screen, because a
-  ///   camera that looks down sees it shorter. It needs an orthographic camera that does not lean to a side.
+  ///   camera that looks down sees it shorter. It needs a camera that does not lean to a side. With a perspective, they
+  ///   are square only at the center of the screen.
   /// </summary>
   /// <param name="width">Width in meters.</param>
   /// <param name="pixels">Size of the frame, in pixels.</param>

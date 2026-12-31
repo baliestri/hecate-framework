@@ -94,7 +94,7 @@ public sealed class ImageStage {
   /// <param name="frame">Frame to add it to.</param>
   /// <param name="camera">Camera that sees it.</param>
   /// <param name="sun">Light of the sky.</param>
-  public void Fill(RenderFrame frame, OrbitCamera camera, in Sunlight sun) {
+  public void Fill(RenderFrame frame, ICamera camera, in Sunlight sun) {
     ArgumentNullException.ThrowIfNull(frame);
     ArgumentNullException.ThrowIfNull(camera);
     sun.Fill(frame);
@@ -135,7 +135,7 @@ public sealed class ImageStage {
     }
   }
 
-  private void AddWalk(RenderFrame frame, OrbitCamera camera, bool isNight) {
+  private void AddWalk(RenderFrame frame, ICamera camera, bool isNight) {
     Place(frame, _box, new Vector3(3.6f, 2.4f, 0.4f), Vector3.Zero, WALL);
     Place(frame, _box, new Vector3(0.5f, 1.1f, 0.5f), new Vector3(2.3f, 0, 0), WALL);
     var (place, direction) = _path.Follow(_time * SPEED);
@@ -146,7 +146,7 @@ public sealed class ImageStage {
   }
 
   /// <summary>Plants that stand, signs and a drawing that are fixed, and a glow that goes with the camera.</summary>
-  private void AddFacing(RenderFrame frame, OrbitCamera camera) {
+  private void AddFacing(RenderFrame frame, ICamera camera) {
     AddPlant(frame, camera, 1, new Vector3(-3, 0, 1.4f), 2);
     AddPlant(frame, camera, 2, new Vector3(-1.4f, 0, 2.7f), 1.6f);
 
@@ -173,7 +173,7 @@ public sealed class ImageStage {
   /// <summary>
   ///   Two plants that cross as an X and someone between their leaves, blended at the left and with a mask at the right.
   /// </summary>
-  private void AddCrossing(RenderFrame frame, OrbitCamera camera) {
+  private void AddCrossing(RenderFrame frame, ICamera camera) {
     foreach (var hasMask in new[] { false, true }) {
       var center = GetPlace(camera, hasMask ? 2.2f : -2.2f, 0);
       for (var index = 0; index < 2; index++) {
@@ -187,7 +187,7 @@ public sealed class ImageStage {
     }
   }
 
-  private void AddFade(RenderFrame frame, OrbitCamera camera) {
+  private void AddFade(RenderFrame frame, ICamera camera) {
     Place(frame, _box, new Vector3(6, 1, 0.3f), new Vector3(0, 0, -1.6f), WALL);
     AddTraveler(frame, camera, new Vector3(-1.6f, 0, 0), Pictures.Stand.Sample(_time), camera.Right);
     AddPlant(frame, camera, 1, new Vector3(0.4f, 0, 0), 2);
@@ -197,15 +197,17 @@ public sealed class ImageStage {
   }
 
   /// <summary>Parallel to the screen and without light, so that a pixel of the image has only one color.</summary>
-  private void AddFilters(RenderFrame frame, OrbitCamera camera) {
+  private void AddFilters(RenderFrame frame, ICamera camera) {
     for (var side = 0; side < 2; side++) {
       var isSmooth = side == 1;
       var middle = isSmooth ? 4.6f : -4.6f;
       for (var half = 0; half < 2; half++) {
         // Without an image, so the color is all there is.
         var tone = half == 0 ? 0xE8E4DAu : 0x2A2C38u;
-        frame.AddBillboard(new Billboard(OnScreen(camera, middle - 2.1f + half * 4.2f, 0, -2), new Vector2(4.2f, 10.8f),
-          LinearColor.FromRgb(tone)) { Cutoff = CUTOFF });
+        var (behind, part) = OnScreen(camera, middle - 2.1f + half * 4.2f, 0, -2);
+        frame.AddBillboard(new Billboard(behind, new Vector2(4.2f, 10.8f) * part, LinearColor.FromRgb(tone)) {
+          Cutoff = CUTOFF
+        });
         Show(isSmooth ? Picture.SmoothTraveler : Picture.Traveler, Pictures.Stand.Sample(0),
           new Vector2(middle - 2.1f + half * 4.2f, 2), new Vector2(3.6f, 5.4f));
       }
@@ -224,14 +226,15 @@ public sealed class ImageStage {
     }
 
     void Show(Picture picture, RectangleF source, Vector2 place, Vector2 size) {
-      frame.AddBillboard(new Billboard(OnScreen(camera, place.X, place.Y, 0), size, Fade()) {
+      var (position, part) = OnScreen(camera, place.X, place.Y, 0);
+      frame.AddBillboard(new Billboard(position, size * part, Fade()) {
         Image = GetImage(picture), Source = source, Cutoff = CUTOFF
       });
     }
   }
 
   /// <summary>People from the inside of the shadow of a wall to the outside, one in the shadow of another, and a lamp.</summary>
-  private void AddShadows(RenderFrame frame, OrbitCamera camera) {
+  private void AddShadows(RenderFrame frame, ICamera camera) {
     Place(frame, _box, new Vector3(4, 3, 0.4f), new Vector3(-2.6f, 0, 1.6f), WALL);
     // Narrower than a person, so that its shadow covers only a part of them.
     Place(frame, _box, new Vector3(0.3f, 3, 0.3f), new Vector3(2.4f, 0, 2.6f), WALL);
@@ -246,7 +249,7 @@ public sealed class ImageStage {
     AddLamp(frame, new Vector3(cosine * 3.6f, 1.2f, -1.4f + sine * 1.6f), 6, 6);
   }
 
-  private void AddClips(RenderFrame frame, OrbitCamera camera) {
+  private void AddClips(RenderFrame frame, ICamera camera) {
     var chest = _time % CHEST_SECONDS;
     AddChest(-2.2f, Pictures.Open.Sample(chest));
     AddChest(0, Pictures.OpenAlways.Sample(chest));
@@ -257,7 +260,7 @@ public sealed class ImageStage {
     }
   }
 
-  private void AddTogether(RenderFrame frame, OrbitCamera camera) {
+  private void AddTogether(RenderFrame frame, ICamera camera) {
     var pose = Pictures.Stand.Sample(_time);
     AddTraveler(frame, camera, new Vector3(-1.5f, 0, 0.9f), pose, Vector3.UnitX);
     AddTraveler(frame, camera, new Vector3(1.6f, 0, 0.6f), pose, -Vector3.UnitX);
@@ -281,7 +284,7 @@ public sealed class ImageStage {
     foreach (var emitter in _emitters) ParticleExtractor.Extract(emitter, frame, GetImage(Picture.Glow));
   }
 
-  private void AddMany(RenderFrame frame, OrbitCamera camera) {
+  private void AddMany(RenderFrame frame, ICamera camera) {
     const int COLUMNS = 50;
     const int ROWS = MANY / COLUMNS;
     for (var index = 0; index < MANY; index++) {
@@ -302,7 +305,7 @@ public sealed class ImageStage {
   }
 
   /// <summary>A house and a fence with each filter, on a floor that is one rectangle.</summary>
-  private void AddModels(RenderFrame frame, OrbitCamera camera, bool isNight) {
+  private void AddModels(RenderFrame frame, ICamera camera, bool isNight) {
     // A little above the ground, which would hide it.
     Place(frame, _floor, Vector3.One, new Vector3(0, 0.02f, 0), 0xFFFFFF);
     foreach (var (house, fence, side) in new[] {
@@ -323,20 +326,20 @@ public sealed class ImageStage {
       new MeshInstance(Matrix4x4.CreateRotationY(turn) * Matrix4x4.CreateTranslation(position),
         Fade()));
 
-  private void AddTraveler(RenderFrame frame, OrbitCamera camera, Vector3 feet, RectangleF source, Vector3 direction)
+  private void AddTraveler(RenderFrame frame, ICamera camera, Vector3 feet, RectangleF source, Vector3 direction)
     => frame.AddBillboard(CreateTraveler(camera, feet, source, direction));
 
   /// <summary>The image looks to the right, so it is mirrored for who goes to the left of the screen.</summary>
-  private Billboard CreateTraveler(OrbitCamera camera, Vector3 feet, RectangleF source, Vector3 direction)
+  private Billboard CreateTraveler(ICamera camera, Vector3 feet, RectangleF source, Vector3 direction)
     => Stand(Picture.Traveler, Vector3.Dot(direction, camera.Right) < 0 ? Pictures.Mirror(source) : source, feet,
       TRAVELER_WIDTH, Pictures.TravelerPixels, camera);
 
-  private void AddPlant(RenderFrame frame, OrbitCamera camera, int index, Vector3 feet, float width)
+  private void AddPlant(RenderFrame frame, ICamera camera, int index, Vector3 feet, float width)
     => frame.AddBillboard(Stand(Picture.Plants, Pictures.GetPlant(index), feet, width, Pictures.PlantPixels, camera));
 
   /// <summary>Something that stands on the ground and that the scene lights.</summary>
   private Billboard Stand(Picture picture, RectangleF source, Vector3 feet, float width, Vector2 pixels,
-    OrbitCamera camera)
+    ICamera camera)
     => new(feet, new Vector2(width, Pictures.GetHeight(width, pixels, camera.Direction)), Fade()) {
       Facing = BillboardFacing.Upright, Pivot = new Vector2(0.5f, 0), Image = GetImage(picture), Source = source,
       Cutoff = CUTOFF, CastsShadow = true, Lighting = BillboardLighting.Full
@@ -355,13 +358,19 @@ public sealed class ImageStage {
     => _images[(int)picture];
 
   /// <summary>A point of the ground, from the center to the right and to the top of the screen.</summary>
-  private static Vector3 GetPlace(OrbitCamera camera, float right, float up)
+  private static Vector3 GetPlace(ICamera camera, float right, float up)
     => camera.Right * right - Vector3.Normalize(camera.Direction with { Y = 0 }) * up;
 
-  /// <summary>A point of a plane parallel to the screen, which is close to the camera, far above the ground.</summary>
-  private static Vector3 OnScreen(OrbitCamera camera, float right, float up, float closer)
-    => camera.Target + camera.Right * right + Vector3.Cross(camera.Direction, camera.Right) * up +
-       camera.Direction * (20 + closer);
+  /// <summary>
+  ///   A point of a plane parallel to the screen, halfway to the camera and far above the ground, and how much of its size
+  ///   something there must have to look as if it were at the target. It is less than all of it with a perspective.
+  /// </summary>
+  private static (Vector3 Position, float Part) OnScreen(ICamera camera, float right, float up, float closer) {
+    var away = camera.Distance / 2 + closer;
+    var part = camera is PerspectiveCamera ? (camera.Distance - away) / camera.Distance : 1;
+    return (camera.Target + camera.Right * (right * part) +
+            Vector3.Cross(camera.Direction, camera.Right) * (up * part) + camera.Direction * away, part);
+  }
 
   /// <summary>A small cube that lights the scene, with a glow around it.</summary>
   private void AddLamp(RenderFrame frame, Vector3 position, float strength, float radius) {

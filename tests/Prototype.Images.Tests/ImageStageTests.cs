@@ -12,8 +12,8 @@ public sealed class ImageStageTests {
     [.. Enumerable.Range(0, 3 + Enum.GetValues<Model>().Length).Select(index => new MeshId(index))];
 
   private readonly static Sunlight _sun = new(335, 42);
-  private readonly OrbitCamera _camera = new();
   private readonly RenderFrame _frame = new();
+  private ICamera _camera = new OrbitCamera();
 
   [Fact]
   public void EveryPresetHasImagesInTheFourViews()
@@ -27,6 +27,54 @@ public sealed class ImageStageTests {
         Turn();
       }
     });
+
+  /// <summary>
+  ///   What is parallel to the screen looks the same with both cameras, at any zoom: it is in front of the camera, and as
+  ///   large as at the target.
+  /// </summary>
+  [Theory]
+  [InlineData(-100)]
+  [InlineData(0)]
+  [InlineData(100)]
+  public void TheFiltersLookTheSameWithBothCameras(float zoom) {
+    var stage = Create(ImagePreset.Filter);
+    var expected = Show(new OrbitCamera());
+    var found = Show(new PerspectiveCamera());
+    Assert.Equal(expected.Length, found.Length);
+    for (var index = 0; index < found.Length; index++) {
+      Assert.True(Vector2.Distance(expected[index].Corner, found[index].Corner) < 0.0002f);
+      Assert.True(Vector2.Distance(expected[index].Center, found[index].Center) < 0.0002f);
+      // What is in front of something else stays in front of it.
+      Assert.Equal(expected[index].IsBehind, found[index].IsBehind);
+    }
+
+    (Vector2 Center, Vector2 Corner, bool IsBehind)[] Show(ICamera camera) {
+      _camera = camera;
+      _camera.Target = ImageStage.GetTarget(ImagePreset.Filter);
+      _camera.Zoom(zoom);
+      _camera.Update(10);
+      Fill(stage);
+      var closest = _frame.Billboards.ToArray().Min(image => _camera.GetDepth(image.Position));
+      Assert.True(closest > _camera.Planes.Near, $"The closest image is at {closest}.");
+      var up = Vector3.Cross(_camera.Direction, _camera.Right);
+      return [
+        .. _frame.Billboards.ToArray().Select(image => (_camera.Project(image.Position, 1.6f)!.Value,
+          _camera.Project(image.Position + _camera.Right * (image.Size.X / 2) + up * (image.Size.Y / 2), 1.6f)!.Value,
+          _camera.GetDepth(image.Position) > closest + 0.5f))
+      ];
+    }
+  }
+
+  /// <summary>Their size belongs to the world, so it does not change with the camera or with where they are.</summary>
+  [Fact]
+  public void WhatStandsHasTheSameSizeWithBothCameras() {
+    var stage = Create(ImagePreset.Many);
+    Fill(stage);
+    var before = _frame.Billboards.ToArray().Select(image => (image.Position, image.Size)).ToArray();
+    _camera = new PerspectiveCamera();
+    Fill(stage);
+    Assert.Equal(before, _frame.Billboards.ToArray().Select(image => (image.Position, image.Size)));
+  }
 
   /// <summary>The feet are where the scene says, whatever the camera and the frame of the clip are.</summary>
   [Fact]

@@ -21,6 +21,9 @@ public readonly record struct ImageOptions(int Width, int Height, ImagePreset Pr
   /// <summary>What the plants of <see cref="ImagePreset.Many" /> have.</summary>
   public ImageCost Cost { get; private init; } = ImageCost.Shadow;
 
+  /// <summary>Whether it starts with the camera with perspective.</summary>
+  public bool HasPerspective { get; private init; }
+
   /// <summary>Quarter turns that the camera starts with.</summary>
   public int Turns { get; private init; }
 
@@ -52,6 +55,7 @@ public readonly record struct ImageOptions(int Width, int Height, ImagePreset Pr
         "--light" => options with { Sun = options.Sun with { IsNight = ParseLight(value) } },
         "--sun" => ParseSun(options, value),
         "--opacity" => options with { Opacity = ParseOpacity(value) },
+        "--camera" => options with { HasPerspective = ParseCamera(value) },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--zoom" => options with { Zoom = ParseNumber(name, value, -100) },
         "--capture" => options with { Capture = value },
@@ -63,6 +67,13 @@ public readonly record struct ImageOptions(int Width, int Height, ImagePreset Pr
 
     return options;
   }
+
+  private static bool ParseCamera(string value)
+    => value switch {
+      "orbit" => false,
+      "perspective" => true,
+      var _ => throw Invalid("--camera", "orbit or perspective")
+    };
 
   private static ImageOptions ParseSize(ImageOptions options, string value) {
     var parts = value.Split('x');
