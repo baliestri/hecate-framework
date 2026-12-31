@@ -6,9 +6,9 @@ using SDL;
 namespace Sylphie.Graphics;
 
 /// <summary>
-///   Textures for the depth of field. They only exist after a frame needs them, and stay while the image has the same
-///   size, so that turning the effect on again takes no time. The layers are blurred through the textures of the bloom,
-///   which belong to <see cref="RenderTargets" />.
+///   Textures for the depth of field. They only exist after a frame needs them, or the game prepares them, and stay
+///   while the image has the same size, so that turning the effect on again takes no time. The layers are blurred through
+///   the textures of the bloom, which belong to <see cref="RenderTargets" />.
 /// </summary>
 internal sealed unsafe class FocusTargets(GpuDevice device) : IDisposable {
   private const SDL_GPUTextureUsageFlags COLOR = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;

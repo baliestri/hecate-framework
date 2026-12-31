@@ -7,7 +7,8 @@ namespace Sylphie.Graphics;
 
 /// <summary>
 ///   Textures to blur what is transparent apart from what is opaque. They only exist after a frame with depth of field has
-///   something transparent, and stay while the image has the same size. The rest is in <see cref="FocusTargets" />.
+///   something transparent, or the game prepares them, and stay while the image has the same size. The rest is in
+///   <see cref="FocusTargets" />.
 /// </summary>
 internal sealed unsafe class LayerTargets(GpuDevice device) : IDisposable {
   private const SDL_GPUTextureUsageFlags COLOR = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;

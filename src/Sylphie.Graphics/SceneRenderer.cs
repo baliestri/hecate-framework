@@ -25,6 +25,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private readonly OverlayPass _overlay;
   private readonly ShapePoints _shapePoints = new();
   private readonly RenderTargets _targets;
+  private AirShape _airShape;
   private ColorTableStore? _colorTables;
   private ImageStore? _images;
   private bool _isDisposed;
@@ -33,6 +34,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private SDL_GPUTexture* _noBloom;
   private SDL_GPUTexture* _noOcclusion;
   private GpuPipelines? _pipelines;
+  private OptionalTextures _prepared;
   private SDL_GPUTexture* _shadow;
   private SDL_GPUSampler* _shadowSampler;
   private OptionalTextures _used;
@@ -263,15 +265,49 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>
-  ///   Releases the textures that the last frame did not use: the ones of the depth of field, the ones that it only needs
-  ///   for what is transparent, the ones of the light in the air, and of a scene with another size than the window. The next
-  ///   frame that needs them creates them again, which takes time.
+  ///   Creates the textures that the effects of a frame need, so that the first one that has them does not take the time to
+  ///   do it, such as while the game loads. It draws nothing, and is never required.
+  ///   They stay until <see cref="ReleaseUnusedTextures" /> finds them unused, and are created again when the window
+  ///   changes its size, even while the effects are off. Preparing other effects adds to them, and preparing the same ones
+  ///   does nothing. With the window minimized, the next frame creates them.
+  /// </summary>
+  /// <param name="frame">
+  ///   Frame with the <see cref="RenderFrame.DepthOfField" />, the <see cref="RenderFrame.Air" />, the
+  ///   <see cref="RenderFrame.Projection" />, and the <see cref="RenderFrame.Resolution" /> that the game will use. The
+  ///   rest of it is not read, so it can be empty.
+  /// </param>
+  /// <param name="hasTransparent">
+  ///   Whether something transparent will be seen with depth of field, which needs more textures.
+  /// </param>
+  public void Prepare(RenderFrame frame, bool hasTransparent = true) {
+    ArgumentNullException.ThrowIfNull(frame);
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    var size = _device.WindowSize;
+    var (width, height) = ((uint)size.X, (uint)size.Y);
+    var area = SceneArea.Create(frame.Resolution, width, height);
+    var asked = OptionalTextures.Create(frame, area, hasTransparent);
+    var shape = asked.Air ? AirShape.Create(frame.Projection, width, height) : _airShape;
+    if (!_device.IsMinimized) { CreateTextures(area, asked | _prepared, shape.GetSize(width, height)); }
+
+    // Only now, so that the next frames do not try again what failed here. A frame that is stretched uses the texture for
+    // it in any case, and the others do not need one.
+    _airShape = shape;
+    _prepared |= asked with { Finished = false };
+  }
+
+  /// <summary>
+  ///   Releases the textures that the last frame did not use, even if they were prepared: the ones of the depth of field,
+  ///   the ones that it only needs for what is transparent, the ones of the light in the air, and of a scene with another
+  ///   size than the window. The next frame that needs them creates them again, which takes time, unless
+  ///   <see cref="Prepare" /> does it before.
   ///   The last frame is the one that <see cref="Render" /> or <see cref="Capture" /> drew. Nothing waits for the GPU, so
   ///   the memory is only free after it finishes the frames that use them.
   /// </summary>
   public void ReleaseUnusedTextures() {
     _device.Verify();
     ObjectDisposedException.ThrowIf(_isDisposed, this);
+    _prepared &= _used;
     if (!_used.Focus) { _focus.Dispose(); }
 
     if (!_used.Layer) { _layer.Dispose(); }
@@ -283,6 +319,14 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
 
   private static void VerifySize(ImageData image)
     => ArgumentOutOfRangeException.ThrowIfNotEqual(image.Pixels.Length, image.Width * image.Height * 4, nameof(image));
+
+  /// <summary>Creates the textures that do not exist yet, or that have another size.</summary>
+  private void CreateTextures(in SceneArea area, in OptionalTextures needed, (uint Columns, uint Rows) air) {
+    _targets.Resize(area.Width, area.Height, needed.Finished);
+    _focus.Resize(area.Width, area.Height, needed.Focus);
+    _layer.Resize(area.Width, area.Height, needed.Layer);
+    if (needed.Air) { _air.Resize(air.Columns, air.Rows); }
+  }
 
   private void ReleaseTexture(ref SDL_GPUTexture* texture) {
     if (texture is not null) { SDL3.SDL_ReleaseGPUTexture(_device.Handle, texture); }
