@@ -29,7 +29,7 @@ public sealed class VillageEffects {
     Matrix4x4.CreateFromAxisAngle(Vector3.Normalize(Vector3.Cross(Vector3.UnitY, _wind)), MathF.Acos(_wind.Y));
 
   private readonly static (ParticleEffect Effect, Matrix4x4 Place)[] _effects = [
-    (Effects.SmallSmoke, OverFire(1.25f)), (Effects.MediumSmoke, OverFire(2.2f)), (Effects.LargeSmoke, OverFire(3.5f)),
+    (Effects.SmallSmoke, OverFire(1.25f)), (Effects.MediumSmoke, OverFire(2.2f)), (Effects.LargeSmoke, OverFire(3.1f)),
     (Effects.Embers, OverFire(0.5f)), (Effects.LargeEmbers, OverFire(0.5f)), (Effects.Motes, OverAltar(0.3f)),
     (Effects.Stars, OverAltar(1.9f)), (Effects.Crosses, OverAltar(1.2f)), (Effects.Rays, OverAltar(1.1f)),
     (Effects.Rain, Matrix4x4.Identity), (Effects.LightRain, Matrix4x4.Identity),

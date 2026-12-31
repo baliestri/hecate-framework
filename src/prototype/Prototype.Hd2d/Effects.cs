@@ -18,39 +18,39 @@ public static class Effects {
 
   /// <summary>Smoke that just left the fire, which still has some of its light.</summary>
   public static ParticleEffect SmallSmoke { get; } = Draw(EffectPart.SmallPuff, new ParticleEffect {
-    Capacity = 6,
+    Capacity = 8,
     Rate = 3.4f,
-    Lifetime = new FloatRange(1.1f, 1.6f),
+    Lifetime = new FloatRange(0.9f, 1.8f),
     Shape = EmitterShape.Cone(0.14f, 0.16f),
-    Speed = new FloatRange(0.8f, 1.1f),
+    Speed = new FloatRange(0.7f, 1.15f),
     Color = new ColorCurve((0, Rgb(0xE8B48C) * 1.4f), (0.6f, new Vector3(1.5f))),
-    Opacity = new Curve((0, 0), (0.15f, 0.8f), (0.75f, 0.7f), (1, 0)),
+    Opacity = new Curve((0, 0), (0.2f, 0.8f), (0.55f, 0.6f), (1, 0)),
     Emission = new Curve((0, 0.22f), (0.7f, 0.04f), (1, 0)),
     Lighting = ParticleLighting.Ambient
   });
 
   /// <summary>Smoke over the fire.</summary>
   public static ParticleEffect MediumSmoke { get; } = Draw(EffectPart.MediumPuff, new ParticleEffect {
-    Capacity = 5,
-    Rate = 1.9f,
-    Lifetime = new FloatRange(1.8f, 2.6f),
+    Capacity = 9,
+    Rate = 2.6f,
+    Lifetime = new FloatRange(1.4f, 3),
     Shape = EmitterShape.Cone(0.14f, 0.22f),
-    Speed = new FloatRange(0.7f, 0.95f),
+    Speed = new FloatRange(0.6f, 1),
     Color = new ColorCurve(new Vector3(1.6f)),
-    Opacity = new Curve((0, 0), (0.2f, 0.66f), (0.7f, 0.52f), (1, 0)),
+    Opacity = new Curve((0, 0), (0.25f, 0.62f), (0.55f, 0.42f), (1, 0)),
     Emission = new Curve(0.03f),
     Lighting = ParticleLighting.Ambient
   });
 
   /// <summary>Smoke that is going away.</summary>
   public static ParticleEffect LargeSmoke { get; } = Draw(EffectPart.LargePuff, new ParticleEffect {
-    Capacity = 5,
+    Capacity = 7,
     Rate = 1.15f,
-    Lifetime = new FloatRange(2.8f, 4),
+    Lifetime = new FloatRange(2.2f, 4.6f),
     Shape = EmitterShape.Cone(0.18f, 0.35f),
-    Speed = new FloatRange(0.6f, 0.85f),
+    Speed = new FloatRange(0.5f, 0.9f),
     Color = new ColorCurve(new Vector3(1.7f)),
-    Opacity = new Curve((0, 0), (0.25f, 0.5f), (0.6f, 0.36f), (1, 0)),
+    Opacity = new Curve((0, 0), (0.3f, 0.46f), (0.55f, 0.3f), (1, 0)),
     Emission = new Curve(0.03f),
     Lighting = ParticleLighting.Ambient
   });

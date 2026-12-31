@@ -63,8 +63,9 @@ because its pixels would have another size.
 - **No particles:** with 0%, no emitter has particles, so there are no embers, smoke, rain, or lights around the altar.
   The flame, its light, and the crystal stay, because they are not particles, and the sky of the rain stays too. What is
   measured with 0% is the village without emitters, and not without the fire.
-- **Smoke:** it grows by going through three emitters, one over the other, with larger drawings. The wind takes it away
-  from the wall, because where a particle crosses a surface the edge is a straight line. A test follows it.
+- **Smoke:** each puff lives and rises at its own pace, so none is as opaque as the one next to it. It grows by going
+  through three emitters, one over the other, with larger drawings. The wind takes it away from the wall, because where
+  a particle crosses a surface the edge is a straight line. A test follows it.
 - **Rain:** the emitters follow the camera and spread as it sees more, so the screen always has as many drops. They are
   placed closer to the camera than its target, because what is high appears over what is behind it. The light of the day
   closes in about a second.
