@@ -60,6 +60,7 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run prototype:input`          | Opens the input showcase on Windows                                 |
 | `devenv tasks run prototype:interface`      | Opens the interface showcase on Windows                             |
 | `devenv tasks run prototype:lighting`       | Opens the lighting showcase on Windows                              |
+| `devenv tasks run prototype:hd2d`           | Opens the HD-2D showcase on Windows                                 |
 | `devenv tasks run prototype:particles`      | Opens the particles showcase on Windows                             |
 | `devenv tasks run prototype:network`        | Runs the tour of the network showcase in the terminal               |
 | `devenv tasks run prototype:scene`          | Opens the scene showcase on Windows                                 |
