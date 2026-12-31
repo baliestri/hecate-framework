@@ -7,7 +7,7 @@ using Sylphie.Core;
 namespace Sylphie.Engine;
 
 /// <summary>Orthographic camera that orbits a target in animated quarter turns.</summary>
-public sealed class OrbitCamera {
+public sealed class OrbitCamera : ICamera {
   /// <summary>How long a quarter turn takes.</summary>
   public const float TURN_SECONDS = 0.3f;
 
@@ -19,11 +19,7 @@ public sealed class OrbitCamera {
 
   private const float ELEVATION = MathF.PI / 6;
 
-  private float _heightGoal = 13;
-  private int _pending;
-  private int _quarter;
-  private float _remaining;
-  private int _turn;
+  private readonly CameraMotion _motion = new();
 
   /// <summary>Point at the center of the screen.</summary>
   public Vector3 Target { get; set; }
@@ -32,39 +28,36 @@ public sealed class OrbitCamera {
   public float Distance { get; } = 40;
 
   /// <summary>World units visible from the bottom to the top of the screen.</summary>
-  public float Height { get; private set; } = 13;
+  public float Height => _motion.Height;
 
   /// <summary>Angle of the camera around the target, in radians, including the turn in progress.</summary>
-  public float Yaw {
-    get
-    {
-      var progress = Easing.SmoothStep(0, TURN_SECONDS, TURN_SECONDS - _remaining);
-      return (_quarter - _turn * (1 - progress) + 0.5f) * (MathF.PI / 2);
-    }
-  }
+  public float Yaw => _motion.Yaw;
 
   /// <summary>Unit vector from the target to the camera.</summary>
-  public Vector3 Direction
-    => new(MathF.Cos(ELEVATION) * MathF.Sin(Yaw), MathF.Sin(ELEVATION), MathF.Cos(ELEVATION) * MathF.Cos(Yaw));
+  public Vector3 Direction => _motion.GetDirection(ELEVATION);
 
   /// <summary>Unit vector that points to the right of the screen, along the ground.</summary>
-  public Vector3 Right => new(MathF.Cos(Yaw), 0, -MathF.Sin(Yaw));
+  public Vector3 Right => _motion.Right;
+
+  /// <summary>Distances between which the projection shows things, which are always the same.</summary>
+  public ClipPlanes Planes => new(0.1f, Distance * 2);
 
   /// <summary>Matrix that takes points from the world to the camera.</summary>
   public Matrix4x4 View => Matrix4x4.CreateLookAt(Target + Direction * Distance, Target, Vector3.UnitY);
 
   /// <summary>Queues quarter turns; each one plays in full, and opposite turns cancel out.</summary>
   public void Turn(int quarters)
-    => _pending += quarters;
+    => _motion.Turn(quarters);
 
   /// <summary>Zooms in by the given number of world units, or out when it is negative.</summary>
   public void Zoom(float steps)
-    => _heightGoal = Math.Clamp(_heightGoal - steps, MINIMUM_HEIGHT, MAXIMUM_HEIGHT);
+    => _motion.Zoom(steps);
 
   /// <summary>Returns the projection for a screen with the given width divided by height.</summary>
   public Matrix4x4 GetProjection(float aspect) {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(aspect);
-    return Matrix4x4.CreateOrthographic(Height * aspect, Height, 0.1f, Distance * 2);
+    var (near, far) = Planes;
+    return Matrix4x4.CreateOrthographic(Height * aspect, Height, near, far);
   }
 
   /// <summary>Returns the ray under a point of the screen, from (0, 0) at the top left to (1, 1) at the bottom right.</summary>
@@ -75,27 +68,24 @@ public sealed class OrbitCamera {
     return new Ray(Target + Direction * Distance + offset, -Direction);
   }
 
+  /// <inheritdoc />
+  Vector2? ICamera.Project(Vector3 point, float aspect)
+    => Project(point, aspect);
+
+  /// <summary>
+  ///   Returns how many meters a point is from the camera, in the direction that it looks, which is the distance of the
+  ///   fog and of the depth of field. It is negative behind the camera.
+  /// </summary>
+  public float GetDepth(Vector3 point)
+    => Distance - Vector3.Dot(point - Target, Direction);
+
+  /// <summary>Advances the turn and the zoom.</summary>
+  public void Update(float seconds)
+    => _motion.Update(seconds);
+
   /// <summary>Returns where a point of the world appears, in the same units as <see cref="GetRay" />.</summary>
   public Vector2 Project(Vector3 point, float aspect) {
     var clip = Vector4.Transform(point, View * GetProjection(aspect));
     return new Vector2(clip.X * 0.5f + 0.5f, 0.5f - clip.Y * 0.5f);
-  }
-
-  /// <summary>Advances the turn and the zoom.</summary>
-  public void Update(float seconds) {
-    ArgumentOutOfRangeException.ThrowIfNegative(seconds);
-    Height = Easing.Damp(Height, _heightGoal, 12, seconds);
-    while (true) {
-      var step = MathF.Min(seconds, _remaining);
-      _remaining -= step;
-      seconds -= step;
-      if (_remaining > 0 ||
-          _pending == 0) { return; }
-
-      _turn = Math.Sign(_pending);
-      _pending -= _turn;
-      _quarter = (_quarter + _turn) % 4;
-      _remaining = TURN_SECONDS;
-    }
   }
 }

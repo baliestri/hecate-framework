@@ -1,7 +1,7 @@
 # Engine
 
 `Sylphie.Engine` joins the other modules to [Roxy DOTS](https://github.com/baliestri/roxy-dots): it has the components
-that make an entity visible, the isometric camera, and the code that turns a World into a [frame](Graphics.md#frames).
+that make an entity visible, the cameras, and the code that turns a World into a [frame](Graphics.md#frames).
 
 ## Example
 
@@ -61,17 +61,66 @@ Console.WriteLine(frame.GetInstances(new MeshId(0)).Length); // 1
 
 ## Camera
 
-`OrbitCamera` looks at `Target` from 30° above, without perspective, and starts at 45° from the axes.
+There are two cameras, and a game chooses the one that suits it. Both look at `Target` and start at 45° from the axes.
+They are an `ICamera`, so a game can also go from one to the other.
 
-- `Turn` queues turns of 90°. Each one takes `TURN_SECONDS` (0.3 s) and plays in full. Turns asked for during another
+| Camera              | What is far       | Looks from                                        | Distance to the target |
+| ------------------- | ----------------- | ------------------------------------------------- | ---------------------- |
+| `OrbitCamera`       | Has the same size | 30° above the ground                              | 40 meters              |
+| `PerspectiveCamera` | Is smaller        | `Elevation`, which is 30° unless the game says so | Changes with the zoom  |
+
+- `Turn` queues turns of 90°. Each one takes `OrbitCamera.TURN_SECONDS` (0.3 s) and plays in full. Turns asked for during another
   one wait, and opposite ones cancel out.
-- `Zoom` changes how many meters fit from the bottom to the top of the screen, one per step, between
-  `MINIMUM_HEIGHT` (7) and `MAXIMUM_HEIGHT` (16). It starts at 13 and moves smoothly.
+- `Zoom` changes `Height`, which is how many meters fit from the bottom to the top of the screen, one per step, between
+  `OrbitCamera.MINIMUM_HEIGHT` (7) and `OrbitCamera.MAXIMUM_HEIGHT` (16). It starts at 13 and moves smoothly.
 - `Update` advances both. Nothing moves without it.
 - `Direction` is the unit vector from the target to the camera, for effects that depend on the side being seen.
 - `Right` is the unit vector that points to the right of the screen, along the ground. During a turn, it turns too.
-- `Distance` is how far the camera is from the target, which is 40 meters, such as to choose where the
-  [fog](Graphics.md#fog) starts. The camera sees up to twice as far, which leaves room for scenes of the size of a room.
+- `Distance` is how far the camera is from the target, such as to choose where the [fog](Graphics.md#fog) starts.
+- `GetDepth` is how far a point is from the camera, in the direction that it looks. It is the distance of the fog and of
+  the [depth of field](Graphics.md#depth-of-field), and it is negative behind the camera.
+- `Planes` has the closest and the farthest distance that appear. The ones of `OrbitCamera` are 0.1 and 80 meters, which
+  leaves room for scenes of the size of a room.
+
+To change the camera while the game runs, keep both and give them the same commands. The turn, the zoom, and what is at
+the target are then the same in both, as in the [scene showcase](prototypes/scene/Home.md).
+
+### Perspective
+
+```csharp
+var camera = new PerspectiveCamera { FieldOfView = MathF.PI / 9, Elevation = MathF.PI / 6 };
+```
+
+![The same scene with OrbitCamera, at the left, and with PerspectiveCamera, at the right](prototypes/scene/cameras.png)
+
+- **Field of view:** the angle from the bottom to the top of the screen, from 10° to 60°. It starts at 20°, which shows
+  depth and keeps the look of an isometric game. On a flat ground, what is at the top of the screen then has 53% of the
+  size of what is at the bottom, 63% with 15°, and 37% with 30°.
+- **Elevation:** from 10° to 80°. Both are in radians and are chosen when the camera is created. Another value throws
+  `ArgumentOutOfRangeException`.
+- **Zoom:** `Height` is measured at the target, so the zoom moves the camera and keeps the angle. With 20°, the camera is
+  20 to 45 meters away. Give the fog and the depth of field the `Distance` of each frame, or the target leaves the focus.
+- **Shadows** are less sharp than with `OrbitCamera`, because [their area](Graphics.md#the-area-with-shadows) has all the
+  ground on the screen, and there is more of it. At the initial height, with a scene 4 meters tall, it is about 48 meters
+  wide instead of 41. A lower elevation makes it larger: 73 meters with 20°, and 171 with 10°.
+
+The [planes](#camera) follow the camera:
+
+| Plane    | Is at                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| Closest  | A tenth of `Distance`                                                                             |
+| Farthest | Where the top of the screen meets a ground that is a fifth of `Distance` below the target         |
+|          | 4 times `Distance` at most, which is also where it is when the top of the screen looks at the sky |
+
+Everything on the screen above that ground appears, also tall buildings. A deeper valley, or something very close to the
+camera, can be cut. For these scenes, and for a view that is almost level, a game chooses both planes:
+
+```csharp
+camera.CustomPlanes = new ClipPlanes(Near: 1, Far: 200); // Null goes back to the ones of the camera.
+```
+
+They do not follow the zoom. Planes that are not finite, or without `0 < Near < Far`, throw
+`ArgumentOutOfRangeException`.
 
 ## Picking
 
@@ -79,3 +128,14 @@ Console.WriteLine(frame.GetInstances(new MeshId(0)).Length); // 1
   [`InputState.Pointer`](Input.md#reading), and returns a [ray](Core.md#rays).
 - `Project` goes the other way. Multiply its result by the size of the window to place interface over the scene.
 - Both take the proportion between the width and the height of the window, like `GetProjection`.
+
+With `PerspectiveCamera`, and with any `ICamera`, `Project` can return null:
+
+| The point is                       | `Project` returns           |
+| ---------------------------------- | --------------------------- |
+| In front of the camera, on screen  | From (0, 0) to (1, 1)       |
+| In front of the camera, off screen | A point out of these limits |
+| Behind the camera, or right at it  | Null                        |
+
+The planes change nothing in it. To leave out what they cut, as the pointer should, ask
+`camera.Planes.Contains(camera.GetDepth(point))`.
