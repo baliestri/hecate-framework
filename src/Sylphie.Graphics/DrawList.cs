@@ -44,6 +44,11 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
   /// <summary>Whether a card to draw has a mask, which the occlusion reads.</summary>
   internal bool HasMasks { get; private set; }
 
+  /// <summary>
+  ///   Whether something transparent is in the depth that the occlusion reads, which has only a part of its pixels.
+  /// </summary>
+  internal bool HasThin { get; private set; }
+
   /// <summary>Whether a card to draw casts a shadow.</summary>
   internal bool HasCasters { get; private set; }
 
@@ -63,7 +68,7 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
     _transparent.Clear();
     BillboardCount = CardCount = Count = 0;
     CardBounds = Bounds.Empty;
-    HasMasks = HasCasters = false;
+    HasMasks = HasCasters = HasThin = false;
     foreach (var mesh in frame.MeshSpan) {
       var opaque = 0;
       var center = getBounds(mesh).Center;
@@ -140,6 +145,7 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
 
   private void AddTransparent(MeshId mesh) {
     var first = (uint)Count++;
+    HasThin = true;
     _transparent.Add(new TransparentRange(mesh, null, first, 1));
     if (_runs.Count > 0 &&
         _runs[^1].Mesh == mesh) { _runs[^1] = _runs[^1] with { Count = _runs[^1].Count + 1 }; }
@@ -176,6 +182,7 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
     if (!billboard.IsVisible) { return; }
 
     HasMasks |= billboard.Cutoff > 0;
+    HasThin |= billboard is { Cutoff: > 0, IsSolid: false };
     HasCasters |= billboard.CastsShadow;
     if (billboard.IsSolid) {
       _solid.Add(index, billboard.Image);

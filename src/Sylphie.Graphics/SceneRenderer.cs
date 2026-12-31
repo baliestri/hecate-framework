@@ -21,6 +21,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private readonly InstanceBuffer _instances;
   private readonly LayerTargets _layer;
   private readonly LightBuffer _lights;
+  private readonly LiquidBuffer _liquids;
   private readonly MeshStore _meshes;
   private readonly OverlayPass _overlay;
   private readonly ShapePoints _shapePoints = new();
@@ -55,6 +56,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _lights = new LightBuffer(device);
     _meshes = new MeshStore(device);
     _instances = new InstanceBuffer(device, mesh => _meshes[mesh].Bounds);
+    _liquids = new LiquidBuffer(device, mesh => _meshes[mesh].Bounds);
     _overlay = new OverlayPass(device);
     _focus = new FocusTargets(device);
     _layer = new LayerTargets(device);
@@ -99,6 +101,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _images = null;
     _instances.Dispose();
     _lights.Dispose();
+    _liquids.Dispose();
     _meshes.Dispose();
     _overlay.Dispose();
     _focus.Dispose();
@@ -300,28 +303,33 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>
-  ///   Creates the textures that the effects of a frame need, so that the first one that has them does not take the time to
-  ///   do it, such as while the game loads. It draws nothing, and is never required.
-  ///   They stay until <see cref="ReleaseUnusedTextures" /> finds them unused, and are created again when the window
+  ///   Creates the textures that the effects of a frame need, and what draws its liquids, so that the first one that has
+  ///   them does not take the time to do it, such as while the game loads. Nothing of it is seen, and it is never required.
+  ///   The textures stay until <see cref="ReleaseUnusedTextures" /> finds them unused, and are created again when the window
   ///   changes its size, even while the effects are off. Preparing other effects adds to them, and preparing the same ones
   ///   does nothing. With the window minimized, the next frame creates them.
   /// </summary>
   /// <param name="frame">
   ///   Frame with the <see cref="RenderFrame.DepthOfField" />, the <see cref="RenderFrame.Air" />, the
-  ///   <see cref="RenderFrame.Projection" />, and the <see cref="RenderFrame.Resolution" /> that the game will use. The
-  ///   rest of it is not read, so it can be empty.
+  ///   <see cref="RenderFrame.AmbientOcclusion" />, the <see cref="RenderFrame.Projection" />, and the
+  ///   <see cref="RenderFrame.Resolution" /> that the game will use. The rest of it does not matter, so it can be empty.
   /// </param>
   /// <param name="hasTransparent">
-  ///   Whether something transparent will be seen with depth of field, which needs more textures.
+  ///   Whether something transparent will be seen with depth of field, or with a liquid and the
+  ///   <see cref="RenderFrame.AmbientOcclusion" />, which need more textures.
   /// </param>
-  public void Prepare(RenderFrame frame, bool hasTransparent = true) {
+  /// <param name="hasLiquids">
+  ///   Whether there will be liquids. What draws them is not the same with depth of field, or with the air, so a game
+  ///   that turns these on and off prepares each way that it uses.
+  /// </param>
+  public void Prepare(RenderFrame frame, bool hasTransparent = true, bool hasLiquids = false) {
     ArgumentNullException.ThrowIfNull(frame);
     _device.Verify();
     ObjectDisposedException.ThrowIf(_isDisposed, this);
     var size = _device.WindowSize;
     var (width, height) = ((uint)size.X, (uint)size.Y);
     var area = SceneArea.Create(frame.Resolution, width, height);
-    var asked = OptionalTextures.Create(frame, area, hasTransparent);
+    var asked = OptionalTextures.Create(frame, area, hasTransparent, hasTransparent && hasLiquids);
     var shape = asked.Air ? AirShape.Create(frame.Projection, width, height) : _airShape;
     if (!_device.IsMinimized) { CreateTextures(area, asked | _prepared, shape.GetSize(width, height)); }
 
@@ -329,12 +337,14 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     // it in any case, and the others do not need one.
     _airShape = shape;
     _prepared |= asked with { Finished = false };
+    if (hasLiquids && !_device.IsMinimized) { PrepareLiquids(frame); }
   }
 
   /// <summary>
   ///   Releases the textures that the last frame did not use, even if they were prepared: the ones of the depth of field,
-  ///   the ones that it only needs for what is transparent, the ones of the light in the air, and of a scene with another
-  ///   size than the window. The next frame that needs them creates them again, which takes time, unless
+  ///   the ones that it only needs for what is transparent, also behind a liquid, the ones of the light in the air, and of
+  ///   a scene with another size than the window. The next frame that needs them creates them again, which takes time,
+  ///   unless
   ///   <see cref="Prepare" /> does it before.
   ///   The last frame is the one that <see cref="Render" /> or <see cref="Capture" /> drew. Nothing waits for the GPU, so
   ///   the memory is only free after it finishes the frames that use them.
@@ -350,6 +360,8 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     if (!_used.Air) { _air.Dispose(); }
 
     if (!_used.Finished) { _targets.ReleaseFinished(); }
+
+    if (!_used.Solid) { _targets.ReleaseSolidDepth(); }
   }
 
   private static void VerifySize(int width, int height, byte[] pixels, string parameter)
@@ -379,7 +391,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
 
   /// <summary>Creates the textures that do not exist yet, or that have another size.</summary>
   private void CreateTextures(in SceneArea area, in OptionalTextures needed, (uint Columns, uint Rows) air) {
-    _targets.Resize(area.Width, area.Height, needed.Finished);
+    _targets.Resize(area.Width, area.Height, needed.Finished, needed.Solid);
     _focus.Resize(area.Width, area.Height, needed.Focus);
     _layer.Resize(area.Width, area.Height, needed.Layer);
     if (needed.Air) { _air.Resize(air.Columns, air.Rows); }

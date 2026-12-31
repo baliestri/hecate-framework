@@ -17,6 +17,7 @@ public sealed class RenderFrame {
 
   private readonly List<Billboard> _billboards = [];
   private readonly List<PointLight> _lights = [];
+  private readonly List<LiquidInstance> _liquids = [];
   private readonly Dictionary<int, List<MeshInstance>> _meshes = [];
   private readonly List<OverlayQuad> _overlay = [];
   private readonly List<int> _unused = [];
@@ -183,6 +184,9 @@ public sealed class RenderFrame {
   /// <summary>Rectangles in the scene, in the order in which they were added.</summary>
   public ReadOnlySpan<Billboard> Billboards => CollectionsMarshal.AsSpan(_billboards);
 
+  /// <summary>Liquids of this frame, in the order in which they were added.</summary>
+  internal ReadOnlySpan<LiquidInstance> Liquids => CollectionsMarshal.AsSpan(_liquids);
+
   /// <summary>Rectangles drawn over the scene, from back to front.</summary>
   public ReadOnlySpan<OverlayQuad> Overlay => CollectionsMarshal.AsSpan(_overlay);
 
@@ -238,18 +242,50 @@ public sealed class RenderFrame {
     _billboards.Add(billboard);
   }
 
+  /// <summary>
+  ///   Adds the surface of a liquid. It is drawn after what is solid and before what is transparent, and each pixel shows
+  ///   only the closest one. It casts no shadow, and the ambient occlusion does not see it.
+  /// </summary>
+  /// <param name="mesh">Surface, which is only seen from its front.</param>
+  /// <param name="world">Matrix that takes points from the mesh to the world.</param>
+  /// <param name="liquid">How it looks.</param>
+  /// <exception cref="ArgumentException">
+  ///   The color is negative or not finite, or its W is not 1, or the clarity is negative or not finite.
+  /// </exception>
+  public void AddLiquid(MeshId mesh, in Matrix4x4 world, in Liquid liquid) {
+    var color = liquid.Color;
+    if (color is not {
+          X: >= 0 and < float.PositiveInfinity,
+          Y: >= 0 and < float.PositiveInfinity,
+          Z: >= 0 and < float.PositiveInfinity
+        }) {
+      throw new ArgumentException("The color of a liquid is finite and not negative.", nameof(liquid));
+    }
+
+    if (color.W is not 1) {
+      throw new ArgumentException("The W of the color of a liquid is 1. Its clarity shows what is behind it.",
+        nameof(liquid));
+    }
+
+    if (liquid.Clarity is not (>= 0 and < float.PositiveInfinity)) {
+      throw new ArgumentException("The clarity of a liquid is finite and not negative.", nameof(liquid));
+    }
+
+    _liquids.Add(new LiquidInstance(mesh, world, liquid));
+  }
+
   /// <summary>Adds a rectangle over the previous ones.</summary>
   public void AddOverlay(in OverlayQuad quad)
     => _overlay.Add(quad);
 
   /// <summary>
-  ///   Removes instances, billboards, lights, and overlay, keeping their memory. A mesh without instances since the previous
-  ///   call is
-  ///   forgotten.
+  ///   Removes instances, billboards, liquids, lights, and overlay, keeping their memory. A mesh without instances since the
+  ///   previous call is forgotten.
   /// </summary>
   public void Clear() {
     _billboards.Clear();
     _lights.Clear();
+    _liquids.Clear();
     _used.Clear();
     _overlay.Clear();
     foreach (var (mesh, instances) in _meshes) {
