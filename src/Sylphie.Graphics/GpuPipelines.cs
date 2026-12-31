@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using SDL;
+using Sylphie.Assets;
 using Sylphie.Platform;
 
 namespace Sylphie.Graphics;
@@ -234,7 +235,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     var hasColor = kind is not GeometryKind.Depth;
     var buffers = stackalloc SDL_GPUVertexBufferDescription[2];
     buffers[0] = new SDL_GPUVertexBufferDescription {
-      slot = 0, pitch = 40, input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX
+      slot = 0, pitch = (uint)sizeof(MeshVertex), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX
     };
     buffers[1] = new SDL_GPUVertexBufferDescription {
       slot = 1, pitch = 80, input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE

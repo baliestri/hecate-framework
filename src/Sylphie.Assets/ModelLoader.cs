@@ -22,9 +22,10 @@ public static class ModelLoader {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
     try {
       var root = ModelRoot.ParseGLB(content);
+      var images = new ModelImageList(root);
       return new ModelData(
-        [.. root.LogicalNodes.Select(ReadNode)], [.. root.LogicalMeshes.Select(ReadMesh)],
-        [.. root.LogicalAnimations.Select(ReadAnimation)]);
+        [.. root.LogicalNodes.Select(ReadNode)], [.. root.LogicalMeshes.Select(mesh => ReadMesh(mesh, images))],
+        [.. root.LogicalAnimations.Select(ReadAnimation)]) { Images = images.Images };
     }
     catch (Exception error) when (error is not OutOfMemoryException) {
       throw new AssetException($"Cannot load model '{name}': {error.Message}", error);
@@ -65,7 +66,8 @@ public static class ModelLoader {
     return keys;
   }
 
-  private static MeshData ReadMesh(Mesh mesh) {
+  private static MeshData ReadMesh(Mesh mesh, ModelImageList images) {
+    var surface = ReadSurface(mesh);
     var vertices = new List<MeshVertex>();
     var indices = new List<uint>();
     foreach (var primitive in mesh.Primitives) {
@@ -73,10 +75,13 @@ public static class ModelLoader {
                       ?? throw new InvalidDataException($"Mesh '{mesh.Name}' has no positions.");
       var normals = primitive.GetVertexAccessor("NORMAL")?.AsVector3Array()
                     ?? throw new InvalidDataException($"Mesh '{mesh.Name}' has no normals.");
+      var coordinates = surface is null ? null : ReadCoordinates(primitive);
       var color = ReadColor(primitive.Material);
       var offset = (uint)vertices.Count;
       for (var index = 0; index < positions.Count; index++)
-        vertices.Add(new MeshVertex(positions[index], normals[index], color));
+        vertices.Add(new MeshVertex(positions[index], normals[index], color) {
+          TextureCoordinate = coordinates?[index] ?? Vector2.Zero
+        });
 
       foreach (var (first, second, third) in primitive.GetTriangleIndices()) {
         indices.Add(offset + (uint)first);
@@ -85,7 +90,28 @@ public static class ModelLoader {
       }
     }
 
-    return new MeshData(mesh.Name ?? $"Mesh{mesh.LogicalIndex}", [.. vertices], [.. indices]);
+    return new MeshData(GetName(mesh), [.. vertices], [.. indices]) {
+      Image = surface is { } shown ? images.Add(shown, mesh.Primitives[0].Material) : null,
+      AlphaCutoff = surface?.Cutoff
+    };
+  }
+
+  private static string GetName(Mesh mesh)
+    => mesh.Name ?? $"Mesh{mesh.LogicalIndex}";
+
+  /// <summary>Returns how the mesh shows its image, which has to be the same in all of its materials.</summary>
+  private static ModelSurface? ReadSurface(Mesh mesh) {
+    var surfaces = mesh.Primitives.Select(primitive => ModelSurface.Read(primitive.Material)).Distinct().ToArray();
+    return surfaces.Length < 2
+      ? surfaces.FirstOrDefault()
+      : throw new InvalidDataException(
+        $"Mesh '{GetName(mesh)}' has {ModelSurface.Compare(surfaces[0], surfaces[1])}. Divide it into one object for each.");
+  }
+
+  private static IList<Vector2> ReadCoordinates(MeshPrimitive primitive) {
+    var name = $"TEXCOORD_{primitive.Material.FindChannel("BaseColor")?.TextureCoordinate ?? 0}";
+    return primitive.GetVertexAccessor(name)?.AsVector2Array() ??
+           throw new InvalidDataException($"Mesh '{GetName(primitive.LogicalParent)}' has an image, but no {name}.");
   }
 
   private static Vector4 ReadColor(Material? material) {

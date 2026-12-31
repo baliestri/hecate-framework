@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using SDL;
+using Sylphie.Assets;
 using Sylphie.Platform;
 
 namespace Sylphie.Graphics;

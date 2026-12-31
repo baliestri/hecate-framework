@@ -20,7 +20,7 @@ public static class ImageLoader {
     ArgumentNullException.ThrowIfNull(content);
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
     try {
-      var image = ImageResult.FromMemory(content, ColorComponents.RedGreenBlueAlpha);
+      var image = Decode(content);
       MultiplyByAlpha(image.Data);
       return new ImageData(image.Width, image.Height, image.Data);
     }
@@ -29,6 +29,10 @@ public static class ImageLoader {
       throw new AssetException($"Cannot load image '{name}': {error.Message}", error);
     }
   }
+
+  /// <summary>Returns the pixels as they are in the file, without multiplying the colors by the alpha.</summary>
+  internal static ImageResult Decode(byte[] content)
+    => ImageResult.FromMemory(content, ColorComponents.RedGreenBlueAlpha);
 
   private static void MultiplyByAlpha(Span<byte> pixels) {
     for (var index = 0; index < pixels.Length; index += 4) {

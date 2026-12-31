@@ -4,7 +4,7 @@
 using System.Drawing;
 using System.Numerics;
 using Sylphie.Animation;
-using Sylphie.Graphics;
+using Sylphie.Assets;
 
 namespace Prototype.Images;
 

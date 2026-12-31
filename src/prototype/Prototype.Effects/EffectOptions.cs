@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Sylphie.Assets;
 using Sylphie.Core;
 using Sylphie.Graphics;
 

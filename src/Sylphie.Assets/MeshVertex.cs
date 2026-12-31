@@ -11,4 +11,10 @@ namespace Sylphie.Assets;
 /// <param name="Normal">Unit vector that points out of the surface.</param>
 /// <param name="Color">Linear color, with the emission in W.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct MeshVertex(Vector3 Position, Vector3 Normal, Vector4 Color);
+public readonly record struct MeshVertex(Vector3 Position, Vector3 Normal, Vector4 Color) {
+  /// <summary>
+  ///   Point of the image of the mesh, from (0, 0) at the top left to (1, 1) at the bottom right. The image repeats itself
+  ///   outside of that.
+  /// </summary>
+  public Vector2 TextureCoordinate { get; init; }
+}
