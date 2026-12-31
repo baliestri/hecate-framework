@@ -99,6 +99,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | The sun, its shadows, and the ambient colors                                                              | [Lighting](lighting/Home.md)   |
 | [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                         | [Lighting](lighting/Home.md)   |
 | [Transparency](../Graphics.md#transparency) of an instance                                                | [Lighting](lighting/Home.md)   |
+| [Transparency](../Graphics.md#transparency) of a building with images, and the glass of its windows       | [HD-2D](hd2d/Home.md)          |
 | Emission and tone mapping                                                                                 | [Lighting](lighting/Home.md)   |
 | [Ambient occlusion and bloom](../Graphics.md#effects-of-the-image), with other values and turned off      | [Effects](effects/Home.md)     |
 | [Fog](../Graphics.md#fog) on what is opaque, transparent, and added                                       | [Effects](effects/Home.md)     |
@@ -162,14 +163,15 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## Engine
 
-| Capability                                                                                 | Showcase                       |
-| ------------------------------------------------------------------------------------------ | ------------------------------ |
-| [Components](../Engine.md#components) on entities of a Roxy World                          | [Scene](scene/Home.md)         |
-| [Extraction](../Engine.md#extraction) of the World to a frame                              | [Scene](scene/Home.md)         |
-| [Extraction](../Engine.md#extraction) of the canvas to a frame                             | [Interface](interface/Home.md) |
-| [Extraction](../Engine.md#extraction) of particles to a frame                              | [Particles](particles/Home.md) |
-| [Camera](../Engine.md#camera): the view, turns, and zoom                                   | [Lighting](lighting/Home.md)   |
-| [Perspective](../Engine.md#perspective), and going from one camera to another              | [Scene](scene/Home.md)         |
-| The distance of both cameras, for the fog and the depth of field                           | [Effects](effects/Home.md)     |
-| The right of the camera, for sounds                                                        | [Audio](audio/Home.md)         |
-| [Picking](../Engine.md#picking) with both cameras: from the screen to the ground, and back | [Scene](scene/Home.md)         |
+| Capability                                                                                    | Showcase                       |
+| --------------------------------------------------------------------------------------------- | ------------------------------ |
+| [Components](../Engine.md#components) on entities of a Roxy World                             | [Scene](scene/Home.md)         |
+| [Extraction](../Engine.md#extraction) of the World to a frame                                 | [Scene](scene/Home.md)         |
+| [Extraction](../Engine.md#extraction) of the canvas to a frame                                | [Interface](interface/Home.md) |
+| [Extraction](../Engine.md#extraction) of particles to a frame                                 | [Particles](particles/Home.md) |
+| [Camera](../Engine.md#camera): the view, turns, and zoom                                      | [Lighting](lighting/Home.md)   |
+| [Perspective](../Engine.md#perspective), and going from one camera to another                 | [Scene](scene/Home.md)         |
+| The distance of both cameras, for the fog and the depth of field                              | [Effects](effects/Home.md)     |
+| The right of the camera, for sounds                                                           | [Audio](audio/Home.md)         |
+| [Picking](../Engine.md#picking) with both cameras: from the screen to the ground, and back    | [Scene](scene/Home.md)         |
+| [Picking](../Engine.md#picking) with both cameras: what is between the screen and a character | [HD-2D](hd2d/Home.md)          |
