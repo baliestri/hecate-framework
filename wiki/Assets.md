@@ -92,14 +92,40 @@ the set lets other work run between two files, but each file is still decoded at
 
 ## Models
 
-- `ModelData` has the nodes, meshes, and animations of a file, in the order of the file. Nodes point to their parent
-  and to their mesh by index.
+- `ModelData` has the nodes, meshes, and animations of a file, in the order of the file, and the images of its
+  materials. Nodes point to their parent and to their mesh by index, and a mesh points to its [image](#textures).
 - `ModelNode.Local` is relative to the parent and `World` is relative to the model.
-- All the primitives of a mesh become a single list of vertices, with the color of each material written in them. There
-  are no textures.
+- All the primitives of a mesh become a single list of vertices, with the color of each material written in them.
 - The W of a vertex color is not transparency: it is how much the surface shines by itself, taken from the strength of
   the material's emission. Zero means that only light makes it visible.
 - A mesh needs positions and normals.
+
+### Textures
+
+The image of the base color of a material goes to `ModelData.Images`. `MeshData.Image` is its place in that list, or null
+when the mesh has only colors, and `MeshVertex.TextureCoordinate` says which part of it each vertex shows, from the top
+left. The [renderer](Graphics.md#textures) multiplies it by the color of the material.
+
+- **`ModelImage`** has the pixels and the filter. Its colors are not multiplied by the alpha, unlike the ones of an
+  [`ImageData`](#images). When two materials use the same image, it is in the list once for each filter, and once more
+  when only one of them has a mask.
+- **The filter** is the one that enlarges the image: `Nearest`, or `Linear` when the file has none. The one that reduces
+  it is ignored, because there are no smaller versions of the image.
+- **A mask**, which leaves holes where the alpha is low, is the `MASK` of glTF. `MeshData.AlphaCutoff` is the least alpha
+  of the image that appears. It already counts the alpha of the material.
+- Without a mask, the alpha of the image is ignored, as glTF asks, and every pixel of a `ModelImage` is opaque.
+
+A mesh has one image, one filter, and one mask. When its materials do not agree, `ModelLoader` throws, and the message
+says which mesh to divide into one object for each.
+
+These also throw, but only in a material with an image:
+
+| In the file                                             | In its place                                      |
+| ------------------------------------------------------- | ------------------------------------------------- |
+| An image blended with what is behind it (`BLEND`)       | A mask, or the opacity of the instance            |
+| An image that is mirrored, or that stops at its edges   | Coordinates from 0 to 1, or an image that repeats |
+| An image that is moved, turned, or scaled by a material | The change in the coordinates of the vertices     |
+| A mesh without the coordinates that the material uses   | A UV map in the mesh                              |
 
 ## Animations
 
@@ -181,3 +207,9 @@ the original error inside it.
 Export as glTF Binary with +Y up and modifiers applied. Name the objects, because games find them by name, and keep
 the scale of animated nodes equal to 1: a [skeleton](Animation.md#skeleton) refuses anything else. The scene showcase
 builds its file [with a script](prototypes/scene/Home.md#the-models).
+
+For a [texture](#textures), connect an Image Texture to the Base Color of the Principled BSDF:
+
+- **Filter:** the interpolation `Closest` becomes `Nearest`, and `Linear` stays `Linear`.
+- **Mask:** connect the Alpha of the image to the one of the shader through two Math nodes, `1 - (alpha < cutoff)`, which
+  are a Less Than and a Subtract. The Alpha connected directly is a blend, which is refused.

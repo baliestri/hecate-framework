@@ -20,6 +20,7 @@ public sealed unsafe class MeshUpload : IDisposable {
 
   private readonly GpuMesh[] _buffers;
   private readonly GpuDevice _device;
+  private readonly ImageStore _images;
   private readonly MeshData[] _meshes;
   private readonly UploadPlan _plan;
   private readonly MeshStore _store;
@@ -29,12 +30,14 @@ public sealed unsafe class MeshUpload : IDisposable {
 
   /// <param name="device">Device that receives the meshes.</param>
   /// <param name="store">Where the meshes go when they are complete.</param>
+  /// <param name="images">Where the images of the meshes are, which belong to the game.</param>
   /// <param name="meshes">Meshes, none of them empty.</param>
+  /// <param name="surfaces">What each mesh shows.</param>
   /// <param name="bytesPerFrame">Most bytes that each call sends.</param>
-  internal MeshUpload(GpuDevice device, MeshStore store, MeshData[] meshes, int bytesPerFrame) {
-    (_device, _store, _meshes) = (device, store, meshes);
-    _buffers = new GpuMesh[meshes.Length];
-    Array.Fill(_buffers, new GpuMesh(null, null, 0, Bounds.Empty));
+  internal MeshUpload(GpuDevice device, MeshStore store, ImageStore images, MeshData[] meshes, MeshSurface[] surfaces,
+    int bytesPerFrame) {
+    (_device, _store, _images, _meshes) = (device, store, images, meshes);
+    _buffers = [.. surfaces.Select(surface => new GpuMesh { Bounds = Bounds.Empty, Surface = surface })];
     _plan = new UploadPlan(meshes.SelectMany(GetSizes), bytesPerFrame);
   }
 
@@ -78,10 +81,19 @@ public sealed unsafe class MeshUpload : IDisposable {
   }
 
   /// <summary>Gives the meshes to the renderer, and returns them in the order in which they came.</summary>
-  /// <exception cref="InvalidOperationException">Something is left to send, or this was already called.</exception>
+  /// <exception cref="InvalidOperationException">
+  ///   Something is left to send, or this was already called, or an image of the meshes was removed. In the last case the
+  ///   renderer gets none of the meshes, and the upload can only be disposed.
+  /// </exception>
   public IReadOnlyList<MeshId> Complete() {
     Verify();
     if (!_plan.IsComplete) { throw new InvalidOperationException("The upload is not complete. Call Advance."); }
+
+    foreach (ref readonly var mesh in _buffers.AsSpan())
+      if (mesh.Surface.Image is { } image &&
+          !_images.Contains(image)) {
+        throw new InvalidOperationException($"The image {image.Index} of a mesh was removed during the upload.");
+      }
 
     var result = new MeshId[_buffers.Length];
     for (var index = 0; index < result.Length; index++) {
@@ -149,10 +161,11 @@ public sealed unsafe class MeshUpload : IDisposable {
     var (mesh, part) = Math.DivRem(buffer, 2);
     ref var target = ref _buffers[mesh];
     target = part == 0
-      ? new GpuMesh(_device.CreateBuffer(size, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX), null, 0,
-        target.Bounds)
-      : new GpuMesh(target.Vertices, _device.CreateBuffer(size, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX),
-        (uint)_meshes[mesh].Indices.Length, target.Bounds);
+      ? target with { Vertices = _device.CreateBuffer(size, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_VERTEX) }
+      : target with {
+        Indices = _device.CreateBuffer(size, SDL_GPUBufferUsageFlags.SDL_GPU_BUFFERUSAGE_INDEX),
+        IndexCount = (uint)_meshes[mesh].Indices.Length
+      };
   }
 
   /// <summary>Grows the box around a mesh with the vertices that start in a part, so that none is missed.</summary>
@@ -165,6 +178,6 @@ public sealed unsafe class MeshUpload : IDisposable {
     var end = (part.Offset + part.Length + size - 1) / size;
     ref var target = ref _buffers[mesh];
     var bounds = target.Bounds.Union(Bounds.Of(_meshes[mesh].Vertices.AsSpan(first..end)));
-    target = new GpuMesh(target.Vertices, target.Indices, target.IndexCount, bounds);
+    target = target with { Bounds = bounds };
   }
 }

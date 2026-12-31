@@ -7,13 +7,10 @@ using SDL;
 namespace Sylphie.Graphics;
 
 [StructLayout(LayoutKind.Auto)]
-internal readonly unsafe struct GpuMesh(
-  SDL_GPUBuffer* vertices,
-  SDL_GPUBuffer* indices,
-  uint indexCount,
-  in Bounds bounds) {
-  internal SDL_GPUBuffer* Vertices { get; } = vertices;
-  internal SDL_GPUBuffer* Indices { get; } = indices;
-  internal uint IndexCount { get; } = indexCount;
-  internal Bounds Bounds { get; } = bounds;
+internal readonly unsafe struct GpuMesh {
+  internal SDL_GPUBuffer* Vertices { get; init; }
+  internal SDL_GPUBuffer* Indices { get; init; }
+  internal uint IndexCount { get; init; }
+  internal Bounds Bounds { get; init; }
+  internal MeshSurface Surface { get; init; }
 }

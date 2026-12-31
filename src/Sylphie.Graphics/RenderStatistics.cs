@@ -26,7 +26,7 @@ public record struct RenderStatistics {
   /// <summary>How many times a pipeline was chosen.</summary>
   public int PipelineChanges { get; internal set; }
 
-  /// <summary>How many times an image of billboards was chosen.</summary>
+  /// <summary>How many times an image of billboards or of a mesh was chosen.</summary>
   public int ImageChanges { get; internal set; }
 
   /// <summary>Bytes of instances, billboards, lights, and overlay sent to the GPU.</summary>

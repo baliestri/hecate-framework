@@ -21,6 +21,9 @@ internal abstract class ResourceRegistry<T>(string kind, int next) {
   internal void Clear()
     => _items.Clear();
 
+  protected bool HasItem(int number)
+    => _items.ContainsKey(number);
+
   protected T Get(int number)
     => _items[number];
 
@@ -40,7 +43,7 @@ internal abstract class ResourceRegistry<T>(string kind, int next) {
 
   /// <exception cref="ArgumentException">There is no such number.</exception>
   protected void VerifyItem(int number, string parameter) {
-    if (!_items.ContainsKey(number)) {
+    if (!HasItem(number)) {
       throw new ArgumentException($"The frame uses {kind} {number}, which was removed or never existed.", parameter);
     }
   }

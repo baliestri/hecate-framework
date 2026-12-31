@@ -40,6 +40,17 @@ public sealed class ImageRegistryTests {
     _registry.Verify(_frame);
   }
 
+  [Fact]
+  public void KnowsWhichImagesExist() {
+    var image = _registry.Add("image");
+    Assert.True(_registry.Contains(image));
+    _registry.Verify(image, "mesh");
+    _registry.Remove(image);
+    Assert.False(_registry.Contains(image));
+    var error = Assert.Throws<ArgumentException>("mesh", () => _registry.Verify(image, "mesh"));
+    Assert.Contains("image 0", error.Message, StringComparison.Ordinal);
+  }
+
   private void Show(ImageId? image)
     => _frame.AddBillboard(new Billboard(default, Vector2.One, Vector4.One) { Image = image });
 }

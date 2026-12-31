@@ -28,6 +28,13 @@ internal sealed unsafe class ScenePipelines : IDisposable {
         GeometryKind.TransparentDepth, hasBlur);
       Transparent = factory.CreateGeometry("Scene.vert", "VSMain\0"u8, $"{layer}Scene.frag", layerEntry,
         GeometryKind.Transparent, hasBlur, hasAir);
+      TexturedOpaque = factory.CreateGeometry("TexturedScene.vert", "VSMain\0"u8, $"{prefix}TexturedScene.frag", entry,
+        GeometryKind.Opaque, hasBlur, hasAir, true);
+      TexturedDepth = factory.CreateGeometry("TexturedScene.vert", "VSMain\0"u8,
+        $"{(hasAir ? "Air" : "")}MaskedDepth.frag", "PSMaskedDepth\0"u8, GeometryKind.TransparentDepth, hasBlur, hasAir,
+        true);
+      TexturedTransparent = factory.CreateGeometry("TexturedScene.vert", "VSMain\0"u8, $"{layer}TexturedScene.frag",
+        layerEntry, GeometryKind.Transparent, hasBlur, hasAir, true);
       Card = factory.CreateCard("Card.vert", "VSMain\0"u8, $"{prefix}Card.frag", entry, CardKind.Solid, hasBlur,
         hasAir);
       BlendedCard = factory.CreateCard("Card.vert", "VSMain\0"u8, $"{layer}Card.frag", layerEntry, CardKind.Blended,
@@ -53,7 +60,7 @@ internal sealed unsafe class ScenePipelines : IDisposable {
     }
   }
 
-  /// <summary>Where <see cref="Card" /> and <see cref="BlendedCard" /> read their image.</summary>
+  /// <summary>Where the cards and the meshes with an image read it.</summary>
   internal uint ImageSlot { get; }
 
   /// <summary>Puts the air in front of what has nothing drawn, or null without air.</summary>
@@ -66,6 +73,15 @@ internal sealed unsafe class ScenePipelines : IDisposable {
 
   /// <summary>Blends the surface that <see cref="TransparentDepth" /> found.</summary>
   internal SDL_GPUGraphicsPipeline* Transparent { get; private set; }
+
+  /// <summary>Same as <see cref="Opaque" />, for meshes with an image.</summary>
+  internal SDL_GPUGraphicsPipeline* TexturedOpaque { get; private set; }
+
+  /// <summary>Same as <see cref="TransparentDepth" />, for meshes with an image, which can have holes.</summary>
+  internal SDL_GPUGraphicsPipeline* TexturedDepth { get; private set; }
+
+  /// <summary>Blends the surface that <see cref="TexturedDepth" /> found.</summary>
+  internal SDL_GPUGraphicsPipeline* TexturedTransparent { get; private set; }
 
   /// <summary>Draws the rectangles that hide what is behind their masks.</summary>
   internal SDL_GPUGraphicsPipeline* Card { get; private set; }
@@ -80,11 +96,15 @@ internal sealed unsafe class ScenePipelines : IDisposable {
     _factory.Release(Opaque);
     _factory.Release(TransparentDepth);
     _factory.Release(Transparent);
+    _factory.Release(TexturedOpaque);
+    _factory.Release(TexturedDepth);
+    _factory.Release(TexturedTransparent);
     _factory.Release(Card);
     _factory.Release(BlendedCard);
     _factory.Release(Background);
     _factory.Release(Billboard);
     _factory.Release(FoggyBillboard);
+    TexturedOpaque = TexturedDepth = TexturedTransparent = null;
     Opaque = TransparentDepth = Transparent = Card = BlendedCard = Background = Billboard = FoggyBillboard = null;
   }
 

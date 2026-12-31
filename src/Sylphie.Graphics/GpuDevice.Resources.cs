@@ -84,14 +84,18 @@ public sealed unsafe partial class GpuDevice {
     return buffer is not null ? buffer : throw SdlException.FromLastError("SDL_CreateGPUTransferBuffer");
   }
 
-  /// <summary>Creates a clamping sampler. With <paramref name="isComparison" />, it compares depths for shadows.</summary>
-  internal SDL_GPUSampler* CreateSampler(SDL_GPUFilter filter, bool isComparison = false) {
+  /// <summary>Creates what reads a texture.</summary>
+  /// <param name="filter">How the texels become pixels.</param>
+  /// <param name="isComparison">Whether it compares depths for shadows.</param>
+  /// <param name="isRepeated">Whether the texture starts again after its edges, instead of keeping the last texel.</param>
+  internal SDL_GPUSampler* CreateSampler(SDL_GPUFilter filter, bool isComparison = false, bool isRepeated = false) {
+    var edge = isRepeated
+      ? SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_REPEAT
+      : SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
     var info = new SDL_GPUSamplerCreateInfo {
       min_filter = filter, mag_filter = filter,
       mipmap_mode = SDL_GPUSamplerMipmapMode.SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
-      address_mode_u = SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-      address_mode_v = SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-      address_mode_w = SDL_GPUSamplerAddressMode.SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+      address_mode_u = edge, address_mode_v = edge, address_mode_w = edge,
       enable_compare = isComparison, compare_op = SDL_GPUCompareOp.SDL_GPU_COMPAREOP_LESS_OR_EQUAL
     };
     var sampler = SDL3.SDL_CreateGPUSampler(Handle, &info);
