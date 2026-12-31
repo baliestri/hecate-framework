@@ -3,6 +3,7 @@
 
 using System.Drawing;
 using System.Numerics;
+using Sylphie.Core;
 using Sylphie.Engine;
 using Sylphie.Graphics;
 
@@ -17,6 +18,12 @@ public sealed class VillageStage {
   private const float CUTOFF = 0.5f;
   private const float FOLLOW_RATE = 8;
 
+  /// <summary>How fast the light changes when the rain starts or stops, which takes about a second.</summary>
+  private const float SKY_RATE = 3;
+
+  /// <summary>Height of the wood that burns.</summary>
+  private const float WOOD = 0.12f;
+
   /// <summary>Color of the glass by day, which is the sky, with its opacity.</summary>
   private readonly static Vector4 _dayGlass = new(0.42f, 0.6f, 0.78f, 0.35f);
 
@@ -29,6 +36,7 @@ public sealed class VillageStage {
   private readonly Occlusion _occlusion = new(Village.Buildings);
   private readonly Pane[] _panes;
   private readonly Walker _walker;
+  private float _rain;
   private float _time;
 
   /// <summary>Creates the village.</summary>
@@ -48,6 +56,9 @@ public sealed class VillageStage {
   /// <summary>Whether it is night.</summary>
   public bool IsNight { get; set; }
 
+  /// <summary>The fire, the rain, and the altar.</summary>
+  public VillageEffects Effects { get; } = new();
+
   /// <summary>Point that the camera must look at to see the character.</summary>
   public Vector3 Target => _walker.Feet + new Vector3(0, EYES, 0);
 
@@ -58,17 +69,20 @@ public sealed class VillageStage {
   /// <param name="seconds">Time since the previous frame.</param>
   public void Update(Vector2 stick, ICamera camera, float aspect, float seconds) {
     ArgumentNullException.ThrowIfNull(camera);
+    // The village opens with the light of the rain, if it rains.
+    _rain = _time == 0 ? GetClouds() : Easing.Damp(_rain, GetClouds(), SKY_RATE, seconds);
     _time += seconds;
     _walker.Update(stick, camera, Village.Obstacles.AsSpan(), seconds);
     camera.Target = Vector3.Lerp(Target, camera.Target, MathF.Exp(-FOLLOW_RATE * seconds));
     _occlusion.Update(camera, aspect, _walker.Feet, seconds);
+    Effects.Update(camera, aspect, seconds);
   }
 
   /// <summary>Adds the village to a frame, which the caller clears and gives a camera.</summary>
   public void Fill(RenderFrame frame, ICamera camera) {
     ArgumentNullException.ThrowIfNull(frame);
     ArgumentNullException.ThrowIfNull(camera);
-    Daylight.Fill(frame, IsNight);
+    Daylight.Fill(frame, IsNight, _rain, _time);
     Place(frame, Model.Grass, Matrix4x4.Identity, Vector4.One);
     Place(frame, Model.Street, Matrix4x4.Identity, Vector4.One);
     for (var index = 0; index < Village.Buildings.Length; index++)
@@ -83,7 +97,21 @@ public sealed class VillageStage {
     }
 
     foreach (var plant in Garden.Plants) AddPlant(frame, camera, plant);
+
+    AddFlame(frame, camera);
+    Effects.Fill(frame, _images[Pictures.EFFECTS]);
   }
+
+  private float GetClouds()
+    => Effects.IsRaining ? 1 : 0;
+
+  /// <summary>Adds the fire, which has no light but its own.</summary>
+  private void AddFlame(RenderFrame frame, ICamera camera)
+    => frame.AddBillboard(new Billboard(new Vector3(Village.Fire.X, WOOD, Village.Fire.Y),
+      Pictures.GetSize(Pictures.FlamePixels, camera.Direction), Vector4.One) {
+      Facing = BillboardFacing.Upright, Pivot = new Vector2(0.5f, 0), Image = _images[Pictures.FLAME],
+      Source = Pictures.Flame.Sample(_time), Cutoff = CUTOFF, Emission = 0.4f
+    });
 
   private void AddBuilding(RenderFrame frame, Building building, float opacity) {
     Place(frame, building.Model, Matrix4x4.CreateTranslation(building.Place), Vector4.One with { W = opacity });

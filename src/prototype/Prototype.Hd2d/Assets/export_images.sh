@@ -28,6 +28,10 @@ export_sheet villagers 2
 cd "$assets/Plants"
 export_sheet plants 4
 
+cd "$assets/Effects"
+export_sheet flame 8
+"$aseprite" -b effects.aseprite --save-as effects.png </dev/null >/dev/null
+
 # The images of the models have one frame.
 cd "$assets/Models"
 for drawing in *.aseprite; do

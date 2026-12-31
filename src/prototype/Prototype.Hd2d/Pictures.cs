@@ -12,7 +12,7 @@ namespace Prototype.Hd2d;
 /// <remarks>The durations are the ones of the <c>.aseprite</c> files, and a test compares them.</remarks>
 public static class Pictures {
   /// <summary>Pixels of the drawings in each meter.</summary>
-  private const float PIXELS_PER_METER = 20;
+  public const float PIXELS_PER_METER = 20;
 
   private const int PLANT_COLUMNS = 4;
 
@@ -22,6 +22,12 @@ public static class Pictures {
   /// <summary>Which one of the <see cref="Files" /> has the plants.</summary>
   public const int PLANTS = 2;
 
+  /// <summary>Which one of the <see cref="Files" /> has the flame.</summary>
+  public const int FLAME = 3;
+
+  /// <summary>Which one of the <see cref="Files" /> has the parts of the effects.</summary>
+  public const int EFFECTS = 4;
+
   /// <summary>Size of a frame, in pixels. The body is smaller, and stands in the middle of the last row.</summary>
   public readonly static Vector2 CharacterPixels = new(24, 40);
 
@@ -30,13 +36,32 @@ public static class Pictures {
   /// </summary>
   public readonly static Vector2 PlantPixels = new(72, 92);
 
+  /// <summary>Size of the drawing of the flame, in pixels.</summary>
+  public readonly static Vector2 FlamePixels = new(22, 28);
+
+  /// <summary>Size of the drawing with the parts of the effects, in pixels.</summary>
+  private readonly static Size _effectPixels = new(96, 40);
+
+  /// <summary>Where each <see cref="EffectPart" /> is, in pixels. Each one has empty pixels around it.</summary>
+  private readonly static Rectangle[] _parts = [
+    new(1, 1, 8, 8), new(12, 2, 14, 11), new(29, 1, 19, 17), new(50, 1, 1, 1), new(53, 1, 2, 2), new(57, 1, 1, 6),
+    new(60, 1, 1, 10), new(63, 1, 1, 15), new(66, 1, 5, 3), new(73, 1, 5, 5), new(80, 1, 3, 3), new(85, 5, 1, 29)
+  ];
+
+  private readonly static ImageGrid _flame = new(8, 1);
   private readonly static ImageGrid _plants = new(PLANT_COLUMNS, 4);
   private readonly static ImageGrid _walker = new(6, VIEWS);
   private readonly static ImageGrid _villagers = new(2, VIEWS * 2);
 
   /// <summary>The sheets, from the directory of the program.</summary>
-  public static IReadOnlyList<string> Files { get; } =
-    ["Assets/Characters/walker.png", "Assets/Characters/villagers.png", "Assets/Plants/plants.png"];
+  public static IReadOnlyList<string> Files { get; } = [
+    "Assets/Characters/walker.png", "Assets/Characters/villagers.png", "Assets/Plants/plants.png",
+    "Assets/Effects/flame.png", "Assets/Effects/effects.png"
+  ];
+
+  /// <summary>The fire, which burns without an end.</summary>
+  public static FrameClip Flame { get; } =
+    new([.. Enumerable.Range(0, 8).Select(index => new ImageFrame(_flame.GetSource(index, 0), 0.09f))]);
 
   /// <summary>Clips of the character that the player moves: the ones who stand, and then the ones who walk.</summary>
   private static ImmutableArray<FrameClip> WalkerClips { get; } = [
@@ -51,6 +76,17 @@ public static class Pictures {
   /// <summary>Returns the part with a plant.</summary>
   public static RectangleF GetPlant(PlantKind kind)
     => _plants.GetSource((int)kind % PLANT_COLUMNS, (int)kind / PLANT_COLUMNS);
+
+  /// <summary>Returns where a part of the effects is in its drawing, in pixels.</summary>
+  public static Rectangle GetPartPixels(EffectPart part)
+    => _parts[(int)part];
+
+  /// <summary>Returns the part of the image with a part of the effects.</summary>
+  public static RectangleF GetPart(EffectPart part) {
+    var (pixels, size) = (GetPartPixels(part), _effectPixels);
+    return new RectangleF((float)pixels.X / size.Width, (float)pixels.Y / size.Height,
+      (float)pixels.Width / size.Width, (float)pixels.Height / size.Height);
+  }
 
   /// <summary>Returns which one of the <see cref="Files" /> has someone.</summary>
   public static int GetFile(Person person)

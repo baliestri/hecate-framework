@@ -18,6 +18,15 @@ public readonly record struct VillageOptions(int Width, int Height) {
   /// <summary>Whether it has the camera with perspective.</summary>
   public bool HasPerspective { get; private init; }
 
+  /// <summary>Whether it rains from the start.</summary>
+  public bool IsRaining { get; private init; }
+
+  /// <summary>How many particles are born, as a percentage of what the effects say.</summary>
+  public int Particles { get; private init; } = 100;
+
+  /// <summary>Whether the panel starts visible.</summary>
+  public bool ShowsPanel { get; private init; }
+
   /// <summary>Quarter turns that the camera starts with.</summary>
   public int Turns { get; private init; }
 
@@ -54,6 +63,9 @@ public readonly record struct VillageOptions(int Width, int Height) {
         "--size" => ParseSize(options, value),
         "--light" => options with { IsNight = ParseChoice(name, value, "day", "night") },
         "--camera" => options with { HasPerspective = ParseChoice(name, value, "orbit", "perspective") },
+        "--rain" => options with { IsRaining = ParseChoice(name, value, "off", "on") },
+        "--particles" => options with { Particles = ParseNumber(name, value, 0, 200) },
+        "--panel" => options with { ShowsPanel = ParseChoice(name, value, "off", "on") },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--zoom" => options with { Zoom = ParseNumber(name, value, -100) },
         "--place" => options with { Place = ParsePlace(value) },
@@ -101,11 +113,12 @@ public readonly record struct VillageOptions(int Width, int Height) {
       : throw Invalid(name, $"{first} or {second}");
   }
 
-  private static int ParseNumber(string name, string value, int minimum)
+  private static int ParseNumber(string name, string value, int minimum, int maximum = int.MaxValue)
     => int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) &&
-       number >= minimum
+       number >= minimum && number <= maximum
       ? number
-      : throw Invalid(name, $"an integer of at least {minimum}");
+      : throw Invalid(name,
+        maximum == int.MaxValue ? $"an integer of at least {minimum}" : $"an integer from {minimum} to {maximum}");
 
   private static FormatException Invalid(string name, string expected)
     => new($"{name}: expected {expected}.");

@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <None Include="../../src/prototype/Prototype.Hd2d/Assets/Characters/*.json" LinkBase="Assets/Characters" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/prototype/Prototype.Hd2d/Assets/Effects/*.json" LinkBase="Assets/Effects" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/prototype/Prototype.Hd2d/Assets/Models/*.png" LinkBase="Assets/Models" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/prototype/Prototype.Hd2d/Assets/village.gpl" LinkBase="Assets" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -21,5 +22,8 @@
     <ProjectReference Include="../../src/Sylphie.Core/Sylphie.Core.csproj" />
     <ProjectReference Include="../../src/Sylphie.Engine/Sylphie.Engine.csproj" />
     <ProjectReference Include="../../src/Sylphie.Graphics/Sylphie.Graphics.csproj" />
+    <ProjectReference Include="../../src/Sylphie.Input/Sylphie.Input.csproj" />
+    <ProjectReference Include="../../src/Sylphie.Particles/Sylphie.Particles.csproj" />
+    <ProjectReference Include="../../src/Sylphie.UI/Sylphie.UI.csproj" />
   </ItemGroup>
 </Project>

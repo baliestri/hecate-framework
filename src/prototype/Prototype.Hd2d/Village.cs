@@ -39,7 +39,7 @@ public static class Village {
   public readonly static Vector2 Fire = new(4.6f, 3.6f);
 
   /// <summary>Center of the altar.</summary>
-  private readonly static Vector2 _altar = new(8.5f, 7.5f);
+  public readonly static Vector2 Altar = new(8.5f, 7.5f);
 
   /// <summary>Where the character starts.</summary>
   public readonly static Vector2 Start = new(0, 1.2f);
@@ -138,8 +138,8 @@ public static class Village {
     }
 
     yield return new Prop(Model.Fire, Fire);
-    yield return new Prop(Model.Altar, _altar, 0.2f);
-    yield return new Prop(Model.Crystal, _altar);
+    yield return new Prop(Model.Altar, Altar, 0.2f);
+    yield return new Prop(Model.Crystal, Altar);
     yield return new Prop(Model.Barrel, new Vector2(9.5f, -4.85f));
     yield return new Prop(Model.Barrel, new Vector2(9.65f, -5.65f), 0.4f);
     yield return new Prop(Model.Barrel, new Vector2(3.45f, -5.3f), 1);

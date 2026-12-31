@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Drawing;
 using System.Numerics;
 using Sylphie.Assets;
 using Sylphie.Engine;
@@ -23,7 +24,7 @@ public sealed class VillageStageTests {
     var stage = Create(Vector2.Zero, 0);
     for (var turn = 0; turn < 4; turn++) {
       Show(stage, camera);
-      var drawn = _frame.Billboards.ToArray().Where(billboard => billboard.Facing is BillboardFacing.Upright).ToArray();
+      var drawn = _frame.Billboards.ToArray().Where(IsStanding).ToArray();
       Assert.Equal(1 + Village.Villagers.Length + Garden.Plants.Length, drawn.Length);
       Assert.Equal(Vector3.Zero, drawn[0].Position);
       camera.Turn(1);
@@ -102,13 +103,13 @@ public sealed class VillageStageTests {
     var stage = Create(new Vector2(house.X + away.X, house.Z + away.Z), 0);
     stage.IsNight = true;
     Show(stage, camera);
-    var (light, glass) = (GetLight(), GetGlass(Model.Cottage)[0].Emission);
+    var (light, glass) = (GetHouseLight(), GetGlass(Model.Cottage)[0].Emission);
     for (var frame = 0; frame < 120; frame++) Show(stage, camera);
 
-    Assert.InRange(GetLight() / light, 0.01f, 0.1f);
+    Assert.InRange(GetHouseLight() / light, 0.01f, 0.1f);
     Assert.InRange(GetGlass(Model.Cottage)[0].Emission / glass, 0.01f, 0.4f);
 
-    float GetLight() {
+    float GetHouseLight() {
       return Assert.Single(_frame.Lights.ToArray(),
         lamp => Vector3.Distance(lamp.Position with { Y = 0 }, house) < 1).Color.X;
     }
@@ -134,13 +135,57 @@ public sealed class VillageStageTests {
     Assert.True(Vector3.Distance(stage.Target, camera.Target) < 0.01f);
   }
 
+  [Fact]
+  public void TheFireBurnsAndItsLightMoves() {
+    var camera = new OrbitCamera();
+    var stage = Create(Vector2.Zero, 0);
+    stage.IsNight = true;
+    var (drawings, lights) = (new HashSet<RectangleF>(), new List<float>());
+    for (var frame = 0; frame < 300; frame++) {
+      Show(stage, camera);
+      var flame = Assert.Single(_frame.Billboards.ToArray(),
+        billboard => billboard.Image == new ImageId(Pictures.FLAME));
+      Assert.Equal(Village.Fire, new Vector2(flame.Position.X, flame.Position.Z));
+      drawings.Add(flame.Source);
+      lights.Add(GetLight(Village.Fire).Color.X);
+    }
+
+    Assert.Equal(8, drawings.Count);
+    // It moves, but never as much as to look like a lamp that fails.
+    Assert.InRange(lights.Max() / lights.Min(), 1.1f, 1.5f);
+    Assert.All(lights.Zip(lights.Skip(1)), pair => Assert.InRange(pair.Second / pair.First, 0.95f, 1.05f));
+  }
+
+  /// <summary>The sky closes little by little, unless it already rains when the village opens.</summary>
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public void TheRainCoversTheSky(bool isNight) {
+    var camera = new OrbitCamera();
+    var stage = Create(Vector2.Zero, 0);
+    stage.IsNight = isNight;
+    Show(stage, camera);
+    var clear = _frame.SunColor.X;
+    stage.Effects.IsRaining = true;
+    Show(stage, camera);
+    Assert.InRange(_frame.SunColor.X, clear * 0.9f, clear * 0.999f);
+    for (var frame = 0; frame < 240; frame++) Show(stage, camera);
+
+    var rainy = _frame.SunColor.X;
+    Assert.True(rainy < clear * 0.4f);
+    var other = Create(Vector2.Zero, 0);
+    (other.IsNight, other.Effects.IsRaining) = (isNight, true);
+    Show(other, camera);
+    Assert.Equal(rainy, _frame.SunColor.X, 0.001f);
+  }
+
   [Theory]
   [InlineData(false)]
   [InlineData(true)]
   public void AFrameAllocatesNothing(bool isNight) {
     var camera = new OrbitCamera();
     var stage = Create(Vector2.Zero, 0);
-    stage.IsNight = isNight;
+    (stage.IsNight, stage.Effects.IsRaining, stage.Effects.Amount) = (isNight, true, VillageEffects.MOST);
     for (var frame = 0; frame < 200; frame++) Show(stage, camera);
 
     var before = GC.GetAllocatedBytesForCurrentThread();
@@ -149,14 +194,21 @@ public sealed class VillageStageTests {
     Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
   }
 
+  private PointLight GetLight(Vector2 place)
+    => Assert.Single(_frame.Lights.ToArray(),
+      light => Vector2.Distance(place, new Vector2(light.Position.X, light.Position.Z)) < 1);
+
   private static VillageStage Create(Vector2 place, float facing)
     => new([.. Enum.GetValues<Model>().Select(model => new MeshId((int)model))], _panes,
-      [new ImageId(0), new ImageId(1), new ImageId(2)], new Walker(place, facing));
+      [.. Pictures.Files.Select((_, index) => new ImageId(index))], new Walker(place, facing));
+
+  private static bool IsStanding(Billboard billboard)
+    => billboard.Facing is BillboardFacing.Upright && billboard.Image != new ImageId(Pictures.FLAME);
 
   private Billboard[] GetPeople()
     => [
       .. _frame.Billboards.ToArray()
-        .Where(billboard => billboard.Image is { } image && image != new ImageId(Pictures.PLANTS))
+        .Where(billboard => IsStanding(billboard) && billboard.Image != new ImageId(Pictures.PLANTS))
     ];
 
   private Billboard[] GetGlass(Model house) {

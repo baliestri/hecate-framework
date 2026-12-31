@@ -128,6 +128,51 @@ public sealed class PicturesTests {
       }
   }
 
+  /// <summary>Each part has all of its drawing, and empty pixels around it, so none shows a piece of another one.</summary>
+  [Fact]
+  public void EveryPartOfTheEffectsIsAlone() {
+    var sheet = _sheets[Pictures.EFFECTS];
+    var drawn = 0;
+    foreach (var part in Enum.GetValues<EffectPart>()) {
+      var pixels = Pictures.GetPartPixels(part);
+      var source = Pictures.GetPart(part);
+      Assert.Equal(pixels.X, source.X * sheet.Width, 0.001f);
+      Assert.Equal(pixels.Bottom, source.Bottom * sheet.Height, 0.001f);
+      var around = Rectangle.Inflate(pixels, 1, 1);
+      Assert.True(new Rectangle(0, 0, sheet.Width, sheet.Height).Contains(around));
+      var bounds = Rectangle.Empty;
+      for (var y = around.Top; y < around.Bottom; y++)
+        for (var x = around.Left; x < around.Right; x++)
+          if (sheet.Pixels[(y * sheet.Width + x) * 4 + 3] > 0) {
+            var pixel = new Rectangle(x, y, 1, 1);
+            bounds = bounds.IsEmpty ? pixel : Rectangle.Union(bounds, pixel);
+            drawn++;
+          }
+
+      Assert.Equal(pixels, bounds);
+    }
+
+    Assert.Equal(sheet.Pixels.Where((_, index) => index % 4 == 3).Count(alpha => alpha > 0), drawn);
+  }
+
+  [Fact]
+  public void TheFlameIsTheOneOfTheDrawing() {
+    var sheet = _sheets[Pictures.FLAME];
+    Assert.Equal(((int)Pictures.FlamePixels.X * 8, (int)Pictures.FlamePixels.Y), (sheet.Width, sheet.Height));
+    using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
+      Path.ChangeExtension(Pictures.Files[Pictures.FLAME], ".json"))));
+    var frames = file.RootElement.GetProperty("frames").EnumerateArray().ToArray();
+    var time = 0f;
+    foreach (var frame in frames) {
+      var seconds = frame.GetProperty("duration").GetInt32() / 1000f;
+      var source = Pictures.Flame.Sample(time + seconds / 2);
+      Assert.Equal(frame.GetProperty("frame").GetProperty("x").GetInt32(), source.X * sheet.Width, 0.001f);
+      time += seconds;
+    }
+
+    Assert.Equal(time, Pictures.Flame.Seconds, 0.0001f);
+  }
+
   /// <summary>The drawings say how long each frame appears, and the clips must say the same.</summary>
   [Theory]
   [MemberData(nameof(People))]

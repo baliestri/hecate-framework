@@ -8,6 +8,9 @@ and shadows. It is where the capabilities of the other showcases meet.
 | Option             | Does                                                                  |
 | ------------------ | --------------------------------------------------------------------- |
 | `--light`          | Starts by `day` or by `night`                                         |
+| `--rain`           | Starts with the rain `on` or `off`                                    |
+| `--particles`      | How many particles are born, from 0 to 200, where 100 is normal       |
+| `--panel`          | Starts with the panel `on` or `off`                                   |
 | `--camera`         | Sees the village with `orbit` or with `perspective`                   |
 | `--turns`          | Starts with this many quarter turns of the camera                     |
 | `--zoom`           | Starts closer by this many meters, or farther when it is negative     |
@@ -18,8 +21,14 @@ and shadows. It is where the capabilities of the other showcases meet.
 | `--capture <file>` | Saves a frame to a PNG file instead of opening a window               |
 | `--time`           | Moment of the capture, in milliseconds                                |
 
-`W`, `A`, `S`, and `D` walk, `Q` and `E` turn the camera, and the wheel zooms. `L` goes from the day to the night,
-`Space` stops the time, and `Esc` closes.
+`W`, `A`, `S`, and `D` walk, `Q` and `E` turn the camera, and the wheel zooms. `L` goes from the day to the night, `R`
+starts and stops the rain, `Space` stops the time, `F1` shows the panel, and `Esc` closes.
+
+With a controller, the left stick walks, the shoulders turn, the right stick zooms, and Start shows the panel.
+
+Two captures with the same options show the same particles at the same places. A few pixels can differ by one level of a
+color, because of the renderer: five captures of a night with rain differed in one pixel at most. A larger difference, or
+one in more than a few pixels, is a change.
 
 ## The drawings
 
@@ -41,7 +50,40 @@ A fence closes a square of 24 meters, with two streets that cross in the middle.
 `Garden` has what grows. The trees out of the fence are always at the same places, and the taller they are, the farther
 they stay, so that none hides who walks next to the fence.
 
-`L` changes the sun, the lamps, the glass, and what shines on the altar. The fire is only wood and light for now.
+`L` changes the sun, the lamps, the glass, and what shines on the altar.
+
+## The effects
+
+`Effects` has what the particles are like, and `VillageEffects` has the emitters. Every particle is a part of one
+drawing, `Assets/Effects/effects.aseprite`, with 20 pixels in a meter like everything else. No particle grows or turns,
+because its pixels would have another size.
+
+- **Fire:** the flame is a drawing with eight frames and a mask, and not particles, so its edges are as hard as the ones
+  of the characters. The embers are particles, and the light of the fire moves a little.
+- **No particles:** with 0%, no emitter has particles, so there are no embers, smoke, rain, or lights around the altar.
+  The flame, its light, and the crystal stay, because they are not particles, and the sky of the rain stays too. What is
+  measured with 0% is the village without emitters, and not without the fire.
+- **Smoke:** it grows by going through three emitters, one over the other, with larger drawings. The wind takes it away
+  from the wall, because where a particle crosses a surface the edge is a straight line. A test follows it.
+- **Rain:** the emitters follow the camera and spread as it sees more, so the screen always has as many drops. They are
+  placed closer to the camera than its target, because what is high appears over what is behind it. The light of the day
+  closes in about a second.
+- **Altar:** its lights add to what is behind them, so they are weaker by day.
+
+Smoke and glass are in order from both sides, also while the house vanishes: smoke in front of a window covers the
+glass, and the glass covers the smoke behind it.
+
+The particles touch nothing. A roof only hides the rain that falls inside of the house, so some of it can be seen while
+the house vanishes.
+
+## The panel
+
+`F1` or Start shows it, with the light, the rain, the number of particles, and what a frame costs. Another number of
+particles creates every emitter again, and the new ones live their last seconds first, so the fire never starts empty.
+
+While it is visible, it has the arrows, `Enter`, and the left stick, and the character stands still for who uses a
+controller. `W`, `A`, `S`, and `D` still walk. The [stack of action maps](../../Input.md#maps) does this: the map of
+the interface is over the one of the showcase, and only the one on top receives a stick that both use.
 
 ## What hides the character
 
@@ -76,12 +118,14 @@ What shines is in models of their own, `LampLight` and `Crystal`, whose tint cha
 
 ## Modules
 
-| Module                          | Used for                                           |
-| ------------------------------- | -------------------------------------------------- |
-| [Animation](../../Animation.md) | The frames of the characters                       |
-| [Assets](../../Assets.md)       | The images and the models                          |
-| [Core](../../Core.md)           | Rays that find what hides the character, and fades |
-| [Engine](../../Engine.md)       | The cameras                                        |
-| [Graphics](../../Graphics.md)   | Everything on the screen                           |
-| [Input](../../Input.md)         | Walking, and the commands of the camera            |
-| [Platform](../../Platform.md)   | The window                                         |
+| Module                          | Used for                                                    |
+| ------------------------------- | ----------------------------------------------------------- |
+| [Animation](../../Animation.md) | The frames of the characters                                |
+| [Assets](../../Assets.md)       | The images and the models                                   |
+| [Core](../../Core.md)           | Rays that find what hides the character, fades, and signals |
+| [Engine](../../Engine.md)       | The cameras, and the particles of a frame                   |
+| [Graphics](../../Graphics.md)   | Everything on the screen                                    |
+| [Input](../../Input.md)         | Walking, the camera, and the shortcuts                      |
+| [Particles](../../Particles.md) | The fire, the smoke, the rain, and the altar                |
+| [Platform](../../Platform.md)   | The window                                                  |
+| [UI](../../UI.md)               | The panel                                                   |
