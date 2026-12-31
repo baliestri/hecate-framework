@@ -11,6 +11,24 @@ public sealed class EffectMixTests {
   private readonly static DepthOfField _focus = new(30, 2, 0.4f);
   private readonly static ColorGrading _grading = new(1, 0.2f, -0.4f, new Vector4(1, 0.5f, 0, 0.6f));
 
+  /// <summary>The renderer prepares what is on in the frame, and a key can turn on what is off.</summary>
+  [Fact]
+  public void WhatIsOffCanBePrepared() {
+    var mix = new EffectMix(ImageEffect.Occlusion, 40, focus: DepthOfField.Disabled);
+    var frame = new RenderFrame();
+    mix.Fill(frame);
+    Assert.Equal((DepthOfField.Disabled, Air.Disabled), (frame.DepthOfField, frame.Air));
+    mix.FillToPrepare(frame);
+    var prepared = (frame.DepthOfField, frame.Air);
+    Assert.False(mix.IsOn(ImageEffect.DepthOfField));
+    mix.Toggle(ImageEffect.DepthOfField);
+    mix.Toggle(ImageEffect.Air);
+    mix.Fill(frame);
+    Assert.Equal(prepared, (frame.DepthOfField, frame.Air));
+    Assert.NotEqual(0, frame.DepthOfField.Strength);
+    Assert.NotEqual(0, frame.Air.Density);
+  }
+
   [Theory]
   [InlineData(ImageEffect.Occlusion, false)]
   [InlineData(ImageEffect.Bloom, false)]

@@ -64,6 +64,10 @@ was asked for. Its text and the squares stay sharp, because they do not belong t
 
 ![The same scene at half of the size, smooth on the left and with large pixels on the right, under sharp text](resolution.png)
 
+Before the first frame, the showcase [prepares](../../Graphics.md#preparing-the-effects) the depth of field and the air,
+so `D` and `L` turn them on without a late frame. Going to another scene with `1` to `6` releases what that scene does not
+use, prepared or not, and the first press of `D` or `L` there creates it again.
+
 ## Where each thing is
 
 | To learn how to                                             | Read                                                 |
@@ -80,6 +84,7 @@ was asked for. Its text and the squares stay sharp, because they do not belong t
 | Make something bright enough to glow                        | `FillBloom` in `EffectStage.cs`                      |
 | Choose a light that shows the occlusion                     | `FillOcclusion` in `EffectStage.cs`                  |
 | Change the resolution, and say which one is drawn           | `ResolutionPanel.cs`                                 |
+| Prepare the effects that are off before a key needs them    | `FillToPrepare` in `EffectMix.cs`, and `Program.cs`  |
 | Release what the effects of the scene before needed         | `isNewScene` in `Program.cs`                         |
 | Move the top of the air without a jump                      | `RaiseAir` in `EffectMix.cs`                         |
 | Choose a light that shows beams, and a shade for lanterns   | `FillAir` in `EffectStage.cs`                        |

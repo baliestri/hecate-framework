@@ -123,6 +123,15 @@ public sealed class EffectMix {
     frame.Air = IsOn(ImageEffect.Air) ? _air : Air.Disabled;
   }
 
+  /// <summary>
+  ///   Gives a frame the effects that need textures of their own, even while they are off, for the renderer to prepare.
+  /// </summary>
+  public void FillToPrepare(RenderFrame frame) {
+    ArgumentNullException.ThrowIfNull(frame);
+    frame.DepthOfField = _focus;
+    frame.Air = _air;
+  }
+
   /// <summary>Returns the changes of the colors by the current amount. All of them are nothing at zero.</summary>
   private ColorGrading GetGrading()
     => new(Math.Clamp(_grading.Exposure * _gradingAmount, -10, 10),
