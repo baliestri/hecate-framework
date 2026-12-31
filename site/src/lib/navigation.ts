@@ -63,6 +63,7 @@ const DECLARED: readonly { label: string; pages: Readonly<Record<string, string>
       "prototypes/effects": "Ambient occlusion, bloom, fog, depth of field, color grading, and light in the air.",
       "prototypes/images": "Characters and plants drawn as images, with light and shadows.",
       "prototypes/hd2d": "A village in 3D with characters in pixel art, by day and by night.",
+      "prototypes/watermill": "One cinematic shot of a mill in HD-2D, with rays of sun, blur, and water.",
       "prototypes/particles": "Fire, smoke, rain, and other effects made of particles.",
       "prototypes/animation": "Clips, a skeleton, and fading from one clip to the next.",
       "prototypes/interface": "Controls, layout, text, dragging, and what a game shows.",

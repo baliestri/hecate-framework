@@ -64,6 +64,7 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run prototype:particles`      | Opens the particles showcase on Windows                             |
 | `devenv tasks run prototype:network`        | Runs the tour of the network showcase in the terminal               |
 | `devenv tasks run prototype:scene`          | Opens the scene showcase on Windows                                 |
+| `devenv tasks run prototype:watermill`      | Opens the watermill showcase on Windows                             |
 
 `format` and `inspect` look at the C# files that changed since the branch left `develop`, committed or not, and at the
 new ones. A change can also cause a finding in a file that it did not touch, such as a member that lost its last use, and
@@ -192,8 +193,8 @@ The maintainer runs [`release.yml`](.github/workflows/release.yml) by hand. It v
 - **A showcase shows one capability.** It is one executable in `src/prototype/Prototype.<Feature>` with a page in
   `wiki/prototypes/<feature>`, whose `Modules` table lists exactly the modules that it references. It references no
   other prototype, mentions nothing of a game, and accepts `--capture`. One without a window has a tour instead, which
-  checks what it shows. `ShowcaseRulesTests` checks what it can of this. `Prototype.Hd2d` is the exception to the one
-  capability: it shows a look that comes from several of them together.
+  checks what it shows. `ShowcaseRulesTests` checks what it can of this. `Prototype.Hd2d` and `Prototype.Watermill` are
+  the exceptions to the one capability: they show a look that comes from several of them together.
 - **A changed message changes the version.** In the network showcase, it is `CounterProtocol.VERSION`.
 - **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
   with `using System;` are complete programs and must compile.

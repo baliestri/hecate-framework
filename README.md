@@ -124,6 +124,7 @@ content, and is the place to learn an API. The HD-2D one is the exception: it sh
 | [HD-2D](wiki/prototypes/hd2d/Home.md)                    | A village in 3D with characters in pixel art, fire, and rain                                   |
 | [Particles](wiki/prototypes/particles/Home.md)           | Fire, smoke, rain, and other effects made of particles                                         |
 | [Scene](wiki/prototypes/scene/Home.md)                   | Models, entities, both cameras, and picking                                                    |
+| [Watermill](wiki/prototypes/watermill/Home.md)           | One cinematic shot of a mill in HD-2D, with rays of sun, blur, and water                       |
 
 ```bash
 ./eng/run-showcase.sh lighting --preset night

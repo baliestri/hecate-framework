@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Prototype.Watermill.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Assets/*.glb" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Assets/Images/people.png;Assets/Images/water.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Sylphie.Assets/Sylphie.Assets.csproj" />
+    <ProjectReference Include="../../Sylphie.Graphics/Sylphie.Graphics.csproj" />
+    <ProjectReference Include="../../Sylphie.Input/Sylphie.Input.csproj" />
+    <ProjectReference Include="../../Sylphie.Platform/Sylphie.Platform.csproj" />
+  </ItemGroup>
+</Project>
