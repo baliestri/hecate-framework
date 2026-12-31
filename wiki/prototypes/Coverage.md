@@ -107,6 +107,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Color grading](../Graphics.md#color-grading), little by little and turned off                            | [Effects](effects/Home.md)     |
 | [Color tables](../Graphics.md#color-tables), little by little and from one to another                     | [Effects](effects/Home.md)     |
 | [Resolution](../Graphics.md#resolution-of-the-scene) of the scene, smooth and with large pixels           | [Effects](effects/Home.md)     |
+| [Preparing](../Graphics.md#preparing-the-effects) the effects before a key turns them on                  | [Effects](effects/Home.md)     |
 | [Releasing](../Graphics.md#rendering) the textures of the effects that another scene does not use         | [Effects](effects/Home.md)     |
 | [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent        | [Particles](particles/Home.md) |
 | [Images](../Graphics.md#images) of the scene, with several pictures in one                                | [Particles](particles/Home.md) |

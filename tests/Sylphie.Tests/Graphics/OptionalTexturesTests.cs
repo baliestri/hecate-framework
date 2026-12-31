@@ -46,6 +46,25 @@ public sealed class OptionalTexturesTests {
     Assert.Equal(default, Find(new RenderFrame { DepthOfField = _focus with { Strength = 0 } }, true));
   }
 
+  [Fact]
+  public void WhatIsNeededIsWhatTheFrameUsesAndWhatWasPrepared() {
+    var used = new OptionalTextures(false, false, true, true);
+    var prepared = new OptionalTextures(true, false, false, false);
+    Assert.Equal(new OptionalTextures(true, false, true, true), used | prepared);
+    Assert.Equal(used, used | default(OptionalTextures));
+    Assert.Equal(new OptionalTextures(true, true, false, false),
+      prepared | new OptionalTextures(false, true, false, false));
+  }
+
+  [Fact]
+  public void AReleaseForgetsWhatWasPreparedAndNotUsed() {
+    var prepared = new OptionalTextures(true, true, true, false);
+    Assert.Equal(default, prepared & default(OptionalTextures));
+    Assert.Equal(new OptionalTextures(true, false, false, false),
+      prepared & new OptionalTextures(true, false, false, true));
+    Assert.Equal(prepared, prepared & new OptionalTextures(true, true, true, true));
+  }
+
   private static OptionalTextures Find(RenderFrame frame, bool hasTransparent = false)
     => OptionalTextures.Create(frame, SceneArea.Create(frame.Resolution, 640, 360), hasTransparent);
 }

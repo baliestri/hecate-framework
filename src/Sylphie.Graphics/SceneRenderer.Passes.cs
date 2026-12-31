@@ -18,9 +18,10 @@ public sealed unsafe partial class SceneRenderer {
     _device.Statistics = default;
     _instances.Upload(command, frame);
     var used = OptionalTextures.Create(frame, area, !_instances.List.Transparent.IsEmpty);
-    _targets.Resize(area.Width, area.Height, used.Finished);
-    _focus.Resize(area.Width, area.Height, used.Focus);
-    _layer.Resize(area.Width, area.Height, used.Layer);
+    if (used.Air) { _airShape = AirShape.Create(frame.Projection, width, height); }
+
+    // What was prepared exists even when the frame does not use it, and only what it uses is drawn.
+    CreateTextures(area, used | _prepared, _airShape.GetSize(width, height));
     _billboards.Upload(command, frame, _instances.List);
     _lights.Upload(command, frame);
     _overlay.Upload(command, frame);
@@ -93,7 +94,7 @@ public sealed unsafe partial class SceneRenderer {
   private void FillAir(SDL_GPUCommandBuffer* command, RenderFrame frame, in SceneArea area, in ShadowArea shadow) {
     var grid = AirGrid.Create(frame.View, frame.Projection);
     var uniforms = AirLightUniforms.Create(frame, area, grid, shadow, _lights.Grid);
-    _air.Fill(command, _pipelines!.AirGrid, grid, uniforms, _shadow, _shadowSampler, _lights);
+    _air.Fill(command, _pipelines!.AirGrid, uniforms, _shadow, _shadowSampler, _lights);
     SDL3.SDL_PushGPUFragmentUniformData(command, 1, (nint)(&uniforms.Place), (uint)sizeof(AirUniforms));
   }
 

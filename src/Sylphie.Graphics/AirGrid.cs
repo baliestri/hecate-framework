@@ -31,8 +31,8 @@ internal readonly record struct AirGrid(uint Columns, uint Rows, Vector2 First, 
   private const float TOLERANCE = 0.001f;
 
   internal static AirGrid Create(in Matrix4x4 view, in Matrix4x4 projection) {
-    var aspect = MathF.Abs(projection.M22 / projection.M11);
-    var rows = MathF.Min(ROWS, (MOST_COLUMNS - MARGIN) / aspect);
+    var aspect = GetAspect(projection);
+    var rows = GetRows(aspect);
     var cell = new Vector2(2 / (rows * aspect), 2 / rows);
     var first = -Vector2.One - cell * 1.5f;
     if (projection.M34 == 0) {
@@ -43,10 +43,25 @@ internal readonly record struct AirGrid(uint Columns, uint Rows, Vector2 First, 
       first = origin + new Vector2(MathF.Floor(steps.X), MathF.Floor(steps.Y)) * cell;
     }
 
-    return new AirGrid(Count(rows * aspect), Count(rows), first, cell);
+    var size = GetSize(aspect);
+    return new AirGrid(size.Columns, size.Rows, first, cell);
+  }
+
+  /// <summary>Returns the width of what a projection shows, for each unit of the height.</summary>
+  internal static float GetAspect(in Matrix4x4 projection)
+    => MathF.Abs(projection.M22 / projection.M11);
+
+  /// <summary>Returns the columns of a grid, with the ones outside of the screen. Only the aspect changes them.</summary>
+  internal static (uint Columns, uint Rows) GetSize(float aspect) {
+    var rows = GetRows(aspect);
+    return (Count(rows * aspect), Count(rows));
 
     static uint Count(float cells) {
       return (uint)MathF.Max(MathF.Ceiling(cells - TOLERANCE), 1) + MARGIN;
     }
   }
+
+  /// <summary>Returns the columns in the height of the screen.</summary>
+  private static float GetRows(float aspect)
+    => MathF.Min(ROWS, (MOST_COLUMNS - MARGIN) / aspect);
 }

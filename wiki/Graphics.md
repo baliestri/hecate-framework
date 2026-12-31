@@ -321,7 +321,8 @@ The [effects showcase](prototypes/effects/Home.md) turns each one on and off, an
   with the depth of the scene and 3 over the whole image, the bloom takes 5, and the depth of field takes 6, or 11 when
   something is transparent.
 - **Memory:** depth of field, the air, and a scene with another size than the window create their own textures in the first
-  frame that uses them, and keep them for the next time. [`ReleaseUnusedTextures`](#rendering) releases them.
+  frame that uses them, and keep them for the next time. [`Prepare`](#preparing-the-effects) creates them before, and
+  [`ReleaseUnusedTextures`](#rendering) releases them.
 - **Little by little:** the strength goes to 0 without a jump. The radius can show steps on the way, because few points
   around each place are looked at.
 - **Colors above 1:** emission and strong lights are what goes above the threshold. A threshold below 1 also takes what is
@@ -330,6 +331,48 @@ The [effects showcase](prototypes/effects/Home.md) turns each one on and off, an
   which is always on, and the [color tables](#color-tables). The overlay receives no effect.
 - A negative value, an infinite one, or `NaN` throws `ArgumentOutOfRangeException` when it is set. Only [color grading](#color-grading),
   the start of the fog, and the heights of the air have negative values.
+
+### Preparing the effects
+
+The first frame that uses depth of field or the air takes some milliseconds more of the CPU, to create the textures. A
+game that turns one of them on in the middle of a scene can ask for them before, such as while it loads:
+
+```csharp
+frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f);
+frame.Air = new Air(new Vector3(1, 0.98f, 0.94f), Density: 0.05f, Bottom: 0, Top: 4);
+renderer.Prepare(frame);
+```
+
+- **What it reads:** `DepthOfField`, `Air`, `Projection`, and `Resolution`, with the size of the window. The rest of the
+  frame can be empty. It draws nothing and does not change `Statistics`.
+- **What is transparent:** more than half of the memory of the depth of field is for blurring it. `Prepare(frame, false)`
+  leaves that out, for a game that never has something transparent out of focus.
+- **What it creates:** all the textures of the renderer that the frame needs, with the ones that every frame has, so even
+  the first frame of the renderer creates none.
+- **More than once:** it does nothing for what is ready, and other effects are added to the ones from before.
+- **How long they stay:** until [`ReleaseUnusedTextures`](#rendering) finds that the last frame did not use them. That
+  also forgets that they were prepared.
+- **Another size:** when the window changes its size, the next frame creates again what was prepared, even while the
+  effect is off. With the window minimized, `Prepare` creates nothing, and the first frame after that does it.
+- **While loading:** give the frames of the loading screen the same `Resolution` as the ones of the game. Another one makes
+  the renderer create everything again. The projection of the loading screen does not matter.
+- **`Capture`** with another size also makes the renderer create the textures again, once for it and once for the next frame
+  of the window.
+
+| Memory, in MiB                        | 1920 × 1080 | 3840 × 2160 |
+| ------------------------------------- | ----------- | ----------- |
+| Depth of field                        | 44          | 174         |
+| Depth of field on what is transparent | 63          | 253         |
+| Air, in a window of 16:9              | 6           | 6           |
+| All of them                           | 113         | 433         |
+| All of them, with the scene at half   | 35          | 121         |
+
+It is worth it for an effect that starts while the player moves or looks at something, such as mist that comes with the
+evening. It is not for an effect that is on from the first frame, because the time only changes place, nor for one that
+the player may never see, because the memory is taken in any case.
+
+Preparing only creates textures. What the graphics driver leaves for the first draw still happens then, and the air can
+still get copies of its texture in its first frames, one for each frame that the GPU has not finished.
 
 ### Fog
 
@@ -640,7 +683,8 @@ The effects are drawn at the size of the scene, and look alike at any resolution
   [air](#light-in-the-air), and of a scene with another
   [size](#resolution-of-the-scene) than the window. Call it after a frame without an effect that will not come back soon,
   such as in another place of the game.
-  - The next frame that needs them creates them again, which can take as long as the first time.
+  - The next frame that needs them creates them again, which can take as long as the first time. This is also true for what
+    was [prepared](#preparing-the-effects).
   - The last frame is the one that `Render` or `Capture` drew. A `Render` that returned false does not count.
   - It does not wait for the GPU, so the memory is free a few frames later. Calling it again does nothing, and meshes and
     images stay.

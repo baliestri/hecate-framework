@@ -47,6 +47,11 @@ try {
                     "T: go to the next color table. H: change the shape of the blur. C, V: lower and raise the air. " +
                     "S, P: turn the sun and the lanterns of its scene on and off. " +
                     "Arrows: move. Q, E: turn. Wheel: zoom. Escape: close.");
+  // So that no key that turns an effect on makes a frame late, while nothing moves yet. Going to another scene releases
+  // what that scene does not use, and its keys then take the time to create it again.
+  PrepareFrame(window.PixelSize);
+  mix.FillToPrepare(frame);
+  renderer.Prepare(frame);
   var input = new InputState();
   var statistics = new FrameStatistics();
   var isNewScene = false;

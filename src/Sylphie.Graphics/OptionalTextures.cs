@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace Sylphie.Graphics;
 
-/// <summary>Which of the textures that only some frames need are used by one.</summary>
+/// <summary>Some of the textures that only some frames need, such as the ones that a frame uses.</summary>
 /// <param name="Focus">The ones of the depth of field.</param>
 /// <param name="Layer">The ones that the depth of field needs for what is transparent.</param>
 /// <param name="Air">The one of the light in the air.</param>
@@ -15,4 +15,14 @@ internal readonly record struct OptionalTextures(bool Focus, bool Layer, bool Ai
   internal static OptionalTextures Create(RenderFrame frame, in SceneArea area, bool hasTransparent)
     => new(frame.DepthOfField.IsEnabled, frame.DepthOfField.IsEnabled && hasTransparent, frame.Air.IsEnabled,
       area.IsStretched);
+
+  /// <summary>The ones that are in any of the two.</summary>
+  public static OptionalTextures operator |(in OptionalTextures left, in OptionalTextures right)
+    => new(left.Focus || right.Focus, left.Layer || right.Layer, left.Air || right.Air,
+      left.Finished || right.Finished);
+
+  /// <summary>The ones that are in both.</summary>
+  public static OptionalTextures operator &(in OptionalTextures left, in OptionalTextures right)
+    => new(left.Focus && right.Focus, left.Layer && right.Layer, left.Air && right.Air,
+      left.Finished && right.Finished);
 }

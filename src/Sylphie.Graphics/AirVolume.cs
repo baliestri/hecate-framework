@@ -7,8 +7,8 @@ using Sylphie.Platform;
 namespace Sylphie.Graphics;
 
 /// <summary>
-///   Finds how much light the air has in each part of what is seen. The texture only exists after a frame needs it, and
-///   stays while the screen has the same shape, so that turning the air on again takes no time.
+///   Finds how much light the air has in each part of what is seen. The texture only exists after a frame needs it, or
+///   the game prepares it, and stays while the screen has the same shape, so that turning the air on again takes no time.
 /// </summary>
 internal sealed unsafe class AirVolume(GpuDevice device) : IDisposable {
   /// <summary>Columns that one group of the shader fills, on each side.</summary>
@@ -28,10 +28,9 @@ internal sealed unsafe class AirVolume(GpuDevice device) : IDisposable {
     _columns = _rows = 0;
   }
 
-  /// <summary>Fills the grid. Call outside a render pass, after the shadow map.</summary>
-  internal void Fill(SDL_GPUCommandBuffer* command, SDL_GPUComputePipeline* pipeline, in AirGrid grid,
-    AirLightUniforms uniforms, SDL_GPUTexture* shadow, SDL_GPUSampler* sampler, LightBuffer lights) {
-    Resize(grid.Columns, grid.Rows);
+  /// <summary>Fills the grid, which has the size of the texture. Call outside a render pass, after the shadow map.</summary>
+  internal void Fill(SDL_GPUCommandBuffer* command, SDL_GPUComputePipeline* pipeline, AirLightUniforms uniforms,
+    SDL_GPUTexture* shadow, SDL_GPUSampler* sampler, LightBuffer lights) {
     SDL3.SDL_PushGPUComputeUniformData(command, 0, (nint)(&uniforms), (uint)sizeof(AirLightUniforms));
     // Cycling hands out unused memory when the GPU still reads the previous frame.
     var target = new SDL_GPUStorageTextureReadWriteBinding { texture = Handle, cycle = true };
@@ -48,7 +47,8 @@ internal sealed unsafe class AirVolume(GpuDevice device) : IDisposable {
     device.Statistics.EffectDraws++;
   }
 
-  private void Resize(uint columns, uint rows) {
+  /// <summary>Prepares the texture for a grid, and does nothing when it has the size of the last one.</summary>
+  internal void Resize(uint columns, uint rows) {
     if (_columns == columns &&
         _rows == rows) { return; }
 
