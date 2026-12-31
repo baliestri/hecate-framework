@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="Assets/Characters/*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Assets/Effects/*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Assets/Models/*.glb" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Assets/Plants/*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../Fonts/VarelaRound-*" LinkBase="Assets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Sylphie.Animation/Sylphie.Animation.csproj" />
+    <ProjectReference Include="../../Sylphie.Assets/Sylphie.Assets.csproj" />
+    <ProjectReference Include="../../Sylphie.Core/Sylphie.Core.csproj" />
+    <ProjectReference Include="../../Sylphie.Engine/Sylphie.Engine.csproj" />
+    <ProjectReference Include="../../Sylphie.Graphics/Sylphie.Graphics.csproj" />
+    <ProjectReference Include="../../Sylphie.Input/Sylphie.Input.csproj" />
+    <ProjectReference Include="../../Sylphie.Particles/Sylphie.Particles.csproj" />
+    <ProjectReference Include="../../Sylphie.Platform/Sylphie.Platform.csproj" />
+    <ProjectReference Include="../../Sylphie.UI/Sylphie.UI.csproj" />
+  </ItemGroup>
+</Project>

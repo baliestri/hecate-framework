@@ -60,6 +60,7 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run prototype:input`          | Opens the input showcase on Windows                                 |
 | `devenv tasks run prototype:interface`      | Opens the interface showcase on Windows                             |
 | `devenv tasks run prototype:lighting`       | Opens the lighting showcase on Windows                              |
+| `devenv tasks run prototype:hd2d`           | Opens the HD-2D showcase on Windows                                 |
 | `devenv tasks run prototype:particles`      | Opens the particles showcase on Windows                             |
 | `devenv tasks run prototype:network`        | Runs the tour of the network showcase in the terminal               |
 | `devenv tasks run prototype:scene`          | Opens the scene showcase on Windows                                 |
@@ -191,7 +192,8 @@ The maintainer runs [`release.yml`](.github/workflows/release.yml) by hand. It v
 - **A showcase shows one capability.** It is one executable in `src/prototype/Prototype.<Feature>` with a page in
   `wiki/prototypes/<feature>`, whose `Modules` table lists exactly the modules that it references. It references no
   other prototype, mentions nothing of a game, and accepts `--capture`. One without a window has a tour instead, which
-  checks what it shows. `ShowcaseRulesTests` checks what it can of this.
+  checks what it shows. `ShowcaseRulesTests` checks what it can of this. `Prototype.Hd2d` is the exception to the one
+  capability: it shows a look that comes from several of them together.
 - **A changed message changes the version.** In the network showcase, it is `CounterProtocol.VERSION`.
 - **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
   with `using System;` are complete programs and must compile.
