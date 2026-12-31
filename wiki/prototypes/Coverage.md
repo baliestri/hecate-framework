@@ -69,14 +69,15 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## Particles
 
-| Capability                                                                          | Showcase                       |
-| ----------------------------------------------------------------------------------- | ------------------------------ |
-| [Effects](../Particles.md#effects) with a burst, a rate, and a duration             | [Particles](particles/Home.md) |
-| Shapes: a cone, and a disc with parallel directions                                 | [Particles](particles/Home.md) |
-| [Curves](../Particles.md#curves) of speed, size, spin, color, opacity, and emission | [Particles](particles/Home.md) |
-| [Emitters](../Particles.md#emitters) that start, stop, and start again              | [Particles](particles/Home.md) |
-| Particles [in the world and in the emitter](../Particles.md#world-and-local)        | [Particles](particles/Home.md) |
-| Particles that take the ambient light                                               | [Particles](particles/Home.md) |
+| Capability                                                                            | Showcase                       |
+| ------------------------------------------------------------------------------------- | ------------------------------ |
+| [Effects](../Particles.md#effects) with a burst, a rate, and a duration               | [Particles](particles/Home.md) |
+| Shapes: a cone, and a disc with parallel directions                                   | [Particles](particles/Home.md) |
+| [Curves](../Particles.md#curves) of speed, size, spin, color, opacity, and emission   | [Particles](particles/Home.md) |
+| [Emitters](../Particles.md#emitters) that start, stop, and start again                | [Particles](particles/Home.md) |
+| Particles [in the world and in the emitter](../Particles.md#world-and-local)          | [Particles](particles/Home.md) |
+| Particles that take the ambient light                                                 | [Particles](particles/Home.md) |
+| [Emitters](../Particles.md#world-and-local) that follow the camera and spread with it | [HD-2D](hd2d/Home.md)          |
 
 ## Platform
 
@@ -125,26 +126,27 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## UI
 
-| Capability                                                                                          | Showcase                       |
-| --------------------------------------------------------------------------------------------------- | ------------------------------ |
-| [Canvas](../UI.md#canvas), [atlas](../UI.md#atlas), and [font](../UI.md#font)                       | [Interface](interface/Home.md) |
-| [Elements](../Screens.md#elements): text, buttons, images, and spacers                              | [Interface](interface/Home.md) |
-| [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists                  | [Interface](interface/Home.md) |
-| [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition                 | [Interface](interface/Home.md) |
-| [Styles](../Screens.md#styles) and how they change when hovered, pressed, focused, and selected     | [Interface](interface/Home.md) |
-| [Motion](../Screens.md#motion): transitions, moves, and reveals                                     | [Interface](interface/Home.md) |
-| [Tooltips](../Screens.md#tooltips)                                                                  | [Interface](interface/Home.md) |
-| [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller              | [Interface](interface/Home.md) |
-| [Controls](../Screens.md#controls) of the interface, and the stack of screens                       | [Interface](interface/Home.md) |
-| [Focus](../Screens.md#focus) with the keyboard and the controller                                   | [Interface](interface/Home.md) |
-| [Focus](../Screens.md#focus) of a screen over a scene, which gives it back when it is hidden        | [Particles](particles/Home.md) |
-| [Commands](../Screens.md#commands) of the player, in the device in use and in a screen of controls  | [Input](input/Home.md)         |
-| [Symbols](../Screens.md#symbols) of the commands                                                    | [Input](input/Home.md)         |
-| [Colors and sizes](../Screens.md#colors-and-sizes) of the commands                                  | [Input](input/Home.md)         |
-| [Commands](../Screens.md#commands) of the virtual keyboard                                          | [Interface](interface/Home.md) |
-| [Values](../Screens.md#values): sliders, steppers, toggles, and progress bars                       | [Interface](interface/Home.md) |
-| Values without [signals](../Screens.md#bindings), and what happens at the end of a change           | [Audio](audio/Home.md)         |
-| [Text fields](../Screens.md#text-fields) and the [virtual keyboard](../Screens.md#virtual-keyboard) | [Interface](interface/Home.md) |
+| Capability                                                                                                   | Showcase                       |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| [Canvas](../UI.md#canvas), [atlas](../UI.md#atlas), and [font](../UI.md#font)                                | [Interface](interface/Home.md) |
+| [Elements](../Screens.md#elements): text, buttons, images, and spacers                                       | [Interface](interface/Home.md) |
+| [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists                           | [Interface](interface/Home.md) |
+| [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition                          | [Interface](interface/Home.md) |
+| [Styles](../Screens.md#styles) and how they change when hovered, pressed, focused, and selected              | [Interface](interface/Home.md) |
+| [Motion](../Screens.md#motion): transitions, moves, and reveals                                              | [Interface](interface/Home.md) |
+| [Tooltips](../Screens.md#tooltips)                                                                           | [Interface](interface/Home.md) |
+| [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller                       | [Interface](interface/Home.md) |
+| [Controls](../Screens.md#controls) of the interface, and the stack of screens                                | [Interface](interface/Home.md) |
+| [Focus](../Screens.md#focus) with the keyboard and the controller                                            | [Interface](interface/Home.md) |
+| [Focus](../Screens.md#focus) of a screen over a scene, which gives it back when it is hidden                 | [Particles](particles/Home.md) |
+| A panel and a character that share the keyboard and the left stick, by the [stack of maps](../Input.md#maps) | [HD-2D](hd2d/Home.md)          |
+| [Commands](../Screens.md#commands) of the player, in the device in use and in a screen of controls           | [Input](input/Home.md)         |
+| [Symbols](../Screens.md#symbols) of the commands                                                             | [Input](input/Home.md)         |
+| [Colors and sizes](../Screens.md#colors-and-sizes) of the commands                                           | [Input](input/Home.md)         |
+| [Commands](../Screens.md#commands) of the virtual keyboard                                                   | [Interface](interface/Home.md) |
+| [Values](../Screens.md#values): sliders, steppers, toggles, and progress bars                                | [Interface](interface/Home.md) |
+| Values without [signals](../Screens.md#bindings), and what happens at the end of a change                    | [Audio](audio/Home.md)         |
+| [Text fields](../Screens.md#text-fields) and the [virtual keyboard](../Screens.md#virtual-keyboard)          | [Interface](interface/Home.md) |
 
 ## Network
 
