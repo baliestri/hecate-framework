@@ -10,13 +10,16 @@ namespace Sylphie.Tests.Graphics;
 public sealed class LayoutTests {
   [Fact]
   public void SizesMatchTheShaders() {
-    Assert.Equal(40, Unsafe.SizeOf<MeshVertex>());
+    Assert.Equal(48, Unsafe.SizeOf<MeshVertex>());
     Assert.Equal(80, Unsafe.SizeOf<MeshInstance>());
     Assert.Equal(64, Unsafe.SizeOf<BillboardData>());
-    Assert.Equal(160, Unsafe.SizeOf<CameraUniforms>());
+    Assert.Equal(128, Unsafe.SizeOf<CardData>());
+    Assert.Equal(224, Unsafe.SizeOf<CameraUniforms>());
     Assert.Equal(32, Unsafe.SizeOf<LightData>());
-    Assert.Equal(96, Unsafe.SizeOf<LightingUniforms>());
+    Assert.Equal(160, Unsafe.SizeOf<LightingUniforms>());
     Assert.Equal(72, Unsafe.SizeOf<OverlayQuad>());
-    Assert.Equal(160, Unsafe.SizeOf<PostUniforms>());
+    Assert.Equal(192, Unsafe.SizeOf<PostUniforms>());
+    Assert.Equal(80, Unsafe.SizeOf<AirUniforms>());
+    Assert.Equal(352, Unsafe.SizeOf<AirLightUniforms>());
   }
 }

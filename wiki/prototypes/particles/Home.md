@@ -163,16 +163,17 @@ artifacts/prototype-particles/Prototype.Particles.exe --preset rain --capture "$
 terminal also shows the draws, the changes of pipeline and of image, and the bytes sent in the last frame, and the
 memory allocated per frame, without the interface and in total.
 
-With 10 000 particles on a Ryzen 5 5600G and a GeForce RTX 3060, at 1920 × 1080, the 50th percentile was:
+With 10 000 particles on a Ryzen 5 5600G and a GeForce RTX 3060, at 1920 × 1080, the 50th percentile
+[was](../../Graphics.md#how-the-times-were-measured):
 
 | Work                                   | `many`  | `churn` |
 | -------------------------------------- | ------- | ------- |
-| Advancing the particles                | 0.18 ms | 0.23 ms |
-| Copying them to the frame              | 0.07 ms | 0.07 ms |
-| Preparing the frame, with the ordering | 0.84 ms | 0.82 ms |
-| Of it, the ordering                    | 0.65 ms | 0.65 ms |
+| Advancing the particles                | 0.21 ms | 0.24 ms |
+| Copying them to the frame              | 0.07 ms | 0.06 ms |
+| Preparing the frame, with the ordering | 0.86 ms | 0.88 ms |
+| Of it, the ordering                    | 0.70 ms | 0.70 ms |
 | Time between frames                    | 1.6 ms  | 1.6 ms  |
 
 All of the particles are one draw, and a frame sends 640 kB to the GPU. The emitters, the scene, and the renderer
-allocate nothing. The input allocates 1.2 kB in each frame, and 2.1 kB with the panel, which takes 0.03 ms. At
-3840 × 2160, the time between frames is 6.7 ms.
+allocate nothing. The input allocates 1.2 kB in each frame, and 2.1 kB with the panel, which takes 0.02 ms. At
+3840 × 2160, the time between frames is 6.4 ms with `many`.

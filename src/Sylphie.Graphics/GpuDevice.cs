@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Numerics;
 using SDL;
 using Sylphie.Platform;
 
@@ -55,6 +56,7 @@ public sealed unsafe partial class GpuDevice : IDisposable {
   }
 
   internal SDL_Window* Window => _window.Handle;
+  internal Vector2 WindowSize => _window.PixelSize;
   internal bool IsMinimized => _window.IsMinimized;
 
   /// <inheritdoc />

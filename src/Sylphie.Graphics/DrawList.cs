@@ -14,6 +14,7 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
   private readonly DepthOrder _order = new();
   private readonly List<InstanceRange> _runs = [];
   private readonly List<int> _shown = [];
+  private readonly SolidCards _solid = new();
   private readonly List<TransparentRange> _transparent = [];
 
   /// <summary>Opaque instances, with one range for each mesh.</summary>
@@ -28,8 +29,23 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
   /// <summary>Only the instances of <see cref="Transparent" />, with neighbors of the same mesh together.</summary>
   internal ReadOnlySpan<InstanceRange> TransparentRuns => CollectionsMarshal.AsSpan(_runs);
 
-  /// <summary>Number of billboards to draw.</summary>
+  /// <summary>Number of billboards to draw that are not cards.</summary>
   internal int BillboardCount { get; private set; }
+
+  /// <summary>Cards that hide what is behind them, with one range for each image.</summary>
+  internal ReadOnlySpan<CardRange> SolidCards => _solid.Ranges;
+
+  /// <summary>Number of cards to draw: first the solid ones, and then the transparent ones.</summary>
+  internal int CardCount { get; private set; }
+
+  /// <summary>Box around the cards that cast or receive a shadow, which does not depend on the camera.</summary>
+  internal Bounds CardBounds { get; private set; }
+
+  /// <summary>Whether a card to draw has a mask, which the occlusion reads.</summary>
+  internal bool HasMasks { get; private set; }
+
+  /// <summary>Whether a card to draw casts a shadow.</summary>
+  internal bool HasCasters { get; private set; }
 
   /// <summary>Number of instances to draw.</summary>
   internal int Count { get; private set; }
@@ -43,8 +59,11 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
     _order.Clear();
     _runs.Clear();
     _shown.Clear();
+    _solid.Clear();
     _transparent.Clear();
-    BillboardCount = Count = 0;
+    BillboardCount = CardCount = Count = 0;
+    CardBounds = Bounds.Empty;
+    HasMasks = HasCasters = false;
     foreach (var mesh in frame.MeshSpan) {
       var opaque = 0;
       var center = getBounds(mesh).Center;
@@ -61,20 +80,14 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
       Count += opaque;
     }
 
-    var billboards = frame.Billboards;
-    for (var index = 0; index < billboards.Length; index++) {
-      ref readonly var billboard = ref billboards[index];
-      if (!billboard.IsVisible) { continue; }
-
-      // It is parallel to the screen, so all of it is at the distance of the pivot.
-      _shown.Add(index);
-      _order.Add(GetDistance(billboard.Position, frame.View));
-    }
-
+    FindBillboards(frame);
     _order.Sort();
     foreach (ref readonly var item in _order.Items)
       if (item.Index < _found.Count) { AddTransparent(_found[item.Index].Mesh); }
-      else { AddBillboard(billboards[_shown[item.Index - _found.Count]].Image); }
+      else {
+        ref readonly var billboard = ref frame.Billboards[_shown[item.Index - _found.Count]];
+        AddBillboard(billboard.Image, billboard.IsCard);
+      }
   }
 
   /// <summary>Copies the instances to draw to the places that the ranges say.</summary>
@@ -91,14 +104,27 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
       if (item.Index < _found.Count) { target[next++] = _found[item.Index].Instance; }
   }
 
-  /// <summary>Copies the billboards to draw to the places that the ranges say.</summary>
+  /// <summary>Copies the billboards that are not cards to the places that the ranges say.</summary>
   internal void CopyBillboards(RenderFrame frame, Span<BillboardData> target) {
     var billboards = frame.Billboards;
     var ambient = BillboardData.GetAmbient(frame);
     var next = 0;
     foreach (ref readonly var item in _order.Items)
       if (item.Index >= _found.Count) {
-        target[next++] = BillboardData.Create(billboards[_shown[item.Index - _found.Count]], ambient);
+        ref readonly var billboard = ref billboards[_shown[item.Index - _found.Count]];
+        if (!billboard.IsCard) { target[next++] = BillboardData.Create(billboard, ambient); }
+      }
+  }
+
+  /// <summary>Copies the cards to draw to the places that the ranges say.</summary>
+  internal void CopyCards(RenderFrame frame, in CardView view, Span<CardData> target) {
+    var billboards = frame.Billboards;
+    _solid.CopyTo(billboards, view, target);
+    var next = _solid.Count;
+    foreach (ref readonly var item in _order.Items)
+      if (item.Index >= _found.Count) {
+        ref readonly var billboard = ref billboards[_shown[item.Index - _found.Count]];
+        if (billboard.IsCard) { target[next++] = CardData.Create(billboard, view); }
       }
   }
 
@@ -120,11 +146,58 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
     else { _runs.Add(new InstanceRange(mesh, first, 1)); }
   }
 
-  private void AddBillboard(ImageId? image) {
-    var first = (uint)BillboardCount++;
+  private void FindBillboards(RenderFrame frame) {
+    var billboards = frame.Billboards;
+    var standing = CardAxes.Stand(CardAxes.OfScreen(frame.View));
+    for (var index = 0; index < billboards.Length; index++) {
+      ref readonly var billboard = ref billboards[index];
+      if (billboard.IsCard) {
+        AddCard(billboard, index, standing, frame.View);
+        continue;
+      }
+
+      if (!billboard.IsVisible) { continue; }
+
+      _shown.Add(index);
+      _order.Add(GetDistance(billboard.Position, frame.View));
+    }
+
+    _solid.Close();
+    CardCount = _solid.Count;
+  }
+
+  private void AddCard(in Billboard billboard, int index, in CardAxes standing, in Matrix4x4 view) {
+    // One that vanished still counts, as an instance does, so that the other shadows stay as they are.
+    if (billboard.CastsShadow ||
+        billboard.Lighting is BillboardLighting.Full) {
+      CardBounds = CardBounds.Union(CardPlane.GetBounds(billboard));
+    }
+
+    if (!billboard.IsVisible) { return; }
+
+    HasMasks |= billboard.Cutoff > 0;
+    HasCasters |= billboard.CastsShadow;
+    if (billboard.IsSolid) {
+      _solid.Add(index, billboard.Image);
+      return;
+    }
+
+    // What is parallel to the screen is all at the distance of the pivot, and the others go by their centers.
+    var place = billboard.Facing switch {
+      BillboardFacing.Upright => CardPlane.Create(billboard, standing).Center,
+      BillboardFacing.Fixed => CardPlane.Create(billboard, CardAxes.Turn(billboard.Orientation)).Center,
+      var _ => billboard.Position
+    };
+    _shown.Add(index);
+    _order.Add(GetDistance(place, view));
+  }
+
+  private void AddBillboard(ImageId? image, bool isCard) {
+    var first = (uint)(isCard ? CardCount++ : BillboardCount++);
     if (_transparent.Count > 0 &&
         _transparent[^1] is { Mesh: null } last &&
-        last.Image == image) { _transparent[^1] = last with { Count = last.Count + 1 }; }
-    else { _transparent.Add(new TransparentRange(null, image, first, 1)); }
+        last.Image == image &&
+        last.IsCard == isCard) { _transparent[^1] = last with { Count = last.Count + 1 }; }
+    else { _transparent.Add(new TransparentRange(null, image, first, 1, isCard)); }
   }
 }

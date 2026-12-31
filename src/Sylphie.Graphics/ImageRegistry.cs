@@ -17,6 +17,17 @@ internal sealed class ImageRegistry<T>() : ResourceRegistry<T>("image", 0) {
   internal T Remove(ImageId image)
     => RemoveItem(image.Index);
 
+  internal bool Contains(ImageId image)
+    => HasItem(image.Index);
+
+  /// <summary>Checks that an image can be used.</summary>
+  /// <exception cref="ArgumentException">It was removed, or never existed.</exception>
+  internal void Verify(ImageId image, string parameter) {
+    if (!Contains(image)) {
+      throw new ArgumentException($"There is no image {image.Index}: it was removed or never existed.", parameter);
+    }
+  }
+
   /// <summary>Checks that every image of a frame can be drawn.</summary>
   /// <exception cref="ArgumentException">One of them was removed, or never existed.</exception>
   internal void Verify(RenderFrame frame) {

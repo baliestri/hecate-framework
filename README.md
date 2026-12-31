@@ -4,7 +4,7 @@
 </picture>
 
 A framework for .NET to make isometric games entirely in 3D, from furniture to characters. Today, the camera looks from
-above and turns in 90° steps.
+above, with or without perspective, and turns in 90° steps.
 
 Sylphie is not a general-purpose engine. It is a set of small modules that grows with the games made on it, where each
 one does a single job and can be used without the ones above it. Entities, components, and systems come from
@@ -22,18 +22,20 @@ Eleven [modules](wiki/Modules.md), from the lowest to the highest:
 - **`Sylphie.Input`.** Keyboard, mouse, and controller, and the actions that players can bind to them,
   independent of the platform.
 - **`Sylphie.Assets`.** Loads models and animations from glTF binary files, fonts from TrueType files, images from
-  PNG files, sounds from WAV files, and music from OGG files.
-- **`Sylphie.Animation`.** Skeletons, clips, and an animator that fades from one clip to the next.
+  PNG files, color tables from `.cube` files, sounds from WAV files, and music from OGG files.
+- **`Sylphie.Animation`.** Skeletons, clips, an animator that fades from one clip to the next, and the frames of an
+  image.
 - **`Sylphie.Audio`.** Plays sounds in groups with volumes of their own, places them in the scene, fades from one music
   to the next, and mixes everything.
 - **`Sylphie.Particles`.** Fire, smoke, rain, and other effects described by data, with a simulation that repeats.
 - **`Sylphie.Platform`.** The window, its events, and the output of the sound, on SDL3.
-- **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, images that face the
-  camera, a sun with soft shadows, up to 256 point lights, ambient occlusion, bloom, and frame capture to PNG.
+- **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, images that stand in
+  the scene with its light and shadows, a sun with soft shadows, up to 256 point lights, ambient occlusion, bloom, fog,
+  light in the air, depth of field, color grading, color tables, and frame capture to PNG.
 - **`Sylphie.UI`.** Screens composed from C# functions, text, and images, as rectangles that any renderer can draw.
 - **`Sylphie.Network`.** Binary messages over WebSocket, for servers and clients, with limits on size, queue, and
   silence.
-- **`Sylphie.Engine`.** Joins the others to the ECS: transforms, mesh renderers, the isometric camera, and the
+- **`Sylphie.Engine`.** Joins the others to the ECS: transforms, mesh renderers, the cameras, and the
   extraction of a frame from a World.
 
 Only `Platform` and `Graphics` know SDL, only `Engine` knows Roxy, and `Network` and `Particles` depend on no
@@ -106,19 +108,22 @@ dotnet test --solution Sylphie.slnx
 ## Prototypes
 
 Prototypes live in `src/prototype`. Each one is a showcase: it demonstrates one capability by itself, with neutral
-content, and is the place to learn an API.
+content, and is the place to learn an API. The HD-2D one is the exception: it shows how several of them look together.
 
-| Showcase                                                 | Shows                                                                     |
-| -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [Animation](wiki/prototypes/animation/Home.md)           | Clips, a skeleton, and fading from one clip to the next                   |
-| [Audio](wiki/prototypes/audio/Home.md)                   | Sounds and music, their volumes and positions, and a recording of the mix |
-| [Authentication](wiki/prototypes/authentication/Home.md) | Accounts in a server, passwords, and tickets                              |
-| [Input](wiki/prototypes/input/Home.md)                   | Actions, controllers, and changing the bindings                           |
-| [Interface](wiki/prototypes/interface/Home.md)           | Controls, layout, text, dragging, options, and what a game shows          |
-| [Lighting](wiki/prototypes/lighting/Home.md)             | The sun, point lights, shadows, glow, and transparency                    |
-| [Network](wiki/prototypes/network/Home.md)               | A server, its clients, and why connections end                            |
-| [Particles](wiki/prototypes/particles/Home.md)           | Fire, smoke, rain, and other effects made of particles                    |
-| [Scene](wiki/prototypes/scene/Home.md)                   | Models, entities, the isometric camera, and picking                       |
+| Showcase                                                 | Shows                                                                                          |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [Animation](wiki/prototypes/animation/Home.md)           | Clips, a skeleton, and fading from one clip to the next                                        |
+| [Audio](wiki/prototypes/audio/Home.md)                   | Sounds and music, their volumes and positions, and a recording of the mix                      |
+| [Authentication](wiki/prototypes/authentication/Home.md) | Accounts in a server, passwords, and tickets                                                   |
+| [Effects](wiki/prototypes/effects/Home.md)               | Ambient occlusion, bloom, fog, depth of field, color grading, and light in the air, on and off |
+| [Images](wiki/prototypes/images/Home.md)                 | Characters and plants drawn as images, with light and shadows                                  |
+| [Input](wiki/prototypes/input/Home.md)                   | Actions, controllers, and changing the bindings                                                |
+| [Interface](wiki/prototypes/interface/Home.md)           | Controls, layout, text, dragging, options, and what a game shows                               |
+| [Lighting](wiki/prototypes/lighting/Home.md)             | The sun, point lights, shadows, glow, and transparency                                         |
+| [Network](wiki/prototypes/network/Home.md)               | A server, its clients, and why connections end                                                 |
+| [HD-2D](wiki/prototypes/hd2d/Home.md)                    | A village in 3D with characters in pixel art, fire, and rain                                   |
+| [Particles](wiki/prototypes/particles/Home.md)           | Fire, smoke, rain, and other effects made of particles                                         |
+| [Scene](wiki/prototypes/scene/Home.md)                   | Models, entities, both cameras, and picking                                                    |
 
 ```bash
 ./eng/run-showcase.sh lighting --preset night

@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
 
@@ -27,6 +28,9 @@ public sealed class RenderFrame {
   /// <summary>Matrix that takes points from the camera to the screen.</summary>
   public Matrix4x4 Projection { get; set; } = Matrix4x4.Identity;
 
+  /// <summary>Size at which the scene and its effects are drawn. The overlay always has the one of the window.</summary>
+  public SceneResolution Resolution { get; set; }
+
   /// <summary>Unit vector from the scene to the sun.</summary>
   public Vector3 SunDirection { get; set; } = Vector3.Normalize(new Vector3(0.35f, 0.85f, 0.4f));
 
@@ -38,6 +42,128 @@ public sealed class RenderFrame {
 
   /// <summary>Linear color of the light that reaches surfaces turned down.</summary>
   public Vector3 AmbientGround { get; set; } = new(0.3f, 0.21f, 0.16f);
+
+  /// <summary>How much darker the places are that little light reaches.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">A value is negative or is not finite.</exception>
+  public AmbientOcclusion AmbientOcclusion {
+    get;
+    set
+    {
+      VerifyAmount(value.Radius, nameof(value));
+      VerifyAmount(value.Strength, nameof(value));
+      field = value;
+    }
+  } = AmbientOcclusion.Default;
+
+  /// <summary>Glow around what is bright.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">A value is negative or is not finite.</exception>
+  public Bloom Bloom {
+    get;
+    set
+    {
+      VerifyAmount(value.Threshold, nameof(value));
+      VerifyAmount(value.Strength, nameof(value));
+      field = value;
+    }
+  } = Bloom.Default;
+
+  /// <summary>Color that covers what is far.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   The start is not finite, or another value is negative or is not finite.
+  /// </exception>
+  public Fog Fog {
+    get;
+    set
+    {
+      VerifyAmount(value.Color.X, nameof(value));
+      VerifyAmount(value.Color.Y, nameof(value));
+      VerifyAmount(value.Color.Z, nameof(value));
+      VerifyAmount(value.Density, nameof(value));
+      if (!float.IsFinite(value.Start)) {
+        throw new ArgumentOutOfRangeException(nameof(value), value.Start, "The start of the fog is finite.");
+      }
+
+      field = value;
+    }
+  }
+
+  /// <summary>Air that shows the light that crosses it.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   A height is not finite, or the top is below the bottom, or another value is negative or is not finite.
+  /// </exception>
+  public Air Air {
+    get;
+    set
+    {
+      VerifyAmount(value.Color.X, nameof(value));
+      VerifyAmount(value.Color.Y, nameof(value));
+      VerifyAmount(value.Color.Z, nameof(value));
+      VerifyAmount(value.Density, nameof(value));
+      // NaN is not above anything.
+      if (!float.IsFinite(value.Bottom) ||
+          !float.IsFinite(value.Top) ||
+          value.Top < value.Bottom) {
+        throw new ArgumentOutOfRangeException(nameof(value), value.Top,
+          "The heights of the air are finite, and the top is not below the bottom.");
+      }
+
+      field = value;
+    }
+  }
+
+  /// <summary>Blur of what is closer or farther than what matters.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   A value is negative or is not finite, or there is no shape with that number of sides.
+  /// </exception>
+  public DepthOfField DepthOfField {
+    get;
+    set
+    {
+      VerifyAmount(value.Distance, nameof(value));
+      VerifyAmount(value.Range, nameof(value));
+      VerifyAmount(value.Strength, nameof(value));
+      VerifyRange(value.Shape.Rotation, float.MinValue, float.MaxValue, nameof(value));
+      if (!value.Shape.IsDisc) {
+        VerifyRange(value.Shape.Sides, BlurShape.LEAST_SIDES, BlurShape.GREATEST_SIDES, nameof(value));
+      }
+
+      field = value;
+    }
+  }
+
+  /// <summary>Changes of the colors of the whole scene, but not of the overlay.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">A value is out of the limits that it has.</exception>
+  public ColorGrading ColorGrading {
+    get;
+    set
+    {
+      VerifyRange(value.Exposure, -ColorGrading.GREATEST_EXPOSURE, ColorGrading.GREATEST_EXPOSURE, nameof(value));
+      VerifyRange(value.Contrast, -1, 1, nameof(value));
+      VerifyRange(value.Saturation, -1, 1, nameof(value));
+      VerifyRange(value.Tint.X, 0, 1, nameof(value));
+      VerifyRange(value.Tint.Y, 0, 1, nameof(value));
+      VerifyRange(value.Tint.Z, 0, 1, nameof(value));
+      VerifyRange(value.Tint.W, 0, 1, nameof(value));
+      field = value;
+    }
+  }
+
+  /// <summary>Tables that change the colors of the finished scene, but not of the overlay.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">A value is not from 0 to 1.</exception>
+  /// <exception cref="ArgumentException">It blends with a next table, and there is none.</exception>
+  public ColorLookup ColorLookup {
+    get;
+    set
+    {
+      VerifyRange(value.Amount, 0, 1, nameof(value));
+      VerifyRange(value.Blend, 0, 1, nameof(value));
+      if (value is { Next: null, Blend: > 0 }) {
+        throw new ArgumentException("There is no next color table to blend with.", nameof(value));
+      }
+
+      field = value;
+    }
+  }
 
   /// <summary>Point lights of this frame.</summary>
   public IReadOnlyList<PointLight> Lights => _lights;
@@ -54,7 +180,7 @@ public sealed class RenderFrame {
   /// <summary>Number of meshes that take memory in this frame.</summary>
   internal int KnownMeshes => _meshes.Count;
 
-  /// <summary>Rectangles in the scene that face the camera, in the order in which they were added.</summary>
+  /// <summary>Rectangles in the scene, in the order in which they were added.</summary>
   public ReadOnlySpan<Billboard> Billboards => CollectionsMarshal.AsSpan(_billboards);
 
   /// <summary>Rectangles drawn over the scene, from back to front.</summary>
@@ -84,10 +210,33 @@ public sealed class RenderFrame {
   }
 
   /// <summary>
-  ///   Adds a rectangle that faces the camera. It is drawn with what is transparent, from the farthest to the closest.
+  ///   Adds a rectangle to the scene. Unless it has a mask and is opaque, it is drawn with what is transparent, from the
+  ///   farthest to the closest.
   /// </summary>
-  public void AddBillboard(in Billboard billboard)
-    => _billboards.Add(billboard);
+  /// <exception cref="ArgumentException">
+  ///   The mask is not from zero to one, or is of a rectangle that adds its color, or there is a shadow without a mask,
+  ///   or the orientation of a fixed one is not a turn.
+  /// </exception>
+  public void AddBillboard(in Billboard billboard) {
+    if (billboard.Cutoff is not (>= 0 and <= 1)) {
+      throw new ArgumentException("The cutoff of a billboard goes from 0 to 1.", nameof(billboard));
+    }
+
+    if (billboard is { Cutoff: > 0, IsAdditive: true }) {
+      throw new ArgumentException("A billboard with a mask is solid, so it cannot add its color.", nameof(billboard));
+    }
+
+    if (billboard is { Cutoff: 0, CastsShadow: true }) {
+      throw new ArgumentException("A billboard needs a mask to cast a shadow.", nameof(billboard));
+    }
+
+    if (billboard.Facing is BillboardFacing.Fixed &&
+        billboard.Orientation.LengthSquared() is not (> 0 and < float.PositiveInfinity)) {
+      throw new ArgumentException("The orientation of a fixed billboard is not a turn.", nameof(billboard));
+    }
+
+    _billboards.Add(billboard);
+  }
 
   /// <summary>Adds a rectangle over the previous ones.</summary>
   public void AddOverlay(in OverlayQuad quad)
@@ -112,5 +261,19 @@ public sealed class RenderFrame {
     foreach (var mesh in _unused) _meshes.Remove(mesh);
 
     _unused.Clear();
+  }
+
+  private static void VerifyAmount(float amount, string name) {
+    if (amount is not (>= 0 and < float.PositiveInfinity)) {
+      throw new ArgumentOutOfRangeException(name, amount, "The values of an effect are finite and not negative.");
+    }
+  }
+
+  private static void VerifyRange(float amount, float least, float most, string name) {
+    // NaN is not in any range.
+    if (!(amount >= least && amount <= most)) {
+      throw new ArgumentOutOfRangeException(name, amount,
+        string.Create(CultureInfo.InvariantCulture, $"This value of an effect goes from {least} to {most}."));
+    }
   }
 }

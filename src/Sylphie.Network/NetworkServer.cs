@@ -99,8 +99,8 @@ public sealed class NetworkServer : IDisposable {
   }
 
   private async Task<WebSocket?> OpenAsync(Socket socket, bool isFull) {
-    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-    deadline.CancelAfter(_options.HandshakeTimeout);
+    using var limit = new CancellationTokenSource(_options.HandshakeTimeout, _options.Time);
+    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, limit.Token);
     return await WebSocketHandshake.AcceptAsync(socket, isFull, deadline.Token).ConfigureAwait(false);
   }
 }

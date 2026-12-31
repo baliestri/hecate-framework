@@ -40,11 +40,11 @@ public sealed class SceneStage {
   /// <summary>Block under the pointer, or null.</summary>
   public int? Hovered { get; private set; }
 
-  /// <summary>Returns where a point of the screen meets the board, or null when it is outside.</summary>
-  public static Vector3? FindGround(OrbitCamera camera, Vector2 pointer, float aspect) {
+  /// <summary>Returns where a point of the screen meets the board, or null when it is outside or cannot be seen.</summary>
+  public static Vector3? FindGround(ICamera camera, Vector2 pointer, float aspect) {
     ArgumentNullException.ThrowIfNull(camera);
     return camera.GetRay(pointer, aspect).HitPlane(0) is { } ground && MathF.Abs(ground.X) <= HALF_BOARD &&
-           MathF.Abs(ground.Z) <= HALF_BOARD
+           MathF.Abs(ground.Z) <= HALF_BOARD && camera.Planes.Contains(camera.GetDepth(ground))
       ? ground
       : null;
   }
@@ -54,7 +54,7 @@ public sealed class SceneStage {
   /// <param name="pointer">Point of the screen from (0, 0) to (1, 1), or null without a pointer.</param>
   /// <param name="aspect">Width of the screen divided by its height.</param>
   /// <param name="seconds">Time since the previous call.</param>
-  public void Update(OrbitCamera camera, Vector2? pointer, float aspect, float seconds) {
+  public void Update(ICamera camera, Vector2? pointer, float aspect, float seconds) {
     var touch = new Touch(pointer is { } point ? FindGround(camera, point, aspect) : null, seconds);
     _blockSystem.Run(default, touch);
     _spinSystem.Run(default, touch);

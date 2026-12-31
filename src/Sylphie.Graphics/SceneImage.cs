@@ -26,13 +26,29 @@ internal static class SceneImage {
     return pixels;
   }
 
+  /// <summary>Same for an image of a model, whose colors are not multiplied by the alpha yet.</summary>
+  internal static byte[] Encode(ModelImage image) {
+    var pixels = image.Pixels.AsSpan().ToArray();
+    for (var index = 0; index < pixels.Length; index += 4) {
+      var alpha = pixels[index + 3];
+      if (alpha == 255) { continue; }
+
+      for (var channel = index; channel < index + 3; channel++) pixels[channel] = Multiply(pixels[channel], alpha);
+    }
+
+    return pixels;
+  }
+
   private static byte Encode(byte value, byte alpha) {
     if (value == 0 ||
         alpha == 0) { return 0; }
 
-    var color = Math.Min((value * 255 + alpha / 2) / alpha, 255);
-    return (byte)MathF.Round(ToEncoded(_linear[color] * alpha / 255) * 255);
+    return Multiply(Math.Min((value * 255 + alpha / 2) / alpha, 255), alpha);
   }
+
+  /// <summary>Multiplies the linear color of a value by the alpha, and encodes it again.</summary>
+  private static byte Multiply(int color, byte alpha)
+    => (byte)MathF.Round(ToEncoded(_linear[color] * alpha / 255) * 255);
 
   private static float ToLinear(float value)
     => value <= 0.04045f ? value / 12.92f : MathF.Pow((value + 0.055f) / 1.055f, 2.4f);

@@ -1,10 +1,31 @@
 #!/usr/bin/env bash
 # Fails when ReSharper InspectCode reports anything. The solution must already be built in Debug.
+#
+# Usage: inspect.sh [base]
+#   base  Commit to compare HEAD with; only the C# files that differ from it are inspected.
+#         Without it, the whole solution is inspected.
 set -euo pipefail
 
+base="${1:-}"
 report=artifacts/inspection/inspectcode.sarif
 mkdir -p "$(dirname "$report")"
-dotnet jb inspectcode Sylphie.slnx --output="$report" --format=Sarif --no-build --properties:Configuration=Debug
+options=(--output="$report" --format=Sarif --no-build --properties:Configuration=Debug)
+
+if [[ -n "$base" ]]; then
+  # Assigned on its own so that an unknown base stops the script instead of looking like an empty list.
+  changed=$(git -c core.quotePath=false diff --name-only --diff-filter=d "$base" HEAD -- '*.cs')
+  if [[ -z "$changed" ]]; then
+    echo "No changed C# files to inspect."
+    exit 0
+  fi
+
+  printf 'Inspecting changed C# files:\n%s\n' "$changed"
+  # Without the analysis of the whole solution, which takes most of the time. Only it finds public members that nothing
+  # uses: sylphie:inspect and the inspection without a base still do.
+  options+=(--no-swea --include="${changed//$'\n'/;}")
+fi
+
+dotnet jb inspectcode "${options[@]}" Sylphie.slnx
 
 count=$(jq '[.runs[].results[]] | length' "$report")
 if ((count != 0)); then

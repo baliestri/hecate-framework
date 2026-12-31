@@ -5,7 +5,7 @@ using SDL;
 
 namespace Sylphie.Graphics;
 
-/// <summary>Textures that follow the size of the image being drawn.</summary>
+/// <summary>Textures that follow the size of the scene.</summary>
 internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
   private const SDL_GPUTextureUsageFlags COLOR = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
   private const SDL_GPUTextureUsageFlags DEPTH = SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
@@ -25,12 +25,21 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
   internal SDL_GPUTexture* Occlusion { get; private set; }
   internal SDL_GPUTexture* OcclusionScratch { get; private set; }
 
-  /// <summary>Half-size bright areas, blurred through <see cref="BloomScratch" />.</summary>
+  /// <summary>
+  ///   Half-size bright areas, blurred through <see cref="BloomScratch" />. Before them, the depth of field blurs its
+  ///   layers through both.
+  /// </summary>
   internal SDL_GPUTexture* Bloom { get; private set; }
 
   internal SDL_GPUTexture* BloomScratch { get; private set; }
-  internal uint BloomWidth => Math.Max(1, _width / 2);
-  internal uint BloomHeight => Math.Max(1, _height / 2);
+  internal uint BloomWidth => Halve(_width);
+  internal uint BloomHeight => Halve(_height);
+
+  /// <summary>
+  ///   The finished scene, before it is stretched to the window. It only exists after a frame whose scene has another size
+  ///   than the window.
+  /// </summary>
+  internal SDL_GPUTexture* Finished { get; private set; }
 
   public void Dispose() {
     Release(Color);
@@ -41,25 +50,44 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
     Release(OcclusionScratch);
     Release(Bloom);
     Release(BloomScratch);
+    ReleaseFinished();
     Color = Depth = Resolved = SampledDepth = Occlusion = OcclusionScratch = Bloom = BloomScratch = null;
     _width = _height = 0;
   }
 
-  internal void Resize(uint width, uint height) {
-    if (_width == width &&
-        _height == height) { return; }
+  /// <summary>Returns the side of a texture with half of the size, which is the same for all the effects.</summary>
+  internal static uint Halve(uint side)
+    => Math.Max(1, side / 2);
 
+  /// <summary>Prepares the textures for a scene, and does nothing when it has the size of the last one.</summary>
+  internal void Resize(uint width, uint height, bool isStretched) {
+    if (_width != width ||
+        _height != height) { Create(width, height); }
+
+    if (isStretched && Finished is null) {
+      Finished = device.CreateTexture(width, height, FrameCapture.FORMAT, COLOR | SAMPLED);
+    }
+  }
+
+  /// <summary>Releases <see cref="Finished" />, which the next frame that needs it creates again.</summary>
+  internal void ReleaseFinished() {
+    Release(Finished);
+    Finished = null;
+  }
+
+  private void Create(uint width, uint height) {
     Dispose();
-    _width = width;
-    _height = height;
+    var (halfWidth, halfHeight) = (Halve(width), Halve(height));
     Color = device.CreateTexture(width, height, GpuPipelines.COLOR_FORMAT, COLOR, GpuPipelines.SAMPLES);
     Depth = device.CreateTexture(width, height, GpuPipelines.DEPTH_FORMAT, DEPTH, GpuPipelines.SAMPLES);
     Resolved = device.CreateTexture(width, height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
     SampledDepth = device.CreateTexture(width, height, GpuPipelines.DEPTH_FORMAT, DEPTH | SAMPLED);
     Occlusion = device.CreateTexture(width, height, GpuPipelines.OCCLUSION_FORMAT, COLOR | SAMPLED);
     OcclusionScratch = device.CreateTexture(width, height, GpuPipelines.OCCLUSION_FORMAT, COLOR | SAMPLED);
-    Bloom = device.CreateTexture(BloomWidth, BloomHeight, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
-    BloomScratch = device.CreateTexture(BloomWidth, BloomHeight, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
+    Bloom = device.CreateTexture(halfWidth, halfHeight, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
+    BloomScratch = device.CreateTexture(halfWidth, halfHeight, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
+    // Only now, so that an error on the way is tried again.
+    (_width, _height) = (width, height);
   }
 
   private void Release(SDL_GPUTexture* texture) {

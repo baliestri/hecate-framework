@@ -44,22 +44,37 @@ public sealed class ClientStateTests {
 
   [Fact]
   public async Task IsConnectingUntilSomeoneAnswers() {
+    // With the time of the computer, a pause of this process could end the attempt before the test looks at it.
+    var time = new ManualTime();
+    var options = _options with { Time = time };
     using var mute = Listen();
-    using var client = new NetworkClient(new Uri($"ws://{mute.LocalEndpoint}"), _catalog,
-      _patient with { ConnectTimeout = TimeSpan.FromMilliseconds(500) });
+    using var client = new NetworkClient(new Uri($"ws://{mute.LocalEndpoint}"), _catalog, options);
     using var accepted = await mute.AcceptSocketAsync(TestContext.Current.CancellationToken);
+    Assert.Equal(1, time.CountDueIn(options.ConnectTimeout));
+    time.Advance(options.ConnectTimeout - TimeSpan.FromTicks(1));
     Assert.Equal((ClientState.Connecting, ConnectionFailure.None), (client.State, client.LastFailure));
+    time.Advance(TimeSpan.FromTicks(1));
     await UntilAsync(() => client.State == ClientState.Waiting);
     Assert.Equal(ConnectionFailure.Unreachable, client.LastFailure);
   }
 
   [Fact]
   public async Task IsConnectingAgainInTheNextAttempt() {
+    var time = new ManualTime();
+    var options = _options with { Time = time };
     using var mute = Listen();
-    using var client = new NetworkClient(new Uri($"ws://{mute.LocalEndpoint}"), _catalog,
-      _options with { ConnectTimeout = TimeSpan.FromMilliseconds(500) });
-    using var first = await mute.AcceptSocketAsync(TestContext.Current.CancellationToken);
-    using var second = await mute.AcceptSocketAsync(TestContext.Current.CancellationToken);
+    using var client = new NetworkClient(new Uri($"ws://{mute.LocalEndpoint}"), _catalog, options);
+    using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+    limit.CancelAfter(_patience);
+    using var first = await mute.AcceptSocketAsync(limit.Token);
+    // Without a request, the connection would not end with the attempt, and the next one would use it.
+    Assert.NotEqual(0, await first.ReceiveAsync(new byte[4096], limit.Token));
+    Assert.Equal(1, time.CountDueIn(options.ConnectTimeout));
+    time.Advance(options.ConnectTimeout);
+    await UntilAsync(() => time.CountDueIn(options.RetryDelay) == 1);
+    Assert.Equal((ClientState.Waiting, ConnectionFailure.Unreachable), (client.State, client.LastFailure));
+    time.Advance(options.RetryDelay);
+    using var second = await mute.AcceptSocketAsync(limit.Token);
     // What is known of the previous attempt stays until this one ends.
     Assert.Equal((ClientState.Connecting, ConnectionFailure.Unreachable), (client.State, client.LastFailure));
   }

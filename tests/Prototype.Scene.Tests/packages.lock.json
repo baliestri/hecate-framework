@@ -10,9 +10,9 @@
       },
       "Roxy.Entities": {
         "type": "Direct",
-        "requested": "[1.4.0, )",
-        "resolved": "1.4.0",
-        "contentHash": "/jim5+VOtQEfI9oNoIboAjvZgY4Cn/H44Z+H1AcGStplBSW4bONZTHCn0QnQ/Ckfm25XSQAhXy2CHkKz/RQvpA=="
+        "requested": "[1.6.0, )",
+        "resolved": "1.6.0",
+        "contentHash": "KAh7OG5NXbKpJCrpGH0JWNYhD3y9hkLVsirXcEPri7e/EWvT9c+VquZzep8qqn11W2x68vWj136TYqffN1Hf6A=="
       },
       "xunit.v3.mtp-v2": {
         "type": "Direct",
@@ -136,7 +136,7 @@
       "prototype.scene": {
         "type": "Project",
         "dependencies": {
-          "Roxy.Entities": "[1.4.0, )",
+          "Roxy.Entities": "[1.6.0, )",
           "Sylphie.Assets": "[1.0.0, )",
           "Sylphie.Core": "[1.0.0, )",
           "Sylphie.Engine": "[1.0.0, )",
@@ -160,7 +160,7 @@
       "sylphie.engine": {
         "type": "Project",
         "dependencies": {
-          "Roxy.Entities": "[1.4.0, )",
+          "Roxy.Entities": "[1.6.0, )",
           "Sylphie.Core": "[1.0.0, )",
           "Sylphie.Graphics": "[1.0.0, )",
           "Sylphie.Particles": "[1.0.0, )",

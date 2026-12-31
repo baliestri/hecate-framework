@@ -38,6 +38,8 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Animations](../Assets.md#animations) from `.glb`                                          | [Animation](animation/Home.md) |
 | [Fonts](../Assets.md#fonts) from TrueType                                                  | [Interface](interface/Home.md) |
 | [Images](../Assets.md#images) from PNG                                                     | [Interface](interface/Home.md) |
+| [Textures](../Assets.md#textures) of a model, with their filters and masks                 | [Images](images/Home.md)       |
+| [Color tables](../Assets.md#color-tables) from `.cube`, and made in code                   | [Effects](effects/Home.md)     |
 | [Sounds](../Assets.md#sounds) from WAV                                                     | [Audio](audio/Home.md)         |
 | [Music](../Assets.md#music) from OGG                                                       | [Audio](audio/Home.md)         |
 | Meshes as data, sent to the renderer                                                       | [Lighting](lighting/Home.md)   |
@@ -51,6 +53,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Skeleton](../Animation.md#skeleton) of a model                                                        | [Animation](animation/Home.md) |
 | [Clips](../Animation.md#clips) found by name and sampled                                               | [Animation](animation/Home.md) |
 | [Animator](../Animation.md#animator): playing, fading to the next clip, and the matrices of the joints | [Animation](animation/Home.md) |
+| [Frames of an image](../Animation.md#frames-of-an-image): a grid, and clips that repeat and that stop  | [Images](images/Home.md)       |
 
 ## Audio
 
@@ -66,14 +69,15 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## Particles
 
-| Capability                                                                          | Showcase                       |
-| ----------------------------------------------------------------------------------- | ------------------------------ |
-| [Effects](../Particles.md#effects) with a burst, a rate, and a duration             | [Particles](particles/Home.md) |
-| Shapes: a cone, and a disc with parallel directions                                 | [Particles](particles/Home.md) |
-| [Curves](../Particles.md#curves) of speed, size, spin, color, opacity, and emission | [Particles](particles/Home.md) |
-| [Emitters](../Particles.md#emitters) that start, stop, and start again              | [Particles](particles/Home.md) |
-| Particles [in the world and in the emitter](../Particles.md#world-and-local)        | [Particles](particles/Home.md) |
-| Particles that take the ambient light                                               | [Particles](particles/Home.md) |
+| Capability                                                                            | Showcase                       |
+| ------------------------------------------------------------------------------------- | ------------------------------ |
+| [Effects](../Particles.md#effects) with a burst, a rate, and a duration               | [Particles](particles/Home.md) |
+| Shapes: a cone, and a disc with parallel directions                                   | [Particles](particles/Home.md) |
+| [Curves](../Particles.md#curves) of speed, size, spin, color, opacity, and emission   | [Particles](particles/Home.md) |
+| [Emitters](../Particles.md#emitters) that start, stop, and start again                | [Particles](particles/Home.md) |
+| Particles [in the world and in the emitter](../Particles.md#world-and-local)          | [Particles](particles/Home.md) |
+| Particles that take the ambient light                                                 | [Particles](particles/Home.md) |
+| [Emitters](../Particles.md#world-and-local) that follow the camera and spread with it | [HD-2D](hd2d/Home.md)          |
 
 ## Platform
 
@@ -87,45 +91,63 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## Graphics
 
-| Capability                                                                                         | Showcase                       |
-| -------------------------------------------------------------------------------------------------- | ------------------------------ |
-| [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window               | [Lighting](lighting/Home.md)   |
-| [Meshes](../Graphics.md#meshes) and their instances with a tint                                    | [Lighting](lighting/Home.md)   |
-| [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them                      | [Scene](scene/Home.md)         |
-| Point lights, up to the limit of a [frame](../Graphics.md#frames)                                  | [Lighting](lighting/Home.md)   |
-| The sun, its shadows, and the ambient colors                                                       | [Lighting](lighting/Home.md)   |
-| [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                  | [Lighting](lighting/Home.md)   |
-| [Transparency](../Graphics.md#transparency) of an instance                                         | [Lighting](lighting/Home.md)   |
-| Emission, bloom, ambient occlusion, and tone mapping                                               | [Lighting](lighting/Home.md)   |
-| [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent | [Particles](particles/Home.md) |
-| [Images](../Graphics.md#images) of the scene, with several pictures in one                         | [Particles](particles/Home.md) |
-| The [statistics](../Graphics.md#rendering) of a frame                                              | [Particles](particles/Home.md) |
-| The overlay and its image                                                                          | [Interface](interface/Home.md) |
-| [Capture](../Graphics.md#rendering) to PNG                                                         | [Lighting](lighting/Home.md)   |
-| VSync turned off for measurements                                                                  | [Scene](scene/Home.md)         |
+| Capability                                                                                                | Showcase                       |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window                      | [Lighting](lighting/Home.md)   |
+| [Meshes](../Graphics.md#meshes) and their instances with a tint                                           | [Lighting](lighting/Home.md)   |
+| [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them                             | [Scene](scene/Home.md)         |
+| Point lights, up to the limit of a [frame](../Graphics.md#frames)                                         | [Lighting](lighting/Home.md)   |
+| The sun, its shadows, and the ambient colors                                                              | [Lighting](lighting/Home.md)   |
+| [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                         | [Lighting](lighting/Home.md)   |
+| [Transparency](../Graphics.md#transparency) of an instance                                                | [Lighting](lighting/Home.md)   |
+| [Transparency](../Graphics.md#transparency) of a building with images, and the glass of its windows       | [HD-2D](hd2d/Home.md)          |
+| Emission and tone mapping                                                                                 | [Lighting](lighting/Home.md)   |
+| [Ambient occlusion and bloom](../Graphics.md#effects-of-the-image), with other values and turned off      | [Effects](effects/Home.md)     |
+| [Fog](../Graphics.md#fog) on what is opaque, transparent, and added                                       | [Effects](effects/Home.md)     |
+| [Light in the air](../Graphics.md#light-in-the-air), with the sun, lamps, and what is transparent         | [Effects](effects/Home.md)     |
+| [Depth of field](../Graphics.md#depth-of-field) on what is opaque, transparent, and added                 | [Effects](effects/Home.md)     |
+| [Shape of the blur](../Graphics.md#shape-of-the-blur) on lights that are opaque and added                 | [Effects](effects/Home.md)     |
+| [Color grading](../Graphics.md#color-grading), little by little and turned off                            | [Effects](effects/Home.md)     |
+| [Color tables](../Graphics.md#color-tables), little by little and from one to another                     | [Effects](effects/Home.md)     |
+| [Resolution](../Graphics.md#resolution-of-the-scene) of the scene, smooth and with large pixels           | [Effects](effects/Home.md)     |
+| [Preparing](../Graphics.md#preparing-the-effects) the effects before a key turns them on                  | [Effects](effects/Home.md)     |
+| Every [effect](../Graphics.md#effects-of-the-image) at once, going from one weather to another            | [HD-2D](hd2d/Home.md)          |
+| [Releasing](../Graphics.md#rendering) the textures of the effects that another scene does not use         | [Effects](effects/Home.md)     |
+| [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent        | [Particles](particles/Home.md) |
+| [Images](../Graphics.md#images) of the scene, with several pictures in one                                | [Particles](particles/Home.md) |
+| [Billboards that stand and that are fixed](../Graphics.md#facing)                                         | [Images](images/Home.md)       |
+| [Masks](../Graphics.md#masks), solid and while they vanish                                                | [Images](images/Home.md)       |
+| [Light](../Graphics.md#light-on-billboards) and [shadows](../Graphics.md#shadows-of-billboards) on images | [Images](images/Home.md)       |
+| Pixel art, with the [filter](../Graphics.md#images) of each image                                         | [Images](images/Home.md)       |
+| [Textures](../Graphics.md#textures) on meshes, with parts of an image, repetition, and masks              | [Images](images/Home.md)       |
+| The [statistics](../Graphics.md#rendering) of a frame                                                     | [Particles](particles/Home.md) |
+| The overlay and its image                                                                                 | [Interface](interface/Home.md) |
+| [Capture](../Graphics.md#rendering) to PNG                                                                | [Lighting](lighting/Home.md)   |
+| VSync turned off for measurements                                                                         | [Scene](scene/Home.md)         |
 
 ## UI
 
-| Capability                                                                                          | Showcase                       |
-| --------------------------------------------------------------------------------------------------- | ------------------------------ |
-| [Canvas](../UI.md#canvas), [atlas](../UI.md#atlas), and [font](../UI.md#font)                       | [Interface](interface/Home.md) |
-| [Elements](../Screens.md#elements): text, buttons, images, and spacers                              | [Interface](interface/Home.md) |
-| [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists                  | [Interface](interface/Home.md) |
-| [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition                 | [Interface](interface/Home.md) |
-| [Styles](../Screens.md#styles) and how they change when hovered, pressed, focused, and selected     | [Interface](interface/Home.md) |
-| [Motion](../Screens.md#motion): transitions, moves, and reveals                                     | [Interface](interface/Home.md) |
-| [Tooltips](../Screens.md#tooltips)                                                                  | [Interface](interface/Home.md) |
-| [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller              | [Interface](interface/Home.md) |
-| [Controls](../Screens.md#controls) of the interface, and the stack of screens                       | [Interface](interface/Home.md) |
-| [Focus](../Screens.md#focus) with the keyboard and the controller                                   | [Interface](interface/Home.md) |
-| [Focus](../Screens.md#focus) of a screen over a scene, which gives it back when it is hidden        | [Particles](particles/Home.md) |
-| [Commands](../Screens.md#commands) of the player, in the device in use and in a screen of controls  | [Input](input/Home.md)         |
-| [Symbols](../Screens.md#symbols) of the commands                                                    | [Input](input/Home.md)         |
-| [Colors and sizes](../Screens.md#colors-and-sizes) of the commands                                  | [Input](input/Home.md)         |
-| [Commands](../Screens.md#commands) of the virtual keyboard                                          | [Interface](interface/Home.md) |
-| [Values](../Screens.md#values): sliders, steppers, toggles, and progress bars                       | [Interface](interface/Home.md) |
-| Values without [signals](../Screens.md#bindings), and what happens at the end of a change           | [Audio](audio/Home.md)         |
-| [Text fields](../Screens.md#text-fields) and the [virtual keyboard](../Screens.md#virtual-keyboard) | [Interface](interface/Home.md) |
+| Capability                                                                                                   | Showcase                       |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| [Canvas](../UI.md#canvas), [atlas](../UI.md#atlas), and [font](../UI.md#font)                                | [Interface](interface/Home.md) |
+| [Elements](../Screens.md#elements): text, buttons, images, and spacers                                       | [Interface](interface/Home.md) |
+| [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists                           | [Interface](interface/Home.md) |
+| [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition                          | [Interface](interface/Home.md) |
+| [Styles](../Screens.md#styles) and how they change when hovered, pressed, focused, and selected              | [Interface](interface/Home.md) |
+| [Motion](../Screens.md#motion): transitions, moves, and reveals                                              | [Interface](interface/Home.md) |
+| [Tooltips](../Screens.md#tooltips)                                                                           | [Interface](interface/Home.md) |
+| [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller                       | [Interface](interface/Home.md) |
+| [Controls](../Screens.md#controls) of the interface, and the stack of screens                                | [Interface](interface/Home.md) |
+| [Focus](../Screens.md#focus) with the keyboard and the controller                                            | [Interface](interface/Home.md) |
+| [Focus](../Screens.md#focus) of a screen over a scene, which gives it back when it is hidden                 | [Particles](particles/Home.md) |
+| A panel and a character that share the keyboard and the left stick, by the [stack of maps](../Input.md#maps) | [HD-2D](hd2d/Home.md)          |
+| [Commands](../Screens.md#commands) of the player, in the device in use and in a screen of controls           | [Input](input/Home.md)         |
+| [Symbols](../Screens.md#symbols) of the commands                                                             | [Input](input/Home.md)         |
+| [Colors and sizes](../Screens.md#colors-and-sizes) of the commands                                           | [Input](input/Home.md)         |
+| [Commands](../Screens.md#commands) of the virtual keyboard                                                   | [Interface](interface/Home.md) |
+| [Values](../Screens.md#values): sliders, steppers, toggles, and progress bars                                | [Interface](interface/Home.md) |
+| Values without [signals](../Screens.md#bindings), and what happens at the end of a change                    | [Audio](audio/Home.md)         |
+| [Text fields](../Screens.md#text-fields) and the [virtual keyboard](../Screens.md#virtual-keyboard)          | [Interface](interface/Home.md) |
 
 ## Network
 
@@ -144,12 +166,15 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## Engine
 
-| Capability                                                               | Showcase                       |
-| ------------------------------------------------------------------------ | ------------------------------ |
-| [Components](../Engine.md#components) on entities of a Roxy World        | [Scene](scene/Home.md)         |
-| [Extraction](../Engine.md#extraction) of the World to a frame            | [Scene](scene/Home.md)         |
-| [Extraction](../Engine.md#extraction) of the canvas to a frame           | [Interface](interface/Home.md) |
-| [Extraction](../Engine.md#extraction) of particles to a frame            | [Particles](particles/Home.md) |
-| [Camera](../Engine.md#camera): the view, turns, and zoom                 | [Lighting](lighting/Home.md)   |
-| The right of the camera, for sounds                                      | [Audio](audio/Home.md)         |
-| [Picking](../Engine.md#picking): from the screen to the ground, and back | [Scene](scene/Home.md)         |
+| Capability                                                                                    | Showcase                       |
+| --------------------------------------------------------------------------------------------- | ------------------------------ |
+| [Components](../Engine.md#components) on entities of a Roxy World                             | [Scene](scene/Home.md)         |
+| [Extraction](../Engine.md#extraction) of the World to a frame                                 | [Scene](scene/Home.md)         |
+| [Extraction](../Engine.md#extraction) of the canvas to a frame                                | [Interface](interface/Home.md) |
+| [Extraction](../Engine.md#extraction) of particles to a frame                                 | [Particles](particles/Home.md) |
+| [Camera](../Engine.md#camera): the view, turns, and zoom                                      | [Lighting](lighting/Home.md)   |
+| [Perspective](../Engine.md#perspective), and going from one camera to another                 | [Scene](scene/Home.md)         |
+| The distance of both cameras, for the fog and the depth of field                              | [Effects](effects/Home.md)     |
+| The right of the camera, for sounds                                                           | [Audio](audio/Home.md)         |
+| [Picking](../Engine.md#picking) with both cameras: from the screen to the ground, and back    | [Scene](scene/Home.md)         |
+| [Picking](../Engine.md#picking) with both cameras: what is between the screen and a character | [HD-2D](hd2d/Home.md)          |

@@ -27,9 +27,22 @@ internal sealed unsafe class ImageStore : IDisposable {
     _white = null;
   }
 
-  internal ImageId Add(ImageData image)
-    => _images.Add(new GpuImage(_device.CreateImage((uint)image.Width, (uint)image.Height, SceneImage.Encode(image),
-      FORMAT)));
+  /// <param name="width">Width in pixels.</param>
+  /// <param name="height">Height in pixels.</param>
+  /// <param name="pixels">What <see cref="SceneImage" /> returned for the image.</param>
+  /// <param name="filter">How it is stretched.</param>
+  internal ImageId Add(int width, int height, byte[] pixels, ImageFilter filter)
+    => _images.Add(new GpuImage(_device.CreateImage((uint)width, (uint)height, pixels, FORMAT), filter));
+
+  internal bool Contains(ImageId image)
+    => _images.Contains(image);
+
+  /// <summary>Checks that the images of meshes can be used.</summary>
+  /// <exception cref="ArgumentException">One of them was removed, or never existed.</exception>
+  internal void Verify(ReadOnlySpan<MeshSurface> surfaces, string parameter) {
+    foreach (ref readonly var surface in surfaces)
+      if (surface.Image is { } image) { _images.Verify(image, parameter); }
+  }
 
   /// <summary>Releases an image. SDL waits for the frames that still use it.</summary>
   internal void Remove(ImageId image)
@@ -38,9 +51,9 @@ internal sealed unsafe class ImageStore : IDisposable {
   internal void Verify(RenderFrame frame)
     => _images.Verify(frame);
 
-  /// <summary>Returns the texture of an image, or a white one for a color alone.</summary>
-  internal SDL_GPUTexture* GetTexture(ImageId? image)
-    => image is { } id ? _images[id].Texture : _white;
+  /// <summary>Returns an image, or a white one for a color alone.</summary>
+  internal GpuImage Get(ImageId? image)
+    => image is { } id ? _images[id] : new GpuImage(_white, ImageFilter.Linear);
 
   private void Release(SDL_GPUTexture* texture)
     => SDL3.SDL_ReleaseGPUTexture(_device.Handle, texture);

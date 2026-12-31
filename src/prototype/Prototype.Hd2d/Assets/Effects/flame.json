@@ -1,0 +1,86 @@
+{ "frames": [
+   {
+    "filename": "flame 0.aseprite",
+    "frame": { "x": 0, "y": 0, "w": 22, "h": 28 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 22, "h": 28 },
+    "sourceSize": { "w": 22, "h": 28 },
+    "duration": 90
+   },
+   {
+    "filename": "flame 1.aseprite",
+    "frame": { "x": 22, "y": 0, "w": 22, "h": 28 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 22, "h": 28 },
+    "sourceSize": { "w": 22, "h": 28 },
+    "duration": 90
+   },
+   {
+    "filename": "flame 2.aseprite",
+    "frame": { "x": 44, "y": 0, "w": 22, "h": 28 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 22, "h": 28 },
+    "sourceSize": { "w": 22, "h": 28 },
+    "duration": 90
+   },
+   {
+    "filename": "flame 3.aseprite",
+    "frame": { "x": 66, "y": 0, "w": 22, "h": 28 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 22, "h": 28 },
+    "sourceSize": { "w": 22, "h": 28 },
+    "duration": 90
+   },
+   {
+    "filename": "flame 4.aseprite",
+    "frame": { "x": 88, "y": 0, "w": 22, "h": 28 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 22, "h": 28 },
+    "sourceSize": { "w": 22, "h": 28 },
+    "duration": 90
+   },
+   {
+    "filename": "flame 5.aseprite",
+    "frame": { "x": 110, "y": 0, "w": 22, "h": 28 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 22, "h": 28 },
+    "sourceSize": { "w": 22, "h": 28 },
+    "duration": 90
+   },
+   {
+    "filename": "flame 6.aseprite",
+    "frame": { "x": 132, "y": 0, "w": 22, "h": 28 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 22, "h": 28 },
+    "sourceSize": { "w": 22, "h": 28 },
+    "duration": 90
+   },
+   {
+    "filename": "flame 7.aseprite",
+    "frame": { "x": 154, "y": 0, "w": 22, "h": 28 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 22, "h": 28 },
+    "sourceSize": { "w": 22, "h": 28 },
+    "duration": 90
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3.18.7-x64",
+  "image": "flame.png",
+  "format": "I8",
+  "size": { "w": 176, "h": 28 },
+  "scale": "1",
+  "frameTags": [
+   { "name": "burn", "from": 0, "to": 7, "direction": "forward", "color": "#000000ff" }
+  ]
+ }
+}

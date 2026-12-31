@@ -11,11 +11,11 @@ something large, open an issue to talk about it.
 The client runs only on Windows x64, and development happens in WSL. [Getting started](wiki/Getting-Started.md) has the
 complete list. There are three ways to get the tools:
 
-| Way                          | Provides                                                                                  | You install                                                                             |
-| ---------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, the tools of `sylphie:lint` and of the releases, and the tasks below | Nix and devenv                                                                          |
-| [mise](https://mise.jdx.dev) | The .NET SDK                                                                              | mise, `dxc`, the script tools if you change scripts, and `oxfmt` if you change Markdown |
-| By hand                      |                                                                                           | Everything                                                                              |
+| Way                          | Provides                                                                                                 | You install                                                                             |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, Node.js, pnpm, the tools of `sylphie:lint` and of the releases, and the tasks below | Nix and devenv                                                                          |
+| [mise](https://mise.jdx.dev) | The .NET SDK                                                                                             | mise, `dxc`, the script tools if you change scripts, and `oxfmt` if you change Markdown |
+| By hand                      |                                                                                                          | Everything                                                                              |
 
 `global.json` pins the SDK to **10.0.405** or a later patch, and `dotnet-tools.json` pins the ReSharper command line
 tools (`dotnet tool restore`).
@@ -37,6 +37,7 @@ wiki/                        documentation of the framework
   prototypes/<feature>/      documentation of each showcase
 docs/brand/                  logo, icon, social preview, and the scripts of the head in them
 eng/                         scripts
+site/                        the documentation site, made with Astro from wiki/ and CHANGELOG.md
 ```
 
 ## Building and testing
@@ -54,9 +55,12 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run prototype:animation`      | Opens the animation showcase on Windows                             |
 | `devenv tasks run prototype:authentication` | Runs the tour of the authentication showcase in the terminal        |
 | `devenv tasks run prototype:audio`          | Opens the audio showcase on Windows                                 |
+| `devenv tasks run prototype:effects`        | Opens the effects showcase on Windows                               |
+| `devenv tasks run prototype:images`         | Opens the images showcase on Windows                                |
 | `devenv tasks run prototype:input`          | Opens the input showcase on Windows                                 |
 | `devenv tasks run prototype:interface`      | Opens the interface showcase on Windows                             |
 | `devenv tasks run prototype:lighting`       | Opens the lighting showcase on Windows                              |
+| `devenv tasks run prototype:hd2d`           | Opens the HD-2D showcase on Windows                                 |
 | `devenv tasks run prototype:particles`      | Opens the particles showcase on Windows                             |
 | `devenv tasks run prototype:network`        | Runs the tour of the network showcase in the terminal               |
 | `devenv tasks run prototype:scene`          | Opens the scene showcase on Windows                                 |
@@ -81,7 +85,7 @@ Run `devenv tasks run sylphie:validate`, or these commands in order, which look 
 ```bash
 dotnet tool restore
 dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Sylphie.slnx
-git ls-files -z '*.md' | xargs -0 oxfmt --write
+git ls-files -z --cached --others --exclude-standard -- '*.md' ':(exclude)CHANGELOG.md' | xargs -0 oxfmt --write
 dotnet jb inspectcode Sylphie.slnx --stdout --format=Text
 dotnet build Sylphie.slnx
 dotnet test --solution Sylphie.slnx
@@ -95,22 +99,74 @@ dotnet test --solution Sylphie.slnx
 
 Tests do not open a window. Depending on what you touched, also look at the result on Windows:
 
-| Change                          | Check                                                                                                                                                                              |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platform, Graphics, or shaders  | Open the showcases that use it, and compare their [captures](wiki/prototypes/lighting/Home.md#capture) before and after                                                            |
-| Something that runs every frame | The [benchmark](wiki/prototypes/scene/Home.md#benchmark) of the scene showcase, before and after                                                                                   |
-| Network                         | The [tour](wiki/prototypes/network/Home.md#the-tour) of the network and [authentication](wiki/prototypes/authentication/Home.md#the-tour) showcases, and a server with two clients |
-| A script that makes models      | [Build the files](wiki/prototypes/scene/Home.md#the-model) again and commit them together                                                                                          |
+| Change                            | Check                                                                                                                                                                              |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Platform, Graphics, or shaders    | Open the showcases that use it, and compare their [captures](wiki/prototypes/lighting/Home.md#capture) before and after                                                            |
+| Something that runs every frame   | The [benchmark](wiki/prototypes/scene/Home.md#benchmark) of the scene showcase, before and after                                                                                   |
+| Network                           | The [tour](wiki/prototypes/network/Home.md#the-tour) of the network and [authentication](wiki/prototypes/authentication/Home.md#the-tour) showcases, and a server with two clients |
+| `site/`, `wiki/`, or `cliff.toml` | `site:validate`                                                                                                                                                                    |
+| A script that makes models        | [Build the files](wiki/prototypes/scene/Home.md#the-models) again and commit them together                                                                                         |
+
+### Measuring
+
+The wiki has the times of many things, all of them from [one computer](wiki/Graphics.md#how-the-times-were-measured). To
+measure the tables of the showcases again, close everything else that uses the CPU or the GPU, and run this from WSL. It
+needs an NVIDIA GPU:
+
+```bash
+./eng/measure.py --list           # the names of the tables
+./eng/measure.py effects lighting # some of them, or all without a name
+```
+
+It publishes the showcases, opens and closes their windows for some minutes, and writes the median of three rounds, with
+the smallest and the largest one. The first row of each table is measured twice, which shows how much of a difference is
+noise. When something else was running, it measures the table again. Compare only times from the same session: to know
+the cost of a change, measure before and after it.
+
+## Documentation site
+
+[sylphie.baliestri.dev](https://sylphie.baliestri.dev) shows the `wiki/` of every release tag, so a change to the wiki
+appears there with the next release. Pull requests build the site with the wiki of the branch, as a version named `next`
+that is never published.
+
+| Task            | Does                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `site:dev`      | Serves the site with the wiki on disk, without the search. Restart it after changing the wiki |
+| `site:preview`  | Builds the site with the wiki on disk and serves it as it is published                        |
+| `site:validate` | Checks, tests, and builds the site, with the wiki on disk and with the releases only          |
+
+Without devenv, use Node.js 24.2 or later and pnpm 12 in `site/`: `pnpm install`, then the scripts of
+[`package.json`](site/package.json).
+
+- **A new wiki page needs a place in the navigation**, in [`navigation.ts`](site/src/lib/navigation.ts), with a short
+  description. The build fails without it.
+- **A page starts with its title**, and links to other pages by their file, such as `Graphics.md#rendering`. A link to a
+  file or a heading that does not exist fails the build, and so does an image. Images are PNG files.
+- **A release cannot be corrected.** When the site gets stricter and a page of an old release fails, add the link to
+  `CORRECTED_LINKS`, in [`routes.ts`](site/src/lib/routes.ts).
+- **The changelog is read strictly.** A change to `cliff.toml` that writes a new kind of line or group needs a change in
+  [`changelog.ts`](site/src/lib/changelog.ts).
 
 ## Continuous integration
 
 Every pull request to `develop` or `main` runs [`ci.yml`](.github/workflows/ci.yml):
 
-| Job                           | On      | Does                                                                             |
-| ----------------------------- | ------- | -------------------------------------------------------------------------------- |
-| Lint, formatting & inspection | Ubuntu  | `sylphie:lint`, the inspection of the solution, and the cleanup of changed files |
-| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases  |
-| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                         |
+| Job                           | On      | Does                                                                            | Runs for                                                           |
+| ----------------------------- | ------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Find what to run              | Ubuntu  | Compares the changed paths                                                      | Every change                                                       |
+| Lint, formatting & inspection | Ubuntu  | `sylphie:lint`, and the inspection and the cleanup of changed C# files          | Every change, but only the lint without C# files                   |
+| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases | Code, devenv, and the pages of the showcases, which the tests read |
+| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                        | Code                                                               |
+
+[`changes.sh`](.github/scripts/changes.sh) says which paths need what. One that it does not list needs both builds, so
+list only what they do not read.
+
+[`site.yml`](.github/workflows/site.yml) is apart, so that a problem in the site does not stop a release. It checks the
+pull requests that change the site or the wiki, and publishes the site after a change to it in `develop` and after each
+release.
+
+The validation before a release, and a run started by hand, do everything, and inspect and clean the whole solution. A
+finding in a file that the pull request did not touch only appears there.
 
 The restore also audits the NuGet packages, and a known vulnerability fails it. The runners have no GPU, so nothing opens
 a window: the checks by eye above are still needed.
@@ -136,7 +192,8 @@ The maintainer runs [`release.yml`](.github/workflows/release.yml) by hand. It v
 - **A showcase shows one capability.** It is one executable in `src/prototype/Prototype.<Feature>` with a page in
   `wiki/prototypes/<feature>`, whose `Modules` table lists exactly the modules that it references. It references no
   other prototype, mentions nothing of a game, and accepts `--capture`. One without a window has a tour instead, which
-  checks what it shows. `ShowcaseRulesTests` checks what it can of this.
+  checks what it shows. `ShowcaseRulesTests` checks what it can of this. `Prototype.Hd2d` is the exception to the one
+  capability: it shows a look that comes from several of them together.
 - **A changed message changes the version.** In the network showcase, it is `CounterProtocol.VERSION`.
 - **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
   with `using System;` are complete programs and must compile.

@@ -30,6 +30,12 @@ public sealed class OrbitCameraTests {
   }
 
   [Fact]
+  public void IsAtItsDistanceFromTheTarget() {
+    var camera = new OrbitCamera { Target = new Vector3(1, 2, 3) };
+    Assert.Equal(-camera.Distance, Vector3.Transform(camera.Target, camera.View).Z, 4);
+  }
+
+  [Fact]
   public void ProjectIsTheInverseOfTheRay() {
     var camera = new OrbitCamera { Target = new Vector3(1, 2, 3) };
     camera.Turn(1);
@@ -105,5 +111,22 @@ public sealed class OrbitCameraTests {
     Assert.Equal(0, clip.X, 4);
     Assert.Equal(0, clip.Y, 4);
     Assert.InRange(clip.Z, 0, 1);
+  }
+
+  [Fact]
+  public void DepthIsTheOneOfTheView() {
+    var camera = new OrbitCamera { Target = new Vector3(1, 2, 3) };
+    var point = new Vector3(4, 1, -6);
+    Assert.Equal(-Vector3.Transform(point, camera.View).Z, camera.GetDepth(point), 4);
+    Assert.Equal(new ClipPlanes(0.1f, 80), camera.Planes);
+  }
+
+  /// <summary>Without a perspective, what is behind the camera still has a place on the screen.</summary>
+  [Fact]
+  public void EveryPointHasAPlaceOnTheScreen() {
+    var camera = new OrbitCamera();
+    var behind = camera.Direction * 60 + camera.Right;
+    Assert.True(camera.GetDepth(behind) < 0);
+    Assert.Equal(camera.Project(behind, 1.6f), ((ICamera)camera).Project(behind, 1.6f));
   }
 }

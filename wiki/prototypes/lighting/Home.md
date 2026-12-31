@@ -30,7 +30,8 @@ file: the shapes are built in code.
 | Make an instance [transparent](../../Graphics.md#transparency) | `Place` and `AddFading` in `LightingScene.cs`                     |
 | Open the window, draw, and capture                             | `Program.cs`                                                      |
 
-Ambient occlusion, bloom, and tone mapping have no settings: the renderer applies them to every frame.
+Ambient occlusion and bloom have the values of a new frame here. A game can
+[change them or turn them off](../../Graphics.md#effects-of-the-image).
 
 ## Shapes that vanish
 
@@ -88,6 +89,7 @@ program with exit code 1.
 | `--preset night`     | `day`      | Lighting to start with: `day`, `dusk`, `night`, `wide`, `lamps`, or `fade`   |
 | `--lamps 256`        | `64`       | How many lamps the `lamps` preset has, up to the limit of a frame            |
 | `--opacity 0.5`      |            | Opacity, from 0 to 1, that the shapes of `fade` keep instead of vanishing    |
+| `--air 0.05,0,4`     | `off`      | Density, bottom, and top of the [air](../../Graphics.md#light-in-the-air)    |
 | `--turns 1`          | `0`        | How many 90° turns the camera starts with                                    |
 | `--target 12,-8`     | `0,0`      | Point of the ground, as X and Z in meters, that the camera starts looking at |
 | `--zoom -3`          | `0`        | Meters that the camera starts zoomed in, or out when negative                |
@@ -100,14 +102,14 @@ program with exit code 1.
 
 `--benchmark` turns VSync off, ignores the first 2 seconds, and then measures. The terminal shows the number of frames
 and the percentiles 50, 95, and 99 of the time between them. A large size makes the GPU, and not the CPU, what is
-measured. On a GeForce RTX 3060, at 3840 × 2160, the 50th percentile was:
+measured. On a GeForce RTX 3060, the 50th percentile [was](../../Graphics.md#how-the-times-were-measured):
 
-| Lights                    | Time   |
-| ------------------------- | ------ |
-| 8, with `--preset night`  | 5.8 ms |
-| 64, with `--preset lamps` | 6.0 ms |
-| 128, with `--lamps 128`   | 6.4 ms |
-| 256, with `--lamps 256`   | 7.1 ms |
+| Lights                    | 1920 × 1080 | 3840 × 2160 |
+| ------------------------- | ----------- | ----------- |
+| 8, with `--preset night`  | 1.37 ms     | 5.16 ms     |
+| 64, with `--preset lamps` | 1.70 ms     | 5.39 ms     |
+| 128, with `--lamps 128`   | 1.73 ms     | 5.72 ms     |
+| 256, with `--lamps 256`   | 1.82 ms     | 6.25 ms     |
 
 ### Capture
 

@@ -1,8 +1,19 @@
+#ifdef AIR
+#include "Air.hlsl"
+#endif
+#include "Focus.hlsl"
+#include "Fog.hlsl"
+#include "Region.hlsl"
+
 cbuffer Camera : register(b0, space1) {
   row_major float4x4 ViewProjection;
   row_major float4x4 LightViewProjection;
   float4 Right; // xyz: right of the screen, in the world
   float4 Up; // xyz: top of the screen, in the world
+  float4 FogColor; // a: density
+  float4 FogPlane; // Meters from the start of the fog
+  float4 FocusPlane; // Meters from the focus
+  float4 FocusSettings; // For GetBlur
 };
 
 Texture2D<float4> Image : register(t0, space2);
@@ -23,6 +34,19 @@ struct BillboardOutput {
   nointerpolation float4 color : TEXCOORD2;
 };
 
+struct FoggyOutput {
+  BillboardOutput billboard;
+  nointerpolation float4 fog : TEXCOORD3; // rgb: color, a: transmittance
+#ifdef AIR
+  nointerpolation float3 place : TEXCOORD5;
+#endif
+};
+
+struct LayeredOutput {
+  FoggyOutput foggy;
+  nointerpolation float2 blur : TEXCOORD4;
+};
+
 BillboardOutput VSMain(BillboardInput input) {
   static const float2 CORNERS[6] = {float2(0, 0), float2(1, 0), float2(0, 1), float2(0, 1), float2(1, 0), float2(1, 1)};
   float2 corner = CORNERS[input.corner];
@@ -40,11 +64,39 @@ BillboardOutput VSMain(BillboardInput input) {
 }
 
 float4 PSMain(BillboardOutput input) : SV_Target0 {
-  float2 size;
-  Image.GetDimensions(size.x, size.y);
-  // The filter reads the pixels around a point, and the ones next to the part belong to something else.
-  float2 inset = 0.5 / size;
-  float2 uv = clamp(input.uv, input.limits.xy + inset, input.limits.zw - inset);
   // The linear colors of the image are already multiplied by its alpha.
-  return Image.SampleLevel(ImageSampler, uv, 0) * input.color;
+  return ReadRegion(Image, ImageSampler, input.uv, input.limits) * input.color;
+}
+
+// The same with fog. Without it, the shaders above keep the particles as fast as they can be, and a value more between
+// the two would make the GPU round a few pixels in another way from time to time.
+FoggyOutput VSFoggy(BillboardInput input) {
+  FoggyOutput output;
+  output.billboard = VSMain(input);
+  // It is parallel to the screen, so all of it is at the same distance.
+  output.fog = float4(FogColor.rgb, GetTransmittance(input.place.xyz, FogColor, FogPlane));
+#ifdef AIR
+  output.place = input.place.xyz;
+#endif
+  return output;
+}
+
+float4 PSFoggy(FoggyOutput input) : SV_Target0 {
+  float4 color = AddFog(PSMain(input.billboard), input.fog.rgb, input.fog.a);
+#ifdef AIR
+  color = AddAir(color, input.billboard.position.xy, input.place);
+#endif
+  return color;
+}
+
+// The same with how much it is blurred.
+LayeredOutput VSLayered(BillboardInput input) {
+  LayeredOutput output;
+  output.foggy = VSFoggy(input);
+  output.blur = GetBlur(input.place.xyz, FocusPlane, FocusSettings);
+  return output;
+}
+
+LayeredColor PSLayered(LayeredOutput input) {
+  return AddLayer(PSFoggy(input.foggy), input.blur);
 }
