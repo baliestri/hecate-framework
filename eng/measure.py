@@ -115,6 +115,19 @@ TABLES = {
         {"Orbit": "--camera orbit", "Perspective": "--camera perspective"},
         {"1920 × 1080": FULL, "3840 × 2160": UHD},
     ),
+    "village": Table(
+        "Hd2d",
+        "--light night --rain on --turns 3 --place -4.2,3.4",  # Behind a house, which vanishes, with the fire in sight.
+        {
+            "Everything": "",
+            "Without transparency": "--transparency off",
+            "Without particles": "--particles 0",
+            "Without effects": "--effects none",
+            "None of them": "--transparency off --particles 0 --effects none",
+        },
+        {"1920 × 1080": FULL, "3840 × 2160": UHD},
+        ("preparation", FRAME),
+    ),
 }
 
 

@@ -164,6 +164,49 @@ the front with what is transparent.
 
 What shines is in models of their own, `LampLight` and `Crystal`, whose tint changes from the day to the night.
 
+## What it costs
+
+`--benchmark` turns VSync off, hides the panel, ignores the player and the first 2 seconds, and measures. It starts at
+the moment of `--time`, always with the same steps. It writes the time to prepare a frame on the CPU, the time between
+frames, the managed memory that a frame takes, and the bytes that it sends to the GPU.
+
+`./eng/measure.py village` measures the table below, at night and with rain, with a house that vanishes in front of the
+character and the fire in sight. Each time is the median of three rounds on a Ryzen 5 5600G and a GeForce RTX 3060, as
+in [How the times were measured](../../Graphics.md#how-the-times-were-measured).
+
+| Village              | CPU, 1920 × 1080 | Frame, 1920 × 1080 | CPU, 3840 × 2160 | Frame, 3840 × 2160 |
+| -------------------- | ---------------- | ------------------ | ---------------- | ------------------ |
+| Everything           | 0.76 ms          | 5.03 ms            | 0.86 ms          | 15.45 ms           |
+| Without transparency | 0.67 ms          | 5.04 ms            | 0.77 ms          | 15.66 ms           |
+| Without particles    | 0.38 ms          | 4.67 ms            | 0.46 ms          | 14.18 ms           |
+| Without effects      | 0.53 ms          | 2.36 ms            | 0.59 ms          | 5.54 ms            |
+| None of them         | 0.19 ms          | 2.33 ms            | 0.23 ms          | 5.57 ms            |
+
+- **Effects of the image** are most of the frame, and more of it with more pixels.
+- **Particles:** the 2800 of this scene, almost all of them rain, take half of the time of the CPU.
+- **Transparency:** one house and the glass take 0.1 ms of the CPU, and no time that is seen between frames.
+
+The memory has three numbers, which are not added to each other:
+
+- **Managed:** 2152 bytes in each frame, all of them for [the actions of the player](../../Input.md). The village, its
+  particles, and the renderer take none.
+- **Sent to the GPU:** 276 kB in each frame, and 93 kB without particles.
+- **Of the GPU:** about 0.4 GB at 1920 × 1080 and 1.1 GB at 3840 × 2160, as Windows reports for the process. It is about
+  the same in every row, because the program prepares all the effects when it opens.
+
+What changes while the village runs was measured in a test build, with ten changes of each kind. The time is the one of
+the longest frame of each change:
+
+| Change              | Textures created | 1920 × 1080 | 3840 × 2160 |
+| ------------------- | ---------------- | ----------- | ----------- |
+| Nothing             | 0                | 6 ms        | 16 ms       |
+| The camera          | 0                | 6 ms        | 16 ms       |
+| All the effects     | 0                | 6 ms        | 16 ms       |
+| To half or to large | 21               | 16 to 18 ms | 23 to 39 ms |
+| Back to the window  | 20               | 20 to 21 ms | 47 to 50 ms |
+
+Only another size of the pixels is noticed, as one longer frame.
+
 ## Modules
 
 | Module                          | Used for                                                    |
