@@ -118,7 +118,7 @@ the matrices, the colors, and the effects. It only forgets the meshes that the l
 
 | Member                             | Meaning                                                                                          |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `View`, `Projection`               | The camera; [`OrbitCamera`](Engine.md#camera) provides both                                      |
+| `View`, `Projection`               | The camera; the [cameras](Engine.md#camera) provide both                                         |
 | `AddInstance`                      | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency)          |
 | `AddLight`                         | A point light with a position, a radius, and a color; at most 256                                |
 | `SunDirection`, `SunColor`         | The sun; the direction is a unit vector from the scene **to** the sun                            |
@@ -239,8 +239,9 @@ frame.AddBillboard(new Billboard(new Vector3(2, 0, 1), new Vector2(1.5f, 1.8f), 
 | `Upright` | Right of the screen, along the ground | Up in the world        | Characters, plants                   |
 | `Fixed`   | X of its `Orientation`                | Y of its `Orientation` | Signs, pictures, lines on the ground |
 
-- What is parallel to the screen leans back when the camera looks down: the head of a character would be behind the feet,
-  and inside the wall that is there. `Upright` stands instead.
+- `Camera` is parallel to the screen, so it leans back when the camera looks down: the head of a character would be
+  behind the feet, and inside the wall that is there. `Upright` stands instead: it is vertical in the world, and only its
+  width follows the screen.
 - Put the pivot at the feet, (0.5, 0), and they stay in the position while the camera turns.
 - Both sides of a `Fixed` one appear, and from behind the image is a mirror of itself. A `Source` with a negative width
   mirrors any image, such as a character who walks to the left.
@@ -257,8 +258,13 @@ var projection = MathF.Sqrt(MathF.Max(0, 1 - vertical * vertical));
 if (projection > 0.0001f) { height /= projection; }
 ```
 
-This is for an orthographic camera that does not lean to a side, with a unit vector as its direction, such as
-[`OrbitCamera`](Engine.md#camera). With a perspective, the height would change with the place on the screen.
+This is for a camera that does not lean to a side, with a unit vector as its direction. With
+[`OrbitCamera`](Engine.md#camera), the pixels are square on the whole screen.
+
+With [`PerspectiveCamera`](Engine.md#perspective), they are square at the center. What stands looks taller at the top of
+the screen and shorter at the bottom, by up to `tan(FieldOfView / 2) * tan(Elevation)`, which is 10% with the initial
+angles. It also leans a little to the outside at the left and at the right, as walls do. Keep the same height everywhere:
+one that followed the screen would make a character grow while walking.
 
 ### Masks
 
@@ -423,6 +429,8 @@ frame.Fog = new Fog(new Vector3(0.35f, 0.42f, 0.5f), Density: 0.08f, Start: came
 - **With [`OrbitCamera`](Engine.md#camera)**, the target is always at `Distance`. A fog that starts there leaves the lower
   half of the ground clear, and goes with the camera: what is at the center of the screen always has the same amount.
   The top of the screen has more when the camera is zoomed out, because it shows what is farther.
+- **With [`PerspectiveCamera`](Engine.md#perspective)**, the zoom changes `Distance`. Set the fog in every frame, after
+  `Update`, for the center to have the same amount during the zoom too.
 - **What is transparent** has the fog of its own place, and keeps its opacity. What adds its color, such as a flame, only
   gets weaker.
 - **Turning off:** a density of 0 turns the fog off, and it gets there without a jump. The fog has no pass of its own.
@@ -455,8 +463,9 @@ frame.Air = new Air(Vector3.One, Density: 0.05f, Bottom: 0, Top: 4);
 
 - **Light:** the air receives the sun, with the shadows of the scene, the point lights up to their radius, and the average
   of the two ambient colors. A dark scene therefore has dark air, which only covers.
-- **Height:** only the part of the way from the camera that is inside the air counts. The distance of an orthographic
-  camera changes nothing, so the same place always looks the same.
+- **Height:** only the part of the way from the camera that is inside the air counts. With an orthographic camera, the
+  same place always looks the same. With a perspective, the top of the screen crosses more air than the bottom, so it is
+  covered more.
 - **Mist:** a low `Top` with a high `Density` covers the ground, and what is taller comes out of it.
 - **What is transparent** has the air of its own place, and keeps its opacity. What adds its color, such as a flame, only
   gets weaker, because the air in front of it is already in what is behind.
@@ -466,7 +475,9 @@ frame.Air = new Air(Vector3.One, Density: 0.05f, Bottom: 0, Top: 4);
   and then the air covers the fog of what is behind. Two that are strong cover twice.
 - **Moving:** the light is calculated in a grid of 96 rows from the bottom to the top of the screen, at any resolution, and
   48 parts from where the air starts to where it ends. With an orthographic camera, the grid stays where it is in the
-  world, so nothing shimmers when the camera moves.
+  world, so nothing shimmers when the camera moves. With a perspective it does not stay, and the light shimmers a little.
+  In the `air` scene of the [effects showcase](prototypes/effects/Home.md), with the initial angles, that is at most 2 of
+  the 255 levels of a color when the camera moves or zooms. A turn changes the light as much with both cameras.
 - **Turning off:** a density of 0 turns the air off, and so does a `Top` that is the same as `Bottom`. Both get there
   without a jump. The renderer then calculates nothing, and the scene uses the shaders that do not know the air.
 - **Memory:** the first frame that uses it creates a texture of 6.4 MiB in a window of 16:9, the same at any resolution, and
@@ -477,12 +488,11 @@ frame.Air = new Air(Vector3.One, Density: 0.05f, Bottom: 0, Top: 4);
 
 What it does not do:
 
-- The grid is coarser than the image. The shade of something thinner than one row, which is 14 cm with
-  [`OrbitCamera`](Engine.md#camera) at its initial height, is weak or is not seen, and the edges of the others are soft.
+- The grid is coarser than the image. The shade of something thinner than one row, which is 14 cm at the target with the
+  [cameras](Engine.md#camera) at their initial height, is weak or is not seen, and the edges of the others are soft.
 - Only the sun casts shadows, so the glow of a lamp goes through walls, as its light already does.
 - With a perspective, a view that is almost level crosses many meters of air, and each of the 48 parts is long. It has less
-  detail, there is nothing after the first 100 meters of air, and the grid does not stay in the world while the camera
-  moves.
+  detail, it shimmers more when the camera moves, and there is nothing after the first 100 meters of air.
 - The air is the same everywhere at each height. There are no clouds or patches, and it does not move.
 - The light goes straight to the camera. It does not spread from one part of the air to the others, and the air does not
   make the light weaker before it reaches the ground.
@@ -509,6 +519,9 @@ frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f)
   the same in any size. It never goes above 2%, which is 21 pixels at 1080p.
 - **With [`OrbitCamera`](Engine.md#camera)**, the target is always at `Distance`, and the blur goes with the camera, as the
   [fog](#fog) does. The sharp part is a band across the center of the screen.
+- **With [`PerspectiveCamera`](Engine.md#perspective)**, the zoom changes `Distance`. Set the depth of field in every
+  frame, after `Update`, or what the camera looks at leaves the focus. The band has the same meters, and more of them fit
+  in the top half of the screen than in the bottom one.
 - **What is transparent** has the blur of its own distance, at any opacity, and so has what is seen through it. Sharp
   glass over a blurred ground stays sharp, the ground stays blurred, and something closer that vanishes keeps its blur
   until the end. This is also true for what adds its color.
@@ -737,4 +750,7 @@ camera sees, so a scene can have any size and be anywhere, and a game sets nothi
 - Something outside the screen casts its shadow into it, however far it is.
 - The taller the scene, the larger the area and the softer the shadows, even when what is tall is not on the screen. A
   scene 30 meters tall has about 2 cm for each texel.
-- With a perspective, the area surrounds everything up to the far plane, so keep that plane as near as the scene allows.
+- With [`PerspectiveCamera`](Engine.md#perspective) at its initial height and angles, and the same scene, it is about 48
+  meters. The more level the camera, the larger the area and the softer the shadows. Moving the target up or down changes
+  the size of the area too, so the edges of still shadows can move a little.
+- With another perspective, the area can go up to the far plane, so keep that plane as near as the scene allows.
