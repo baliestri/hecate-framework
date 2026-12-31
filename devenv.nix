@@ -119,5 +119,6 @@ in
     "prototype:network" = task "Run the tour of the network showcase" "dotnet run --project src/prototype/Prototype.Network";
     "prototype:particles" = task "Open the particles showcase on Windows, from WSL" "./eng/run-showcase.sh particles";
     "prototype:scene" = task "Open the scene showcase on Windows, from WSL" "./eng/run-showcase.sh scene";
+    "prototype:watermill" = task "Open the watermill showcase on Windows, from WSL" "./eng/run-showcase.sh watermill";
   };
 }
