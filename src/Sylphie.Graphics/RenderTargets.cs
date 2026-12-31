@@ -77,16 +77,17 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
 
   private void Create(uint width, uint height) {
     Dispose();
-    _width = width;
-    _height = height;
+    var (halfWidth, halfHeight) = (Halve(width), Halve(height));
     Color = device.CreateTexture(width, height, GpuPipelines.COLOR_FORMAT, COLOR, GpuPipelines.SAMPLES);
     Depth = device.CreateTexture(width, height, GpuPipelines.DEPTH_FORMAT, DEPTH, GpuPipelines.SAMPLES);
     Resolved = device.CreateTexture(width, height, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
     SampledDepth = device.CreateTexture(width, height, GpuPipelines.DEPTH_FORMAT, DEPTH | SAMPLED);
     Occlusion = device.CreateTexture(width, height, GpuPipelines.OCCLUSION_FORMAT, COLOR | SAMPLED);
     OcclusionScratch = device.CreateTexture(width, height, GpuPipelines.OCCLUSION_FORMAT, COLOR | SAMPLED);
-    Bloom = device.CreateTexture(BloomWidth, BloomHeight, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
-    BloomScratch = device.CreateTexture(BloomWidth, BloomHeight, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
+    Bloom = device.CreateTexture(halfWidth, halfHeight, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
+    BloomScratch = device.CreateTexture(halfWidth, halfHeight, GpuPipelines.COLOR_FORMAT, COLOR | SAMPLED);
+    // Only now, so that an error on the way is tried again.
+    (_width, _height) = (width, height);
   }
 
   private void Release(SDL_GPUTexture* texture) {
