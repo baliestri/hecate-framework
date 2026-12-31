@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -24,8 +25,20 @@ public readonly record struct VillageOptions(int Width, int Height) {
   /// <summary>How many particles are born, as a percentage of what the effects say.</summary>
   public int Particles { get; private init; } = 100;
 
-  /// <summary>Whether the panel starts visible.</summary>
-  public bool ShowsPanel { get; private init; }
+  /// <summary>The effects of the image that start on.</summary>
+  public ImmutableArray<ImageEffect> Effects { get; private init; } = [.. Enum.GetValues<ImageEffect>()];
+
+  /// <summary>Strength of the glow, as a percentage of the one of the <see cref="Looks" />.</summary>
+  public int Bloom { get; private init; } = 100;
+
+  /// <summary>Density of the fog, as a percentage of the one of the <see cref="Looks" />.</summary>
+  public int Fog { get; private init; } = 100;
+
+  /// <summary>Size of the pixels of the village.</summary>
+  public PixelSize Pixels { get; private init; }
+
+  /// <summary>Page of the panel that starts visible, or null to hide the panel.</summary>
+  public PanelPage? Panel { get; private init; }
 
   /// <summary>Quarter turns that the camera starts with.</summary>
   public int Turns { get; private init; }
@@ -65,7 +78,11 @@ public readonly record struct VillageOptions(int Width, int Height) {
         "--camera" => options with { HasPerspective = ParseChoice(name, value, "orbit", "perspective") },
         "--rain" => options with { IsRaining = ParseChoice(name, value, "off", "on") },
         "--particles" => options with { Particles = ParseNumber(name, value, 0, 200) },
-        "--panel" => options with { ShowsPanel = ParseChoice(name, value, "off", "on") },
+        "--effects" => options with { Effects = ParseEffects(value) },
+        "--bloom" => options with { Bloom = ParseNumber(name, value, 0, 200) },
+        "--fog" => options with { Fog = ParseNumber(name, value, 0, 200) },
+        "--pixels" => options with { Pixels = ParsePixels(value) },
+        "--panel" => options with { Panel = ParsePanel(value) },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--zoom" => options with { Zoom = ParseNumber(name, value, -100) },
         "--place" => options with { Place = ParsePlace(value) },
@@ -86,6 +103,43 @@ public readonly record struct VillageOptions(int Width, int Height) {
 
     return options with { Width = ParseNumber("--size", parts[0], 1), Height = ParseNumber("--size", parts[1], 1) };
   }
+
+  private static ImmutableArray<ImageEffect> ParseEffects(string value) {
+    return value switch {
+      "all" => [.. Enum.GetValues<ImageEffect>()],
+      "none" => [],
+      var _ => [.. value.Split(',').Select(ParseEffect)]
+    };
+
+    static ImageEffect ParseEffect(string name) {
+      return name switch {
+        "occlusion" => ImageEffect.Occlusion,
+        "bloom" => ImageEffect.Bloom,
+        "fog" => ImageEffect.Fog,
+        "air" => ImageEffect.Air,
+        "focus" => ImageEffect.Focus,
+        "colors" => ImageEffect.Colors,
+        var _ => throw Invalid("--effects",
+          "all, none, or some of occlusion, bloom, fog, air, focus, and colors, with commas between them")
+      };
+    }
+  }
+
+  private static PanelPage? ParsePanel(string value)
+    => value switch {
+      "off" => null,
+      "scene" => PanelPage.Scene,
+      "effects" => PanelPage.Effects,
+      var _ => throw Invalid("--panel", "off, scene, or effects")
+    };
+
+  private static PixelSize ParsePixels(string value)
+    => value switch {
+      "window" => PixelSize.Window,
+      "half" => PixelSize.Half,
+      "large" => PixelSize.Large,
+      var _ => throw Invalid("--pixels", "window, half, or large")
+    };
 
   private static Vector2 ParsePlace(string value) {
     var place = ParsePoint("--place", value, "X,Z, in meters");

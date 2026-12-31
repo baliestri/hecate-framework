@@ -194,6 +194,30 @@ public sealed class VillageStageTests {
     Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
   }
 
+  /// <summary>The fog of the rain comes with its clouds, and the focus stays at the character.</summary>
+  [Fact]
+  public void TheEffectsOfTheImageFollowTheVillage() {
+    ICamera camera = new PerspectiveCamera();
+    var stage = Create(Vector2.Zero, 0);
+    Show(stage, camera);
+    var clear = _frame.Fog;
+    Assert.Equal(camera.Distance, _frame.DepthOfField.Distance, 0.001f);
+    stage.Effects.IsRaining = true;
+    Show(stage, camera);
+    Assert.InRange(_frame.Fog.Density / clear.Density, 1.001f, 1.2f);
+    camera.Zoom(5);
+    for (var frame = 0; frame < 240; frame++) {
+      camera.Update(1 / 60f);
+      Show(stage, camera);
+      Assert.Equal(camera.Distance, _frame.DepthOfField.Distance, 0.001f);
+    }
+
+    Assert.Equal(Looks.Get(false, 1).Fog.Density, _frame.Fog.Density, 0.001f);
+    stage.IsNight = true;
+    Show(stage, camera);
+    Assert.Equal(Looks.Get(true, 1).Fog.Color.X, _frame.Fog.Color.X, 0.001f);
+  }
+
   private PointLight GetLight(Vector2 place)
     => Assert.Single(_frame.Lights.ToArray(),
       light => Vector2.Distance(place, new Vector2(light.Position.X, light.Position.Z)) < 1);

@@ -40,7 +40,7 @@ try {
   var player = ShowcaseActions.CreatePlayer(new InputState());
   var fonts = ShowcaseTheme.CreateAtlas();
   var canvas = new Canvas(fonts);
-  var panel = new VillagePanel(fonts, player, choices, readings, window.GetLabel, options.ShowsPanel);
+  var panel = new VillagePanel(fonts, player, choices, readings, window.GetLabel, options.Panel);
   if (options.Capture is { } path) {
     camera.Update(60);
     choices.Apply(stage);
@@ -56,6 +56,11 @@ try {
     return 0;
   }
 
+  // With everything, so that no effect stops the village for a moment when it is turned on.
+  choices.Apply(stage);
+  frame.Projection = camera.GetProjection(window.PixelSize.X / window.PixelSize.Y);
+  stage.FillToPrepare(frame, camera);
+  renderer.Prepare(frame);
   Console.WriteLine("W, A, S, D: walk. Q, E: turn. Wheel: zoom. F1: panel. L: day or night. R: rain. " +
                     "Space: stop the time. Escape: close.");
   var previous = Stopwatch.GetTimestamp();

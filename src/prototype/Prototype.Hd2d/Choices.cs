@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Collections.Immutable;
 using Sylphie.Core;
 using Sylphie.Engine;
 using Sylphie.Input;
@@ -15,6 +16,10 @@ public sealed class Choices {
     IsNight = new Signal<bool>(options.IsNight);
     IsRaining = new Signal<bool>(options.IsRaining);
     Amount = new Signal<float>(options.Particles / 100f);
+    var chosen = options.Effects;
+    Effects = [.. Enum.GetValues<ImageEffect>().Select(effect => new Signal<bool>(chosen.Contains(effect)))];
+    (Bloom, Fog) = (new Signal<float>(options.Bloom / 100f), new Signal<float>(options.Fog / 100f));
+    Pixels = new Signal<PixelSize>(options.Pixels);
   }
 
   /// <summary>Whether it is night.</summary>
@@ -25,6 +30,18 @@ public sealed class Choices {
 
   /// <summary>How many particles are born, as in <see cref="VillageEffects.Amount" />.</summary>
   public Signal<float> Amount { get; }
+
+  /// <summary>Whether each effect of the image is on, in the order of <see cref="ImageEffect" />.</summary>
+  public ImmutableArray<Signal<bool>> Effects { get; }
+
+  /// <summary>Strength of the glow, as in <see cref="ImageMix.Bloom" />.</summary>
+  public Signal<float> Bloom { get; }
+
+  /// <summary>Density of the fog, as in <see cref="ImageMix.Fog" />.</summary>
+  public Signal<float> Fog { get; }
+
+  /// <summary>Size of the pixels of the village.</summary>
+  public Signal<PixelSize> Pixels { get; }
 
   /// <summary>Whether the time of the village is stopped. The camera does not follow it.</summary>
   public Signal<bool> IsStopped { get; } = new(false);
@@ -51,5 +68,8 @@ public sealed class Choices {
   public void Apply(VillageStage stage) {
     ArgumentNullException.ThrowIfNull(stage);
     (stage.IsNight, stage.Effects.IsRaining, stage.Effects.Amount) = (IsNight.Value, IsRaining.Value, Amount.Value);
+    for (var index = 0; index < Effects.Length; index++) stage.Image.Set((ImageEffect)index, Effects[index].Value);
+
+    (stage.Image.Bloom, stage.Image.Fog, stage.Image.Pixels) = (Bloom.Value, Fog.Value, Pixels.Value);
   }
 }

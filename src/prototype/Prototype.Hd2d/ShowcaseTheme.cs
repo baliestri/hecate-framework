@@ -37,6 +37,19 @@ public static class ShowcaseTheme {
     Pressed = new StyleVariation { Background = Fill.Color(0xD29A3C, 8), TextColor = 0x20242F }
   };
 
+  /// <summary>Area with the pages.</summary>
+  public static Style Pages { get; } = new() { Background = Fill.Color(0x0C0F16, 10), Padding = 4 };
+
+  /// <summary>Button of a page, which looks like a part of the panel, and not like an answer.</summary>
+  public static Style Page { get; } = new() {
+    Background = Fill.Color(0x0C0F16, 7), Padding = new Padding(12, 7), TextColor = 0x9AA3B8,
+    Motion = Motion.Smooth(0.1f),
+    Selected = new StyleVariation { Background = Fill.Color(0x2A3145, 7), TextColor = 0xF2F4F8 },
+    Hovered = new StyleVariation { Background = Fill.Color(0x38415A, 7) },
+    Focused = new StyleVariation { Outline = new Outline(0xF0C460, 3) },
+    Pressed = new StyleVariation { Background = Fill.Color(0xD29A3C, 7), TextColor = 0x20242F }
+  };
+
   /// <summary>Value that slides.</summary>
   public static SliderStyle Slider { get; } = new() {
     Track = new Style { Background = Fill.Color(0x0C0F16, 4) },

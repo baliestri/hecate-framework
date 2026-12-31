@@ -21,7 +21,7 @@ internal sealed class TestPlayer {
     Walker = new Walker(options.Place, 0);
     Stage = new VillageStage([.. Enum.GetValues<Model>().Select(model => new MeshId((int)model))], [],
       [.. Pictures.Files.Select((_, index) => new ImageId(index))], Walker);
-    Panel = new VillagePanel(_fonts, _input, Choices, new Readings(), (_, _) => "F1", options.ShowsPanel) {
+    Panel = new VillagePanel(_fonts, _input, Choices, new Readings(), (_, _) => "F1", options.Panel) {
       IsAnimated = false
     };
     Run();

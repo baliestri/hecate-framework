@@ -59,6 +59,9 @@ public sealed class VillageStage {
   /// <summary>The fire, the rain, and the altar.</summary>
   public VillageEffects Effects { get; } = new();
 
+  /// <summary>The effects of the image.</summary>
+  public ImageMix Image { get; } = new();
+
   /// <summary>Point that the camera must look at to see the character.</summary>
   public Vector3 Target => _walker.Feet + new Vector3(0, EYES, 0);
 
@@ -100,6 +103,13 @@ public sealed class VillageStage {
 
     AddFlame(frame, camera);
     Effects.Fill(frame, _images[Pictures.EFFECTS]);
+    Image.Fill(frame, Looks.Get(IsNight, _rain), camera.Distance);
+  }
+
+  /// <summary>Gives a frame what the renderer can prepare before any effect of the image is turned on.</summary>
+  public void FillToPrepare(RenderFrame frame, ICamera camera) {
+    ArgumentNullException.ThrowIfNull(camera);
+    Image.FillToPrepare(frame, Looks.Get(IsNight, _rain), camera.Distance);
   }
 
   private float GetClouds()

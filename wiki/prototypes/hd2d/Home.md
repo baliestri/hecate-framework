@@ -10,7 +10,10 @@ and shadows. It is where the capabilities of the other showcases meet.
 | `--light`          | Starts by `day` or by `night`                                         |
 | `--rain`           | Starts with the rain `on` or `off`                                    |
 | `--particles`      | How many particles are born, from 0 to 200, where 100 is normal       |
-| `--panel`          | Starts with the panel `on` or `off`                                   |
+| `--effects`        | Effects of the image that start on: `all`, `none`, or a list          |
+| `--bloom`, `--fog` | Strength of the glow and of the fog, from 0 to 200                    |
+| `--pixels`         | Size of the pixels of the village: `window`, `half`, or `large`       |
+| `--panel`          | Starts with a page of the panel, `scene` or `effects`, or `off`       |
 | `--camera`         | Sees the village with `orbit` or with `perspective`                   |
 | `--turns`          | Starts with this many quarter turns of the camera                     |
 | `--zoom`           | Starts closer by this many meters, or farther when it is negative     |
@@ -26,8 +29,11 @@ starts and stops the rain, `Space` stops the time, `F1` shows the panel, and `Es
 
 With a controller, the left stick walks, the shoulders turn, the right stick zooms, and Start shows the panel.
 
+The list of `--effects` has commas between `occlusion`, `bloom`, `fog`, `air`, `focus`, and `colors`. With `none`, the
+village is seen as its drawings are.
+
 Two captures with the same options show the same particles at the same places. A few pixels can differ by one level of a
-color, because of the renderer: five captures of a night with rain differed in one pixel at most. A larger difference, or
+color, because of the renderer: five captures of a night with rain differed in eight pixels at most. A larger difference, or
 one in more than a few pixels, is a change.
 
 ## The drawings
@@ -52,7 +58,35 @@ they stay, so that none hides who walks next to the fence.
 
 `L` changes the sun, the lamps, the glass, and what shines on the altar.
 
-## The effects
+## The effects of the image
+
+`Looks` has the values of the [effects](../../Graphics.md#effects-of-the-image) by day and by night, with a clear sky
+and with rain, and `ImageMix` says which ones are on. The rain goes from one look to the other together with the light.
+
+- **Occlusion:** a little of shade where things touch, which keeps the drawings on the ground.
+- **Bloom:** by night it is for the lamps, the fire, and the crystal. By day it is weaker, or the grass in the sun would
+  shine too.
+- **Fog:** it starts some meters after the character, so what is close keeps its colors. The rain brings it closer.
+- **Light in the air:** a warm haze near the ground, which is stronger around the lamps by night.
+- **Depth of field:** five meters before and after the character stay sharp, and the rest blurs little by little. This
+  is why the altar is sharp from the fire and not from the crossing.
+- **Colors:** warm by day, cold by night and with rain, with a little more of contrast.
+
+The fog and the focus are measured from the character, and follow the `Distance` of the camera in every frame, because
+the zoom of the one with perspective changes it.
+
+The program [prepares](../../Graphics.md#preparing-the-effects) all of them when it opens, also the ones that are off,
+so turning one on creates no texture. Another size of the window or of the pixels still does.
+
+**Large pixels** are three pixels wide in a window that is 1080 pixels tall. They do not follow the ones of the
+drawings, so the stones and the grass shimmer while the camera moves: in a walk, about seven times more pixels change
+between two frames than in the size of the window. Half of the size does not shimmer. It is here to compare, and the
+village starts with the size of the window.
+
+A house that vanishes keeps the [blur](../../Graphics.md#depth-of-field) of its own distance, and so does what is seen
+through it. Where a blurred house vanishes in front of something sharp, its edges can look a little different.
+
+## The particles
 
 `Effects` has what the particles are like, and `VillageEffects` has the emitters. Every particle is a part of one
 drawing, `Assets/Effects/effects.aseprite`, with 20 pixels in a meter like everything else. No particle grows or turns,
@@ -79,8 +113,10 @@ the house vanishes.
 
 ## The panel
 
-`F1` or Start shows it, with the light, the rain, the number of particles, and what a frame costs. Another number of
-particles creates every emitter again, and the new ones live their last seconds first, so the fire never starts empty.
+`F1` or Start shows it. It has two pages, `Scene`, with the light, the rain, and the number of particles, and `Effects`,
+with the effects of the image. What a frame costs stays under both, to see what an effect takes when it is turned off.
+Another number of particles creates every emitter again, and the new ones live their last seconds first, so the fire
+never starts empty.
 
 While it is visible, it has the arrows, `Enter`, and the left stick, and the character stands still for who uses a
 controller. `W`, `A`, `S`, and `D` still walk. The [stack of action maps](../../Input.md#maps) does this: the map of
