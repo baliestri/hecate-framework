@@ -9,6 +9,8 @@ internal sealed class ManualTime : TimeProvider {
   private readonly List<ManualTimer> _timers = [];
   private TimeSpan _now;
 
+  public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
   /// <summary>Counts the timers that would fire after exactly this time.</summary>
   public int CountDueIn(TimeSpan time) {
     lock (_lock) { return _timers.Count(timer => timer.Due == _now + time); }
@@ -24,6 +26,10 @@ internal sealed class ManualTime : TimeProvider {
     }
 
     foreach (var timer in due) timer.Fire();
+  }
+
+  public override long GetTimestamp() {
+    lock (_lock) { return _now.Ticks; }
   }
 
   public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) {

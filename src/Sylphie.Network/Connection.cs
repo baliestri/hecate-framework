@@ -2,7 +2,6 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Buffers.Binary;
-using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Threading.Channels;
 
@@ -18,7 +17,7 @@ public sealed class Connection {
   private readonly NetworkOptions _options;
   private readonly Channel<byte[]> _outgoing;
   private readonly WebSocket _socket;
-  private readonly long _start = Stopwatch.GetTimestamp();
+  private readonly long _start;
   private volatile bool _isFinishing;
   private long _latency = -1;
   private int _reason;
@@ -29,6 +28,7 @@ public sealed class Connection {
     _catalog = catalog;
     _options = options;
     _isClient = isClient;
+    _start = options.Time.GetTimestamp();
     _outgoing = Channel.CreateBounded<byte[]>(options.OutgoingLimit);
   }
 
@@ -109,7 +109,7 @@ public sealed class Connection {
   private void Ping() {
     var frame = new byte[PING_SIZE];
     frame[0] = MessageCatalog.PING;
-    BinaryPrimitives.WriteInt64LittleEndian(frame.AsSpan(1), Stopwatch.GetTimestamp());
+    BinaryPrimitives.WriteInt64LittleEndian(frame.AsSpan(1), _options.Time.GetTimestamp());
     Enqueue(frame);
   }
 
@@ -124,11 +124,11 @@ public sealed class Connection {
       return;
     }
 
-    var (sent, now) = (BinaryPrimitives.ReadInt64LittleEndian(frame[1..]), Stopwatch.GetTimestamp());
+    var (sent, now) = (BinaryPrimitives.ReadInt64LittleEndian(frame[1..]), _options.Time.GetTimestamp());
     if (sent < _start ||
         sent > now) { throw new ProtocolException("The answer is to a ping that was never sent."); }
 
-    Volatile.Write(ref _latency, Stopwatch.GetElapsedTime(sent, now).Ticks);
+    Volatile.Write(ref _latency, _options.Time.GetElapsedTime(sent, now).Ticks);
   }
 
   private async Task<DisconnectReason> ReceiveAsync(ChannelWriter<NetworkEvent> events, CancellationToken stop) {

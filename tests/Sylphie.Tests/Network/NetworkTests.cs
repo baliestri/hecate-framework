@@ -161,13 +161,18 @@ public sealed class NetworkTests {
 
   [Fact]
   public async Task AClientGivesUpOnAServerThatDoesNotAnswer() {
+    var time = new ManualTime();
+    var options = _options with { RetryDelay = TimeSpan.Zero, Time = time };
     using var mute = new TcpListener(_anyPort);
     mute.Start();
-    using var client = new NetworkClient(new Uri($"ws://{mute.LocalEndpoint}"), _catalog,
-      _options with { ConnectTimeout = TimeSpan.FromMilliseconds(100) });
+    using var client = new NetworkClient(new Uri($"ws://{mute.LocalEndpoint}"), _catalog, options);
     using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
     limit.CancelAfter(TimeSpan.FromSeconds(10));
     using var first = await mute.AcceptSocketAsync(limit.Token);
+    // Without a request, the connection would not end with the attempt, and the next one would use it.
+    Assert.NotEqual(0, await first.ReceiveAsync(new byte[4096], limit.Token));
+    Assert.Equal(1, time.CountDueIn(options.ConnectTimeout));
+    time.Advance(options.ConnectTimeout);
     using var second = await mute.AcceptSocketAsync(limit.Token);
     Assert.False(client.TryRead(out var _));
   }
