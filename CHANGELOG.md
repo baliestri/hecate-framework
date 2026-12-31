@@ -1,5 +1,97 @@
 # Sylphie Framework Changelog
 
+## [2026.12.1](https://github.com/baliestri/sylphie-framework/compare/v2026.12.0..v2026.12.1) - 2026-12-31
+
+### ⛰️  Features
+
+- *(animation)* Play the frames of an image - ([12fc2c0](https://github.com/baliestri/sylphie-framework/commit/12fc2c0c7f40fde57b2d76c9d2d3d49ff6fa5206))
+- *(assets)* Read the textures of models - ([fcd9683](https://github.com/baliestri/sylphie-framework/commit/fcd9683e8ae7d11dd9ff63e38524d5438c7dd0aa))
+- *(assets)* Load color tables from cube files - ([e2c4c5d](https://github.com/baliestri/sylphie-framework/commit/e2c4c5dc687231c054d3d4d6e95de4dccd2da706))
+- *(effects)* Show the effects with both cameras - ([9e46521](https://github.com/baliestri/sylphie-framework/commit/9e4652181ac13023564d9c699b78682cf5d986ce))
+- *(effects)* Prepare the effects when the showcase opens - ([e8f1c91](https://github.com/baliestri/sylphie-framework/commit/e8f1c910fb8b3d910d5873e090695d9f7fc23004))
+- *(effects)* Showcase depth of field blur shapes - ([70f17c6](https://github.com/baliestri/sylphie-framework/commit/70f17c6a4da975f27aa37565ac61947d27f60f27))
+- *(effects)* Show color tables - ([2c7c9fb](https://github.com/baliestri/sylphie-framework/commit/2c7c9fb5912971e32b55140e19fd80e7932e1bf4))
+- *(effects)* Show transparent things over a blurred ground - ([c06b83c](https://github.com/baliestri/sylphie-framework/commit/c06b83cc29b7865a64df864ce77b872e3cf4eef3))
+- *(effects)* Show light in the air in a scene - ([1f61b62](https://github.com/baliestri/sylphie-framework/commit/1f61b62241f17767436f97b162733c24b0606006))
+- *(effects)* Show the scene at other resolutions - ([6f48432](https://github.com/baliestri/sylphie-framework/commit/6f484327e802c4067a6c36de78ef4ad6e115a1fe))
+- *(effects)* Show depth of field and color grading - ([fe3f1a0](https://github.com/baliestri/sylphie-framework/commit/fe3f1a08a3138e24e0a6ae5191f829a80bf3efbf))
+- *(effects)* Show the effects of the image in a showcase - ([ea6ca94](https://github.com/baliestri/sylphie-framework/commit/ea6ca948629e86301ec08f4577ed465626edc942))
+- *(eng)* Measure the HD-2D village - ([a6129a0](https://github.com/baliestri/sylphie-framework/commit/a6129a051314637e0e3bf4a734474e24be146422))
+- *(eng)* Measure the showcases with one command - ([b043cae](https://github.com/baliestri/sylphie-framework/commit/b043cae4c25a25f539e2ba87f2eedb3e91673c5c))
+- *(engine)* Add a camera with perspective - ([c4ca82f](https://github.com/baliestri/sylphie-framework/commit/c4ca82fe1cb4aae1923e4406a58f0a9705979bc2))
+- *(graphics)* Draw textures on meshes - ([512bdea](https://github.com/baliestri/sylphie-framework/commit/512bdeaf249abeb8254a3a4045764a192f1ec9a1))
+- *(graphics)* Prepare effects before they are used - ([dd94b13](https://github.com/baliestri/sylphie-framework/commit/dd94b1316dd0086269884d6e92bc60d7b55dfd48))
+- *(graphics)* Support polygonal depth of field blur - ([701282a](https://github.com/baliestri/sylphie-framework/commit/701282ac8ad3261f4ed711aca765f7e6bb3fb6d1))
+- *(graphics)* Change the colors of the scene with a table - ([954bc5c](https://github.com/baliestri/sylphie-framework/commit/954bc5c81fdacb228c51821b8f1737ff88a45892))
+- *(graphics)* Blur what is transparent by its own distance - ([67f341e](https://github.com/baliestri/sylphie-framework/commit/67f341ec8f9659547bacf146578f9fd4a58ac2b1))
+- *(graphics)* Release unused optional textures - ([47131ac](https://github.com/baliestri/sylphie-framework/commit/47131ac32c4310dc7eb3d6bf1573ac717469d6d7))
+- *(graphics)* Show light in the air - ([371bb9e](https://github.com/baliestri/sylphie-framework/commit/371bb9eff1f9fad5b0092599b87be82468aa1f27))
+- *(graphics)* Draw the scene at a chosen resolution - ([3248a0f](https://github.com/baliestri/sylphie-framework/commit/3248a0fa98f79f2b93595d462c68f460eace02a0))
+- *(graphics)* Blur what is out of focus - ([010e974](https://github.com/baliestri/sylphie-framework/commit/010e97472bdfa03a68ad8c682f6d070d50d567ef))
+- *(graphics)* Grade the colors of the scene - ([b734e24](https://github.com/baliestri/sylphie-framework/commit/b734e24e53b99d58d322bec7939243135410e280))
+- *(graphics)* Cover what is far with fog - ([31c1e47](https://github.com/baliestri/sylphie-framework/commit/31c1e47955aef0c49795a8d2bd530760fdad2066))
+- *(graphics)* Configure ambient occlusion and bloom - ([7c169a2](https://github.com/baliestri/sylphie-framework/commit/7c169a2f8ef3a74adcbf9f1defd30f0df0622b66))
+- *(graphics)* Light images and cast their shadows - ([8b521a4](https://github.com/baliestri/sylphie-framework/commit/8b521a4b4f5a34a1941bb9cb3290c4d8268dab9c))
+- *(graphics)* Stand images in the scene - ([1f0dea1](https://github.com/baliestri/sylphie-framework/commit/1f0dea1771e402abda42bd111eb7babb90d5a67d))
+- *(hd2d)* Add the camera with perspective and a benchmark - ([64460b8](https://github.com/baliestri/sylphie-framework/commit/64460b8dc8884baf9d018b5daa5740f1cf269f2c))
+- *(hd2d)* Add the effects of the image and pages to the panel - ([5264e2e](https://github.com/baliestri/sylphie-framework/commit/5264e2eec0c1adbddea3a542563c9f27e1f3c45e))
+- *(hd2d)* Vary the puffs of the smoke - ([7f0153d](https://github.com/baliestri/sylphie-framework/commit/7f0153db22ef61ffd765b118fac2f9e48a7d794e))
+- *(hd2d)* Add the fire, the rain, the altar, and a panel - ([7cbda4f](https://github.com/baliestri/sylphie-framework/commit/7cbda4fc6dbca74a6a01275a21794d79c9260571))
+- *(hd2d)* Add a village where a character in pixel art walks - ([d7ae4a7](https://github.com/baliestri/sylphie-framework/commit/d7ae4a7e6309ef6138ada514a23458132cdc0e05))
+- *(images)* Show the images with both cameras - ([a4b6afb](https://github.com/baliestri/sylphie-framework/commit/a4b6afb38d04553b2ad1fa63b63d825bc8821b31))
+- *(images)* Show textured models - ([ca94b84](https://github.com/baliestri/sylphie-framework/commit/ca94b849a6d9541c030273d6b22c5eb102ec3984))
+- *(images)* Show them in a showcase - ([6ab94aa](https://github.com/baliestri/sylphie-framework/commit/6ab94aaf1ccae98610a5269bd954981629b34e7d))
+- *(scene)* Show the scene with both cameras - ([e18d0cb](https://github.com/baliestri/sylphie-framework/commit/e18d0cbb228beb347a9792bc9d4ded49c1f81710))
+- *(site)* Add the documentation site - ([d7697cd](https://github.com/baliestri/sylphie-framework/commit/d7697cd6735dad6c5cb8f136a6476cef511604c1))
+
+### 🐛 Bug Fixes
+
+- *(ci)* Check the format of C# files only - ([39d6022](https://github.com/baliestri/sylphie-framework/commit/39d60224a72ebc381a13213bec33752750942b28))
+- *(devenv)* Check new files that were not added to git - ([d791251](https://github.com/baliestri/sylphie-framework/commit/d7912517dd86c9fd37a04357f892d974148ba2b9))
+- *(effects)* Keep the trees away from the walls - ([2fd2394](https://github.com/baliestri/sylphie-framework/commit/2fd23948827e6ed7659bd1ff085420f195c63cb2))
+- *(graphics)* Recover from a failure to create the scene textures - ([d77a608](https://github.com/baliestri/sylphie-framework/commit/d77a6087eaca0456b08e9fef2aa8393e83f05506))
+- *(images)* Lower the light of the campfire - ([9e6145a](https://github.com/baliestri/sylphie-framework/commit/9e6145a1e20c1454a3edd37233c987f4d7cd0a71))
+
+### 🚜 Refactor
+
+- *(network)* Measure every limit with the same clock - ([4f338a9](https://github.com/baliestri/sylphie-framework/commit/4f338a95833370f14101f9d7b40a7d0e024cdbaa))
+
+### 📚 Documentation
+
+- *(wiki)* List the effects of the image of the HD-2D showcase - ([07bd324](https://github.com/baliestri/sylphie-framework/commit/07bd324fb9e0cf852736fb05fb73a01fce8b7d7e))
+- *(wiki)* List the effects of the HD-2D showcase - ([cb7dc0f](https://github.com/baliestri/sylphie-framework/commit/cb7dc0f0b92ab836f4aa26812bf2bdcd62efc5b4))
+- *(wiki)* List the HD-2D showcase - ([dee574a](https://github.com/baliestri/sylphie-framework/commit/dee574a76032e2d390a836bb7765d9a8880726bb))
+- *(wiki)* Measure every time again on a free machine - ([e826b0f](https://github.com/baliestri/sylphie-framework/commit/e826b0fd909ee2af898ae56ca960bd93c7eb14d0))
+- *(wiki)* Describe effects and images with a perspective - ([a1ba53a](https://github.com/baliestri/sylphie-framework/commit/a1ba53a8b7bed5d035d4013c46a4b99b710c64f2))
+- *(wiki)* Correct the links to the models of the scene showcase - ([58ec769](https://github.com/baliestri/sylphie-framework/commit/58ec769cf25d081dd5a2b3526cd1c8e5b38f17b4))
+- *(wiki)* State the limits of lamps and of masks that vanish - ([293be60](https://github.com/baliestri/sylphie-framework/commit/293be60266c23be50a5a69816e02f84a9337f241))
+- Say that the HD-2D showcase joins several capabilities - ([989b574](https://github.com/baliestri/sylphie-framework/commit/989b5742657a3a4ccdef754e8254c97f18f8dc11))
+
+### ⚡ Performance
+
+- *(graphics)* Reuse bloom textures for depth of field - ([5c044cb](https://github.com/baliestri/sylphie-framework/commit/5c044cb50b14ca35a3b4724c24a86941f5d1de11))
+
+### 🎨 Styling
+
+- *(effects)* Order the fields as the cleanup does - ([95c70f1](https://github.com/baliestri/sylphie-framework/commit/95c70f1db4c3b76d891c519d58727c8de19621c8))
+- *(wiki)* Format effects prototype markdown - ([fb751fa](https://github.com/baliestri/sylphie-framework/commit/fb751fa5974e5ad4accbb5379a7caaebc722070d))
+
+### 🧪 Testing
+
+- *(graphics)* Ignore a single allocation of the runtime - ([4b9b22a](https://github.com/baliestri/sylphie-framework/commit/4b9b22a74818bc7f45a0ffb7b1f4b4d892958fdd))
+- *(network)* Check the idle deadline with a manual clock - ([a58e5fe](https://github.com/baliestri/sylphie-framework/commit/a58e5fe32f7c71e44540e6ab4fe2f7090972b5bd))
+- Take the least of several rounds in the memory tests - ([7d4de93](https://github.com/baliestri/sylphie-framework/commit/7d4de935b818a6af3f467cf8fffc464d18aae11b))
+- Measure garbage with a helper of every module - ([0250392](https://github.com/baliestri/sylphie-framework/commit/02503926aaa8bb7ed57345800053cfc1cc231c15))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(hd2d)* Publish the HD-2D showcase - ([7bb379f](https://github.com/baliestri/sylphie-framework/commit/7bb379f1a98a8bbba8dc4ad0162dd8d61032fbad))
+- *(release)* Back-merge v2026.12.0 into develop - ([9e0cef1](https://github.com/baliestri/sylphie-framework/commit/9e0cef1bb466bc1995850fa7c5707109281c74b3))
+- *(site)* Check and publish the site - ([121719a](https://github.com/baliestri/sylphie-framework/commit/121719a42d8bc72dc14097101657aeb29bfe9fce))
+- Inspect pull requests without solution-wide analysis - ([e47bb12](https://github.com/baliestri/sylphie-framework/commit/e47bb12d1aa80e32e0856c9ab7fe88aca74425b6))
+- Run only what the changed files need - ([7122a54](https://github.com/baliestri/sylphie-framework/commit/7122a547adf04f64a5571a8710843bdad0fd844d))
+- Inspect only the changed files in pull requests - ([7658be3](https://github.com/baliestri/sylphie-framework/commit/7658be33bed8e44f824c32a52eb24b86d19a15b3))
+
 ## [2026.12.0] - 2026-12-29
 
 ### ⛰️  Features
@@ -165,6 +257,7 @@
 
 - *(license)* Release under the zlib/libpng license - ([65ac683](https://github.com/baliestri/sylphie-framework/commit/65ac683a7a3554ac61b26fdcc42d112d47535491))
 - *(license)* Make the project proprietary - ([6bdecd0](https://github.com/baliestri/sylphie-framework/commit/6bdecd0ceb71a61f1167b525020245f72652a8a7))
+- *(release)* Merge branch 'release/v2026.12.0' into main - ([f2b8167](https://github.com/baliestri/sylphie-framework/commit/f2b81673a91776e663c120100e8523739c82f3bd))
 - *(release)* Publish CalVer pre-releases with their changelog - ([ed941c6](https://github.com/baliestri/sylphie-framework/commit/ed941c6b713c1f699bb2017346a28efaf104ec46))
 - Install the devenv of devenv.lock - ([54e7fcd](https://github.com/baliestri/sylphie-framework/commit/54e7fcd2050b669d9412c110b86245d4ca2a0e91))
 - Check pull requests on Linux and Windows - ([becba7e](https://github.com/baliestri/sylphie-framework/commit/becba7e3bb27e1153e913dbe280f59c6df4912b6))
@@ -179,4 +272,5 @@
 
 ## New Contributors ❤️
 
+* @github-actions[bot] made their first contribution
 * @baliestri made their first contribution in [#24](https://github.com/baliestri/sylphie-framework/pull/24)
