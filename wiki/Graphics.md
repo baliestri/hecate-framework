@@ -104,12 +104,13 @@ var meshes = upload.Complete(); // In the same order.
 - `Complete` gives the meshes to the renderer. From then on, the game is who removes them.
 - Disposing of an upload before `Complete` releases what it sent.
 
-On an RTX 3060, sending a mesh with 1 million vertices takes 0.6 ms in most frames, and 3 ms in the one that creates its
-buffer. A thousand small meshes take 250 calls of up to 3 ms.
+[Measured](#how-the-times-were-measured) on an RTX 3060, a mesh with 1 million vertices takes 18 calls: 0.5 ms in most
+of them, and 2.8 ms in the one that creates its buffer. A thousand small meshes take 250 calls of 2 ms, and of up to
+3.3 ms.
 
 The first upload of a program takes longer, because .NET prepares code when it runs for the first time. In the
-[scene showcase](prototypes/scene/Home.md), the first scene has a frame of about 50 ms, and most of the others stay
-below 4 ms.
+[scene showcase](prototypes/scene/Home.md), the longest frame while the first scene loads takes about 56 ms. In
+the ones after it, that is 3.4 ms, and 4.9 ms at most in 200 loads.
 
 ## Frames
 
@@ -191,8 +192,8 @@ The final color is multiplied by the opacity once, in linear space, at the end o
 and tone mapping.
 
 Each transparent instance is drawn by itself, twice, while the opaque ones are drawn together for each mesh. With 2000
-instances on an RTX 3060, at 1920 × 1080, a frame takes 0.5 ms of the CPU when all of them are opaque, 1.4 ms with 10%
-transparent, and 3 ms when all of them are.
+instances of one mesh on a Ryzen 5 5600G, preparing a frame [takes](#how-the-times-were-measured) 0.1 ms of the CPU when
+all of them are opaque, 0.3 ms with 10% transparent, and 1.9 ms when all of them are.
 
 ## Billboards
 
@@ -409,6 +410,18 @@ the player may never see, because the memory is taken in any case.
 Preparing only creates textures. What the graphics driver leaves for the first draw still happens then, and the air can
 still get copies of its texture in its first frames, one for each frame that the GPU has not finished.
 
+This is the time of the CPU to prepare the first and the second frame that have depth of field on something transparent,
+[measured](#how-the-times-were-measured) on a Ryzen 5 5600G with an RTX 3060:
+
+| Frame                  | 1920 × 1080 | 3840 × 2160 |
+| ---------------------- | ----------- | ----------- |
+| First                  | 8.2 ms      | 19.7 ms     |
+| First, after `Prepare` | 0.6 ms      | 0.6 ms      |
+| Second                 | 0.3 ms      | 0.3 ms      |
+
+Of what is left in the first one, a part is not of the effect: the first frame of another scene without any effect takes
+0.4 ms, and the second one 0.2 to 0.3 ms.
+
 ### Fog
 
 Fog covers with a color what is far from the camera. It is off in a new frame, and has no defaults, because its color
@@ -532,12 +545,13 @@ frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f)
 - **Turning off:** a strength of 0 turns it off. It then draws nothing, and the scene uses the shaders that do not know
   it.
 - **Memory:** the first frame that uses it creates textures of 44 MiB at 1920 × 1080 and of 174 MiB at 3840 × 2160, which
-  took 5 and 9 ms of the CPU. They stay when the effect is turned off, for it to be turned on again at once, and are
+  takes 4 and 9 ms of the CPU. They stay when the effect is turned off, for it to be turned on again at once, and are
   released when the size changes while it is off. The size is the one of the [scene](#resolution-of-the-scene), so half of
   it takes a quarter of the memory. The effect also uses the textures of the bloom, which always exist.
 - **With something transparent** in the frame, it creates 63 MiB more at 1920 × 1080 and 253 MiB more at 3840 × 2160, and
-  the frame that does it takes about twice the time of the CPU. The GPU then takes from 0.3 to 0.6 ms more at
-  1920 × 1080, and from 1.5 to 2.3 ms more at 3840 × 2160, on a GeForce RTX 3060. A scene without anything transparent
+  creating all of them takes 8 and 20 ms of the CPU. The GPU then takes from 0.4 to 0.6 ms more in each frame at
+  1920 × 1080, or at 3840 × 2160 with the scene at half, and from 1.3 to 2.3 ms more at 3840 × 2160, on a GeForce
+  RTX 3060. These times were [measured](#how-the-times-were-measured). A scene without anything transparent
   pays nothing of it, and [`ReleaseUnusedTextures`](#rendering) also releases these textures alone.
 
 The image has two layers, each one with one color and one blur in each pixel: what is opaque, and all that is transparent.
@@ -754,3 +768,17 @@ camera sees, so a scene can have any size and be anywhere, and a game sets nothi
   meters. The more level the camera, the larger the area and the softer the shadows. Moving the target up or down changes
   the size of the area too, so the edges of still shadows can move a little.
 - With another perspective, the area can go up to the far plane, so keep that plane as near as the scene allows.
+
+## How the times were measured
+
+Every time in this wiki that names a Ryzen 5 5600G or a GeForce RTX 3060 was measured on the same computer on
+2026-12-31, with nothing else running, on Windows 11 with version 621.47 of the NVIDIA driver and VSync off. Other
+computers have other times, but what costs more than something else usually still does.
+
+- Each one is the median of at least three rounds, one after the other. Two runs of the same program were almost always
+  less than 1% apart in the times of the GPU and between frames, and less than 0.1 ms apart in the ones of the CPU.
+- The load of the CPU and of the GPU was checked around each group of measures, and none was disturbed.
+- The tables of the showcases have the time between frames, from their `--benchmark`. `eng/measure.py` measures them
+  again and writes them with the smallest and the largest round. It runs from WSL, with an NVIDIA GPU.
+- The times of the GPU alone, and of the first frames, came from test builds, because the renderer does not measure
+  them.

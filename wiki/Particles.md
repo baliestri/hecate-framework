@@ -135,5 +135,6 @@ age are integrated exactly.
 
 - Particles are images that face the camera, and do not touch anything. They go through the ground and the walls.
 - Where one crosses a surface, the line can be seen. Small or soft particles hide it.
-- The CPU does the work. With 10 000 particles on a Ryzen 5 5600G and an RTX 3060, `Update` takes 0.2 ms, the extraction
-  less than 0.1 ms, and drawing them 0.8 ms of the CPU, most of it to put them in order.
+- The CPU does the work. With 10 000 particles on a Ryzen 5 5600G, `Update`
+  [takes](Graphics.md#how-the-times-were-measured) 0.2 ms, the extraction less than 0.1 ms, and drawing them 0.9 ms of
+  the CPU, most of it to put them in order.

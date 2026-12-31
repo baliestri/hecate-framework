@@ -124,7 +124,16 @@ keep part of what they used.
 
 `--benchmark` waits for the scene, turns VSync off, ignores the first 2 seconds, and then measures, with a pointer that
 goes around in circles by itself. The terminal shows the number of frames and the percentiles 50, 95, and 99 of the time
-between them.
+between them. On a GeForce RTX 3060, with the first scene, the 50th percentile
+[was](../../Graphics.md#how-the-times-were-measured):
+
+| Camera        | 1920 × 1080 | 3840 × 2160 |
+| ------------- | ----------- | ----------- |
+| `orbit`       | 1.45 ms     | 5.96 ms     |
+| `perspective` | 1.38 ms     | 4.80 ms     |
+
+The two do not show the same part of the scene, so the difference is not the cost of the camera, which the
+[effects showcase](../effects/Home.md#color-tables-shapes-and-cameras) compares.
 
 ### Capture
 

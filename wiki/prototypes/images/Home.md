@@ -147,17 +147,18 @@ artifacts/prototype-images/Prototype.Images.exe --preset light --capture "$(wslp
 transparent, to prepare the frame in the renderer, and between frames. `--cost` adds one thing at a time to the plants of
 `many`, so the difference between two of them is the cost of that thing.
 
-With 2000 plants on a Ryzen 5 5600G and a GeForce RTX 3060, at 1600 × 900, the 50th percentile was:
+With 2000 plants on a Ryzen 5 5600G and a GeForce RTX 3060, at 1600 × 900, the 50th percentile
+[was](../../Graphics.md#how-the-times-were-measured):
 
 | `--cost` | Adds                                | Preparing the frame | Time between frames |
 | -------- | ----------------------------------- | ------------------- | ------------------- |
-| `plain`  | Only the image, as a particle       | 0.24 ms             | 1.2 ms              |
-| `mask`   | They stand, and have a mask         | 0.18 ms             | 1.4 ms              |
-| `light`  | The sun, its shadows, and the lamps | 0.22 ms             | 1.8 ms              |
-| `shadow` | A shadow of each one                | 0.21 ms             | 2.0 ms              |
+| `plain`  | Only the image, as a particle       | 0.15 ms             | 1.34 ms             |
+| `mask`   | They stand, and have a mask         | 0.14 ms             | 1.50 ms             |
+| `light`  | The sun, its shadows, and the lamps | 0.18 ms             | 1.92 ms             |
+| `shadow` | A shadow of each one                | 0.20 ms             | 2.19 ms             |
 
-What has a mask needs no order, so preparing it takes less. All of the plants are one draw in each pass: the scene, the
-ambient occlusion, and the shadows. Nothing is allocated in a frame.
+What has a mask needs no order, so preparing it takes a little less. All of the plants are one draw in each pass: the
+scene, the ambient occlusion, and the shadows. Nothing is allocated in a frame.
 
 ## Making the images again
 
