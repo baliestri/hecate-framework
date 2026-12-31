@@ -40,6 +40,7 @@ shows how several capabilities look together.
 | [HD-2D](prototypes/hd2d/Home.md)                    | Showcase of a village in 3D with characters in pixel art, fire, and rain                                   |
 | [Particles](prototypes/particles/Home.md)           | Showcase of fire, smoke, rain, and other effects made of particles                                         |
 | [Scene](prototypes/scene/Home.md)                   | Showcase of models, entities, both cameras, and picking                                                    |
+| [Watermill](prototypes/watermill/Home.md)           | Showcase of one cinematic shot of a mill in HD-2D, with rays of sun, blur, and water                       |
 | [Coverage](prototypes/Coverage.md)                  | Each capability of the modules, and the showcase that has it                                               |
 
 To build, test, or change the project itself, see [CONTRIBUTING](../CONTRIBUTING.md).

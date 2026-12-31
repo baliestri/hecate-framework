@@ -36,6 +36,7 @@
     <Project Path="src/prototype/Prototype.Network/Prototype.Network.csproj" />
     <Project Path="src/prototype/Prototype.Particles/Prototype.Particles.csproj" />
     <Project Path="src/prototype/Prototype.Scene/Prototype.Scene.csproj" />
+    <Project Path="src/prototype/Prototype.Watermill/Prototype.Watermill.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/Prototype.Animation.Tests/Prototype.Animation.Tests.csproj" />
@@ -50,6 +51,7 @@
     <Project Path="tests/Prototype.Network.Tests/Prototype.Network.Tests.csproj" />
     <Project Path="tests/Prototype.Particles.Tests/Prototype.Particles.Tests.csproj" />
     <Project Path="tests/Prototype.Scene.Tests/Prototype.Scene.Tests.csproj" />
+    <Project Path="tests/Prototype.Watermill.Tests/Prototype.Watermill.Tests.csproj" />
     <Project Path="tests/Sylphie.Tests/Sylphie.Tests.csproj" />
   </Folder>
 </Solution>

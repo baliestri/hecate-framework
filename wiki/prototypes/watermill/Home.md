@@ -1,0 +1,94 @@
+# Watermill showcase
+
+`Prototype.Watermill` is one shot of a mill next to a stream, with characters in pixel art, made to find how far the
+renderer goes with a cinematic look. Everything serves the shot: the light, the haze, the blur, and what is out of the
+screen. The [HD-2D showcase](../hd2d/Home.md) is the other side of this, a place to walk in with cameras that turn.
+
+## Run it
+
+| Option             | Does                                                                             |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `--camera`         | Sees the mill with `perspective` or `orthographic`                               |
+| `--target X,Y,Z`   | Point at the center of the screen                                                |
+| `--yaw`            | Degrees around the target                                                        |
+| `--elevation`      | Degrees over the ground, 19 without the option                                   |
+| `--fov`            | Degrees from the bottom to the top of the screen, 22 without the option          |
+| `--height`         | Meters from the bottom to the top of the screen, at the target, 14               |
+| `--sun A,E`        | Where the sun is: degrees from `Z` to `X`, and over the ground                   |
+| `--sunlight`       | Strength of the sun                                                              |
+| `--ambient`        | Strength of the light of the sky                                                 |
+| `--air`            | Density of the air, which shows the rays                                         |
+| `--focus R,S`      | Meters that are sharp to each side of the focus, and how fast the blur grows     |
+| `--focus-offset`   | Meters from the target to the focus, away from the camera                        |
+| `--bloom T,S`      | Where the glow starts, and its strength                                          |
+| `--exposure`       | Exposure of the image                                                            |
+| `--effects`        | Effects that are on: `none`, or a list                                           |
+| `--canopy`         | With `off`, the trees that are out of the screen cast no shadows                 |
+| `--water`          | With `off`, the stream has no reflections, no lines of light, and no drops       |
+| `--motes`          | With `off`, there is no dust                                                     |
+| `--images <dir>`   | Shows the models with the images of a directory, such as ones of another density |
+| `--size WxH`       | Size of the window or of the capture                                             |
+| `--capture <file>` | Saves a frame to a PNG file instead of opening a window                          |
+| `--time`           | Moment of the capture, in seconds                                                |
+
+`1` to `6` turn occlusion, bloom, fog, air, focus, and colors on and off. `C` changes the camera, `T` removes the trees
+out of the screen, `M` the dust, and `R` the water. `Esc` closes.
+
+The list of `--effects` has commas between `occlusion`, `bloom`, `fog`, `air`, `focus`, and `colors`.
+
+## The shot
+
+`Shot` has its own matrices, because the [cameras](../../Engine.md) of the Engine turn in quarters and start at 45
+degrees. A narrow perspective keeps the pillars straight and still makes what is far smaller. Both cameras see the same
+meters at the target, so `C` compares only the perspective.
+
+## The light
+
+Most of the picture is in the shade, and the sun reaches a few places. `Canopy` puts leaves out of the screen, along the
+rays of the sun, and leaves holes in them over what matters: who is on the path, the front of the mill, and the wheel.
+The shadow map does the rest, because the [light in the air](../../Graphics.md#light-in-the-air) reads it too, and the
+rays come from the same holes.
+
+A frame has no way to add something that only casts a shadow, so each leaf goes up along its ray until the shot does not
+see it. They are placed again for another shot, and a camera that moves in every frame would need another way. A test
+looks for a leaf on the screen in several shots.
+
+## The water
+
+The stream has no surface. `Water` builds what is around it again, upside down and darker, under the ground, and leaves
+the bed open. Lines of light and of shade float over it, as flat [billboards](../../Graphics.md#billboards), and drops
+fall from the wheel.
+
+- **Light:** the sun is over the mirrored shapes, so it cannot light them. The program calculates the light of each
+  corner once and gives it to them as emission. The sun of a reflection does not move.
+- **Limits:** the reflection does not bend with the water, has the same strength from every angle, and does not show the
+  characters or the drops. It also draws those shapes twice.
+
+## The models
+
+`Assets/paint_images.py` paints the images and `Assets/build_models.py` puts them on the models. Both take the ground
+from `Assets/land.py`. The `.blend` file is only for looking at the models, because the script writes it again. With
+[uv](https://docs.astral.sh/uv/) and Blender 5.3 for Windows, this builds everything:
+
+```bash
+uv run src/prototype/Prototype.Watermill/Assets/paint_images.py
+assets="$(wslpath -w src/prototype/Prototype.Watermill/Assets)"
+"<path-to-blender>/blender.exe" --background --python-exit-code 1 --python "$assets\\build_models.py" -- "$assets"
+```
+
+- **Density:** the place has 32 pixels in each meter and the characters have 24. With 20, the boards and the stones lose
+  their shape, and with 64 they are too fine next to the characters. The images are measured in meters, so
+  `paint_images.py --density 64 --output <dir>` and `--images <dir>` show another one.
+- **Shapes:** each board, tile, and stone of the mill is a shape of its own, so the light and the shadows find its edges.
+- **Shade:** the script darkens the corners in the colors of the vertices, whose alpha is a light of their own, for the
+  glass and the lantern. [`ModelLoader`](../../Assets.md#models) does not read these colors, so `VertexColors` takes them
+  from the same file.
+
+## Modules
+
+| Module                        | Used for                             |
+| ----------------------------- | ------------------------------------ |
+| [Assets](../../Assets.md)     | The images and the models            |
+| [Graphics](../../Graphics.md) | Everything on the screen             |
+| [Input](../../Input.md)       | The keys that turn things on and off |
+| [Platform](../../Platform.md) | The window                           |
