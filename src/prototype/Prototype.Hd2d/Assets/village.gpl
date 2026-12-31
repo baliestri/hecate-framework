@@ -1,0 +1,58 @@
+GIMP Palette
+Name: The Lantern Village
+Columns: 3
+#
+ 34  27  48	outline
+251 244 228	white
+ 43  63  99	iris
+248 211 170	skin light
+224 160 124	skin
+173 104  82	skin dark
+143  92  62	hair light
+103  61  48	hair
+ 69  40  44	hair dark
+242 198  83	mustard light
+211 150  54	mustard
+152  96  45	mustard dark
+232 119  93	red light
+187  71  66	red
+124  45  58	red dark
+106 159 190	blue light
+ 68 112 154	blue
+ 47  74 110	blue dark
+133 119 154	violet light
+ 90  78 110	violet
+160 106  66	leather light
+116  69  47	leather
+ 78  45  42	leather dark
+255 224 138	glow
+196 191 202	stone light
+149 144 159	stone
+ 98  93 116	stone dark
+ 59  49  82	violet dark
+169 196 108	leaf light
+107 154  79	leaf
+ 61 102  80	leaf dark
+125 171  89	grass light
+ 90 135  72	grass dark
+ 43  70  68	leaf deep
+239 220 184	plaster
+210 183 143	plaster dark
+203 166 122	dirt light
+180 141 100	dirt
+141 106  78	dirt dark
+181 164 146	street light
+154 138 130	street
+122 106 107	street dark
+138 147 163	slate light
+104 113 131	slate
+ 74  81 100	slate dark
+151 121  90	old wood light
+111  86  66	old wood
+ 63 122  92	green paint
+ 59  97  82	leaf edge
+205 209 126	gold leaf light
+165 182  90	gold leaf
+ 74 132 112	pine
+183 166 207	lavender
+105 160 137	pine light

@@ -18,6 +18,7 @@
 *.exe binary
 *.so binary
 *.dylib binary
+*.aseprite binary
 *.blend binary
 *.glb binary
 *.wav binary
