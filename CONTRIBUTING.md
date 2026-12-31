@@ -192,7 +192,8 @@ The maintainer runs [`release.yml`](.github/workflows/release.yml) by hand. It v
 - **A showcase shows one capability.** It is one executable in `src/prototype/Prototype.<Feature>` with a page in
   `wiki/prototypes/<feature>`, whose `Modules` table lists exactly the modules that it references. It references no
   other prototype, mentions nothing of a game, and accepts `--capture`. One without a window has a tour instead, which
-  checks what it shows. `ShowcaseRulesTests` checks what it can of this.
+  checks what it shows. `ShowcaseRulesTests` checks what it can of this. `Prototype.Hd2d` is the exception to the one
+  capability: it shows a look that comes from several of them together.
 - **A changed message changes the version.** In the network showcase, it is `CounterProtocol.VERSION`.
 - **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
   with `using System;` are complete programs and must compile.

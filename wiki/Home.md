@@ -23,7 +23,8 @@ it is going; these pages describe how each part behaves today.
 ## Prototypes
 
 A showcase demonstrates one capability of the framework by itself: it is an example of how to use it, and its
-`--capture`, or its tour when it has no window, shows whether a change broke it.
+`--capture`, or its tour when it has no window, shows whether a change broke it. The HD-2D one is the exception: it
+shows how several capabilities look together.
 
 | Wiki                                                | About                                                                                                      |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |

@@ -108,7 +108,7 @@ dotnet test --solution Sylphie.slnx
 ## Prototypes
 
 Prototypes live in `src/prototype`. Each one is a showcase: it demonstrates one capability by itself, with neutral
-content, and is the place to learn an API.
+content, and is the place to learn an API. The HD-2D one is the exception: it shows how several of them look together.
 
 | Showcase                                                 | Shows                                                                                          |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
