@@ -131,6 +131,6 @@ The compiled shaders of [Graphics](Graphics.md) follow the reference and end in 
 - [Animation](prototypes/animation/Home.md), [Audio](prototypes/audio/Home.md),
   [Effects](prototypes/effects/Home.md), [Images](prototypes/images/Home.md), [Input](prototypes/input/Home.md),
   [Interface](prototypes/interface/Home.md), [Lighting](prototypes/lighting/Home.md),
-  [Network](prototypes/network/Home.md), and [Scene](prototypes/scene/Home.md) for small programs that show one
+  [Liquids](prototypes/liquids/Home.md), [Network](prototypes/network/Home.md), and [Scene](prototypes/scene/Home.md) for small programs that show one
   capability each.
 - [Coverage](prototypes/Coverage.md) to find the showcase that has a capability.

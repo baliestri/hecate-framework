@@ -1,0 +1,163 @@
+// Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
+// See the LICENSE file in the repository root for full license text.
+
+using System.Buffers.Binary;
+using System.Numerics;
+using Sylphie.Assets;
+using Sylphie.Core;
+
+namespace Prototype.Liquids;
+
+/// <summary>Builds the meshes and the images of the showcase in code, so that it needs no file.</summary>
+public static class Shapes {
+  /// <summary>Meters of each side of the ground.</summary>
+  public const float GROUND_SIDE = 28;
+
+  /// <summary>Meters of each square of the ground, which has one color.</summary>
+  private const float CELL = 0.25f;
+
+  private const uint GRASS = 0x7C9A5E;
+  private const uint SAND = 0xD9C08E;
+  private const uint SILT = 0xB59A6C;
+
+  /// <summary>A bird that stands on long legs. Each letter is a pixel of a color, and a dot is none.</summary>
+  private readonly static string[] _bird = [
+    "...ww.......", "..wkwoo.....", "...ww.......", "...ww.......", "...ww.......", "...www......", "...wwwwgg...",
+    "...wwwwwggg.", "....wwwwwggk", ".....wwww...", "......b.b...", "......b.b...", "......b.b...", "......b.b...",
+    "......b.b...", "......b.b..."
+  ];
+
+  private readonly static string[] _reeds = [
+    "...b........", "...b.....b..", "...b..l..b..", "...b..l..b..", ".l.d..l..b.l", ".l.d..d..d.l", ".l.d..d..d.l",
+    ".l.d.ld..d.d", ".d.d.ld.ld.d", ".d.d.ld.ld.d", ".d.d.dd.ld.d", ".d.dldd.dd.d", ".d.dldd.dd.d", ".d.d.dd.dd.d",
+    "...d.dd.dd..", "...d..d..d.."
+  ];
+
+  private readonly static (Vector3 Normal, Vector3 Right, Vector3 Up)[] _faces = [
+    (Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ), (-Vector3.UnitX, Vector3.UnitZ, Vector3.UnitY),
+    (Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX), (-Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ),
+    (Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY), (-Vector3.UnitZ, Vector3.UnitY, Vector3.UnitX)
+  ];
+
+  /// <summary>Returns the height of the ground of the pond, which is close to zero around it.</summary>
+  public static float GetHeight(float x, float z) {
+    var angle = MathF.Atan2(z, x);
+    var edge = 6.4f + 0.7f * MathF.Sin(angle * 3 + 0.6f) + 0.4f * MathF.Sin(angle * 5);
+    var deep = Math.Clamp((edge - new Vector2(x, z).Length()) / edge * 2.2f, 0, 1);
+    // A place of shallow water, away from the shore.
+    var shoal = 1.05f * MathF.Exp(-new Vector2(x - 2.4f, z + 1.2f).LengthSquared() / 0.9f);
+    return shoal * Math.Clamp(deep * 2, 0, 1) - 1.5f * deep * deep * (3 - 2 * deep);
+  }
+
+  /// <summary>Creates the ground of the pond, with one color for each square.</summary>
+  public static MeshData CreateGround() {
+    const int COUNT = (int)(GROUND_SIDE / CELL);
+    var vertices = new List<MeshVertex>(COUNT * COUNT * 4);
+    var indices = new List<uint>(COUNT * COUNT * 6);
+    var random = new Random(5);
+    for (var row = 0; row < COUNT; row++) {
+      for (var column = 0; column < COUNT; column++) {
+        var (x, z) = (column * CELL - GROUND_SIDE / 2, row * CELL - GROUND_SIDE / 2);
+        var color = GetColor(GetHeight(x + CELL / 2, z + CELL / 2), random.NextSingle());
+        var first = (uint)vertices.Count;
+        vertices.AddRange([
+          CreatePoint(x, z, color), CreatePoint(x, z + CELL, color), CreatePoint(x + CELL, z + CELL, color),
+          CreatePoint(x + CELL, z, color)
+        ]);
+        indices.AddRange([first, first + 1, first + 2, first, first + 2, first + 3]);
+      }
+    }
+
+    return new MeshData("Ground", [.. vertices], [.. indices]);
+  }
+
+  /// <summary>Creates a flat square of one meter, seen from above.</summary>
+  public static MeshData CreateSurface() {
+    var color = new Vector4(1, 1, 1, 0);
+    return new MeshData("Surface", [
+      new MeshVertex(new Vector3(-0.5f, 0, -0.5f), Vector3.UnitY, color),
+      new MeshVertex(new Vector3(-0.5f, 0, 0.5f), Vector3.UnitY, color),
+      new MeshVertex(new Vector3(0.5f, 0, 0.5f), Vector3.UnitY, color),
+      new MeshVertex(new Vector3(0.5f, 0, -0.5f), Vector3.UnitY, color)
+    ], [0, 1, 2, 0, 2, 3]);
+  }
+
+  /// <summary>Creates a white cube of one meter that stands on the ground, with flat faces.</summary>
+  public static MeshData CreateBox() {
+    var color = new Vector4(1, 1, 1, 0);
+    var vertices = new List<MeshVertex>();
+    var indices = new List<uint>();
+    foreach (var (normal, right, up) in _faces) {
+      var first = (uint)vertices.Count;
+      var middle = new Vector3(0, 0.5f, 0) + normal * 0.5f;
+      vertices.Add(new MeshVertex(middle - right * 0.5f - up * 0.5f, normal, color));
+      vertices.Add(new MeshVertex(middle + right * 0.5f - up * 0.5f, normal, color));
+      vertices.Add(new MeshVertex(middle + right * 0.5f + up * 0.5f, normal, color));
+      vertices.Add(new MeshVertex(middle - right * 0.5f + up * 0.5f, normal, color));
+      indices.AddRange([first, first + 1, first + 2, first, first + 2, first + 3]);
+    }
+
+    return new MeshData("Box", [.. vertices], [.. indices]);
+  }
+
+  /// <summary>Draws the bird.</summary>
+  public static ImageData CreateBird()
+    => Paint(_bird);
+
+  /// <summary>Draws the plants that grow in the water.</summary>
+  public static ImageData CreateReeds()
+    => Paint(_reeds);
+
+  /// <summary>Draws a circle that vanishes away from its center.</summary>
+  public static ImageData CreatePuff() {
+    const int SIDE = 32;
+    var pixels = new byte[SIDE * SIDE * 4];
+    pixels.AsSpan().Fill(255);
+    for (var row = 0; row < SIDE; row++) {
+      for (var column = 0; column < SIDE; column++) {
+        var place = new Vector2(column + 0.5f, row + 0.5f) / (SIDE / 2f) - Vector2.One;
+        var alpha = MathF.Pow(Math.Clamp(1 - place.Length(), 0, 1), 1.5f);
+        pixels[(row * SIDE + column) * 4 + 3] = (byte)(alpha * 255);
+      }
+    }
+
+    return new ImageData(SIDE, SIDE, pixels);
+  }
+
+  private static ImageData Paint(string[] rows) {
+    var (width, height) = (rows[0].Length, rows.Length);
+    var pixels = new byte[width * height * 4];
+    for (var row = 0; row < height; row++) {
+      for (var column = 0; column < width; column++) {
+        if (rows[row][column] is '.') { continue; }
+
+        var color = rows[row][column] switch {
+          'w' => 0xF2EEE4u,
+          'g' => 0xA9B4BCu,
+          'k' => 0x2E2A33u,
+          'o' => 0xE39A3Bu,
+          'b' => 0x7A5230u,
+          'l' => 0x8DB04Eu,
+          var _ => 0x557A38u
+        };
+        var pixel = pixels.AsSpan((row * width + column) * 4, 4);
+        BinaryPrimitives.WriteUInt32BigEndian(pixel, color << 8 | 0xFF);
+      }
+    }
+
+    return new ImageData(width, height, pixels);
+  }
+
+  private static MeshVertex CreatePoint(float x, float z, Vector4 color) {
+    const float STEP = 0.1f;
+    var slope = new Vector3(GetHeight(x - STEP, z) - GetHeight(x + STEP, z), 2 * STEP,
+      GetHeight(x, z - STEP) - GetHeight(x, z + STEP));
+    return new MeshVertex(new Vector3(x, GetHeight(x, z), z), Vector3.Normalize(slope), color);
+  }
+
+  /// <summary>Returns the color of a square of the ground, with no emission.</summary>
+  private static Vector4 GetColor(float height, float noise) {
+    var color = LinearColor.FromRgb(height > -0.03f ? GRASS : height > -0.7f ? SAND : SILT);
+    return (color * float.Lerp(0.86f, 1.1f, noise)) with { W = 0 };
+  }
+}

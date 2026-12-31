@@ -60,6 +60,7 @@ const DECLARED: readonly { label: string; pages: Readonly<Record<string, string>
     pages: {
       "prototypes/scene": "Models, entities, both cameras, and picking.",
       "prototypes/lighting": "The sun, point lights, shadows, glow, and transparency.",
+      "prototypes/liquids": "Water and mud, how deep they are, and surfaces that meet.",
       "prototypes/effects": "Ambient occlusion, bloom, fog, depth of field, color grading, and light in the air.",
       "prototypes/images": "Characters and plants drawn as images, with light and shadows.",
       "prototypes/hd2d": "A village in 3D with characters in pixel art, by day and by night.",
