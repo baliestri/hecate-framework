@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
+using Sylphie.Engine;
 using Sylphie.Graphics;
 
 namespace Prototype.Effects.Tests;
@@ -113,6 +114,49 @@ public sealed class EffectMixTests {
     Assert.NotEqual(ColorGrading.Disabled, frame.ColorGrading);
     Assert.True(frame.Air.Density > 0);
     Assert.True(frame.Air.Top > frame.Air.Bottom);
+  }
+
+  /// <summary>With a perspective, the zoom changes the distance, and the target would leave the focus.</summary>
+  [Fact]
+  public void TheFocusAndTheFogOfTheSceneFollowTheTarget() {
+    var mix = new EffectMix(ImageEffect.DepthOfField, 40);
+    mix.Toggle(ImageEffect.Fog);
+    var before = Fill(mix);
+    mix.Follow(20);
+    var after = Fill(mix);
+    Assert.Equal(before.DepthOfField with { Distance = 20 }, after.DepthOfField);
+    Assert.Equal(before.Fog with { Start = 20 }, after.Fog);
+  }
+
+  [Fact]
+  public void GivenDistancesDoNotFollowTheTarget() {
+    var fog = new Fog(EffectMix.FogColor, 0.1f, 30);
+    var mix = new EffectMix(ImageEffect.Fog, 40, fog: fog, focus: _focus);
+    mix.Follow(20);
+    Assert.Equal((fog, _focus), (Fill(mix).Fog, Fill(mix).DepthOfField));
+  }
+
+  /// <summary>Turned off on the command line, they have the values of the scene when a key turns them on.</summary>
+  [Fact]
+  public void WhatStartsOffFollowsTheTargetToo() {
+    var mix = new EffectMix(ImageEffect.Fog, 40, fog: Fog.Disabled, focus: DepthOfField.Disabled);
+    mix.Follow(20);
+    mix.Toggle(ImageEffect.Fog);
+    mix.Toggle(ImageEffect.DepthOfField);
+    Assert.Equal((20, 20), (Fill(mix).Fog.Start, Fill(mix).DepthOfField.Distance));
+  }
+
+  /// <summary>In every frame of a zoom, and not only when it ends.</summary>
+  [Fact]
+  public void TheTargetIsSharpDuringTheZoom() {
+    var camera = new PerspectiveCamera { Target = new Vector3(2, 1, 5) };
+    var mix = new EffectMix(ImageEffect.DepthOfField, camera.Distance);
+    camera.Zoom(6);
+    for (var step = 0; step < 60; step++) {
+      camera.Update(1f / 60);
+      mix.Follow(camera.Distance);
+      Assert.Equal(camera.GetDepth(camera.Target), Fill(mix).DepthOfField.Distance, 0.001f);
+    }
   }
 
   [Fact]

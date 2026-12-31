@@ -64,6 +64,12 @@ was asked for. Its text and the squares stay sharp, because they do not belong t
 
 ![The same scene at half of the size, smooth on the left and with large pixels on the right, under sharp text](resolution.png)
 
+`K` goes from one [camera](../../Engine.md#camera) to the other, with the same target, turn, and zoom. With the one with
+[perspective](../../Engine.md#perspective), the zoom changes the distance to the target, so the fog and the focus follow it
+in every frame. Values of `--fog` and `--focus` stay as they were given.
+
+![The scenes of the fog and of the focus with OrbitCamera, at the left, and with PerspectiveCamera, at the right](cameras.png)
+
 Before the first frame, the showcase [prepares](../../Graphics.md#preparing-the-effects) the depth of field and the air,
 so `D` and `L` turn them on without a late frame. Going to another scene with `1` to `6` releases what that scene does not
 use, prepared or not, and the first press of `D` or `L` there creates it again.
@@ -76,6 +82,8 @@ use, prepared or not, and the first press of `D` or `L` there creates it again.
 | Turn an effect off and on again with the values that it had | `Toggle` in `EffectMix.cs`                           |
 | Start the fog at what the camera looks at                   | `mix` in `Program.cs`, which uses `Distance`         |
 | Keep sharp what the camera looks at                         | `_focus` in `EffectMix.cs`, with the same `Distance` |
+| Keep both of them there while the camera zooms              | `Follow` in `EffectMix.cs`                           |
+| Go from one camera to another                               | `CreateCameras` in `Program.cs`                      |
 | Choose the shape of the blur                                | `Fill` in `EffectMix.cs`, and `ShapePanel.cs`        |
 | Make lights that show the shape of the blur                 | `AddLights` in `EffectStage.cs`                      |
 | Make a night of a day, little by little                     | `GetGrading` in `EffectMix.cs`                       |
@@ -97,7 +105,7 @@ use, prepared or not, and the first press of `D` or `L` there creates it again.
 | Module                        | Used for                                                |
 | ----------------------------- | ------------------------------------------------------- |
 | [Graphics](../../Graphics.md) | The effects, the frame, the statistics, and the capture |
-| [Engine](../../Engine.md)     | The isometric camera, and its distance                  |
+| [Engine](../../Engine.md)     | The cameras, and their distance to the target           |
 | [Assets](../../Assets.md)     | The meshes, the images, and the color tables            |
 | [UI](../../UI.md)             | The text and the squares over the scene                 |
 | [Core](../../Core.md)         | Linear colors                                           |
@@ -126,6 +134,7 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 | Arrows                  | Move the camera                                                          |
 | `Q`, `E`                | Turn the camera                                                          |
 | Wheel                   | Zoom                                                                     |
+| `K`                     | Change the camera                                                        |
 | `Escape`                | Close                                                                    |
 
 ## Options
@@ -145,6 +154,7 @@ program with exit code 1.
 | `--table dusk`              | `off`       | Color table: `dusk`, `faded`, the path of a `.cube` file, two of them and a blend, such as `dusk,faded,0.5`, or `off`                                                 |
 | `--air 0.05,0,4`            | `off`       | Density, bottom, and top of the air, or `off`; the `air` preset starts with these                                                                                     |
 | `--resolution 360p,nearest` | `1`         | Part of the window, such as `0.5`, or height, such as `360p`, at which the scene is drawn, with or without `,nearest` for large pixels                                |
+| `--camera perspective`      | `orbit`     | `orbit` or `perspective`                                                                                                                                              |
 | `--turns 1`                 | `0`         | How many 90° turns the camera starts with                                                                                                                             |
 | `--zoom -3`                 | `0`         | Meters that the camera starts zoomed in, or out when negative, from the preset                                                                                        |
 | `--size 1920x1080`          | `1600x900`  | Size of the window or of the capture                                                                                                                                  |

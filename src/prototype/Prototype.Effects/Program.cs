@@ -28,10 +28,14 @@ try {
   var frame = new RenderFrame();
   var shown = options.Preset;
   var resolution = options.Resolution;
-  var camera = CreateCamera(options.Zoom);
-  camera.Turn(options.Turns);
-  camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
-  var mix = new EffectMix(shown, camera.Distance, options.AmbientOcclusion, options.Bloom, options.Fog,
+  var cameras = CreateCameras(options.Zoom);
+  var seen = options.HasPerspective ? 1 : 0;
+  foreach (var camera in cameras) {
+    camera.Turn(options.Turns);
+    camera.Update(options.Turns * OrbitCamera.TURN_SECONDS + 2); // Enough to finish the turns and the zoom.
+  }
+
+  var mix = new EffectMix(shown, cameras[seen].Distance, options.AmbientOcclusion, options.Bloom, options.Fog,
     options.DepthOfField, options.ColorGrading, options.Air) { Shape = options.Shape };
   var table = new TableCycle(tables, options.Table);
 
@@ -46,7 +50,7 @@ try {
                     "Z, X: make the effect of the scene weaker and stronger. R: change the resolution. " +
                     "T: go to the next color table. H: change the shape of the blur. C, V: lower and raise the air. " +
                     "S, P: turn the sun and the lanterns of its scene on and off. " +
-                    "Arrows: move. Q, E: turn. Wheel: zoom. Escape: close.");
+                    "Arrows: move. Q, E: turn. Wheel: zoom. K: change the camera. Escape: close.");
   // So that no key that turns an effect on makes a frame late, while nothing moves yet. Going to another scene releases
   // what that scene does not use, and its keys then take the time to create it again.
   PrepareFrame(window.PixelSize);
@@ -82,8 +86,8 @@ try {
     foreach (var effect in Enum.GetValues<ImageEffect>())
       if (input.WasPressed(Key.Digit1 + (int)effect)) {
         shown = effect;
-        camera = CreateCamera(0);
-        mix = new EffectMix(shown, camera.Distance);
+        cameras = CreateCameras(0);
+        mix = new EffectMix(shown, cameras[seen].Distance);
         table = new TableCycle(tables);
         isNewScene = true;
       }
@@ -110,18 +114,21 @@ try {
 
     if (input.WasPressed(Key.R)) { resolution = ResolutionPanel.GetNext(resolution); }
 
-    if (input.WasPressed(Key.Q)) { camera.Turn(-1); }
-
-    if (input.WasPressed(Key.E)) { camera.Turn(1); }
+    if (input.WasPressed(Key.K)) { seen = (seen + 1) % cameras.Length; }
 
     mix.Strengthen(shown, GetAxis(Key.Z, Key.X) * seconds);
     table.Update(seconds);
     mix.RaiseAir(GetAxis(Key.C, Key.V) * AIR_SPEED * seconds);
-    var away = Vector3.Cross(Vector3.UnitY, camera.Right);
-    camera.Target += (camera.Right * GetAxis(Key.Left, Key.Right) + away * GetAxis(Key.Down, Key.Up)) *
-                     (MOVE_SPEED * seconds);
-    camera.Zoom(input.Wheel);
-    camera.Update(seconds);
+    var turn = (input.WasPressed(Key.E) ? 1 : 0) - (input.WasPressed(Key.Q) ? 1 : 0);
+    foreach (var camera in cameras) {
+      camera.Turn(turn);
+      var away = Vector3.Cross(Vector3.UnitY, camera.Right);
+      camera.Target += (camera.Right * GetAxis(Key.Left, Key.Right) + away * GetAxis(Key.Down, Key.Up)) *
+                       (MOVE_SPEED * seconds);
+      camera.Zoom(input.Wheel);
+      camera.Update(seconds);
+    }
+
     PrepareFrame(window.PixelSize);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
     else if (isNewScene) {
@@ -143,14 +150,21 @@ try {
     ];
   }
 
-  OrbitCamera CreateCamera(float zoom) {
-    var created = new OrbitCamera { Target = new Vector3(0, 1, 0) };
-    created.Zoom(EffectStage.GetDefaultZoom(shown) + zoom);
-    created.Update(2);
+  // Both cameras receive the same commands, so going from one to the other keeps the turn, the zoom, and the place.
+  ICamera[] CreateCameras(float zoom) {
+    var target = new Vector3(0, 1, 0);
+    ICamera[] created = [new OrbitCamera { Target = target }, new PerspectiveCamera { Target = target }];
+    foreach (var camera in created) {
+      camera.Zoom(EffectStage.GetDefaultZoom(shown) + zoom);
+      camera.Update(2);
+    }
+
     return created;
   }
 
   void PrepareFrame(Vector2 size) {
+    var camera = cameras[seen];
+    mix.Follow(camera.Distance);
     frame.Clear();
     frame.View = camera.View;
     frame.Projection = camera.GetProjection(size.X / size.Y);

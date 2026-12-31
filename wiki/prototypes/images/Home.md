@@ -29,12 +29,19 @@ The framework draws an image where it is told to. The rest is in this showcase, 
   when the camera turns. A game with images of the front and of the back would choose one of them here.
 - **Which frame:** the stage keeps the seconds and gives them to a `FrameClip`. The chest that opens once starts again
   because its seconds go back to zero.
-- **Square pixels:** `Pictures.GetHeight` makes what stands taller, because the camera looks down.
+- **Square pixels:** `Pictures.GetHeight` makes what stands taller, because the camera looks down. It does not change with
+  the place on the screen, so with a [perspective](../../Graphics.md#facing) the pixels are square only at the center.
+- **What is parallel to the screen:** the boards of `filter` are between the camera and the ground. With a perspective,
+  `OnScreen` makes them smaller, and closer to the center, for them to look the same with both cameras.
 - **How the shadow is seen:** the sun can be anywhere, but from behind the camera it puts the shadows behind the images.
 
 ![The same images with two filters, over a light and a dark board, and parts of one, four, and twelve pixels](filter.png)
 
 ![A floor of stones, and two houses with fences, one with large pixels and the other with soft ones](textures.png)
+
+`K` goes from one [camera](../../Engine.md#camera) to the other, with the same target, turn, and zoom.
+
+![The fire and the houses with OrbitCamera, at the left, and with PerspectiveCamera, at the right](cameras.png)
 
 ## The models
 
@@ -74,16 +81,16 @@ models="$(wslpath -w src/prototype/Prototype.Images/Assets/Models)"
 
 ## Modules
 
-| Module                          | Used for                                                  |
-| ------------------------------- | --------------------------------------------------------- |
-| [Graphics](../../Graphics.md)   | The billboards, the filters, the light, and the capture   |
-| [Animation](../../Animation.md) | The parts of each image, and the clips                    |
-| [Assets](../../Assets.md)       | The PNG files, the models, and the meshes made in code    |
-| [Engine](../../Engine.md)       | The isometric camera, and the extraction of the particles |
-| [Particles](../../Particles.md) | The fire and the smoke                                    |
-| [Core](../../Core.md)           | Linear colors                                             |
-| [Platform](../../Platform.md)   | The window                                                |
-| [Input](../../Input.md)         | The commands below                                        |
+| Module                          | Used for                                                |
+| ------------------------------- | ------------------------------------------------------- |
+| [Graphics](../../Graphics.md)   | The billboards, the filters, the light, and the capture |
+| [Animation](../../Animation.md) | The parts of each image, and the clips                  |
+| [Assets](../../Assets.md)       | The PNG files, the models, and the meshes made in code  |
+| [Engine](../../Engine.md)       | The cameras, and the extraction of the particles        |
+| [Particles](../../Particles.md) | The fire and the smoke                                  |
+| [Core](../../Core.md)           | Linear colors                                           |
+| [Platform](../../Platform.md)   | The window                                              |
+| [Input](../../Input.md)         | The commands below                                      |
 
 ## Running
 
@@ -102,6 +109,7 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 | Less or more opacity                                           | `O`, `P`    |
 | Turn the camera                                                | `Q`, `E`    |
 | Zoom                                                           | Mouse wheel |
+| Change the camera                                              | `K`         |
 | Stop and resume the time                                       | `Space`     |
 | Close                                                          | `Escape`    |
 
@@ -110,19 +118,20 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
 program with exit code 1.
 
-| Option               | Default    | Effect                                                                                     |
-| -------------------- | ---------- | ------------------------------------------------------------------------------------------ |
-| `--preset light`     | `walk`     | What to start with, from the first table                                                   |
-| `--light night`      | `day`      | `day` or `night`                                                                           |
-| `--sun 90x20`        | `335x42`   | Degrees of the sun around the scene, from +Z to +X, and above the ground, from 5 to 90     |
-| `--opacity 0.5`      | `1`        | Opacity of the images with a mask and of the models, from 0 to 1                           |
-| `--cost mask`        | `shadow`   | What the plants of `many` have: `plain`, `mask`, `light`, or `shadow`                      |
-| `--turns 1`          | `0`        | How many 90° turns the camera starts with                                                  |
-| `--zoom -3`          | `0`        | Meters that the camera starts zoomed in, or out when negative, from the zoom of the preset |
-| `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                                                       |
-| `--capture file.png` |            | Saves one frame and exits                                                                  |
-| `--time 700`         | `3000`     | Milliseconds since the start that the capture shows                                        |
-| `--benchmark 15`     |            | Measures for that many seconds and exits                                                   |
+| Option                 | Default    | Effect                                                                                     |
+| ---------------------- | ---------- | ------------------------------------------------------------------------------------------ |
+| `--preset light`       | `walk`     | What to start with, from the first table                                                   |
+| `--light night`        | `day`      | `day` or `night`                                                                           |
+| `--sun 90x20`          | `335x42`   | Degrees of the sun around the scene, from +Z to +X, and above the ground, from 5 to 90     |
+| `--opacity 0.5`        | `1`        | Opacity of the images with a mask and of the models, from 0 to 1                           |
+| `--cost mask`          | `shadow`   | What the plants of `many` have: `plain`, `mask`, `light`, or `shadow`                      |
+| `--camera perspective` | `orbit`    | `orbit` or `perspective`                                                                   |
+| `--turns 1`            | `0`        | How many 90° turns the camera starts with                                                  |
+| `--zoom -3`            | `0`        | Meters that the camera starts zoomed in, or out when negative, from the zoom of the preset |
+| `--size 1920x1080`     | `1600x900` | Size of the window or of the capture                                                       |
+| `--capture file.png`   |            | Saves one frame and exits                                                                  |
+| `--time 700`           | `3000`     | Milliseconds since the start that the capture shows                                        |
+| `--benchmark 15`       |            | Measures for that many seconds and exits                                                   |
 
 ### Capture
 

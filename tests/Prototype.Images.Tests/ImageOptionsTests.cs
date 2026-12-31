@@ -33,6 +33,13 @@ public sealed class ImageOptionsTests {
       cost => Assert.Equal(cost, ImageOptions.Parse(["--cost", cost.ToString().ToLowerInvariant()]).Cost));
   }
 
+  [Fact]
+  public void ReadsTheCamera() {
+    Assert.True(ImageOptions.Parse(["--camera", "perspective"]).HasPerspective);
+    Assert.False(ImageOptions.Parse(["--camera", "orbit"]).HasPerspective);
+    Assert.False(ImageOptions.Parse([]).HasPerspective);
+  }
+
   [Theory]
   [InlineData("--size", "1920")]
   [InlineData("--size", "0x1080")]
@@ -46,6 +53,7 @@ public sealed class ImageOptionsTests {
   [InlineData("--opacity", "1.1")]
   [InlineData("--opacity", "-0.1")]
   [InlineData("--opacity", "NaN")]
+  [InlineData("--camera", "free")]
   [InlineData("--turns", "-1")]
   [InlineData("--zoom", "far")]
   [InlineData("--time", "-1")]

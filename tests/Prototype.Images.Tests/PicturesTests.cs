@@ -74,6 +74,23 @@ public sealed class PicturesTests {
     }
   }
 
+  /// <summary>The height does not follow the screen, so only the center is exact. The limit is the one of the wiki.</summary>
+  [Theory]
+  [InlineData(0.5f, 0)]
+  [InlineData(0, 0.101f)]
+  [InlineData(1, -0.101f)]
+  public void WithAPerspectiveThePixelsAreSquareAtTheCenter(float row, float error) {
+    const float SMALL = 0.02f;
+    var camera = new PerspectiveCamera();
+    var ray = camera.GetRay(new Vector2(0.5f, row), 1);
+    var place = ray.Origin - ray.Direction * (ray.Origin.Y / ray.Direction.Y);
+    var height = Pictures.GetHeight(SMALL, Pictures.TravelerPixels, camera.Direction);
+    var feet = camera.Project(place, 1)!.Value;
+    var head = camera.Project(place + new Vector3(0, height, 0), 1)!.Value;
+    var side = camera.Project(place + camera.Right * SMALL, 1)!.Value;
+    Assert.Equal(1 + error, (feet.Y - head.Y) / 24 / ((side.X - feet.X) / 16), 0.005f);
+  }
+
   [Fact]
   public void FromAboveTheHeightStaysFinite()
     => Assert.Equal(3, Pictures.GetHeight(2, Pictures.TravelerPixels, Vector3.UnitY));

@@ -4,7 +4,7 @@
 </picture>
 
 A framework for .NET to make isometric games entirely in 3D, from furniture to characters. Today, the camera looks from
-above and turns in 90° steps.
+above, with or without perspective, and turns in 90° steps.
 
 Sylphie is not a general-purpose engine. It is a set of small modules that grows with the games made on it, where each
 one does a single job and can be used without the ones above it. Entities, components, and systems come from
@@ -35,7 +35,7 @@ Eleven [modules](wiki/Modules.md), from the lowest to the highest:
 - **`Sylphie.UI`.** Screens composed from C# functions, text, and images, as rectangles that any renderer can draw.
 - **`Sylphie.Network`.** Binary messages over WebSocket, for servers and clients, with limits on size, queue, and
   silence.
-- **`Sylphie.Engine`.** Joins the others to the ECS: transforms, mesh renderers, the isometric camera, and the
+- **`Sylphie.Engine`.** Joins the others to the ECS: transforms, mesh renderers, the cameras, and the
   extraction of a frame from a World.
 
 Only `Platform` and `Graphics` know SDL, only `Engine` knows Roxy, and `Network` and `Particles` depend on no
@@ -122,7 +122,7 @@ content, and is the place to learn an API.
 | [Lighting](wiki/prototypes/lighting/Home.md)             | The sun, point lights, shadows, glow, and transparency                                         |
 | [Network](wiki/prototypes/network/Home.md)               | A server, its clients, and why connections end                                                 |
 | [Particles](wiki/prototypes/particles/Home.md)           | Fire, smoke, rain, and other effects made of particles                                         |
-| [Scene](wiki/prototypes/scene/Home.md)                   | Models, entities, the isometric camera, and picking                                            |
+| [Scene](wiki/prototypes/scene/Home.md)                   | Models, entities, both cameras, and picking                                                    |
 
 ```bash
 ./eng/run-showcase.sh lighting --preset night

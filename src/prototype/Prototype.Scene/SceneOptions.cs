@@ -26,6 +26,9 @@ public readonly record struct SceneOptions(int Width, int Height, int Turns, str
   /// <summary>Scene to start with.</summary>
   public Landmark Landmark { get; private init; }
 
+  /// <summary>Whether it starts with the camera with perspective.</summary>
+  public bool HasPerspective { get; private init; }
+
   /// <summary>Milliseconds to wait before each file.</summary>
   public int DelayMilliseconds { get; private init; }
 
@@ -49,6 +52,7 @@ public readonly record struct SceneOptions(int Width, int Height, int Turns, str
         "--benchmark" => options with { BenchmarkSeconds = ParseNumber(name, value, 1) },
         "--pointer" => options with { Pointer = ParsePointer(value) },
         "--scene" => options with { Landmark = ParseLandmark(value) },
+        "--camera" => options with { HasPerspective = ParseCamera(value) },
         "--delay" => options with { DelayMilliseconds = ParseNumber(name, value, 0) },
         "--reload" => options with { Reloads = ParseNumber(name, value, 1) },
         var _ => throw Invalid(name, "a known option")
@@ -70,6 +74,13 @@ public readonly record struct SceneOptions(int Width, int Height, int Turns, str
       "tower" => Landmark.Tower,
       "arch" => Landmark.Arch,
       var _ => throw Invalid("--scene", "tower or arch")
+    };
+
+  private static bool ParseCamera(string value)
+    => value switch {
+      "orbit" => false,
+      "perspective" => true,
+      var _ => throw Invalid("--camera", "orbit or perspective")
     };
 
   private static Vector2 ParsePointer(string value) {

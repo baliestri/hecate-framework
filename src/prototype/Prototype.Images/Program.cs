@@ -25,12 +25,16 @@ try {
   var meshes = SendMeshes();
   var frame = new RenderFrame();
   var sun = options.Sun;
-  var (stage, camera) = Start(options.Preset, options.Opacity);
-  camera.Turn(options.Turns);
-  camera.Zoom(options.Zoom);
+  var (stage, cameras) = Start(options.Preset, options.Opacity);
+  var shown = options.HasPerspective ? 1 : 0;
+  foreach (var camera in cameras) {
+    camera.Turn(options.Turns);
+    camera.Zoom(options.Zoom);
+  }
 
   if (options.Capture is { } path) {
-    camera.Update(60);
+    foreach (var camera in cameras) camera.Update(60);
+
     for (var step = 1; step <= options.CaptureMilliseconds * 60L / 1000; step++) stage.Update(STEP_SECONDS);
 
     PrepareFrame((float)options.Width / options.Height);
@@ -41,7 +45,7 @@ try {
   var presets = Enum.GetValues<ImagePreset>();
   Console.WriteLine($"1 to 9, and 0: {string.Join(", ", presets).ToLowerInvariant()}. L: day or night. " +
                     "Left, right, up, down: move the sun. O, P: opacity. Q, E: turn. Wheel: zoom. " +
-                    "Space: stop the time. Escape: close.");
+                    "K: change the camera. Space: stop the time. Escape: close.");
   var input = new InputState();
   var measurements = new Measurements();
   var isStopped = false;
@@ -72,21 +76,24 @@ try {
     var seconds = MathF.Min((float)elapsed.TotalSeconds, 0.1f);
     for (var index = 0; index < presets.Length; index++)
       // The key after the one of the 9 is the 0.
-      if (input.WasPressed(Key.Digit0 + (index + 1) % 10)) { (stage, camera) = Start(presets[index], stage.Opacity); }
+      if (input.WasPressed(Key.Digit0 + (index + 1) % 10)) { (stage, cameras) = Start(presets[index], stage.Opacity); }
 
     if (input.WasPressed(Key.L)) { sun = sun with { IsNight = !sun.IsNight }; }
 
     if (input.WasPressed(Key.Space)) { isStopped = !isStopped; }
 
-    if (input.WasPressed(Key.Q)) { camera.Turn(-1); }
-
-    if (input.WasPressed(Key.E)) { camera.Turn(1); }
+    if (input.WasPressed(Key.K)) { shown = (shown + 1) % cameras.Length; }
 
     var move = SUN_SPEED * seconds;
     sun = sun.Move(GetAxis(Key.Left, Key.Right) * move, GetAxis(Key.Down, Key.Up) * move);
     stage.Opacity = Math.Clamp(stage.Opacity + GetAxis(Key.O, Key.P) * FADE_SPEED * seconds, 0, 1);
-    camera.Zoom(input.Wheel);
-    camera.Update(seconds);
+    var turn = (input.WasPressed(Key.E) ? 1 : 0) - (input.WasPressed(Key.Q) ? 1 : 0);
+    foreach (var camera in cameras) {
+      camera.Turn(turn);
+      camera.Zoom(input.Wheel);
+      camera.Update(seconds);
+    }
+
     var size = window.PixelSize;
     var memory = GC.GetAllocatedBytesForCurrentThread();
     var before = Stopwatch.GetTimestamp();
@@ -115,13 +122,17 @@ try {
     ];
   }
 
-  (ImageStage Stage, OrbitCamera Camera) Start(ImagePreset preset, float opacity) {
-    var view = new OrbitCamera { Target = ImageStage.GetTarget(preset) };
-    view.Zoom(ImageStage.GetDefaultZoom(preset));
-    return (new ImageStage(meshes, images, preset, options.Cost) { Opacity = opacity }, view);
+  // Both cameras receive the same commands, so going from one to the other keeps the turn and the zoom.
+  (ImageStage Stage, ICamera[] Cameras) Start(ImagePreset preset, float opacity) {
+    var target = ImageStage.GetTarget(preset);
+    ICamera[] views = [new OrbitCamera { Target = target }, new PerspectiveCamera { Target = target }];
+    foreach (var view in views) view.Zoom(ImageStage.GetDefaultZoom(preset));
+
+    return (new ImageStage(meshes, images, preset, options.Cost) { Opacity = opacity }, views);
   }
 
   void PrepareFrame(float aspect) {
+    var camera = cameras[shown];
     frame.Clear();
     frame.View = camera.View;
     frame.Projection = camera.GetProjection(aspect);

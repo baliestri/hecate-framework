@@ -21,9 +21,13 @@ try {
   renderer.SetOverlayImage(LoadingBar.Image);
   scene.Load(options.Landmark);
   var frame = new RenderFrame();
-  var camera = new OrbitCamera();
-  camera.Turn(options.Turns);
-  camera.Update(options.Turns * OrbitCamera.TURN_SECONDS);
+  // Both receive the same commands, so going from one to the other keeps the turn and the zoom.
+  ICamera[] cameras = [new OrbitCamera(), new PerspectiveCamera()];
+  var shown = options.HasPerspective ? 1 : 0;
+  foreach (var camera in cameras) {
+    camera.Turn(options.Turns);
+    camera.Update(options.Turns * OrbitCamera.TURN_SECONDS);
+  }
 
   if (options.Capture is { } path) {
     const float STEP = 1f / 60;
@@ -36,7 +40,8 @@ try {
     return 0;
   }
 
-  Console.WriteLine("Click: paint a block. R: go to the other scene. Q, E: turn. Wheel: zoom. Escape: close.");
+  Console.WriteLine("Click: paint a block. R: go to the other scene. Q, E: turn. Wheel: zoom. " +
+                    "K: change the camera. Escape: close.");
   var input = new InputState();
   var statistics = new FrameStatistics();
   var reloads = options.Reloads is { } count ? new ReloadStatistics(count) : null;
@@ -66,9 +71,7 @@ try {
 
     var seconds = MathF.Min((float)Stopwatch.GetElapsedTime(previous, now).TotalSeconds, 0.1f);
     previous = now;
-    if (input.WasPressed(Key.Q)) { camera.Turn(-1); }
-
-    if (input.WasPressed(Key.E)) { camera.Turn(1); }
+    if (input.WasPressed(Key.K)) { shown = (shown + 1) % cameras.Length; }
 
     if (input.WasPressed(Key.R)) { scene.Load(Other(scene.Landmark)); }
 
@@ -76,8 +79,13 @@ try {
     try { scene.Update(); }
     catch (AssetException error) when (reloads is null) { Console.Error.WriteLine(error.Message); }
 
-    camera.Zoom(input.Wheel);
-    camera.Update(seconds);
+    var turn = (input.WasPressed(Key.E) ? 1 : 0) - (input.WasPressed(Key.Q) ? 1 : 0);
+    foreach (var camera in cameras) {
+      camera.Turn(turn);
+      camera.Zoom(input.Wheel);
+      camera.Update(seconds);
+    }
+
     var size = window.PixelSize;
     PrepareFrame(options.BenchmarkSeconds is null ? input.Pointer : Circle(total), size.X / size.Y, seconds);
     if (input.WasPressed(PointerButton.Left)) { scene.Stage?.Click(); }
@@ -95,6 +103,7 @@ try {
   }
 
   void PrepareFrame(Vector2? pointer, float aspect, float seconds) {
+    var camera = cameras[shown];
     scene.Stage?.Update(camera, pointer, aspect, seconds);
     frame.Clear();
     frame.View = camera.View;

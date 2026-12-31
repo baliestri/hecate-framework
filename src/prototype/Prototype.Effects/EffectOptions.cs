@@ -45,6 +45,9 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
   /// <summary>Size at which the scene is drawn.</summary>
   public SceneResolution Resolution { get; private init; }
 
+  /// <summary>Whether it starts with the camera with perspective.</summary>
+  public bool HasPerspective { get; private init; }
+
   /// <summary>Quarter turns that the camera starts with.</summary>
   public int Turns { get; private init; }
 
@@ -78,6 +81,7 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
         "--table" => options with { Table = ParseTable(value) },
         "--air" => options with { Air = ParseAir(value) },
         "--resolution" => options with { Resolution = ParseResolution(value) },
+        "--camera" => options with { HasPerspective = ParseCamera(value) },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--zoom" => options with { Zoom = ParseDecimal(value) ?? throw Invalid(name, "a number") },
         "--capture" => options with { Capture = value },
@@ -88,6 +92,13 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
 
     return options;
   }
+
+  private static bool ParseCamera(string value)
+    => value switch {
+      "orbit" => false,
+      "perspective" => true,
+      var _ => throw Invalid("--camera", "orbit or perspective")
+    };
 
   private static EffectOptions ParseSize(EffectOptions options, string value) {
     var parts = value.Split('x');
