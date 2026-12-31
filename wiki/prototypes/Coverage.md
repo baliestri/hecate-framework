@@ -38,6 +38,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Animations](../Assets.md#animations) from `.glb`                                          | [Animation](animation/Home.md) |
 | [Fonts](../Assets.md#fonts) from TrueType                                                  | [Interface](interface/Home.md) |
 | [Images](../Assets.md#images) from PNG                                                     | [Interface](interface/Home.md) |
+| [Textures](../Assets.md#textures) of a model, with their filters and masks                 | [Images](images/Home.md)       |
 | [Color tables](../Assets.md#color-tables) from `.cube`, and made in code                   | [Effects](effects/Home.md)     |
 | [Sounds](../Assets.md#sounds) from WAV                                                     | [Audio](audio/Home.md)         |
 | [Music](../Assets.md#music) from OGG                                                       | [Audio](audio/Home.md)         |
@@ -115,6 +116,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Masks](../Graphics.md#masks), solid and while they vanish                                                | [Images](images/Home.md)       |
 | [Light](../Graphics.md#light-on-billboards) and [shadows](../Graphics.md#shadows-of-billboards) on images | [Images](images/Home.md)       |
 | Pixel art, with the [filter](../Graphics.md#images) of each image                                         | [Images](images/Home.md)       |
+| [Textures](../Graphics.md#textures) on meshes, with parts of an image, repetition, and masks              | [Images](images/Home.md)       |
 | The [statistics](../Graphics.md#rendering) of a frame                                                     | [Particles](particles/Home.md) |
 | The overlay and its image                                                                                 | [Interface](interface/Home.md) |
 | [Capture](../Graphics.md#rendering) to PNG                                                                | [Lighting](lighting/Home.md)   |

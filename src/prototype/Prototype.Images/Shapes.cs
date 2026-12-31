@@ -21,6 +21,23 @@ public static class Shapes {
   public static MeshData[] CreateAll()
     => [CreateBox("Box", 0), CreateBox("Bulb", 1)];
 
+  /// <summary>
+  ///   Returns a floor of 16 by 16 meters for <see cref="Picture.Tiles" />. It is one rectangle, and the image repeats on
+  ///   it, with 12 pixels in each meter.
+  /// </summary>
+  public static MeshData CreateFloor() {
+    const float HALF = 8;
+    const float REPETITIONS = 12;
+    return new MeshData("Floor",
+      [Create(-1, 1), Create(1, 1), Create(1, -1), Create(-1, -1)], [0, 1, 2, 0, 2, 3]);
+
+    static MeshVertex Create(int x, int z) {
+      return new MeshVertex(new Vector3(x, 0, z) * HALF, Vector3.UnitY, new Vector4(1, 1, 1, 0)) {
+        TextureCoordinate = new Vector2(x + 1, z + 1) / 2 * REPETITIONS
+      };
+    }
+  }
+
   private static MeshData CreateBox(string name, float emission) {
     var vertices = new List<MeshVertex>();
     var indices = new List<uint>();

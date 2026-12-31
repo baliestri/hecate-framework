@@ -10,7 +10,7 @@ namespace Sylphie.Tests.Graphics;
 public sealed class LayoutTests {
   [Fact]
   public void SizesMatchTheShaders() {
-    Assert.Equal(40, Unsafe.SizeOf<MeshVertex>());
+    Assert.Equal(48, Unsafe.SizeOf<MeshVertex>());
     Assert.Equal(80, Unsafe.SizeOf<MeshInstance>());
     Assert.Equal(64, Unsafe.SizeOf<BillboardData>());
     Assert.Equal(128, Unsafe.SizeOf<CardData>());

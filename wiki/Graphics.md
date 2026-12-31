@@ -58,9 +58,38 @@ Console.WriteLine(File.Exists("triangle.png")); // True
 - Triangles are visible from the side where their vertices run counterclockwise, as in glTF.
 - A mesh without vertices or indices throws `ArgumentException`.
 
+### Textures
+
+A mesh shows one image, which its vertices divide with `TextureCoordinate`. Send the images of a
+[model](Assets.md#textures) first, and give them with the meshes:
+
+```csharp
+var images = model.Images.Select(renderer.AddImage).ToArray(); // In the order of the model.
+using var upload = renderer.BeginUpload(model.Meshes, images);
+```
+
+A mesh made in code takes its image directly, with `renderer.AddMesh(mesh, image)`, whatever its `MeshData.Image` is. A
+mesh with an `Image` that is sent without images throws `ArgumentException`.
+
+- The color of the image multiplies the ones of the vertices and of the tint. Light, shadows, fog, and every other effect
+  are the same as without an image.
+- The image repeats outside of 0 to 1, so a floor can be one rectangle, with coordinates of 12 for 12 repetitions.
+- `MeshData.AlphaCutoff` is a mask: what has less alpha is a hole, also in the shadow and in the ambient occlusion. A hole
+  has no smooth edge. With null or 0, the whole mesh appears, and its shadow does not read the image.
+- The opacity of the instance does not change the mask, so holes keep their shape while the object vanishes.
+- An image of [`AddImage`](#images) suits meshes and billboards. A `ModelImage` brings its own filter.
+- The images belong to the game. A frame with a mesh whose image was removed throws `ArgumentException`, but the mesh can
+  still be removed. If an image is removed during an upload, `Complete` throws `InvalidOperationException`.
+- Instances of the same mesh are drawn together, as without an image.
+
+**Several parts in one image:** put one more pixel around each part, equal to the one at its edge, with both filters.
+Without it, the pixels at the edge of a triangle can show the part next to it. The faces of a mesh do not have the
+protection that [`Source`](#images) gives to billboards, because they repeat.
+
 ### Sending in parts
 
-`BeginUpload` returns a `MeshUpload`, which sends many meshes without stopping a frame:
+`BeginUpload` returns a `MeshUpload`, which sends many meshes without stopping a frame. It accepts
+[images](#textures) too:
 
 ```csharp
 using var upload = renderer.BeginUpload(model.Meshes);
@@ -280,7 +309,7 @@ would make them lighter in one view than in another. They take light without one
 
 ### Images
 
-- `AddImage` sends an image to the GPU at once and returns the `ImageId` used in billboards. `RemoveImage` releases it,
+- `AddImage` sends an image to the GPU at once and returns the `ImageId` used in billboards and in [meshes](#textures). `RemoveImage` releases it,
   with the same rules as [`RemoveMesh`](#meshes): the number never comes back, and a frame that still uses it throws
   `ArgumentException`.
 - The image is converted to linear colors, unlike the one of the overlay. Its edges get no dark line, because the colors

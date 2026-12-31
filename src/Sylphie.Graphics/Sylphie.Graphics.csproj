@@ -26,6 +26,19 @@
     <Shader Include="Thin.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSThin" />
     <Shader Include="ThinShadow.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSThinShadow" />
     <Shader Include="ThinOcclusion.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSThinOcclusion" />
+    <!-- The same shaders for a mesh with an image. -->
+    <Shader Include="TexturedScene.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSMain" Options="-D TEXTURE" />
+    <Shader Include="TexturedScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMain" Options="-D TEXTURE" />
+    <Shader Include="FocusedTexturedScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSFocused" Options="-D TEXTURE" />
+    <Shader Include="LayeredTexturedScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSLayered" Options="-D TEXTURE" />
+    <Shader Include="MaskedDepth.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMaskedDepth" Options="-D TEXTURE" />
+    <Shader Include="AirTexturedScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMain" Options="-D TEXTURE -D AIR" />
+    <Shader Include="AirFocusedTexturedScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSFocused" Options="-D TEXTURE -D AIR" />
+    <Shader Include="AirLayeredTexturedScene.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSLayered" Options="-D TEXTURE -D AIR" />
+    <Shader Include="AirMaskedDepth.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSMaskedDepth" Options="-D TEXTURE -D AIR" />
+    <Shader Include="Masked.vert" Source="Shaders/Scene.hlsl" Profile="vs_6_0" Entry="VSThin" Options="-D TEXTURE" />
+    <Shader Include="MaskedShadow.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSThinShadow" Options="-D TEXTURE" />
+    <Shader Include="MaskedOcclusion.frag" Source="Shaders/Scene.hlsl" Profile="ps_6_0" Entry="PSThinOcclusion" Options="-D TEXTURE" />
     <Shader Include="Billboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Billboard.frag" Source="Shaders/Billboard.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="FoggyBillboard.vert" Source="Shaders/Billboard.hlsl" Profile="vs_6_0" Entry="VSFoggy" />

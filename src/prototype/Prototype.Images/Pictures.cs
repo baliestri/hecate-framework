@@ -4,7 +4,7 @@
 using System.Drawing;
 using System.Numerics;
 using Sylphie.Animation;
-using Sylphie.Graphics;
+using Sylphie.Assets;
 
 namespace Prototype.Images;
 
@@ -31,7 +31,7 @@ public static class Pictures {
     ("traveler.png", ImageFilter.Nearest), ("traveler.png", ImageFilter.Linear), ("chest.png", ImageFilter.Nearest),
     ("plants.png", ImageFilter.Nearest), ("sign.png", ImageFilter.Nearest), ("fern.png", ImageFilter.Linear),
     ("circle.png", ImageFilter.Linear), ("glow.png", ImageFilter.Linear), ("parts.png", ImageFilter.Nearest),
-    ("parts.png", ImageFilter.Linear)
+    ("parts.png", ImageFilter.Linear), ("tiles.png", ImageFilter.Nearest)
   ];
 
   /// <summary>The traveler walks to the right of the image.</summary>

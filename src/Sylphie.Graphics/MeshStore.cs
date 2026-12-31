@@ -34,7 +34,12 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
   }
 
   /// <summary>Starts to send meshes. The upload belongs to this store until it is closed.</summary>
-  internal MeshUpload Begin(IEnumerable<MeshData> meshes, int bytesPerFrame) {
+  /// <param name="meshes">Meshes to send.</param>
+  /// <param name="getSurface">Returns what a mesh shows. It is only called now, so what it reads can change later.</param>
+  /// <param name="images">Where the images of the surfaces are.</param>
+  /// <param name="bytesPerFrame">Most bytes that each step sends.</param>
+  internal MeshUpload Begin(IEnumerable<MeshData> meshes, Func<MeshData, MeshSurface> getSurface, ImageStore images,
+    int bytesPerFrame) {
     MeshData[] items = [.. meshes];
     foreach (var mesh in items) {
       ArgumentNullException.ThrowIfNull(mesh, nameof(meshes));
@@ -44,7 +49,9 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
       }
     }
 
-    var upload = new MeshUpload(device, this, items, bytesPerFrame);
+    MeshSurface[] surfaces = [.. items.Select(getSurface)];
+    images.Verify(surfaces, nameof(meshes));
+    var upload = new MeshUpload(device, this, images, items, surfaces, bytesPerFrame);
     _uploads.Add(upload);
     return upload;
   }
@@ -59,8 +66,12 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
   internal void Remove(MeshId mesh)
     => Release(_meshes.Remove(mesh));
 
-  internal void Verify(RenderFrame frame)
-    => _meshes.Verify(frame);
+  /// <summary>Checks that every mesh of a frame can be drawn, with its image.</summary>
+  /// <exception cref="ArgumentException">A mesh or its image was removed, or never existed.</exception>
+  internal void Verify(RenderFrame frame, ImageStore images) {
+    _meshes.Verify(frame);
+    foreach (var mesh in frame.MeshSpan) images.Verify([_meshes[mesh].Surface], nameof(frame));
+  }
 
   internal void Release(in GpuMesh mesh) {
     Release(mesh.Vertices);

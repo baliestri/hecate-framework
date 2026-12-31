@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using SDL;
+using Sylphie.Assets;
 using Sylphie.Platform;
 
 namespace Sylphie.Graphics;
@@ -63,6 +64,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         GeometryKind.Depth);
       ThinOcclusion = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinOcclusion.frag", "PSThinOcclusion\0"u8,
         GeometryKind.Depth);
+      MaskedShadow = CreateGeometry("Masked.vert", "VSThin\0"u8, "MaskedShadow.frag", "PSThinShadow\0"u8,
+        GeometryKind.Depth, hasImage: true);
+      MaskedOcclusion = CreateGeometry("Masked.vert", "VSThin\0"u8, "MaskedOcclusion.frag", "PSThinOcclusion\0"u8,
+        GeometryKind.Depth, hasImage: true);
       CardShadow = CreateCard("CardShadow.vert", "VSShadow\0"u8, "CardShadow.frag", "PSShadow\0"u8, CardKind.Depth);
       CardOcclusion = CreateCard("CardOcclusion.vert", "VSOcclusion\0"u8, "CardOcclusion.frag", "PSOcclusion\0"u8,
         CardKind.Depth);
@@ -105,6 +110,12 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   /// <summary>Same as <see cref="Depth" />, leaving out a part of the pixels that the occlusion reads.</summary>
   internal SDL_GPUGraphicsPipeline* ThinOcclusion { get; private set; }
+
+  /// <summary>Same as <see cref="ThinShadow" />, for meshes with a mask, opaque ones included.</summary>
+  internal SDL_GPUGraphicsPipeline* MaskedShadow { get; private set; }
+
+  /// <summary>Same as <see cref="ThinOcclusion" />, for meshes with a mask, opaque ones included.</summary>
+  internal SDL_GPUGraphicsPipeline* MaskedOcclusion { get; private set; }
 
   /// <summary>Writes the masks to the shadow map, leaving out a part of the ones that vanish.</summary>
   internal SDL_GPUGraphicsPipeline* CardShadow { get; private set; }
@@ -177,10 +188,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     if (AirGrid is not null) { SDL3.SDL_ReleaseGPUComputePipeline(_device.Handle, AirGrid); }
 
     AirGrid = null;
-    Release(ThinShadow);
-    Release(ThinOcclusion);
-    Release(CardShadow);
-    Release(CardOcclusion);
+    ReleaseMasks();
     Release(Occlusion);
     Release(OcclusionBlur);
     Release(Bright);
@@ -201,8 +209,8 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     Release(PolygonFill);
     Release(PolygonLayeredDisc);
     Release(PolygonLayeredFill);
-    Depth = Occlusion = OcclusionBlur = Bright = BloomBlur = ThinShadow = ThinOcclusion = CardShadow = null;
-    CardOcclusion = Reduce = Parts = Reach = Disc = Fill = Focus = null;
+    Depth = Occlusion = OcclusionBlur = Bright = BloomBlur = null;
+    Reduce = Parts = Reach = Disc = Fill = Focus = null;
     LayeredReduce = LayeredParts = LayeredReach = LayeredDisc = LayeredFill = LayeredFocus = null;
     PolygonDisc = PolygonFill = PolygonLayeredDisc = PolygonLayeredFill = null;
   }
@@ -227,21 +235,25 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     if (pipeline is not null) { SDL3.SDL_ReleaseGPUGraphicsPipeline(_device.Handle, pipeline); }
   }
 
-  /// <summary>Pipeline for instanced meshes. Only <see cref="GeometryKind.Depth" /> has no multisampling.</summary>
+  /// <summary>
+  ///   Pipeline for instanced meshes. Only <see cref="GeometryKind.Depth" /> has no multisampling. With
+  ///   <paramref name="hasImage" />, it is for the ones that show an image.
+  /// </summary>
   internal SDL_GPUGraphicsPipeline* CreateGeometry(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
-    ReadOnlySpan<byte> fragmentEntry, GeometryKind kind, bool hasBlur = false, bool hasAir = false) {
+    ReadOnlySpan<byte> fragmentEntry, GeometryKind kind, bool hasBlur = false, bool hasAir = false,
+    bool hasImage = false) {
     var isLit = kind is GeometryKind.Opaque or GeometryKind.Transparent;
     var hasColor = kind is not GeometryKind.Depth;
     var buffers = stackalloc SDL_GPUVertexBufferDescription[2];
     buffers[0] = new SDL_GPUVertexBufferDescription {
-      slot = 0, pitch = 40, input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX
+      slot = 0, pitch = (uint)sizeof(MeshVertex), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX
     };
     buffers[1] = new SDL_GPUVertexBufferDescription {
-      slot = 1, pitch = 80, input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
+      slot = 1, pitch = (uint)sizeof(MeshInstance), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
     };
     const SDL_GPUVertexElementFormat FLOAT3 = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
     const SDL_GPUVertexElementFormat FLOAT4 = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
-    var attributes = stackalloc SDL_GPUVertexAttribute[8];
+    var attributes = stackalloc SDL_GPUVertexAttribute[9];
     attributes[0] = new SDL_GPUVertexAttribute { location = 0, buffer_slot = 0, format = FLOAT3, offset = 0 };
     attributes[1] = new SDL_GPUVertexAttribute { location = 1, buffer_slot = 0, format = FLOAT3, offset = 12 };
     attributes[2] = new SDL_GPUVertexAttribute { location = 2, buffer_slot = 0, format = FLOAT4, offset = 24 };
@@ -249,6 +261,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       attributes[3 + row] = new SDL_GPUVertexAttribute {
         location = 3 + row, buffer_slot = 1, format = FLOAT4, offset = row * 16
       };
+
+    attributes[8] = new SDL_GPUVertexAttribute {
+      location = 8, buffer_slot = 0, format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offset = 40
+    };
 
     var targets = stackalloc SDL_GPUColorTargetDescription[2];
     DescribeScene(targets, kind switch {
@@ -260,7 +276,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = buffers, num_vertex_buffers = 2, vertex_attributes = attributes,
-        num_vertex_attributes = 8
+        num_vertex_attributes = hasImage ? 9u : 8
       },
       rasterizer_state = new SDL_GPURasterizerState {
         cull_mode = SDL_GPUCullMode.SDL_GPU_CULLMODE_BACK,
@@ -281,8 +297,21 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         depth_stencil_format = DEPTH_FORMAT
       }
     };
-    return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, isLit ? hasAir ? 2u : 1 : 0,
-      isLit ? hasAir ? 3u : 2 : 0, isLit ? 2u : 0);
+    // In the pass of the scene, the image comes after what lights it, even for a shader that only reads the image.
+    var samplers = isLit || hasImage && hasColor ? hasAir ? 3u : 2 : 0;
+    return Create(info, vertex, vertexEntry, hasImage ? 2u : 1, fragment, fragmentEntry, isLit ? hasAir ? 2u : 1 : 0,
+      hasImage ? samplers + 1 : samplers, isLit ? 2u : 0);
+  }
+
+  /// <summary>Releases the ones that leave out a part of what is only a depth.</summary>
+  private void ReleaseMasks() {
+    Release(ThinShadow);
+    Release(ThinOcclusion);
+    Release(MaskedShadow);
+    Release(MaskedOcclusion);
+    Release(CardShadow);
+    Release(CardOcclusion);
+    ThinShadow = ThinOcclusion = MaskedShadow = MaskedOcclusion = CardShadow = CardOcclusion = null;
   }
 
   /// <summary>Pipeline for instanced rectangles in the scene. All of them share it, whatever they blend.</summary>

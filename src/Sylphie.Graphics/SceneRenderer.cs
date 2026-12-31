@@ -30,7 +30,9 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private ImageStore? _images;
   private bool _isDisposed;
   private SDL_GPUSampler* _linear;
+  private SDL_GPUSampler* _linearRepeated;
   private SDL_GPUSampler* _nearest;
+  private SDL_GPUSampler* _nearestRepeated;
   private SDL_GPUTexture* _noBloom;
   private SDL_GPUTexture* _noOcclusion;
   private GpuPipelines? _pipelines;
@@ -64,6 +66,8 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
       _images = new ImageStore(device);
       _linear = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR);
       _nearest = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_NEAREST);
+      _linearRepeated = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, isRepeated: true);
+      _nearestRepeated = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_NEAREST, isRepeated: true);
       _shadowSampler = device.CreateSampler(SDL_GPUFilter.SDL_GPU_FILTER_LINEAR, true);
       _noBloom = device.CreateImage(1, 1, [0, 0, 0, 255], SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
       _noOcclusion = device.CreateImage(1, 1, [255], GpuPipelines.OCCLUSION_FORMAT);
@@ -107,6 +111,8 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     ReleaseTexture(ref _shadow);
     ReleaseSampler(ref _linear);
     ReleaseSampler(ref _nearest);
+    ReleaseSampler(ref _linearRepeated);
+    ReleaseSampler(ref _nearestRepeated);
     ReleaseSampler(ref _shadowSampler);
     _device.DetachRenderer();
     _isDisposed = true;
@@ -115,26 +121,45 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   /// <summary>
   ///   Sends a whole mesh to the GPU at once, where it stays until it is removed or the renderer is disposed.
   /// </summary>
-  /// <exception cref="ArgumentException">The mesh is empty.</exception>
-  public MeshId AddMesh(MeshData mesh) {
-    ArgumentNullException.ThrowIfNull(mesh);
-    _device.Verify();
-    ObjectDisposedException.ThrowIf(_isDisposed, this);
-    using var upload = _meshes.Begin([mesh], int.MaxValue);
-    upload.Advance();
-    return upload.Complete()[0];
-  }
+  /// <exception cref="ArgumentException">The mesh is empty, or has an image, which was not given with it.</exception>
+  public MeshId AddMesh(MeshData mesh)
+    => AddMesh(mesh, MeshSurface.Create);
+
+  /// <summary>
+  ///   Sends a whole mesh to the GPU at once, as <see cref="AddMesh(MeshData)" /> does, and shows an image on it.
+  /// </summary>
+  /// <param name="mesh">
+  ///   Mesh to send. The <see cref="MeshVertex.TextureCoordinate" /> of its vertices say where the image is, and its
+  ///   <see cref="MeshData.Image" /> does not matter.
+  /// </param>
+  /// <param name="image">Image of <see cref="AddImage(ModelImage)" />, which has to exist while the mesh is drawn.</param>
+  /// <exception cref="ArgumentException">
+  ///   The mesh is empty, or its mask is not valid, or the image was removed, or is not of this renderer.
+  /// </exception>
+  public MeshId AddMesh(MeshData mesh, ImageId image)
+    => AddMesh(mesh, data => MeshSurface.Create(data, image));
 
   /// <summary>Starts to send meshes to the GPU in parts, while the game goes on.</summary>
   /// <param name="meshes">Meshes to send. They must not change until the end.</param>
   /// <param name="bytesPerFrame">Most bytes that each call to <see cref="MeshUpload.Advance" /> sends.</param>
-  /// <exception cref="ArgumentException">A mesh is empty.</exception>
-  public MeshUpload BeginUpload(IEnumerable<MeshData> meshes, int bytesPerFrame = MeshUpload.DEFAULT_BYTES_PER_FRAME) {
-    ArgumentNullException.ThrowIfNull(meshes);
-    ArgumentOutOfRangeException.ThrowIfLessThan(bytesPerFrame, UploadPlan.ALIGNMENT);
-    _device.Verify();
-    ObjectDisposedException.ThrowIf(_isDisposed, this);
-    return _meshes.Begin(meshes, bytesPerFrame);
+  /// <exception cref="ArgumentException">A mesh is empty, or has an image, which was not given with it.</exception>
+  public MeshUpload BeginUpload(IEnumerable<MeshData> meshes, int bytesPerFrame = MeshUpload.DEFAULT_BYTES_PER_FRAME)
+    => BeginUpload(meshes, MeshSurface.Create, bytesPerFrame);
+
+  /// <summary>Starts to send meshes to the GPU in parts, while the game goes on, and shows images on them.</summary>
+  /// <param name="meshes">Meshes to send. They must not change until the end.</param>
+  /// <param name="images">
+  ///   The images of <see cref="ModelData.Images" />, in the same order. They belong to the game, and have to exist while
+  ///   the meshes are drawn.
+  /// </param>
+  /// <param name="bytesPerFrame">Most bytes that each call to <see cref="MeshUpload.Advance" /> sends.</param>
+  /// <exception cref="ArgumentException">
+  ///   A mesh is empty, or its mask is not valid, or its image is not in the list, was removed, or is not of this renderer.
+  /// </exception>
+  public MeshUpload BeginUpload(IEnumerable<MeshData> meshes, IReadOnlyList<ImageId> images,
+    int bytesPerFrame = MeshUpload.DEFAULT_BYTES_PER_FRAME) {
+    ArgumentNullException.ThrowIfNull(images);
+    return BeginUpload(meshes, mesh => MeshSurface.Create(mesh, images), bytesPerFrame);
   }
 
   /// <summary>Releases a mesh. What was already drawn is not affected, and the next frames cannot use it.</summary>
@@ -146,8 +171,8 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   }
 
   /// <summary>
-  ///   Sends an image to the GPU at once, for billboards to show, where it stays until it is removed or the renderer is
-  ///   disposed.
+  ///   Sends an image to the GPU at once, for billboards and meshes to show, where it stays until it is removed or the
+  ///   renderer is disposed.
   /// </summary>
   /// <param name="image">Image to send.</param>
   /// <param name="filter">How it is stretched, whatever shows it.</param>
@@ -156,14 +181,24 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   /// </exception>
   public ImageId AddImage(ImageData image, ImageFilter filter = ImageFilter.Linear) {
     ArgumentNullException.ThrowIfNull(image);
-    if (filter is not (ImageFilter.Linear or ImageFilter.Nearest)) {
-      throw new ArgumentOutOfRangeException(nameof(filter), filter, "There is no such filter.");
-    }
-
-    VerifySize(image);
+    VerifyFilter(filter, nameof(filter));
+    VerifySize(image.Width, image.Height, image.Pixels, nameof(image));
     _device.Verify();
     ObjectDisposedException.ThrowIf(_isDisposed, this);
-    return _images!.Add(image, filter);
+    return _images!.Add(image.Width, image.Height, SceneImage.Encode(image), filter);
+  }
+
+  /// <summary>Sends an image of a model to the GPU at once, as the other one, with the filter that it has.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   The number of pixels is not the one of the size, or the filter does not exist.
+  /// </exception>
+  public ImageId AddImage(ModelImage image) {
+    ArgumentNullException.ThrowIfNull(image);
+    VerifyFilter(image.Filter, nameof(image));
+    VerifySize(image.Width, image.Height, image.Pixels, nameof(image));
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    return _images!.Add(image.Width, image.Height, SceneImage.Encode(image), image.Filter);
   }
 
   /// <summary>Releases an image. What was already drawn is not affected, and the next frames cannot use it.</summary>
@@ -204,7 +239,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   /// <summary>Sets the image used by the overlay of every frame, in place of the previous one.</summary>
   public void SetOverlayImage(ImageData image) {
     ArgumentNullException.ThrowIfNull(image);
-    VerifySize(image);
+    VerifySize(image.Width, image.Height, image.Pixels, nameof(image));
     ObjectDisposedException.ThrowIf(_isDisposed, this);
     _overlay.SetImage(image);
   }
@@ -214,7 +249,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   public bool Render(RenderFrame frame) {
     ArgumentNullException.ThrowIfNull(frame);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
-    _meshes.Verify(frame);
+    _meshes.Verify(frame, _images!);
     _images!.Verify(frame);
     _colorTables!.Verify(frame);
     if (_device.IsMinimized) { return false; }
@@ -247,7 +282,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
     ArgumentException.ThrowIfNullOrWhiteSpace(path);
     ObjectDisposedException.ThrowIf(_isDisposed, this);
-    _meshes.Verify(frame);
+    _meshes.Verify(frame, _images!);
     _images!.Verify(frame);
     _colorTables!.Verify(frame);
     using var capture = new FrameCapture(_device, (uint)width, (uint)height);
@@ -317,8 +352,30 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     if (!_used.Finished) { _targets.ReleaseFinished(); }
   }
 
-  private static void VerifySize(ImageData image)
-    => ArgumentOutOfRangeException.ThrowIfNotEqual(image.Pixels.Length, image.Width * image.Height * 4, nameof(image));
+  private static void VerifySize(int width, int height, byte[] pixels, string parameter)
+    => ArgumentOutOfRangeException.ThrowIfNotEqual(pixels.Length, width * height * 4, parameter);
+
+  private static void VerifyFilter(ImageFilter filter, string parameter) {
+    if (filter is not (ImageFilter.Linear or ImageFilter.Nearest)) {
+      throw new ArgumentOutOfRangeException(parameter, filter, "There is no such filter.");
+    }
+  }
+
+  private MeshId AddMesh(MeshData mesh, Func<MeshData, MeshSurface> getSurface) {
+    ArgumentNullException.ThrowIfNull(mesh);
+    using var upload = BeginUpload([mesh], getSurface, int.MaxValue);
+    upload.Advance();
+    return upload.Complete()[0];
+  }
+
+  private MeshUpload BeginUpload(IEnumerable<MeshData> meshes, Func<MeshData, MeshSurface> getSurface,
+    int bytesPerFrame) {
+    ArgumentNullException.ThrowIfNull(meshes);
+    ArgumentOutOfRangeException.ThrowIfLessThan(bytesPerFrame, UploadPlan.ALIGNMENT);
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    return _meshes.Begin(meshes, getSurface, _images!, bytesPerFrame);
+  }
 
   /// <summary>Creates the textures that do not exist yet, or that have another size.</summary>
   private void CreateTextures(in SceneArea area, in OptionalTextures needed, (uint Columns, uint Rows) air) {

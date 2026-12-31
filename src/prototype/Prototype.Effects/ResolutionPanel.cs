@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Globalization;
+using Sylphie.Assets;
 using Sylphie.Graphics;
 
 namespace Prototype.Effects;

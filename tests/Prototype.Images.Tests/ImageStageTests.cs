@@ -8,6 +8,9 @@ using Sylphie.Graphics;
 namespace Prototype.Images.Tests;
 
 public sealed class ImageStageTests {
+  private readonly static MeshId[] _meshes =
+    [.. Enumerable.Range(0, 3 + Enum.GetValues<Model>().Length).Select(index => new MeshId(index))];
+
   private readonly static Sunlight _sun = new(335, 42);
   private readonly OrbitCamera _camera = new();
   private readonly RenderFrame _frame = new();
@@ -98,14 +101,30 @@ public sealed class ImageStageTests {
     Assert.Equal(closed, _frame.Billboards[0].Source);
   }
 
+  /// <summary>The floor stays, so that what vanishes is seen over it.</summary>
+  [Fact]
+  public void TheModelsVanishWithTheirMask() {
+    var stage = Create(ImagePreset.Textures);
+    stage.Opacity = 0.25f;
+    Fill(stage);
+    Assert.Equal(1, _frame.GetInstances(_meshes[2])[0].Tint.W);
+    Assert.All(_meshes[3..], mesh =>
+    {
+      var instances = _frame.GetInstances(mesh).ToArray();
+      Assert.NotEmpty(instances);
+      Assert.All(instances, instance => Assert.Equal(0.25f, instance.Tint.W));
+    });
+  }
+
   [Fact]
   public void NeedsAllTheMeshesAndImages() {
-    Assert.Throws<ArgumentException>(() => new ImageStage([], new ImageId[Pictures.Files.Count], ImagePreset.Walk));
-    Assert.Throws<ArgumentException>(() => new ImageStage(new MeshId[2], [], ImagePreset.Walk));
+    Assert.Throws<ArgumentException>(()
+      => new ImageStage(new MeshId[2], new ImageId[Pictures.Files.Count], ImagePreset.Walk));
+    Assert.Throws<ArgumentException>(() => new ImageStage(_meshes, [], ImagePreset.Walk));
   }
 
   private static ImageStage Create(ImagePreset preset, ImageCost cost = ImageCost.Shadow)
-    => new(new MeshId[2], new ImageId[Pictures.Files.Count], preset, cost);
+    => new(_meshes, new ImageId[Pictures.Files.Count], preset, cost);
 
   private void Turn() {
     _camera.Turn(1);

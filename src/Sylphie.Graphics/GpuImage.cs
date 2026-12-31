@@ -3,6 +3,7 @@
 
 using System.Runtime.InteropServices;
 using SDL;
+using Sylphie.Assets;
 
 namespace Sylphie.Graphics;
 
