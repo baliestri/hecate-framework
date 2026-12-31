@@ -21,15 +21,30 @@ public sealed class SceneStageTests : IDisposable {
     => _scene.Dispose();
 
   [Theory]
-  [InlineData(0)]
-  [InlineData(1)]
-  [InlineData(3)]
-  public void FindsTheGroundWhereverTheCameraIs(int turns) {
-    _camera.Turn(turns);
-    _camera.Update(turns * OrbitCamera.TURN_SECONDS);
+  [InlineData(0, false)]
+  [InlineData(1, false)]
+  [InlineData(3, false)]
+  [InlineData(0, true)]
+  [InlineData(1, true)]
+  [InlineData(3, true)]
+  public void FindsTheGroundWhereverTheCameraIs(int turns, bool hasPerspective) {
+    var camera = Create(hasPerspective);
+    camera.Turn(turns);
+    camera.Update(turns * OrbitCamera.TURN_SECONDS);
     var expected = new Vector3(2.5f, 0, -3);
-    var found = SceneStage.FindGround(_camera, _camera.Project(expected, ASPECT), ASPECT);
+    var found = SceneStage.FindGround(camera, camera.Project(expected, ASPECT)!.Value, ASPECT);
     Assert.True(Vector3.Distance(expected, found!.Value) < 1e-3f, $"Found {found}.");
+  }
+
+  [Fact]
+  public void ThereIsNoGroundWhereThePlanesCutIt() {
+    var camera = new PerspectiveCamera();
+    camera.CustomPlanes = new ClipPlanes(1, camera.Distance + 1);
+    Assert.NotNull(SceneStage.FindGround(camera, new Vector2(0.5f), ASPECT));
+    camera.CustomPlanes = new ClipPlanes(1, camera.Distance - 1);
+    Assert.Null(SceneStage.FindGround(camera, new Vector2(0.5f), ASPECT));
+    camera.CustomPlanes = new ClipPlanes(camera.Distance + 1, 100);
+    Assert.Null(SceneStage.FindGround(camera, new Vector2(0.5f), ASPECT));
   }
 
   [Fact]
@@ -49,10 +64,13 @@ public sealed class SceneStageTests : IDisposable {
     Assert.Equal(0, Extract().GetInstances(marker).Length);
   }
 
-  [Fact]
-  public void SomeBlockIsMarkedWhereverThePointerIsOverThem() {
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public void SomeBlockIsMarkedWhereverThePointerIsOverThem(bool hasPerspective) {
+    var camera = Create(hasPerspective);
     for (var index = 0; index < BlockField.SIDE * BlockField.SIDE; index++) {
-      _stage.Update(_camera, _camera.Project(BlockField.GetPlace(index), ASPECT), ASPECT, 10);
+      _stage.Update(camera, camera.Project(BlockField.GetPlace(index), ASPECT), ASPECT, 10);
       Assert.True(_stage.Hovered is not null, $"Nothing is marked over block {index}.");
     }
   }
@@ -86,6 +104,9 @@ public sealed class SceneStageTests : IDisposable {
     Assert.NotEqual(before, after);
     Assert.Equal(before.Translation, after.Translation);
   }
+
+  private static ICamera Create(bool hasPerspective)
+    => hasPerspective ? new PerspectiveCamera() : new OrbitCamera();
 
   private Vector4[] GetTints()
     => [.. Extract().GetInstances(_scene.Model.GetMesh(ShapeModel.BLOCK)).ToArray().Select(block => block.Tint)];

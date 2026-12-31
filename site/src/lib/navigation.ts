@@ -35,7 +35,7 @@ const DECLARED: readonly { label: string; pages: Readonly<Record<string, string>
   {
     label: "Scene",
     pages: {
-      engine: "Components, the isometric camera, and extracting a frame from a World.",
+      engine: "Components, the cameras, and extracting a frame from a World.",
       graphics: "The device, the renderer, frames, lights, billboards, and capture to PNG.",
       animation: "Skeletons, clips, fading from one to the next, and the frames of an image.",
       particles: "Effects described by data, and the emitters that move their particles."
@@ -58,7 +58,7 @@ const DECLARED: readonly { label: string; pages: Readonly<Record<string, string>
   {
     label: "Showcases",
     pages: {
-      "prototypes/scene": "Models, entities, the isometric camera, and picking.",
+      "prototypes/scene": "Models, entities, both cameras, and picking.",
       "prototypes/lighting": "The sun, point lights, shadows, glow, and transparency.",
       "prototypes/effects": "Ambient occlusion, bloom, fog, depth of field, color grading, and light in the air.",
       "prototypes/images": "Characters and plants drawn as images, with light and shadows.",

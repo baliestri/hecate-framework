@@ -53,20 +53,26 @@ public sealed class BlockField {
   }
 
   /// <summary>Returns the block whose top is closest to a point of the screen, or null when none is near.</summary>
-  /// <remarks>The ground under the pointer is not enough here, because a block that has risen covers others.</remarks>
+  /// <remarks>
+  ///   The ground under the pointer is not enough here, because a block that has risen covers others. Close enough is the
+  ///   same part of the screen everywhere, so with a perspective it is more meters for what is farther than the target.
+  /// </remarks>
   /// <param name="camera">Camera that shows the blocks.</param>
   /// <param name="pointer">Point from (0, 0) at the top left to (1, 1) at the bottom right.</param>
   /// <param name="aspect">Width of the screen divided by its height.</param>
-  public int? Find(OrbitCamera camera, Vector2 pointer, float aspect) {
+  public int? Find(ICamera camera, Vector2 pointer, float aspect) {
     ArgumentNullException.ThrowIfNull(camera);
-    // From parts of the screen to meters, so that the zoom does not change how close is close enough.
+    // From parts of the screen to meters at the target, so that the zoom does not change how close is close enough.
     var scale = new Vector2(camera.Height * aspect, camera.Height);
     int? found = null;
     var closest = GRAB_DISTANCE;
     using var read = _world.Read();
     for (var index = 0; index < _blocks.Length; index++) {
-      var distance = Vector2.Distance(camera.Project(GetTop(read.Get<Transform>(_blocks[index])), aspect) * scale,
-        pointer * scale);
+      var top = GetTop(read.Get<Transform>(_blocks[index]));
+      if (!camera.Planes.Contains(camera.GetDepth(top)) ||
+          camera.Project(top, aspect) is not { } place) { continue; }
+
+      var distance = Vector2.Distance(place * scale, pointer * scale);
       if (distance >= closest) { continue; }
 
       closest = distance;

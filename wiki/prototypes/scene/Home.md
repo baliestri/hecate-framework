@@ -1,8 +1,8 @@
 # Scene showcase
 
-`Prototype.Scene` loads shapes from model files, turns them into entities of a Roxy World, and shows them with the
-isometric camera. The blocks around the pointer rise, and a click paints one. There are two scenes, and going from one
-to the other releases the first and loads the second while the window goes on.
+`Prototype.Scene` loads shapes from model files, turns them into entities of a Roxy World, and shows them with an
+isometric camera or with one that has perspective. The blocks around the pointer rise, and a click paints one. There are
+two scenes, and going from one to the other releases the first and loads the second while the window goes on.
 
 ![A square of blocks on a board, risen around the one that is marked, with a tower behind them](scene.png)
 
@@ -28,19 +28,30 @@ to the other releases the first and loads the second while the window goes on.
 | Turn a World into a frame, and draw or capture it                  | `PrepareFrame` in `Program.cs`                                    |
 | Measure how long the frames take                                   | `FrameStatistics.cs`, and the loop in `Program.cs`                |
 | Turn and zoom the camera                                           | The loop in `Program.cs`                                          |
+| Go from one camera to another while the program runs               | `cameras` in `Program.cs`                                         |
 
 ## Modules
 
-| Module                        | Used for                                                 |
-| ----------------------------- | -------------------------------------------------------- |
-| [Engine](../../Engine.md)     | The components, the extraction, and the isometric camera |
-| [Assets](../../Assets.md)     | The model files, read in the background                  |
-| [Graphics](../../Graphics.md) | The renderer and the capture                             |
-| [Core](../../Core.md)         | Linear colors, easing, and the ray under the pointer     |
-| [Platform](../../Platform.md) | The window                                               |
-| [Input](../../Input.md)       | The pointer and the keys below                           |
+| Module                        | Used for                                             |
+| ----------------------------- | ---------------------------------------------------- |
+| [Engine](../../Engine.md)     | The components, the extraction, and the cameras      |
+| [Assets](../../Assets.md)     | The model files, read in the background              |
+| [Graphics](../../Graphics.md) | The renderer and the capture                         |
+| [Core](../../Core.md)         | Linear colors, easing, and the ray under the pointer |
+| [Platform](../../Platform.md) | The window                                           |
+| [Input](../../Input.md)       | The pointer and the keys below                       |
 
 It also uses [Roxy DOTS](https://github.com/baliestri/roxy-dots) directly, for the World, its entities, and the systems.
+
+## The cameras
+
+![The same scene with OrbitCamera, at the left, and with PerspectiveCamera, at the right](cameras.png)
+
+Both [cameras](../../Engine.md#camera) receive the same commands in every frame, and `K` only chooses which one is shown,
+so the turn and the zoom stay. The systems and the pointer do not know which one it is.
+
+The pointer takes the closest block in the image, up to 0.7 meters away. With perspective, these are meters at the
+target, so it is the same part of the screen for every block, whatever its distance.
 
 ## The models
 
@@ -79,6 +90,7 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 | `R`      | Goes to the other scene, even while one is being loaded |
 | `Q`, `E` | Turn the camera                                         |
 | Wheel    | Zoom                                                    |
+| `K`      | Goes from one camera to the other, in the same place    |
 | `Escape` | Close                                                   |
 
 ## Options
@@ -86,17 +98,18 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 Every option is a name followed by a value. An unknown option or an invalid value shows what was expected and ends the
 program with exit code 1.
 
-| Option               | Default    | Effect                                                                                       |
-| -------------------- | ---------- | -------------------------------------------------------------------------------------------- |
-| `--scene arch`       | `tower`    | The scene to start with, `tower` or `arch`                                                   |
-| `--delay 500`        | `0`        | Milliseconds to wait before each file, to see the progress                                   |
-| `--reload 200`       |            | Changes the scene that many times, shows the memory along the way, and exits                 |
-| `--turns 1`          | `0`        | How many 90° turns the camera starts with                                                    |
-| `--size 1920x1080`   | `1600x900` | Size of the window or of the capture                                                         |
-| `--capture file.png` |            | Saves one frame and exits                                                                    |
-| `--time 1500`        | `0`        | Milliseconds to simulate before the capture                                                  |
-| `--benchmark 15`     |            | Measures the time between frames for that many seconds and exits                             |
-| `--pointer 0.5,0.45` |            | Where the pointer is in the capture, from `0,0` at the top left to `1,1` at the bottom right |
+| Option                 | Default    | Effect                                                                                       |
+| ---------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `--scene arch`         | `tower`    | The scene to start with, `tower` or `arch`                                                   |
+| `--camera perspective` | `orbit`    | The camera to start with, `orbit` or `perspective`                                           |
+| `--delay 500`          | `0`        | Milliseconds to wait before each file, to see the progress                                   |
+| `--reload 200`         |            | Changes the scene that many times, shows the memory along the way, and exits                 |
+| `--turns 1`            | `0`        | How many 90° turns the camera starts with                                                    |
+| `--size 1920x1080`     | `1600x900` | Size of the window or of the capture                                                         |
+| `--capture file.png`   |            | Saves one frame and exits                                                                    |
+| `--time 1500`          | `0`        | Milliseconds to simulate before the capture                                                  |
+| `--benchmark 15`       |            | Measures the time between frames for that many seconds and exits                             |
+| `--pointer 0.5,0.45`   |            | Where the pointer is in the capture, from `0,0` at the top left to `1,1` at the bottom right |
 
 A file that is missing or damaged appears in the terminal, and the window stays open without a scene: `R` tries the
 other one. With `--capture`, `--benchmark`, or `--reload`, the program ends with exit code 1 instead.

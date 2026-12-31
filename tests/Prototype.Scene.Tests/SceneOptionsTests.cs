@@ -38,7 +38,15 @@ public sealed class SceneOptionsTests {
     Assert.Equal((Landmark.Tower, 0, null), (options.Landmark, options.DelayMilliseconds, options.Reloads));
   }
 
+  [Fact]
+  public void ReadsTheCamera() {
+    Assert.True(SceneOptions.Parse(["--camera", "perspective"]).HasPerspective);
+    Assert.False(SceneOptions.Parse(["--camera", "orbit"]).HasPerspective);
+    Assert.False(SceneOptions.Parse([]).HasPerspective);
+  }
+
   [Theory]
+  [InlineData("--camera", "free")]
   [InlineData("--scene", "castle")]
   [InlineData("--delay", "-1")]
   [InlineData("--reload", "0")]
