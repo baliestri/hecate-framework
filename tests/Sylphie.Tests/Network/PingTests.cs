@@ -1,7 +1,6 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
-using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -136,29 +135,39 @@ public sealed class PingTests {
 
   [Fact]
   public async Task PingsAloneDoNotKeepAPlaceInAServer() {
-    var options = _options with { IdleTimeout = TimeSpan.FromMilliseconds(400) };
+    var time = new ManualTime();
+    var options = _options with { IdleTimeout = TimeSpan.FromMilliseconds(400), Time = time };
     using var server = new NetworkServer(_anyPort, _catalog, options);
-    using var client = Connect(server, _options);
-    var start = Stopwatch.GetTimestamp();
-    Assert.Equal(DisconnectReason.TimedOut, await ReadReasonAsync(server.TryRead));
-    Assert.InRange(Stopwatch.GetElapsedTime(start), TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(5));
+    using var client = Connect(server, options);
+    var connection = await ReadConnectionAsync(server.TryRead);
+    await UntilAsync(() => time.CountDueIn(options.IdleTimeout) == 2);
+    for (var passed = options.PingInterval; passed < options.IdleTimeout; passed += options.PingInterval) {
+      time.Advance(options.PingInterval);
+      // The answer starts the deadline of the client again, and the ping does not start the one of the server.
+      await UntilAsync(() => time.CountDueIn(options.IdleTimeout) == 1);
+    }
+
+    Assert.Equal(DisconnectReason.None, connection.Reason);
+    time.Advance(options.PingInterval);
+    Assert.Equal(DisconnectReason.TimedOut, connection.Reason);
   }
 
   [Fact]
   public async Task PingsDoNotHoldAConnectionThatIsFinishing() {
-    using var server = new NetworkServer(_anyPort, _catalog,
-      _options with { IdleTimeout = TimeSpan.FromMilliseconds(400) });
+    var time = new ManualTime();
+    var options = _options with { IdleTimeout = TimeSpan.FromMilliseconds(400), Time = time };
+    using var server = new NetworkServer(_anyPort, _catalog, options);
     using var peer = await OpenAsync(server);
     var connection = await ReadConnectionAsync(server.TryRead);
     await SendAsync(peer, _catalog.Encode(new Note(1, "hello")));
     await ReadConnectionAsync(server.TryRead);
     connection.Finish();
-    var start = Stopwatch.GetTimestamp();
-    while (connection.Reason == DisconnectReason.None &&
-           Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(5)) {
-      // The connection may end while this one leaves.
-      _ = await Record.ExceptionAsync(() => SendAsync(peer, _ping));
-      await Task.Delay(50, Token);
+    for (var count = 0; count < 4; count++) {
+      Assert.Equal(DisconnectReason.None, connection.Reason);
+      await SendAsync(peer, _ping);
+      // Nothing tells that the ping arrived. If it is late, the test only sees less than it could.
+      await Task.Delay(20, Token);
+      time.Advance(options.IdleTimeout / 4);
     }
 
     Assert.Equal(DisconnectReason.TimedOut, connection.Reason);
