@@ -19,6 +19,8 @@ public sealed class EffectMix {
 
   // A cold night, from the light of a day.
   private readonly ColorGrading _grading = new(-1, 0.15f, -0.2f, LinearColor.FromRgb(0x86A8FF) with { W = 0.8f });
+  private readonly bool _isFocusGiven;
+  private readonly bool _isFogGiven;
   private readonly bool[] _isOn = [true, true, true, true, true, true];
   private Air _air = new(new Vector3(1, 0.98f, 0.94f), 0.05f, 0, 4);
   private AmbientOcclusion _ambientOcclusion = AmbientOcclusion.Default;
@@ -51,10 +53,14 @@ public sealed class EffectMix {
 
     if (bloom is { } givenBloom) { _bloom = Choose(ImageEffect.Bloom, givenBloom, Bloom.Disabled, _bloom); }
 
-    if (fog is { } givenFog) { _fog = Choose(ImageEffect.Fog, givenFog, Fog.Disabled, _fog); }
+    if (fog is { } givenFog) {
+      _fog = Choose(ImageEffect.Fog, givenFog, Fog.Disabled, _fog);
+      _isFogGiven = IsOn(ImageEffect.Fog);
+    }
 
     if (focus is { } givenFocus) {
       _focus = Choose(ImageEffect.DepthOfField, givenFocus, DepthOfField.Disabled, _focus);
+      _isFocusGiven = IsOn(ImageEffect.DepthOfField);
     }
 
     if (grading is { } givenGrading) {
@@ -69,6 +75,17 @@ public sealed class EffectMix {
 
   /// <summary>Shape of the blur. It stays while the blur is off, and any values of the blur can have it.</summary>
   public BlurShape Shape { get; set; }
+
+  /// <summary>
+  ///   Starts the fog and puts the focus at the target again, because the zoom of a camera with perspective changes the
+  ///   distance. Values that were given in place of the ones of the scene stay as they are.
+  /// </summary>
+  /// <param name="distance">Meters from the camera to what it looks at.</param>
+  public void Follow(float distance) {
+    if (!_isFogGiven) { _fog = _fog with { Start = distance }; }
+
+    if (!_isFocusGiven) { _focus = _focus with { Distance = distance }; }
+  }
 
   /// <summary>Whether an effect is on.</summary>
   public bool IsOn(ImageEffect effect)

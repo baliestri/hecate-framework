@@ -39,6 +39,13 @@ public sealed class EffectOptionsTests {
     Assert.Equal((3, -1.5f, "fog.png", 15), (options.Turns, options.Zoom, options.Capture, options.BenchmarkSeconds));
   }
 
+  [Fact]
+  public void ReadsTheCamera() {
+    Assert.True(EffectOptions.Parse(["--camera", "perspective"]).HasPerspective);
+    Assert.False(EffectOptions.Parse(["--camera", "orbit"]).HasPerspective);
+    Assert.False(EffectOptions.Parse([]).HasPerspective);
+  }
+
   [Theory]
   [InlineData("disc", 0, 0)]
   [InlineData("3", 3, 0)]
@@ -155,6 +162,7 @@ public sealed class EffectOptionsTests {
   [InlineData("--air", "-0.1,0,4")]
   [InlineData("--air", "0.1,4,4")]
   [InlineData("--air", "0.1,0,NaN")]
+  [InlineData("--camera", "free")]
   [InlineData("--turns", "-1")]
   [InlineData("--zoom", "far")]
   [InlineData("--benchmark", "0")]
