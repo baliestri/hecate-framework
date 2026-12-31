@@ -1,7 +1,8 @@
 # Images showcase
 
 `Prototype.Images` shows characters, plants, and signs that are [images in a 3D scene](../../Graphics.md#billboards), with
-its light and its shadows. The images are PNG files, drawn by a script that needs only Python.
+its light and its shadows, and models that have images on them. The images are PNG files, drawn by a script that needs
+only Python.
 
 ![People around a fire at night, with a tree, smoke, and two sheets of glass](together.png)
 
@@ -16,6 +17,7 @@ its light and its shadows. The images are PNG files, drawn by a script that need
 | `clips`    | A chest that opens `Once`, and the same one in a `Loop`                | The chest at the left, which waits open until the game starts it again             |
 | `together` | Images among fire, smoke, and glass                                    | The order of all of them, from the four sides                                      |
 | `many`     | 2000 plants                                                            | The time of a frame                                                                |
+| `textures` | A floor, and a house and a fence with `Nearest` and with `Linear`      | The holes of the fences, which their shadows have too, while they vanish           |
 
 ![People in the shadow of a wall and of a post, with a lamp between them](light.png)
 
@@ -32,6 +34,28 @@ The framework draws an image where it is told to. The rest is in this showcase, 
 
 ![The same images with two filters, over a light and a dark board, and parts of one, four, and twelve pixels](filter.png)
 
+![A floor of stones, and two houses with fences, one with large pixels and the other with soft ones](textures.png)
+
+## The models
+
+The floor of `textures` is made in code: one rectangle that repeats an image of 16 × 16 pixels 12 times on each side. The
+houses and the fences come from Blender. Every face of a house shows a part of the same image, and each part has [one more pixel around it](../../Graphics.md#textures). What
+belongs to no part is pink, which should never appear.
+
+`build_images.py` draws the images of `Assets/Models`, and `build_models.py` puts them on the models. `models.blend` is
+there to look at the result, and `models.glb` is what the program loads, with the images inside. From WSL, with
+Blender 5.3 for Windows, this builds them again:
+
+```bash
+models="$(wslpath -w src/prototype/Prototype.Images/Assets/Models)"
+"<path-to-blender>/blender.exe" --background --python-exit-code 1 --python "$models\\build_models.py" -- "$models"
+```
+
+| Shape                  | Has                                                                     |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `House`, `SmoothHouse` | Walls, a roof, and its edges, from one image                            |
+| `Fence`, `SmoothFence` | One face for each side, and a mask of 0.5. The image repeats along them |
+
 ## Where each thing is
 
 | To learn how to                                             | Read                                       |
@@ -43,6 +67,9 @@ The framework draws an image where it is told to. The rest is in this showcase, 
 | Move someone and choose the frame                           | `AddWalk` in `ImageStage.cs`               |
 | Mirror an image                                             | `Mirror` in `Pictures.cs`                  |
 | Mix images with particles                                   | `AddTogether` in `ImageStage.cs`           |
+| Send a model with its images                                | `SendMeshes` in `Program.cs`               |
+| Put an image on a mesh made in code                         | `CreateFloor` in `Shapes.cs`               |
+| Give a filter and a mask to a material of Blender           | `material` in `build_models.py`            |
 | Test that the feet of every frame touch the ground          | `PicturesTests.cs` in the tests            |
 
 ## Modules
@@ -51,7 +78,7 @@ The framework draws an image where it is told to. The rest is in this showcase, 
 | ------------------------------- | --------------------------------------------------------- |
 | [Graphics](../../Graphics.md)   | The billboards, the filters, the light, and the capture   |
 | [Animation](../../Animation.md) | The parts of each image, and the clips                    |
-| [Assets](../../Assets.md)       | The PNG files, and the meshes that are made in code       |
+| [Assets](../../Assets.md)       | The PNG files, the models, and the meshes made in code    |
 | [Engine](../../Engine.md)       | The isometric camera, and the extraction of the particles |
 | [Particles](../../Particles.md) | The fire and the smoke                                    |
 | [Core](../../Core.md)           | Linear colors                                             |
@@ -69,6 +96,7 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 | Command                                                        | Keyboard    |
 | -------------------------------------------------------------- | ----------- |
 | Walk, facing, mask, fade, filter, light, clips, together, many | `1` to `9`  |
+| Textures                                                       | `0`         |
 | Day or night                                                   | `L`         |
 | Move the sun or the moon around, and up and down               | Arrows      |
 | Less or more opacity                                           | `O`, `P`    |
@@ -87,7 +115,7 @@ program with exit code 1.
 | `--preset light`     | `walk`     | What to start with, from the first table                                                   |
 | `--light night`      | `day`      | `day` or `night`                                                                           |
 | `--sun 90x20`        | `335x42`   | Degrees of the sun around the scene, from +Z to +X, and above the ground, from 5 to 90     |
-| `--opacity 0.5`      | `1`        | Opacity of the images with a mask, from 0 to 1                                             |
+| `--opacity 0.5`      | `1`        | Opacity of the images with a mask and of the models, from 0 to 1                           |
 | `--cost mask`        | `shadow`   | What the plants of `many` have: `plain`, `mask`, `light`, or `shadow`                      |
 | `--turns 1`          | `0`        | How many 90° turns the camera starts with                                                  |
 | `--zoom -3`          | `0`        | Meters that the camera starts zoomed in, or out when negative, from the zoom of the preset |
@@ -124,7 +152,7 @@ ambient occlusion, and the shadows. Nothing is allocated in a frame.
 
 ## Making the images again
 
-`build_images.py` draws every file of `Assets` and uses nothing but the standard library of Python. The people are written
+`build_images.py` draws every image of `Assets` and uses nothing but the standard library of Python. The people are written
 in it as letters, one for each color:
 
 ```bash

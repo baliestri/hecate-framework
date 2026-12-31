@@ -213,3 +213,5 @@ For a [texture](#textures), connect an Image Texture to the Base Color of the Pr
 - **Filter:** the interpolation `Closest` becomes `Nearest`, and `Linear` stays `Linear`.
 - **Mask:** connect the Alpha of the image to the one of the shader through two Math nodes, `1 - (alpha < cutoff)`, which
   are a Less Than and a Subtract. The Alpha connected directly is a blend, which is refused.
+
+The images showcase does both [with a script](prototypes/images/Home.md#the-models).

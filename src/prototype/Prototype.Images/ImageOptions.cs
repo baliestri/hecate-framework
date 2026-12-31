@@ -15,7 +15,7 @@ public readonly record struct ImageOptions(int Width, int Height, ImagePreset Pr
   /// <summary>Where the light of the sky starts.</summary>
   public Sunlight Sun { get; private init; } = new(335, 42);
 
-  /// <summary>Opacity of the images that have a mask, from 0 to 1.</summary>
+  /// <summary>Opacity of the images that have a mask and of the models, from 0 to 1.</summary>
   public float Opacity { get; private init; } = 1;
 
   /// <summary>What the plants of <see cref="ImagePreset.Many" /> have.</summary>

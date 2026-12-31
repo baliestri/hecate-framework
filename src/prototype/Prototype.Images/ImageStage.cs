@@ -29,12 +29,17 @@ public sealed class ImageStage {
   private readonly MeshId _bulb;
   private readonly ImageCost _cost;
   private readonly ParticleEmitter[] _emitters = [];
+  private readonly MeshId _floor;
   private readonly ImageId[] _images;
+  private readonly MeshId[] _models;
   private readonly ImagePreset _preset;
   private float _time;
 
   /// <summary>Creates the scene of a preset.</summary>
-  /// <param name="meshes">The meshes of <see cref="Shapes.CreateAll" />, in the same order.</param>
+  /// <param name="meshes">
+  ///   The meshes of <see cref="Shapes.CreateAll" />, the one of <see cref="Shapes.CreateFloor" />, and the ones of
+  ///   <see cref="Models.Sort" />, in this order.
+  /// </param>
   /// <param name="images">The images of <see cref="Pictures.Files" />, in the same order.</param>
   /// <param name="preset">What to show.</param>
   /// <param name="cost">What the plants of <see cref="ImagePreset.Many" /> have.</param>
@@ -42,13 +47,16 @@ public sealed class ImageStage {
     ImageCost cost = ImageCost.Shadow) {
     ArgumentNullException.ThrowIfNull(meshes);
     ArgumentNullException.ThrowIfNull(images);
-    if (meshes.Count != 2) { throw new ArgumentException("The showcase has two meshes.", nameof(meshes)); }
+    if (meshes.Count != 3 + Enum.GetValues<Model>().Length) {
+      throw new ArgumentException("The showcase has two shapes, a floor, and its models.", nameof(meshes));
+    }
 
     if (images.Count != Pictures.Files.Count) {
       throw new ArgumentException($"The showcase has {Pictures.Files.Count} images.", nameof(images));
     }
 
-    (_box, _bulb, _images, _preset, _cost) = (meshes[0], meshes[1], [.. images], preset, cost);
+    (_box, _bulb, _floor, _models) = (meshes[0], meshes[1], meshes[2], [.. meshes.Skip(3)]);
+    (_images, _preset, _cost) = ([.. images], preset, cost);
     if (preset is not ImagePreset.Together) { return; }
 
     var fire = Matrix4x4.CreateTranslation(0, 0.3f, 0);
@@ -59,7 +67,7 @@ public sealed class ImageStage {
     foreach (var emitter in _emitters) emitter.Play();
   }
 
-  /// <summary>Opacity of the images that have a mask, and of the box that vanishes with them.</summary>
+  /// <summary>Opacity of the images that have a mask, of the box that vanishes with them, and of the models.</summary>
   public float Opacity { get; set; } = 1;
 
   /// <summary>Returns how many meters the camera is zoomed in to see the whole of a preset, and little else.</summary>
@@ -67,7 +75,7 @@ public sealed class ImageStage {
     => preset switch {
       ImagePreset.Clips or ImagePreset.Mask => 6,
       ImagePreset.Facing or ImagePreset.Fade => 4,
-      ImagePreset.Walk or ImagePreset.Light or ImagePreset.Together => 3,
+      ImagePreset.Walk or ImagePreset.Light or ImagePreset.Together or ImagePreset.Textures => 3,
       ImagePreset.Many => -3,
       var _ => 1
     };
@@ -118,6 +126,9 @@ public sealed class ImageStage {
         break;
       case ImagePreset.Many:
         AddMany(frame, camera);
+        break;
+      case ImagePreset.Textures:
+        AddModels(frame, camera, sun.IsNight);
         break;
       default:
         throw new InvalidOperationException($"{_preset} is not a preset.");
@@ -289,6 +300,28 @@ public sealed class ImageStage {
       });
     }
   }
+
+  /// <summary>A house and a fence with each filter, on a floor that is one rectangle.</summary>
+  private void AddModels(RenderFrame frame, OrbitCamera camera, bool isNight) {
+    // A little above the ground, which would hide it.
+    Place(frame, _floor, Vector3.One, new Vector3(0, 0.02f, 0), 0xFFFFFF);
+    foreach (var (house, fence, side) in new[] {
+               (Model.House, Model.Fence, -1), (Model.SmoothHouse, Model.SmoothFence, 1)
+             }) {
+      var middle = side * 2.9f;
+      AddModel(frame, house, new Vector3(middle, 0.02f, -2), 0);
+      AddModel(frame, fence, new Vector3(middle, 0.02f, 2.6f), 0);
+      AddModel(frame, fence, new Vector3(side * 4.9f, 0.02f, 0.6f), MathF.PI / 2);
+      AddTraveler(frame, camera, new Vector3(middle + 0.6f, 0.02f, 1.6f), Pictures.Stand.Sample(_time), camera.Right);
+    }
+
+    if (isNight) { AddLamp(frame, new Vector3(0, 1.4f, 1.2f), 7, 9); }
+  }
+
+  private void AddModel(RenderFrame frame, Model model, Vector3 position, float turn)
+    => frame.AddInstance(_models[(int)model],
+      new MeshInstance(Matrix4x4.CreateRotationY(turn) * Matrix4x4.CreateTranslation(position),
+        Fade()));
 
   private void AddTraveler(RenderFrame frame, OrbitCamera camera, Vector3 feet, RectangleF source, Vector3 direction)
     => frame.AddBillboard(CreateTraveler(camera, feet, source, direction));

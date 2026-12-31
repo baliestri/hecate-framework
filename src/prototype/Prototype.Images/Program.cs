@@ -19,10 +19,10 @@ try {
   using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Images");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var meshes = Shapes.CreateAll().Select(renderer.AddMesh).ToArray();
   var images = Pictures.Files.Select(picture =>
     renderer.AddImage(ImageLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", picture.File)),
       picture.Filter)).ToArray();
+  var meshes = SendMeshes();
   var frame = new RenderFrame();
   var sun = options.Sun;
   var (stage, camera) = Start(options.Preset, options.Opacity);
@@ -39,7 +39,7 @@ try {
   }
 
   var presets = Enum.GetValues<ImagePreset>();
-  Console.WriteLine($"1 to {presets.Length}: {string.Join(", ", presets).ToLowerInvariant()}. L: day or night. " +
+  Console.WriteLine($"1 to 9, and 0: {string.Join(", ", presets).ToLowerInvariant()}. L: day or night. " +
                     "Left, right, up, down: move the sun. O, P: opacity. Q, E: turn. Wheel: zoom. " +
                     "Space: stop the time. Escape: close.");
   var input = new InputState();
@@ -71,7 +71,8 @@ try {
 
     var seconds = MathF.Min((float)elapsed.TotalSeconds, 0.1f);
     for (var index = 0; index < presets.Length; index++)
-      if (input.WasPressed(Key.Digit1 + index)) { (stage, camera) = Start(presets[index], stage.Opacity); }
+      // The key after the one of the 9 is the 0.
+      if (input.WasPressed(Key.Digit0 + (index + 1) % 10)) { (stage, camera) = Start(presets[index], stage.Opacity); }
 
     if (input.WasPressed(Key.L)) { sun = sun with { IsNight = !sun.IsNight }; }
 
@@ -99,6 +100,19 @@ try {
       Preparation = preparation, Allocated = GC.GetAllocatedBytesForCurrentThread() - memory,
       Images = frame.Billboards.Length, Statistics = renderer.Statistics
     };
+  }
+
+  IReadOnlyList<MeshId> SendMeshes() {
+    var model = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", "Models", Models.FILE));
+    using var upload = renderer.BeginUpload(Models.Sort(model), [.. model.Images.Select(renderer.AddImage)]);
+    while (upload.Advance()) {
+      // They are small enough for the window to wait.
+    }
+
+    return [
+      .. Shapes.CreateAll().Select(renderer.AddMesh),
+      renderer.AddMesh(Shapes.CreateFloor(), images[(int)Picture.Tiles]), .. upload.Complete()
+    ];
   }
 
   (ImageStage Stage, OrbitCamera Camera) Start(ImagePreset preset, float opacity) {

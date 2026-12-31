@@ -33,5 +33,8 @@ public enum Picture {
   Parts,
 
   /// <summary>The same, with the linear filter.</summary>
-  SmoothParts
+  SmoothParts,
+
+  /// <summary>Stones that continue on the other side of the image.</summary>
+  Tiles
 }

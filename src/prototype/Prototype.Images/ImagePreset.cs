@@ -30,5 +30,8 @@ public enum ImagePreset {
   Together,
 
   /// <summary>Many plants, to be measured.</summary>
-  Many
+  Many,
+
+  /// <summary>Models with images: a floor, and a house and a fence with each filter.</summary>
+  Textures
 }
