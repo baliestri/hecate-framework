@@ -64,17 +64,18 @@ public sealed class PingTests {
 
   [Fact]
   public async Task TheLatencyIsTheTimeOfTheAnswer() {
+    var time = new ManualTime();
     using var listener = new TcpListener(_anyPort);
     listener.Start();
     using var client = new NetworkClient(new Uri($"ws://{listener.LocalEndpoint}"), _catalog,
-      _options with { PingInterval = TimeSpan.FromMinutes(1) });
+      _options with { PingInterval = TimeSpan.FromMinutes(1), Time = time });
     using var peer = await AcceptAsync(listener);
     var ping = await ReceiveAsync(peer);
     Assert.Equal((0, _ping.Length), (ping[0], ping.Length));
-    await Task.Delay(TimeSpan.FromMilliseconds(300), Token);
+    time.Advance(TimeSpan.FromMilliseconds(300));
     await SendAsync(peer, ping);
     await UntilAsync(() => client.Latency is not null);
-    Assert.InRange(client.Latency!.Value, TimeSpan.FromMilliseconds(290), TimeSpan.FromSeconds(5));
+    Assert.Equal(TimeSpan.FromMilliseconds(300), client.Latency);
   }
 
   [Theory]

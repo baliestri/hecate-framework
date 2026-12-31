@@ -104,7 +104,7 @@ public sealed class NetworkClient : IDisposable {
           await connection.RunAsync(_events.Writer, _stop.Token).ConfigureAwait(false);
         }
 
-        await Task.Delay(_options.RetryDelay, _stop.Token).ConfigureAwait(false);
+        await Task.Delay(_options.RetryDelay, _options.Time, _stop.Token).ConfigureAwait(false);
       }
     }
     catch (OperationCanceledException) {
@@ -113,11 +113,11 @@ public sealed class NetworkClient : IDisposable {
   }
 
   private async Task<WebSocket?> ConnectAsync(HttpMessageInvoker http) {
-    using var limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-    limit.CancelAfter(_options.ConnectTimeout);
+    using var limit = new CancellationTokenSource(_options.ConnectTimeout, _options.Time);
+    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, limit.Token);
     var socket = new ClientWebSocket();
     try {
-      await socket.ConnectAsync(_server, http, limit.Token).ConfigureAwait(false);
+      await socket.ConnectAsync(_server, http, deadline.Token).ConfigureAwait(false);
       _failure = ConnectionFailure.None;
       return socket;
     }

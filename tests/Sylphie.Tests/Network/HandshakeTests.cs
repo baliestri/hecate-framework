@@ -118,11 +118,15 @@ public sealed class HandshakeTests {
 
   [Fact]
   public async Task ASlowRequestEndsAndDoesNotDelayTheOthers() {
-    using var server = Open(_options with { HandshakeTimeout = TimeSpan.FromMilliseconds(500) });
+    var time = new ManualTime();
+    var options = _options with { Time = time };
+    using var server = Open(options);
     using var slow = await ConnectAsync(server);
     await slow.SendAsync("GET "u8.ToArray(), TestContext.Current.CancellationToken);
+    await UntilAsync(() => time.CountDueIn(options.HandshakeTimeout) == 1);
     await AssertOnlyTheNextConnectsAsync(server);
-    Assert.Equal(0, slow.Available);
+    Assert.Equal(1, time.CountDueIn(options.HandshakeTimeout));
+    time.Advance(options.HandshakeTimeout);
     Assert.Equal("", await ReadToEndAsync(slow));
   }
 
@@ -197,10 +201,13 @@ public sealed class HandshakeTests {
   /// <summary>
   ///   Waits for the server to accept who connected. The system may connect one peer first and deliver another first.
   /// </summary>
-  private static async Task UntilItHasAPlaceAsync(NetworkServer server) {
+  private static Task UntilItHasAPlaceAsync(NetworkServer server)
+    => UntilAsync(() => server.Places > 0);
+
+  private static async Task UntilAsync(Func<bool> condition) {
     using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
     limit.CancelAfter(TimeSpan.FromSeconds(10));
-    while (server.Places == 0) await Task.Delay(1, limit.Token).ConfigureAwait(false);
+    while (!condition()) await Task.Delay(1, limit.Token).ConfigureAwait(false);
   }
 
   /// <summary>Sends a request and returns the answer, up to the empty line that ends it.</summary>
