@@ -122,7 +122,10 @@ public sealed class VillagePanel {
         ComposeChoice("Dry", _choices.IsRaining, false), ComposeChoice("Rain", _choices.IsRaining, true)),
       ComposePercentage("Particles", _shownAmount),
       Compose.Slider(Bind.TwoWay(_shownAmount), 0, VillageEffects.MOST, 0.05f, ShowcaseTheme.Slider,
-        () => _choices.Amount.Value = _shownAmount.Value));
+        () => _choices.Amount.Value = _shownAmount.Value),
+      Compose.Text("Camera").Style(ShowcaseTheme.Caption),
+      Compose.Grid(2, 8, ComposeChoice("Orbit", _choices.HasPerspective, false),
+        ComposeChoice("Perspective", _choices.HasPerspective, true)));
 
   private Element ComposeEffects()
     => Compose.Column(12, Compose.Grid(2, 8,

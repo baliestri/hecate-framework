@@ -15,6 +15,7 @@ public sealed class Choices {
   public Choices(in VillageOptions options) {
     IsNight = new Signal<bool>(options.IsNight);
     IsRaining = new Signal<bool>(options.IsRaining);
+    HasPerspective = new Signal<bool>(options.HasPerspective);
     Amount = new Signal<float>(options.Particles / 100f);
     var chosen = options.Effects;
     Effects = [.. Enum.GetValues<ImageEffect>().Select(effect => new Signal<bool>(chosen.Contains(effect)))];
@@ -27,6 +28,9 @@ public sealed class Choices {
 
   /// <summary>Whether it rains.</summary>
   public Signal<bool> IsRaining { get; }
+
+  /// <summary>Whether what is far looks smaller, as in <see cref="VillageCamera.HasPerspective" />.</summary>
+  public Signal<bool> HasPerspective { get; }
 
   /// <summary>How many particles are born, as in <see cref="VillageEffects.Amount" />.</summary>
   public Signal<float> Amount { get; }
@@ -57,6 +61,8 @@ public sealed class Choices {
 
     if (player.WasPressed(ShowcaseActions.Rain)) { IsRaining.Value = !IsRaining.Value; }
 
+    if (player.WasPressed(ShowcaseActions.Camera)) { HasPerspective.Value = !HasPerspective.Value; }
+
     if (player.WasPressed(ShowcaseActions.Pause)) { IsStopped.Value = !IsStopped.Value; }
 
     camera.Turn((player.WasPressed(ShowcaseActions.TurnRight) ? 1 : 0) -
@@ -64,9 +70,11 @@ public sealed class Choices {
     if (!isPointerTaken) { camera.Zoom(player.Read(ShowcaseActions.Zoom)); }
   }
 
-  /// <summary>Gives the choices to the village.</summary>
-  public void Apply(VillageStage stage) {
+  /// <summary>Gives the choices to the village and to its camera.</summary>
+  public void Apply(VillageStage stage, VillageCamera camera) {
     ArgumentNullException.ThrowIfNull(stage);
+    ArgumentNullException.ThrowIfNull(camera);
+    camera.HasPerspective = HasPerspective.Value;
     (stage.IsNight, stage.Effects.IsRaining, stage.Effects.Amount) = (IsNight.Value, IsRaining.Value, Amount.Value);
     for (var index = 0; index < Effects.Length; index++) stage.Image.Set((ImageEffect)index, Effects[index].Value);
 

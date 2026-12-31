@@ -218,13 +218,33 @@ public sealed class VillageStageTests {
     Assert.Equal(Looks.Get(true, 1).Fog.Color.X, _frame.Fog.Color.X, 0.001f);
   }
 
+  /// <summary>What is measured without transparency has only the particles over what is solid.</summary>
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public void NothingIsTransparentWithoutTransparency(bool hasTransparency) {
+    var camera = new OrbitCamera();
+    var house = Village.Buildings[0].Place;
+    var away = Vector3.Normalize(camera.Direction with { Y = 0 }) * -3.2f;
+    var stage = Create(new Vector2(house.X + away.X, house.Z + away.Z), 0, hasTransparency);
+    (stage.IsNight, stage.Effects.Amount) = (true, 0);
+    for (var frame = 0; frame < 120; frame++) Show(stage, camera);
+
+    var models = Enum.GetValues<Model>().SelectMany(model => _frame.GetInstances(new MeshId((int)model)).ToArray());
+    Assert.Equal(hasTransparency, models.Any(instance => instance.Tint.W < 1));
+    Assert.Equal(hasTransparency, _frame.Billboards.ToArray().Any(billboard => billboard.Cutoff == 0));
+    Assert.Equal(1 + Village.Villagers.Length, GetPeople().Length);
+  }
+
   private PointLight GetLight(Vector2 place)
     => Assert.Single(_frame.Lights.ToArray(),
       light => Vector2.Distance(place, new Vector2(light.Position.X, light.Position.Z)) < 1);
 
-  private static VillageStage Create(Vector2 place, float facing)
+  private static VillageStage Create(Vector2 place, float facing, bool hasTransparency = true)
     => new([.. Enum.GetValues<Model>().Select(model => new MeshId((int)model))], _panes,
-      [.. Pictures.Files.Select((_, index) => new ImageId(index))], new Walker(place, facing));
+      [.. Pictures.Files.Select((_, index) => new ImageId(index))], new Walker(place, facing)) {
+      HasTransparency = hasTransparency
+    };
 
   private static bool IsStanding(Billboard billboard)
     => billboard.Facing is BillboardFacing.Upright && billboard.Image != new ImageId(Pictures.FLAME);

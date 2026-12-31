@@ -13,6 +13,7 @@ and shadows. It is where the capabilities of the other showcases meet.
 | `--effects`        | Effects of the image that start on: `all`, `none`, or a list          |
 | `--bloom`, `--fog` | Strength of the glow and of the fog, from 0 to 200                    |
 | `--pixels`         | Size of the pixels of the village: `window`, `half`, or `large`       |
+| `--transparency`   | With `off`, the windows have no glass and the buildings never vanish  |
 | `--panel`          | Starts with a page of the panel, `scene` or `effects`, or `off`       |
 | `--camera`         | Sees the village with `orbit` or with `perspective`                   |
 | `--turns`          | Starts with this many quarter turns of the camera                     |
@@ -23,9 +24,10 @@ and shadows. It is where the capabilities of the other showcases meet.
 | `--size WxH`       | Size of the window or of the capture                                  |
 | `--capture <file>` | Saves a frame to a PNG file instead of opening a window               |
 | `--time`           | Moment of the capture, in milliseconds                                |
+| `--benchmark 15`   | Measures for that many seconds and exits                              |
 
 `W`, `A`, `S`, and `D` walk, `Q` and `E` turn the camera, and the wheel zooms. `L` goes from the day to the night, `R`
-starts and stops the rain, `Space` stops the time, `F1` shows the panel, and `Esc` closes.
+starts and stops the rain, `K` changes the camera, `Space` stops the time, `F1` shows the panel, and `Esc` closes.
 
 With a controller, the left stick walks, the shoulders turn, the right stick zooms, and Start shows the panel.
 
@@ -33,8 +35,8 @@ The list of `--effects` has commas between `occlusion`, `bloom`, `fog`, `air`, `
 village is seen as its drawings are.
 
 Two captures with the same options show the same particles at the same places. A few pixels can differ by one level of a
-color, because of the renderer: five captures of a night with rain differed in eight pixels at most. A larger difference, or
-one in more than a few pixels, is a change.
+color, because of the renderer: five captures of a night with rain differed in 47 pixels of two million at most. A
+larger difference, or one in more than a few pixels, is a change.
 
 ## The drawings
 
@@ -113,21 +115,30 @@ the house vanishes.
 
 ## The panel
 
-`F1` or Start shows it. It has two pages, `Scene`, with the light, the rain, and the number of particles, and `Effects`,
-with the effects of the image. What a frame costs stays under both, to see what an effect takes when it is turned off.
-Another number of particles creates every emitter again, and the new ones live their last seconds first, so the fire
-never starts empty.
+`F1` or Start shows it. It has two pages, `Scene`, with the light, the rain, the number of particles, and the camera,
+and `Effects`, with the effects of the image. What a frame costs stays under both, to see what an effect takes when it
+is turned off. Another number of particles creates every emitter again, and the new ones live their last seconds first,
+so the fire never starts empty.
 
 While it is visible, it has the arrows, `Enter`, and the left stick, and the character stands still for who uses a
 controller. `W`, `A`, `S`, and `D` still walk. The [stack of action maps](../../Input.md#maps) does this: the map of
 the interface is over the one of the showcase, and only the one on top receives a stick that both use.
 
+## The cameras
+
+`VillageCamera` has an `OrbitCamera` and a [`PerspectiveCamera`](../../Engine.md#perspective), and shows one of them.
+Both receive every command, so `K` changes the camera in the middle of a turn or of a zoom, and what is at the target
+stays where it is. The rest of the village only knows an `ICamera`.
+
+With perspective, what is close is larger than what is far, so the houses at the front take more of the screen, and the
+pixels of the drawings no longer have one size.
+
 ## What hides the character
 
-The cameras look down from a distance, so a house, the wall, or the arch can be in front of the character. `Occlusion` sends
-four rays from the screen to the character, and what they cross vanishes down to 25% and comes back later, a little
-farther than where it vanished. Each building has volumes that say what hides and obstacles that say what stops, and the
-tests compare both with the triangles of its model, in the four views and with both cameras.
+The cameras look down from a distance, so a house, the wall, or the arch can be in front of the character. `Occlusion`
+sends four rays from the screen to the character, and what they cross vanishes down to 25% and comes back later, a
+little farther than where it vanished. Each building has volumes that say what hides and obstacles that say what stops,
+and the tests compare both with the triangles of its model, in the four views and with both cameras.
 
 - **Shadow:** it becomes weaker with the opacity, so what is behind a house comes out of its shadow little by little.
 - **Light:** the lamp inside of a house has no walls to stop it, so it becomes weaker with the opacity.

@@ -37,6 +37,9 @@ public readonly record struct VillageOptions(int Width, int Height) {
   /// <summary>Size of the pixels of the village.</summary>
   public PixelSize Pixels { get; private init; }
 
+  /// <summary>Whether the windows have glass and the buildings vanish.</summary>
+  public bool HasTransparency { get; private init; } = true;
+
   /// <summary>Page of the panel that starts visible, or null to hide the panel.</summary>
   public PanelPage? Panel { get; private init; }
 
@@ -60,7 +63,10 @@ public readonly record struct VillageOptions(int Width, int Height) {
   /// <summary>File to save a frame to instead of opening the window, or null.</summary>
   public string? Capture { get; private init; }
 
-  /// <summary>Moment that the capture shows.</summary>
+  /// <summary>How long to measure frames before the program ends, or null to not measure.</summary>
+  public int? BenchmarkSeconds { get; private init; }
+
+  /// <summary>Moment that the capture shows, and that the benchmark starts at.</summary>
   public int CaptureMilliseconds { get; private init; } = 3000;
 
   /// <summary>Reads the arguments, which are names followed by values.</summary>
@@ -82,6 +88,7 @@ public readonly record struct VillageOptions(int Width, int Height) {
         "--bloom" => options with { Bloom = ParseNumber(name, value, 0, 200) },
         "--fog" => options with { Fog = ParseNumber(name, value, 0, 200) },
         "--pixels" => options with { Pixels = ParsePixels(value) },
+        "--transparency" => options with { HasTransparency = ParseChoice(name, value, "off", "on") },
         "--panel" => options with { Panel = ParsePanel(value) },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--zoom" => options with { Zoom = ParseNumber(name, value, -100) },
@@ -89,6 +96,7 @@ public readonly record struct VillageOptions(int Width, int Height) {
         "--facing" => options with { Facing = ParseNumber(name, value, 0) % 360 },
         "--walk" => options with { Walk = ParsePoint(name, value, "X,Y, to the right and to the top") },
         "--capture" => options with { Capture = value },
+        "--benchmark" => options with { BenchmarkSeconds = ParseNumber(name, value, 1) },
         "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
         var _ => throw Invalid(name, "a known option")
       };

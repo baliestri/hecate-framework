@@ -8,6 +8,7 @@ namespace Prototype.Hd2d.Tests;
 
 public sealed class VillagePanelTests {
   private const float AMOUNT = 281;
+  private const float CAMERA = 356;
   private const float LEFT = 44;
 
   private const float RIGHT = 403;
@@ -31,6 +32,10 @@ public sealed class VillagePanelTests {
     player.Click(new Vector2(LEFT, AMOUNT));
     Assert.Equal(0, player.Stage.Effects.Amount, 3);
     Assert.Equal(0, player.Stage.Effects.AliveCount);
+    player.Click(new Vector2(315, CAMERA));
+    Assert.True(player.Camera.HasPerspective);
+    player.Click(new Vector2(130, CAMERA));
+    Assert.False(player.Camera.HasPerspective);
   }
 
   [Fact]
@@ -42,6 +47,8 @@ public sealed class VillagePanelTests {
     Assert.True(player.Stage.Effects.IsRaining);
     player.Press(Key.Down, Key.Right);
     Assert.Equal(1.05f, player.Stage.Effects.Amount, 3);
+    player.Press(Key.Down, Key.Right, Key.Enter);
+    Assert.True(player.Camera.HasPerspective);
   }
 
   [Fact]
@@ -54,6 +61,8 @@ public sealed class VillagePanelTests {
     Assert.True(player.Stage.Effects.IsRaining);
     player.Press(GamepadButton.DpadDown, GamepadButton.DpadRight);
     Assert.Equal(1.05f, player.Stage.Effects.Amount, 3);
+    player.Press(GamepadButton.DpadDown, GamepadButton.DpadRight, GamepadButton.South);
+    Assert.True(player.Camera.HasPerspective);
   }
 
   /// <summary>Each button changes its own effect, and the village shows it in the same frame.</summary>
@@ -124,10 +133,10 @@ public sealed class VillagePanelTests {
   [Fact]
   public void TheShortcutsDoTheSameAsThePanel() {
     var player = new TestPlayer();
-    player.Press(Key.L, Key.R);
-    Assert.True(player.Stage is { IsNight: true, Effects.IsRaining: true });
-    player.Press(Key.L, Key.R);
-    Assert.True(player.Stage is { IsNight: false, Effects.IsRaining: false });
+    player.Press(Key.L, Key.R, Key.K);
+    Assert.True(player is { Stage: { IsNight: true, Effects.IsRaining: true }, Camera.HasPerspective: true });
+    player.Press(Key.L, Key.R, Key.K);
+    Assert.True(player is { Stage: { IsNight: false, Effects.IsRaining: false }, Camera.HasPerspective: false });
   }
 
   /// <summary>The left stick is for the panel or for the character, and never for both.</summary>

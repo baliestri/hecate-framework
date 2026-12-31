@@ -13,6 +13,7 @@ using Sylphie.UI;
 
 const float STEP_SECONDS = 1 / 60f; // Of a capture.
 const float LONGEST_SECONDS = 0.1f;
+const double WARMUP_SECONDS = 2; // Of a benchmark.
 
 try {
   var options = VillageOptions.Parse(args);
@@ -29,9 +30,8 @@ try {
   }
 
   var stage = new VillageStage(upload.Complete(), Models.GetPanes(data), images,
-    new Walker(options.Place, float.DegreesToRadians(options.Facing)));
-  ICamera camera = options.HasPerspective ? new PerspectiveCamera() : new OrbitCamera();
-  camera.Target = stage.Target;
+    new Walker(options.Place, float.DegreesToRadians(options.Facing))) { HasTransparency = options.HasTransparency };
+  var camera = new VillageCamera { HasPerspective = options.HasPerspective, Target = stage.Target };
   camera.Turn(options.Turns);
   camera.Zoom(options.Zoom);
   var frame = new RenderFrame();
@@ -40,14 +40,11 @@ try {
   var player = ShowcaseActions.CreatePlayer(new InputState());
   var fonts = ShowcaseTheme.CreateAtlas();
   var canvas = new Canvas(fonts);
-  var panel = new VillagePanel(fonts, player, choices, readings, window.GetLabel, options.Panel);
+  var panel = new VillagePanel(fonts, player, choices, readings, window.GetLabel,
+    options.BenchmarkSeconds is null ? options.Panel : null);
   if (options.Capture is { } path) {
-    camera.Update(60);
-    choices.Apply(stage);
     var target = new Vector2(options.Width, options.Height);
-    for (var step = 1; step <= options.CaptureMilliseconds * 60L / 1000; step++)
-      stage.Update(options.Walk, camera, target.X / target.Y, STEP_SECONDS);
-
+    Begin(target);
     // The second frame has the focus that the first one gave.
     for (var step = 0; step < 2; step++) UpdatePanel(target, 1);
 
@@ -57,13 +54,20 @@ try {
   }
 
   // With everything, so that no effect stops the village for a moment when it is turned on.
-  choices.Apply(stage);
+  choices.Apply(stage, camera);
   frame.Projection = camera.GetProjection(window.PixelSize.X / window.PixelSize.Y);
   stage.FillToPrepare(frame, camera);
   renderer.Prepare(frame);
+  var measurements = options.BenchmarkSeconds is null ? null : new Measurements();
+  if (measurements is not null) {
+    Begin(window.PixelSize);
+    device.SetVerticalSync(false);
+  }
+
   Console.WriteLine("W, A, S, D: walk. Q, E: turn. Wheel: zoom. F1: panel. L: day or night. R: rain. " +
-                    "Space: stop the time. Escape: close.");
-  var previous = Stopwatch.GetTimestamp();
+                    "K: camera. Space: stop the time. Escape: close.");
+  var start = Stopwatch.GetTimestamp();
+  var previous = start;
   var memory = GC.GetAllocatedBytesForCurrentThread();
   FrameSample? last = null;
   while (true) {
@@ -71,8 +75,18 @@ try {
     var elapsed = Stopwatch.GetElapsedTime(previous, now);
     var allocated = GC.GetAllocatedBytesForCurrentThread();
     // A frame only ends here, so nothing in it is left out.
-    if (last is { } sample &&
-        panel.IsVisible) { readings.Add(sample with { Frame = elapsed, Allocated = allocated - memory }); }
+    if (last is { } sample) {
+      sample = sample with { Frame = elapsed, Allocated = allocated - memory };
+      if (panel.IsVisible) { readings.Add(sample); }
+
+      var measured = Stopwatch.GetElapsedTime(start, now).TotalSeconds - WARMUP_SECONDS;
+      if (measured > 0) { measurements?.Add(sample); }
+
+      if (measured >= options.BenchmarkSeconds) {
+        Console.WriteLine(measurements);
+        return 0;
+      }
+    }
 
     (previous, memory) = (now, allocated);
     var seconds = MathF.Min((float)elapsed.TotalSeconds, LONGEST_SECONDS);
@@ -84,11 +98,14 @@ try {
     UpdatePanel(size, seconds);
     if (panel.IsQuitting) { return 0; }
 
-    choices.Respond(player, camera, panel.IsPointerOver);
-    choices.Apply(stage);
+    // Nobody changes what is measured.
+    var isPlayed = measurements is null;
+    if (isPlayed) { choices.Respond(player, camera, panel.IsPointerOver); }
+
+    choices.Apply(stage, camera);
     camera.Update(seconds);
     if (!choices.IsStopped.Value) {
-      stage.Update(player.Read(ShowcaseActions.Walk), camera, size.X / size.Y, seconds);
+      stage.Update(isPlayed ? player.Read(ShowcaseActions.Walk) : Vector2.Zero, camera, size.X / size.Y, seconds);
     }
 
     PrepareFrame(size);
@@ -99,6 +116,14 @@ try {
       Preparation = preparation + renderer.Statistics.Recording, Alive = stage.Effects.AliveCount,
       Statistics = renderer.Statistics
     };
+  }
+
+  // The same steps every time, so that what a capture shows and what a benchmark starts with do not change.
+  void Begin(Vector2 size) {
+    camera.Update(60);
+    choices.Apply(stage, camera);
+    for (var step = 1; step <= options.CaptureMilliseconds * 60L / 1000; step++)
+      stage.Update(options.Walk, camera, size.X / size.Y, STEP_SECONDS);
   }
 
   void PrepareFrame(Vector2 size) {

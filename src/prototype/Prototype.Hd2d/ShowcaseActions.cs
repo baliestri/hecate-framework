@@ -36,6 +36,9 @@ public static class ShowcaseActions {
   /// <summary>Starts the rain, or stops it.</summary>
   public readonly static ButtonAction Rain = _map.Button("Rain", Key.R);
 
+  /// <summary>Goes from one camera to the other.</summary>
+  public readonly static ButtonAction Camera = _map.Button("Camera", Key.K);
+
   /// <summary>Shows or hides the panel.</summary>
   public readonly static ButtonAction Panel = _map.Button("Panel", Key.F1, GamepadButton.Start);
 

@@ -16,6 +16,7 @@ public sealed class VillageOptionsTests {
     Assert.Equal((false, 100, null), (options.IsRaining, options.Particles, options.Panel));
     Assert.Equal(Enum.GetValues<ImageEffect>(), options.Effects);
     Assert.Equal((100, 100, PixelSize.Window), (options.Bloom, options.Fog, options.Pixels));
+    Assert.Equal((true, null), (options.HasTransparency, options.BenchmarkSeconds));
   }
 
   [Theory]
@@ -35,7 +36,7 @@ public sealed class VillageOptionsTests {
       "--size", "1920x1080", "--light", "night", "--camera", "perspective", "--turns", "3", "--zoom", "-2", "--place",
       "-1.5,8", "--facing", "405", "--walk", "-1,0.5", "--capture", "village.png", "--time", "700", "--rain", "on",
       "--particles", "150", "--panel", "effects", "--effects", "focus,fog", "--bloom", "50", "--fog", "200", "--pixels",
-      "large"
+      "large", "--transparency", "off", "--benchmark", "5"
     ]);
     Assert.Equal((1920, 1080, 3, -2), (options.Width, options.Height, options.Turns, options.Zoom));
     Assert.Equal((new Vector2(-1.5f, 8), 45), (options.Place, options.Facing));
@@ -45,6 +46,7 @@ public sealed class VillageOptionsTests {
     Assert.Equal((true, 150, PanelPage.Effects), (options.IsRaining, options.Particles, options.Panel));
     Assert.Equal([ImageEffect.Focus, ImageEffect.Fog], options.Effects);
     Assert.Equal((50, 200, PixelSize.Large), (options.Bloom, options.Fog, options.Pixels));
+    Assert.Equal((false, 5), (options.HasTransparency, options.BenchmarkSeconds));
   }
 
   [Theory]
@@ -71,6 +73,8 @@ public sealed class VillageOptionsTests {
   [InlineData("--bloom", "201")]
   [InlineData("--fog", "-1")]
   [InlineData("--pixels", "360")]
+  [InlineData("--transparency", "half")]
+  [InlineData("--benchmark", "0")]
   [InlineData("--snow", "on")]
   public void SaysWhatWasExpected(string name, string value)
     => Assert.StartsWith($"{name}: expected ",

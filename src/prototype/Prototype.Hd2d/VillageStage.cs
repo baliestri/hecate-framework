@@ -56,6 +56,9 @@ public sealed class VillageStage {
   /// <summary>Whether it is night.</summary>
   public bool IsNight { get; set; }
 
+  /// <summary>Whether the windows have glass and the buildings vanish. The particles do not follow it.</summary>
+  public bool HasTransparency { get; init; } = true;
+
   /// <summary>The fire, the rain, and the altar.</summary>
   public VillageEffects Effects { get; } = new();
 
@@ -89,7 +92,7 @@ public sealed class VillageStage {
     Place(frame, Model.Grass, Matrix4x4.Identity, Vector4.One);
     Place(frame, Model.Street, Matrix4x4.Identity, Vector4.One);
     for (var index = 0; index < Village.Buildings.Length; index++)
-      AddBuilding(frame, Village.Buildings[index], _occlusion.GetOpacity(index));
+      AddBuilding(frame, Village.Buildings[index], HasTransparency ? _occlusion.GetOpacity(index) : 1);
 
     foreach (var prop in Village.Props) AddProp(frame, prop);
 
@@ -128,6 +131,8 @@ public sealed class VillageStage {
     if (!building.IsHouse) { return; }
 
     if (IsNight) { Daylight.AddHouse(frame, building.Place, opacity); }
+
+    if (!HasTransparency) { return; }
 
     var color = IsNight ? _nightGlass : _dayGlass;
     // The glass vanishes with the house: what is left of each one is the same part.

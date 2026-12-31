@@ -2,7 +2,6 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Engine;
 using Sylphie.Graphics;
 using Sylphie.Input;
 using Sylphie.UI;
@@ -24,6 +23,7 @@ internal sealed class TestPlayer {
     Panel = new VillagePanel(_fonts, _input, Choices, new Readings(), (_, _) => "F1", options.Panel) {
       IsAnimated = false
     };
+    Camera = new VillageCamera { HasPerspective = options.HasPerspective };
     Run();
   }
 
@@ -38,7 +38,7 @@ internal sealed class TestPlayer {
 
   public Walker Walker { get; }
 
-  public ICamera Camera { get; } = new OrbitCamera();
+  public VillageCamera Camera { get; }
 
   /// <summary>Runs a frame of 0.05 s.</summary>
   public void Run(Action<InputState>? change = null) {
@@ -47,7 +47,7 @@ internal sealed class TestPlayer {
     _input.Update(STEP);
     Panel.Update(Size, STEP);
     Choices.Respond(_input, Camera, Panel.IsPointerOver);
-    Choices.Apply(Stage);
+    Choices.Apply(Stage, Camera);
     Camera.Update(STEP);
     if (!Choices.IsStopped.Value) {
       Stage.Update(_input.Read(ShowcaseActions.Walk), Camera, Size.X / Size.Y, STEP);
