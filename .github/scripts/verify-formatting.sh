@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Fails when ReSharper CleanupCode would change a file.
+# Fails when ReSharper CleanupCode would change a C# file.
 #
 # Usage: verify-formatting.sh [base]
 #   base  Commit to compare HEAD with; only the C# files that differ from it are checked.
-#         Without it, the whole solution is checked.
+#         Without it, every C# file of the solution is checked.
 set -euo pipefail
 
 base="${1:-}"
@@ -20,6 +20,9 @@ if [[ -n "$base" ]]; then
 
   printf 'Checking changed C# files:\n%s\n' "$changed"
   options+=(--include="${changed//$'\n'/;}")
+else
+  # Without this, it also formats the shaders, and moves the comments at the end of their long lines.
+  options+=(--include='**/*.cs')
 fi
 
 dotnet jb cleanupcode "${options[@]}" Sylphie.slnx
