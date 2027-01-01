@@ -4,6 +4,8 @@
 renderer goes with a cinematic look. Everything serves the shot: the light, the haze, the blur, and what is out of the
 screen. The [HD-2D showcase](../hd2d/Home.md) is the other side of this, a place to walk in with cameras that turn.
 
+![A mill in the shade of a forest, with a beam of sun in front of its door and four people on the path](shot.png)
+
 ## Run it
 
 | Option             | Does                                                                             |
@@ -44,12 +46,16 @@ The [cameras](../../Engine.md#camera) start in front of the mill. A narrow persp
 still makes what is far smaller. Both cameras see the same meters at the target, so `C` compares the perspective. It also
 changes the edges of the shadows a little, because only the perspective has a closer farthest plane.
 
+![The shot with the orthographic camera, at the left, and with perspective, at the right](cameras.png)
+
 ## The light
 
 Most of the picture is in the shade, and the sun reaches a few places. `Canopy` puts leaves out of the screen, along the
 rays of the sun, and leaves holes in them over what matters: who is on the path, the front of the mill, and the wheel.
 The shadow map does the rest, because the [light in the air](../../Graphics.md#light-in-the-air) reads it too, and the
 rays come from the same holes.
+
+![The shot without the leaves out of the screen, at the left, and with them, at the right](canopy.png)
 
 The air of the whole scene is thin, so that what is in the shade stays dark. A [patch of
 air](../../Graphics.md#air-in-some-places) in front of the door, which is five times denser at its center, shows the beam

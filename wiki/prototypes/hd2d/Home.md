@@ -3,6 +3,8 @@
 `Prototype.Hd2d` is the Lantern Village: a small place in 3D where a character in pixel art walks among houses, light,
 and shadows. It is where the capabilities of the other showcases meet.
 
+![A village by day: houses around two streets that cross, a character in the middle, and two people at a fire](village.png)
+
 ## Run it
 
 | Option             | Does                                                                  |
@@ -74,6 +76,8 @@ and with rain, and `ImageMix` says which ones are on. The rain goes from one loo
   is why the altar is sharp from the fire and not from the crossing.
 - **Colors:** warm by day, cold by night and with rain, with a little more of contrast.
 
+![The village without effects, at the left, and with all of them, at the right](effects.png)
+
 The fog and the focus are measured from the character, and follow the `Distance` of the camera in every frame, because
 the zoom of the one with perspective changes it.
 
@@ -107,6 +111,8 @@ because its pixels would have another size.
   closes in about a second.
 - **Altar:** its lights add to what is behind them, so they are weaker by day.
 
+![The village at night, in the rain, lit by the lamps, the windows, and the fire](rain.png)
+
 Smoke and glass are in order from both sides, also while the house vanishes: smoke in front of a window covers the
 glass, and the glass covers the smoke behind it.
 
@@ -119,6 +125,8 @@ the house vanishes.
 and `Effects`, with the effects of the image. What a frame costs stays under both, to see what an effect takes when it
 is turned off. Another number of particles creates every emitter again, and the new ones live their last seconds first,
 so the fire never starts empty.
+
+![The panel at the left of the village, with the effects, their strength, and the size of the pixels](panel.png)
 
 While it is visible, it has the arrows, `Enter`, and the left stick, and the character stands still for who uses a
 controller. `W`, `A`, `S`, and `D` still walk. The [stack of action maps](../../Input.md#maps) does this: the map of
@@ -133,12 +141,16 @@ stays where it is. The rest of the village only knows an `ICamera`.
 With perspective, what is close is larger than what is far, so the houses at the front take more of the screen, and the
 pixels of the drawings no longer have one size.
 
+![The same village with OrbitCamera, at the left, and with PerspectiveCamera, at the right](cameras.png)
+
 ## What hides the character
 
 The cameras look down from a distance, so a house, the wall, or the arch can be in front of the character. `Occlusion`
 sends four rays from the screen to the character, and what they cross vanishes down to 25% and comes back later, a
 little farther than where it vanished. Each building has volumes that say what hides and obstacles that say what stops,
 and the tests compare both with the triangles of its model, in the four views and with both cameras.
+
+![A house that is almost transparent in front of the character, with the trees and the fence behind it in sight](hidden.png)
 
 - **Shadow:** it becomes weaker with the opacity, so what is behind a house comes out of its shadow little by little.
 - **Light:** the lamp inside of a house has no walls to stop it, so it becomes weaker with the opacity.
