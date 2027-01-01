@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Sylphie.Assets;
+using Sylphie.Engine;
 using Sylphie.Graphics;
 
 namespace Prototype.Watermill;
@@ -42,7 +43,7 @@ internal sealed class Stage {
   private readonly (MeshId Mesh, Matrix4x4 World) _wheel;
   private MeshId? _canopy;
 
-  public Stage(SceneRenderer renderer, Options options) {
+  public Stage(SceneRenderer renderer, Options options, ICamera camera) {
     _renderer = renderer;
     var model = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, FILE));
     var meshes = model.Meshes;
@@ -64,7 +65,7 @@ internal sealed class Stage {
     _lantern = new PointLight(GetNode("Lantern").World.Translation, 4.2f, new Vector3(1, 0.6f, 0.26f) * 3.4f);
     _people = renderer.AddImage(ImageLoader.Load(Path.Combine(AppContext.BaseDirectory, PEOPLE)), ImageFilter.Nearest);
     _water = new Water(renderer, model, images, options.SunDirection);
-    PlaceCanopy(options);
+    PlaceCanopy(options, camera);
 
     MeshData Find(string name) {
       return meshes.First(mesh => string.Equals(mesh.Name, name, StringComparison.Ordinal));
@@ -78,15 +79,15 @@ internal sealed class Stage {
   /// <summary>Gives the model its colors back. A file has none above 1, so the script writes half of each one.</summary>
   internal static Vector4 Tint { get; } = new(2, 2, 2, 1);
 
-  /// <summary>Puts the trees that only cast shadows where the camera of the options does not see them.</summary>
-  public void PlaceCanopy(Options options) {
+  /// <summary>Puts the trees that only cast shadows where the camera does not see them.</summary>
+  public void PlaceCanopy(Options options, ICamera camera) {
     if (_canopy is { } old) { _renderer.RemoveMesh(old); }
 
     _canopy = _renderer.AddMesh(Canopy.Build(options.SunDirection,
-      options.Shot.View * options.Shot.GetProjection(options.Width / (float)options.Height)), _leaves);
+      camera.View * camera.GetProjection(options.Width / (float)options.Height)), _leaves);
   }
 
-  public void Fill(RenderFrame frame, Options options, float time) {
+  public void Fill(RenderFrame frame, Options options, ICamera camera, float time) {
     foreach (var (mesh, instance) in _placed) frame.AddInstance(mesh, instance);
 
     if (options.HasCanopy &&
@@ -99,7 +100,7 @@ internal sealed class Stage {
     if (options.HasWater) { _water.Fill(frame, turn, time); }
 
     frame.AddLight(_lantern);
-    AddPeople(frame, options.Shot, time);
+    AddPeople(frame, camera, time);
     if (options.HasMotes) { AddMotes(frame, time); }
   }
 
@@ -115,9 +116,10 @@ internal sealed class Stage {
     return new Vector4(tone * (0.96f + Noise.Hash(index, 1, 500) * 0.08f), tone, tone, 1) * Tint;
   }
 
-  private void AddPeople(RenderFrame frame, Shot shot, float time) {
+  private void AddPeople(RenderFrame frame, ICamera camera, float time) {
     // A camera that looks down sees less of what stands, so this gives the pixels their shape back.
-    var size = new Vector2(PERSON_WIDTH, PERSON_HEIGHT / MathF.Cos(float.DegreesToRadians(shot.Elevation))) /
+    var across = (camera.Direction with { Y = 0 }).Length();
+    var size = new Vector2(PERSON_WIDTH, PERSON_HEIGHT / across) /
                PERSON_DENSITY;
     var part = new SizeF(1f / _names.Length, 1f / PERSON_FRAMES);
     for (var index = 0; index < _names.Length; index++) {

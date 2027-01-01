@@ -17,7 +17,8 @@ public sealed class CanopyTests {
   [InlineData("--camera", "orthographic")]
   public void NoShotSeesIt(string name, string value) {
     var options = Options.Parse([name, value]);
-    var view = options.Shot.View * options.Shot.GetProjection(ASPECT);
+    var camera = options.CreateCamera();
+    var view = camera.View * camera.GetProjection(ASPECT);
     var canopy = Canopy.Build(options.SunDirection, view);
     Assert.NotEmpty(canopy.Indices);
     Assert.DoesNotContain(canopy.Vertices, vertex =>

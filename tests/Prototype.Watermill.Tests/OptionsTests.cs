@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
+using Sylphie.Engine;
 using Sylphie.Graphics;
 
 namespace Prototype.Watermill.Tests;
@@ -11,9 +12,11 @@ public sealed class OptionsTests {
   [Fact]
   public void StartsWithTheChosenShot() {
     var options = Options.Parse([]);
-    Assert.Equal(new Shot { FieldOfView = 22, Elevation = 19, Height = 14, Target = new Vector3(0.6f, 1.9f, 0) },
-      options.Shot);
-    Assert.True(options.Shot.HasPerspective);
+    var camera = Assert.IsType<PerspectiveCamera>(options.CreateCamera());
+    Assert.Equal((new Vector3(0.6f, 1.9f, 0), 0, 19, 14), GetShot(camera));
+    Assert.Equal(float.DegreesToRadians(22), camera.FieldOfView);
+    // A closer farthest plane than the one of the camera gives the shadows more detail.
+    Assert.Equal(new ClipPlanes(camera.Distance * 0.2f, camera.Distance + 48), camera.Planes);
     Assert.Equal((0.065f, 0.004f, 4.6f), (options.Ambient, options.Air, options.SunStrength));
     Assert.Equal(6, options.Effects.Count);
   }
@@ -25,9 +28,10 @@ public sealed class OptionsTests {
       "--fov", "12", "--height", "9", "--sun", "-40,35", "--focus", "4,0.5", "--water", "off", "--time", "7.5"
     ]);
     Assert.Equal((3840, 2160, 7.5f, false), (options.Width, options.Height, options.Time, options.HasWater));
-    Assert.Equal(new Shot {
-      HasPerspective = false, Target = new Vector3(1, -2.5f, 3), Yaw = 10, Elevation = 30, FieldOfView = 12, Height = 9
-    }, options.Shot);
+    Assert.Equal((new Vector3(1, -2.5f, 3), 10, 30, 9), GetShot(Assert.IsType<OrbitCamera>(options.CreateCamera())));
+    var other = Assert.IsType<PerspectiveCamera>((options with { HasPerspective = true }).CreateCamera());
+    Assert.Equal((new Vector3(1, -2.5f, 3), 10, 30, 9), GetShot(other));
+    Assert.Equal(float.DegreesToRadians(12), other.FieldOfView);
     Assert.Equal((new Vector2(-40, 35), new Vector2(4, 0.5f)), (options.Sun, options.Focus));
   }
 
@@ -35,7 +39,7 @@ public sealed class OptionsTests {
   [Fact]
   public void TurnsOnOnlyTheChosenEffects() {
     var frame = new RenderFrame();
-    Options.Parse(["--effects", "air,focus"]).Apply(frame, 16 / 9f);
+    Options.Parse(["--effects", "air,focus"]).Apply(frame, new PerspectiveCamera(), 16 / 9f);
     Assert.NotEqual(Air.Disabled, frame.Air);
     Assert.NotEqual(DepthOfField.Disabled, frame.DepthOfField);
     Assert.Equal(Bloom.Disabled, frame.Bloom);
@@ -43,7 +47,21 @@ public sealed class OptionsTests {
     Assert.Empty(Options.Parse(["--effects", "none"]).Effects);
   }
 
+  /// <summary>The ends of the limits are the ones of the cameras, in degrees.</summary>
   [Theory]
+  [InlineData("-360", "10", "10", "7")]
+  [InlineData("360", "80", "60", "16")]
+  public void AcceptsTheLimitsOfTheCameras(string yaw, string elevation, string fieldOfView, string height) {
+    var options = Options.Parse(["--yaw", yaw, "--elevation", elevation, "--fov", fieldOfView, "--height", height]);
+    Assert.NotNull(options.CreateCamera());
+    Assert.NotNull((options with { HasPerspective = false }).CreateCamera());
+  }
+
+  [Theory]
+  [InlineData("--yaw", "361")]
+  [InlineData("--elevation", "9")]
+  [InlineData("--fov", "61")]
+  [InlineData("--height", "4")]
   [InlineData("--size", "1920")]
   [InlineData("--size", "0x1080")]
   [InlineData("--camera", "wide")]
@@ -59,4 +77,9 @@ public sealed class OptionsTests {
   [Fact]
   public void RefusesAnOptionWithoutAValue()
     => Assert.Throws<FormatException>(() => Options.Parse(["--air"]));
+
+  /// <summary>Returns the target, the degrees around it and above the ground, and the meters on the screen.</summary>
+  private static (Vector3 Target, float Yaw, float Elevation, float Height) GetShot(ICamera camera)
+    => (camera.Target, MathF.Round(float.RadiansToDegrees(camera.Yaw), 2),
+      MathF.Round(float.RadiansToDegrees(MathF.Asin(camera.Direction.Y)), 2), camera.Height);
 }

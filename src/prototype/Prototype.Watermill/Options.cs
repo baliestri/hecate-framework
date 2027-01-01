@@ -4,18 +4,39 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Numerics;
+using Sylphie.Engine;
 using Sylphie.Graphics;
 
 namespace Prototype.Watermill;
 
 /// <summary>What the command line asks for: the shot, the light, and the effects.</summary>
 internal sealed record Options {
+  /// <summary>Farthest plane, in meters after the target. A close one gives the shadows more detail.</summary>
+  private const float DEPTH = 48;
+
   private readonly static ImmutableHashSet<string> _everyEffect =
     ["occlusion", "bloom", "air", "fog", "focus", "colors"];
 
   public int Width { get; private init; } = 1920;
   public int Height { get; private init; } = 1080;
-  public Shot Shot { get; init; } = new();
+
+  /// <summary>Whether what is far looks smaller.</summary>
+  public bool HasPerspective { get; init; } = true;
+
+  /// <summary>Point at the center of the screen, which is also what is in focus.</summary>
+  private Vector3 Target { get; init; } = new(0.6f, 1.9f, 0);
+
+  /// <summary>Degrees around the target. Without any, the camera is at +Z.</summary>
+  private float Yaw { get; init; }
+
+  /// <summary>Degrees between the ground and the direction to the camera.</summary>
+  private float Elevation { get; init; } = 19;
+
+  /// <summary>Degrees between the bottom and the top of the screen.</summary>
+  private float FieldOfView { get; init; } = 22;
+
+  /// <summary>Meters from the bottom to the top of the screen, at the target.</summary>
+  private float ViewHeight { get; init; } = 14;
 
   /// <summary>Directory with other images for the models, such as the ones with another density, or null.</summary>
   public string? Images { get; private init; }
@@ -69,15 +90,15 @@ internal sealed record Options {
     => name switch {
       "--size" when ReadNumbers(name, value, 2) is [>= 1, >= 1] size
         => this with { Width = (int)size[0], Height = (int)size[1] },
-      "--camera" => this with {
-        Shot = Shot with { HasPerspective = ReadChoice(name, value, "perspective", "orthographic") }
-      },
+      "--camera" => this with { HasPerspective = ReadChoice(name, value, "perspective", "orthographic") },
       "--target" when ReadNumbers(name, value, 3) is var place
-        => this with { Shot = Shot with { Target = new Vector3(place[0], place[1], place[2]) } },
-      "--yaw" => this with { Shot = Shot with { Yaw = ReadNumber(name, value) } },
-      "--elevation" => this with { Shot = Shot with { Elevation = ReadNumber(name, value) } },
-      "--fov" => this with { Shot = Shot with { FieldOfView = ReadNumber(name, value) } },
-      "--height" => this with { Shot = Shot with { Height = ReadNumber(name, value) } },
+        => this with { Target = new Vector3(place[0], place[1], place[2]) },
+      "--yaw" => this with { Yaw = ReadNumber(name, value, -360, 360) },
+      "--elevation" => this with { Elevation = ReadNumber(name, value, 10, 80) },
+      "--fov" => this with { FieldOfView = ReadNumber(name, value, 10, 60) },
+      "--height" => this with {
+        ViewHeight = ReadNumber(name, value, OrbitCamera.MINIMUM_HEIGHT, OrbitCamera.MAXIMUM_HEIGHT)
+      },
       "--images" => this with { Images = value },
       "--effects" => this with { Effects = ReadEffects(value) },
       "--canopy" => this with { HasCanopy = ReadChoice(name, value, "on", "off") },
@@ -99,6 +120,11 @@ internal sealed record Options {
 
   private static float ReadNumber(string name, string value)
     => ReadNumbers(name, value, 1)[0];
+
+  private static float ReadNumber(string name, string value, float least, float most)
+    => ReadNumber(name, value) is var number && number >= least && number <= most
+      ? number
+      : throw new FormatException($"{name}: '{value}' should be from {least} to {most}.");
 
   private static Vector2 ReadPair(string name, string value)
     => ReadNumbers(name, value, 2) is var pair ? new Vector2(pair[0], pair[1]) : default;
@@ -130,15 +156,36 @@ internal sealed record Options {
       : chosen;
   }
 
+  /// <summary>Returns the camera that sees the shot. Both of them see the same meters at the target.</summary>
+  public ICamera CreateCamera() {
+    // The ends of the limits, in degrees, can be a little out of them in radians.
+    var yaw = Math.Clamp(float.DegreesToRadians(Yaw), -MathF.Tau, MathF.Tau);
+    var elevation = Math.Clamp(float.DegreesToRadians(Elevation), PerspectiveCamera.MINIMUM_ELEVATION,
+      PerspectiveCamera.MAXIMUM_ELEVATION);
+    if (!HasPerspective) {
+      return new OrbitCamera {
+        Target = Target, StartingYaw = yaw, StartingHeight = ViewHeight, Elevation = elevation
+      };
+    }
+
+    var camera = new PerspectiveCamera {
+      Target = Target, StartingYaw = yaw, StartingHeight = ViewHeight, Elevation = elevation,
+      FieldOfView = Math.Clamp(float.DegreesToRadians(FieldOfView), PerspectiveCamera.MINIMUM_FIELD_OF_VIEW,
+        PerspectiveCamera.MAXIMUM_FIELD_OF_VIEW)
+    };
+    camera.CustomPlanes = new ClipPlanes(camera.Distance * 0.2f, camera.Distance + DEPTH);
+    return camera;
+  }
+
   /// <summary>Gives a frame the camera, the light, and the effects.</summary>
-  public void Apply(RenderFrame frame, float aspect) {
-    frame.View = Shot.View;
-    frame.Projection = Shot.GetProjection(aspect);
+  public void Apply(RenderFrame frame, ICamera camera, float aspect) {
+    frame.View = camera.View;
+    frame.Projection = camera.GetProjection(aspect);
     frame.SunDirection = SunDirection;
     frame.SunColor = new Vector3(1, 0.8f, 0.5f) * SunStrength;
     frame.AmbientSky = new Vector3(0.95f, 1, 1.15f) * Ambient;
     frame.AmbientGround = new Vector3(0.75f, 0.6f, 0.42f) * Ambient;
-    var distance = Shot.Distance;
+    var distance = camera.Distance;
     frame.AmbientOcclusion = Has("occlusion") ? new AmbientOcclusion(0.7f, 1.4f) : AmbientOcclusion.Disabled;
     frame.Bloom = Has("bloom") ? new Bloom(Bloom.X, Bloom.Y) : Sylphie.Graphics.Bloom.Disabled;
     frame.Air = Has("air") ? new Air(new Vector3(1, 0.93f, 0.75f), Air, -1, 11) : Sylphie.Graphics.Air.Disabled;

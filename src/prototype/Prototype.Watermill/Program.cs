@@ -18,7 +18,8 @@ try {
   using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Watermill");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var stage = new Stage(renderer, options);
+  var camera = options.CreateCamera();
+  var stage = new Stage(renderer, options, camera);
   var frame = new RenderFrame();
   if (options.Capture is { } path) {
     Prepare(options.Width / (float)options.Height, options.Time);
@@ -43,8 +44,9 @@ try {
       }
 
     if (input.WasPressed(Key.C)) {
-      options = options with { Shot = options.Shot with { HasPerspective = !options.Shot.HasPerspective } };
-      stage.PlaceCanopy(options);
+      options = options with { HasPerspective = !options.HasPerspective };
+      camera = options.CreateCamera();
+      stage.PlaceCanopy(options, camera);
     }
 
     if (input.WasPressed(Key.T)) { options = options with { HasCanopy = !options.HasCanopy }; }
@@ -59,8 +61,8 @@ try {
 
   void Prepare(float aspect, float time) {
     frame.Clear();
-    options.Apply(frame, aspect);
-    stage.Fill(frame, options, time);
+    options.Apply(frame, camera, aspect);
+    stage.Fill(frame, options, camera, time);
   }
 }
 catch (Exception error) when (error is FormatException or AssetException or SdlException or IOException) {
