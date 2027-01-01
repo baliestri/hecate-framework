@@ -16,9 +16,6 @@ internal static class Canopy {
 
   private const int ROWS = 2;
 
-  /// <summary>How much larger the screen is while looking for what it shows, because the blur goes beyond the edges.</summary>
-  private const float MARGIN = 1.05f;
-
   /// <summary>
   ///   Places that the sun reaches, as a point, the two radii around it on the ground, and an angle.
   /// </summary>
@@ -37,14 +34,10 @@ internal static class Canopy {
     (new Vector3(1, 0.6f, 7), new Vector2(2.6f, 1.6f), 0)
   ];
 
-  /// <summary>
-  ///   Builds them for a shot. A frame has nothing that only casts a shadow, so each part goes up along its ray of sun
-  ///   until the shot does not see it.
-  /// </summary>
-  public static MeshData Build(Vector3 sun, Matrix4x4 viewProjection) {
+  /// <summary>Builds them along the rays of the sun, over everything that they shade.</summary>
+  public static MeshData Build(Vector3 sun) {
     const float STEP = 0.85f;
     const float SIZE = 1.15f;
-    const float HIGHEST = 80;
     var vertices = new List<MeshVertex>();
     var indices = new List<uint>();
     var side = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, sun));
@@ -58,10 +51,7 @@ internal static class Canopy {
         var foot = new Vector3(ground.X, 0, ground.Y);
         var (sine, cosine) = MathF.SinCos(Noise.Hash(column, row, 73) * MathF.Tau);
         var (right, top) = ((side * cosine + up * sine) * SIZE, (up * cosine - side * sine) * SIZE);
-        var height = 13 + Noise.Hash(column, row, 72) * 4;
-        while (height < HIGHEST &&
-               IsSeen(foot + sun / sun.Y * height, right, top, viewProjection)) height += 1;
-
+        var height = 27 + Noise.Hash(column, row, 72) * 4; // The tallest tree has 25 meters.
         Add(foot + sun / sun.Y * height, right, top, (column + row) % 3);
       }
 
@@ -85,19 +75,6 @@ internal static class Canopy {
   /// <summary>Returns whether the sun reaches a point through the trees.</summary>
   public static bool IsLit(Vector3 point, Vector3 sun)
     => IsClear(Project(point, sun), sun);
-
-  /// <summary>Returns whether a corner of a card, or its center, is on the screen.</summary>
-  private static bool IsSeen(Vector3 center, Vector3 right, Vector3 top, Matrix4x4 viewProjection) {
-    foreach (var corner in (ReadOnlySpan<Vector2>)
-             [Vector2.Zero, new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1)]) {
-      var clip = Vector4.Transform(new Vector4(center + right * corner.X + top * corner.Y, 1), viewProjection);
-      if (clip.W > 0 &&
-          MathF.Abs(clip.X) < clip.W * MARGIN &&
-          MathF.Abs(clip.Y) < clip.W * MARGIN) { return true; }
-    }
-
-    return false;
-  }
 
   private static bool IsClear(Vector2 place, Vector3 sun) {
     var wobble = (Noise.Smooth(place.X * 0.8f, place.Y * 0.8f, 74) - 0.5f) * 0.9f;

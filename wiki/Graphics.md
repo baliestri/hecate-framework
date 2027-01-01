@@ -121,6 +121,7 @@ the matrices, the colors, and the effects. It only forgets the meshes that the l
 | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `View`, `Projection`               | The camera; the [cameras](Engine.md#camera) provide both                                         |
 | `AddInstance`                      | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency)          |
+| `AddCaster`                        | A mesh that [only casts its shadow](#shadows-of-what-is-not-drawn), with its matrix              |
 | `AddLight`                         | A point light with a position, a radius, and a color; at most 256                                |
 | `SunDirection`, `SunColor`         | The sun; the direction is a unit vector from the scene **to** the sun                            |
 | `AmbientSky`, `AmbientGround`      | Light that comes from above and from below, everywhere                                           |
@@ -982,6 +983,24 @@ camera sees, so a scene can have any size and be anywhere, and a game sets nothi
   meters. The more level the camera, the larger the area and the softer the shadows. Moving the target up or down changes
   the size of the area too, so the edges of still shadows can move a little.
 - With another perspective, the area can go up to the far plane, so keep that plane as near as the scene allows.
+
+### Shadows of what is not drawn
+
+`AddCaster` adds a copy of a mesh that is only in the shadow map, such as the trees over a path that the camera sees from
+above, or a wall behind it:
+
+```csharp
+frame.AddCaster(leaves, Matrix4x4.CreateTranslation(0, 20, 0));
+```
+
+- It shades the scene and the [light in the air](#light-in-the-air). It is not in the image, and neither ambient
+  occlusion, the liquids, nor depth of field find it, so it can be in front of the camera.
+- A [mask](#textures) leaves holes in the shadow. The rest of the mesh, such as its colors, changes nothing.
+- It receives no shadow, so its height does not count for the area: a tall one leaves the other shadows as sharp as they
+  were. The only thing that changes is how far toward the sun the map starts, which can move the edge of a shadow by a
+  pixel.
+- It costs its draw in the shadow map, whether or not its shadow reaches the screen. The same mesh can also be drawn by
+  `AddInstance` in the same frame.
 
 ## How the times were measured
 

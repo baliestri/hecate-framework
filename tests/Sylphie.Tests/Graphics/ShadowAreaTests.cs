@@ -78,6 +78,29 @@ public sealed class ShadowAreaTests {
     Assert.Equal(60 / area.Depth, ground.Z - caster.Z, 4);
   }
 
+  /// <summary>It is drawn only for its shadow, so what it costs the others is depth, and never their sharpness.</summary>
+  [Theory]
+  [InlineData(20)]
+  [InlineData(300)]
+  public void WhatOnlyCastsIsInsideWithoutChangingTheSize(float height) {
+    var camera = CreateCamera(new Vector3(50, 0, 20), 0, 0);
+    // A wide scene would already start the map above them.
+    var scene = new Bounds(camera.Target - new Vector3(10, 0, 10), camera.Target + new Vector3(10, 3.4f, 10));
+    var top = camera.Target + _lowSun * (height / _lowSun.Y);
+    var casters = new Bounds(top - new Vector3(3, 1, 3), top + new Vector3(3, 1, 3));
+    var alone = Create(camera, WIDE, _lowSun, scene);
+    var area = ShadowArea.Create(camera.View, camera.GetProjection(WIDE), _lowSun, scene, casters, SIZE);
+    Assert.Equal(alone.Texel, area.Texel);
+    Assert.Equal(GetTexel(alone, camera.Target), GetTexel(area, camera.Target));
+    // As part of the scene, it would make every shadow softer.
+    Assert.True(Create(camera, WIDE, _lowSun, scene.Union(casters)).Texel > area.Texel * 1.2f);
+    var caster = Vector3.Transform(top, area.ViewProjection);
+    var ground = Vector3.Transform(camera.Target, area.ViewProjection);
+    Assert.Equal(ground.X, caster.X, 3);
+    Assert.Equal(ground.Y, caster.Y, 3);
+    Assert.InRange(caster.Z, 0, ground.Z);
+  }
+
   /// <summary>The first shadow map had 2048 texels over 20 meters.</summary>
   [Fact]
   public void IsAsSharpAsTheFirstMap() {
@@ -98,7 +121,7 @@ public sealed class ShadowAreaTests {
   public void AcceptsAPerspective() {
     var view = Matrix4x4.CreateLookAt(new Vector3(5, 3, 8), new Vector3(5, 1, 0), Vector3.UnitY);
     var projection = Matrix4x4.CreatePerspectiveFieldOfView(1, WIDE, 0.1f, 50);
-    var area = ShadowArea.Create(view, projection, _sun, _scene, SIZE);
+    var area = ShadowArea.Create(view, projection, _sun, _scene, Bounds.Empty, SIZE);
     Assert.InRange(area.Texel * SIZE, 50, 150);
     foreach (var point in new[] { new Vector3(5, 0, 0), new Vector3(5, 3, -30), new Vector3(20, 0, -35) }) {
       var clip = Vector4.Transform(new Vector4(point, 1), view * projection);
@@ -122,7 +145,7 @@ public sealed class ShadowAreaTests {
   }
 
   private static ShadowArea Create(OrbitCamera camera, float aspect, Vector3 sun, in Bounds scene)
-    => ShadowArea.Create(camera.View, camera.GetProjection(aspect), sun, scene, SIZE);
+    => ShadowArea.Create(camera.View, camera.GetProjection(aspect), sun, scene, Bounds.Empty, SIZE);
 
   private static Vector2 GetTexel(in ShadowArea area, Vector3 point) {
     var place = Vector3.Transform(point, area.ViewProjection);

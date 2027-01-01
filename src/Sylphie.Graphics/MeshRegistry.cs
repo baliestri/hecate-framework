@@ -23,6 +23,8 @@ internal sealed class MeshRegistry<T>(int next = 0) : ResourceRegistry<T>("mesh"
   internal void Verify(RenderFrame frame) {
     foreach (var mesh in frame.MeshSpan) VerifyItem(mesh.Index, nameof(frame));
 
+    foreach (var mesh in frame.Casters.MeshSpan) VerifyItem(mesh.Index, nameof(frame));
+
     foreach (ref readonly var liquid in frame.Liquids) VerifyItem(liquid.Mesh.Index, nameof(frame));
   }
 }

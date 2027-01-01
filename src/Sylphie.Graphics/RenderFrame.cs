@@ -12,17 +12,12 @@ public sealed class RenderFrame {
   /// <summary>Number of point lights that a frame can have.</summary>
   public const int MAXIMUM_LIGHTS = 256;
 
-  private readonly static Comparer<MeshId> _byNumber =
-    Comparer<MeshId>.Create((first, second) => first.Index.CompareTo(second.Index));
-
   private readonly List<Billboard> _billboards = [];
+  private readonly InstanceGroups _instances = new();
   private readonly List<PointLight> _lights = [];
   private readonly List<LiquidInstance> _liquids = [];
-  private readonly Dictionary<int, List<MeshInstance>> _meshes = [];
   private readonly List<OverlayQuad> _overlay = [];
   private readonly List<OverlayCut> _overlayCuts = [];
-  private readonly List<int> _unused = [];
-  private readonly List<MeshId> _used = [];
 
   /// <summary>Matrix that takes points from the world to the camera.</summary>
   public Matrix4x4 View { get; set; } = Matrix4x4.Identity;
@@ -187,13 +182,16 @@ public sealed class RenderFrame {
   internal ReadOnlySpan<PointLight> LightSpan => CollectionsMarshal.AsSpan(_lights);
 
   /// <summary>Meshes with at least one instance in this frame, in a stable order.</summary>
-  public IReadOnlyList<MeshId> Meshes => _used;
+  public IReadOnlyList<MeshId> Meshes => _instances.Meshes;
 
   /// <summary>Same as <see cref="Meshes" />, for the renderer.</summary>
-  internal ReadOnlySpan<MeshId> MeshSpan => CollectionsMarshal.AsSpan(_used);
+  internal ReadOnlySpan<MeshId> MeshSpan => _instances.MeshSpan;
 
   /// <summary>Number of meshes that take memory in this frame.</summary>
-  internal int KnownMeshes => _meshes.Count;
+  internal int KnownMeshes => _instances.KnownMeshes;
+
+  /// <summary>Copies of meshes that only cast shadows.</summary>
+  internal InstanceGroups Casters { get; } = new();
 
   /// <summary>Rectangles in the scene, in the order in which they were added.</summary>
   public ReadOnlySpan<Billboard> Billboards => CollectionsMarshal.AsSpan(_billboards);
@@ -209,16 +207,20 @@ public sealed class RenderFrame {
 
   /// <summary>Returns the instances of a mesh in this frame.</summary>
   public ReadOnlySpan<MeshInstance> GetInstances(MeshId mesh)
-    => _meshes.TryGetValue(mesh.Index, out var instances) ? CollectionsMarshal.AsSpan(instances) : [];
+    => _instances[mesh];
 
   /// <summary>Draws one more copy of a mesh.</summary>
-  public void AddInstance(MeshId mesh, in MeshInstance instance) {
-    if (!_meshes.TryGetValue(mesh.Index, out var instances)) { _meshes.Add(mesh.Index, instances = []); }
+  public void AddInstance(MeshId mesh, in MeshInstance instance)
+    => _instances.Add(mesh, instance);
 
-    if (instances.Count == 0) { _used.Insert(~_used.BinarySearch(mesh, _byNumber), mesh); }
-
-    instances.Add(instance);
-  }
+  /// <summary>
+  ///   Adds a copy of a mesh that only casts its shadow, on the scene and on the light in the air. Nothing else sees it,
+  ///   so it can be in front of the camera, and its height does not make the shadows softer.
+  /// </summary>
+  /// <param name="mesh">Shape of the shadow. The holes of its mask let the sun through.</param>
+  /// <param name="world">Matrix that takes points from the mesh to the world.</param>
+  public void AddCaster(MeshId mesh, in Matrix4x4 world)
+    => Casters.Add(mesh, new MeshInstance(world, Vector4.One));
 
   /// <summary>Adds a point light.</summary>
   /// <exception cref="InvalidOperationException">The frame already has <see cref="MAXIMUM_LIGHTS" />.</exception>
@@ -332,25 +334,17 @@ public sealed class RenderFrame {
   }
 
   /// <summary>
-  ///   Removes instances, billboards, liquids, lights, and overlay, keeping their memory. A mesh without instances since the
-  ///   previous call is forgotten.
+  ///   Removes instances, what only casts shadows, billboards, liquids, lights, and overlay, keeping their memory. A mesh
+  ///   without instances since the previous call is forgotten.
   /// </summary>
   public void Clear() {
     _billboards.Clear();
     _lights.Clear();
     _liquids.Clear();
-    _used.Clear();
+    _instances.Clear();
+    Casters.Clear();
     _overlay.Clear();
     _overlayCuts.Clear();
-    foreach (var (mesh, instances) in _meshes) {
-      if (instances.Count == 0) { _unused.Add(mesh); }
-
-      instances.Clear();
-    }
-
-    foreach (var mesh in _unused) _meshes.Remove(mesh);
-
-    _unused.Clear();
   }
 
   private static void VerifyAmount(float amount, string name) {

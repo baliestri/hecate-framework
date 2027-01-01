@@ -25,11 +25,12 @@ internal readonly record struct ShadowArea(Matrix4x4 ViewProjection, float Texel
   /// <param name="view">Matrix that takes points from the world to the camera.</param>
   /// <param name="projection">Matrix that takes points from the camera to the screen.</param>
   /// <param name="sun">Unit vector from the scene to the sun.</param>
-  /// <param name="scene">Box around everything that casts or receives a shadow.</param>
+  /// <param name="scene">Box around everything that receives a shadow, whether or not it casts one.</param>
+  /// <param name="casters">Box around what only casts them, which changes nothing but how close to the sun they start.</param>
   /// <param name="size">Texels on each side of the map.</param>
   /// <exception cref="ArgumentException">A matrix cannot be inverted.</exception>
   internal static ShadowArea Create(in Matrix4x4 view, in Matrix4x4 projection, Vector3 sun, in Bounds scene,
-    uint size) {
+    in Bounds casters, uint size) {
     if (!Matrix4x4.Invert(view, out var toWorld)) {
       throw new ArgumentException("The view cannot be inverted.", nameof(view));
     }
@@ -50,8 +51,8 @@ internal readonly record struct ShadowArea(Matrix4x4 ViewProjection, float Texel
 
     // What casts a shadow on the area is always inside the square, but can be anywhere between it and the sun.
     var bottom = center.Z - radius - DEPTH_MARGIN;
-    var top = center.Z + radius;
-    if (!scene.IsEmpty) { top = MathF.Max(scene.Transform(toSun).Maximum.Z, center.Z - radius); }
+    var top = scene.IsEmpty ? center.Z + radius : MathF.Max(scene.Transform(toSun).Maximum.Z, center.Z - radius);
+    if (!casters.IsEmpty) { top = MathF.Max(casters.Transform(toSun).Maximum.Z, top); }
 
     top += DEPTH_MARGIN;
     var half = texel * size / 2;
