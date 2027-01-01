@@ -7,7 +7,9 @@ using Sylphie.UI;
 
 namespace Prototype.Interface;
 
-/// <summary>A field that writes notes, and a text that appears little by little.</summary>
+/// <summary>
+///   Text over many colors, with other colors and pictures, and appearing little by little, and a field that writes notes.
+/// </summary>
 public sealed class TextPage {
   /// <summary>Longest note, in characters.</summary>
   public const int MAXIMUM = 40;
@@ -45,7 +47,21 @@ public sealed class TextPage {
         Compose.Text(Bind.OneWay(() => string.Create(CultureInfo.InvariantCulture, $"{Draft.Length}/{MAXIMUM}")))
           .Style(ShowcaseTheme.Caption).Width(70).Align(Alignment.Left)),
       Compose.Scroll(Compose.Column(8, Compose.ForEach(() => Notes, note => note.Number, ComposeNote)),
-        ShowcaseTheme.Scroll).Grow());
+        ShowcaseTheme.Scroll).Grow(),
+      Compose.RichText(Bind.OneWay(DescribeNotes)),
+      Stripes.PutBehind(Compose.Row(40, Compose.Text("Plain").Style(ShowcaseTheme.OverStripes),
+          Compose.Text("Copy").Style(ShowcaseTheme.Lifted), Compose.Text("Shadow").Style(ShowcaseTheme.Shaded),
+          Compose.Text("Outline").Style(ShowcaseTheme.Outlined), Compose.Text("Glow").Style(ShowcaseTheme.Glowing))
+        .Style(ShowcaseTheme.Well with { Background = null }).Align(Alignment.Center), 24));
+
+  /// <summary>Says how many notes there are, with a picture and a color in the middle of the sentence.</summary>
+  private TextRun[] DescribeNotes()
+    => [
+      "Each note is worth a ", ShapePictures.Get(Shape.Star), ", so you have ",
+      new(Notes.Count.ToString(CultureInfo.InvariantCulture)) { Color = 0xF0C460 },
+      ShapePictures.Get(Shape.Star), ". A ", new("color") { Color = 0x7FE09A }, " or a ",
+      ShapePictures.Get(Shape.Hexagon), " may be anywhere in a sentence"
+    ];
 
   private Element ComposeNote(Note note)
     => Compose.Button(Compose.Text(note.Text), () => _notes.Remove(note)).Style(ShowcaseTheme.Button)

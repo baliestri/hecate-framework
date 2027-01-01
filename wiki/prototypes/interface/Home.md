@@ -9,18 +9,20 @@ keyboard, and the controller.
 
 The menu separates them in what everything uses, the controls, and examples made with them.
 
-| Page     | Shows                                                                                |
-| -------- | ------------------------------------------------------------------------------------ |
-| Layout   | Rows, a grid, a stack, and a list that scrolls and changes its order                 |
-| Text     | A field, the keyboard on the screen, notes, and a text that appears little by little |
-| Surfaces | Corners, gradients, shadows, and glows, alone and in the states of a card            |
-| Buttons  | Buttons in every state, one choice among many, explanations, and a dialog            |
-| Values   | A slider, a stepper, a toggle, and bars that grow in every direction                 |
-| Drag     | Two shelves whose pieces change places                                               |
-| Settings | Options of a pretended game, saved at the end of each change                         |
-| HUD      | Health, points, a warning, notices, and a name that follows something                |
+| Page     | Shows                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------- |
+| Layout   | Rows, a grid, a stack, and a list that scrolls and changes its order                           |
+| Text     | Writing, notes, text that appears little by little, and text with outlines, colors, and images |
+| Surfaces | Corners, gradients, shadows, and glows, alone and in the states of a card                      |
+| Buttons  | Buttons in every state, one choice among many, explanations, and a dialog                      |
+| Values   | A slider, a stepper, a toggle, and bars that grow in every direction                           |
+| Drag     | Two shelves whose pieces change places                                                         |
+| Settings | Options of a pretended game, saved at the end of each change                                   |
+| HUD      | Health, points, a warning, notices, and a name that follows something                          |
 
 ![Rectangles with different corners, gradients, shadows, and glows, and three cards, one of them golden and shining](surfaces.png)
+
+![A field and a note, above a sentence with stars and colors, and five words over stripes: plain, with a copy, with a shadow, with an outline, and with a glow](text.png)
 
 ![Two sliders, a stepper, and a toggle, above four bars that show the value of the first slider](values.png)
 
@@ -33,6 +35,8 @@ The menu separates them in what everything uses, the controls, and examples made
 | Compose a screen with a menu and pages that come and go              | `InterfaceStage.cs`                                        |
 | Define styles, their states, transitions, and motions in one place   | `ShowcaseTheme.cs`                                         |
 | Use corners, gradients, shadows, and glows                           | `SurfacesPage.cs`, and `Card` in `ShowcaseTheme.cs`        |
+| Put a text over a scene, with an outline or a shadow                 | `Outlined`, `Shaded`, and `Glowing` in `ShowcaseTheme.cs`  |
+| Put colors and images in the middle of a sentence                    | `DescribeNotes` in `TextPage.cs`                           |
 | Connect texts and controls to signals                                | `ButtonsPage.cs`                                           |
 | Change a number or a choice, and show it in a bar                    | `ValuesPage.cs`                                            |
 | Put a slider beside a button                                         | `OnConfirm` in `ValuesPage.cs`                             |

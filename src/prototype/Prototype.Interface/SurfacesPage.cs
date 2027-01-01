@@ -31,11 +31,11 @@ public sealed class SurfacesPage {
         ComposeCorners(HEIGHT / 2)),
       ComposeSamples("Gradients, and one that ends invisible", ComposeGradient(FillDirection.Down),
         ComposeGradient(FillDirection.Up), ComposeGradient(FillDirection.Right), ComposeGradient(FillDirection.Left),
-        ComposeStripes(ComposeSurface(new Style { Background = Fill.Gradient(TOP, BOTTOM, toOpacity: 0) }))),
+        Stripes.PutBehind(ComposeSurface(new Style { Background = Fill.Gradient(TOP, BOTTOM, toOpacity: 0) }))),
       ComposeSamples("Shadows and glows, which take no space",
         ComposeShadow(new Shadow(0x000000, 24, new Vector2(0, 10))),
         ComposeShadow(new Shadow(0x10131C, 0, new Vector2(8, 8))), ComposeShadow(new Shadow(0xF0C460, 22)),
-        ComposeStripes(ComposeSurface(ShowcaseTheme.Glass).Width(WIDTH - 44).Height(HEIGHT - 44)
+        Stripes.PutBehind(ComposeSurface(ShowcaseTheme.Glass).Width(WIDTH - 44).Height(HEIGHT - 44)
           .Align(Alignment.Center)), ComposePortrait()),
       Compose.Text("Everything together, in each state").Style(ShowcaseTheme.Caption),
       Compose.Row(24, [
@@ -70,9 +70,4 @@ public sealed class SurfacesPage {
       Background = Fill.Image(ShapePictures.Landscape, radius: HEIGHT / 2), Outline = new Outline(0xF2F4F8, 3),
       Shadow = new Shadow(0xF29A6B, 20)
     }).Width(HEIGHT).Height(HEIGHT).Align(Alignment.Center);
-
-  private static Element ComposeStripes(Element front)
-    => Compose.Stack(
-      Compose.Row(Enumerable.Range(0, 10).Select(index => Compose.Stack().Grow()
-        .Style(index % 2 == 0 ? ShowcaseTheme.LightStripe : ShowcaseTheme.DarkStripe))), front);
 }

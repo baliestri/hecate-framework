@@ -12,7 +12,7 @@ public static class ShowcaseTheme {
   private readonly static Style _cap = new() { Padding = new Padding(8, 3) };
   private readonly static string _font = Path.Combine(AppContext.BaseDirectory, "Assets", "VarelaRound-Regular.ttf");
   private readonly static FontFace _body = new(_font, 24);
-  private readonly static FontFace _title = new(_font, 34);
+  private readonly static FontFace _title = new(_font, 34) { Reach = 6 };
   private readonly static FontFace _small = new(_font, 20);
   private readonly static Shadow _raised = new(0x000000, 26, new Vector2(0, 12), Opacity: 0.55f);
 
@@ -40,6 +40,25 @@ public static class ShowcaseTheme {
 
   /// <summary>Name of a page.</summary>
   public static Style Title { get; } = new() { Font = _title };
+
+  /// <summary>Text in front of something with many colors, before it has anything to separate it from them.</summary>
+  public static Style OverStripes { get; } = Title with { TextColor = 0xFFFFFF };
+
+  /// <summary>Text with a line around each character.</summary>
+  public static Style Outlined { get; } = OverStripes with { TextOutline = new Outline(0x10131C, 3) };
+
+  /// <summary>Text over a copy of itself.</summary>
+  public static Style Lifted { get; } =
+    OverStripes with { TextShadow = new Shadow(0x10131C, 0, new Vector2(3, 3), Opacity: 0.7f) };
+
+  /// <summary>Text that darkens what is behind it.</summary>
+  public static Style Shaded { get; } =
+    OverStripes with { TextShadow = new Shadow(0x10131C, 5, new Vector2(0, 2), 1, 0.9f) };
+
+  /// <summary>Text with a line around each character, which shines.</summary>
+  public static Style Glowing { get; } = OverStripes with {
+    TextColor = 0xFFF1CC, TextOutline = new Outline(0x9C5F2C, 2), TextShadow = new Shadow(0xF0C460, 4, Spread: 2)
+  };
 
   /// <summary>Name of a part of a page.</summary>
   public static Style Caption { get; } = new() { Font = _small, TextColor = 0x9AA3B8 };
