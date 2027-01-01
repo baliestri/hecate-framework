@@ -22,6 +22,34 @@ cbuffer AirLight : register(b0, space2) {
   row_major float4x4 LightViewProjection;
 };
 
+#ifdef PATCHES
+struct AirPatch {
+  float4 place; // xyz: center, w: density there
+  float4 scale; // 1 / radius
+  float4 color;
+};
+
+cbuffer AirPatches : register(b1, space2) {
+  float4 Base; // x: top, y: bottom, z: density at the bottom, w: number of patches
+  AirPatch Patches[8]; // RenderFrame.cs has the same number.
+};
+
+// Returns how much of each light a part of the air gives back, and its density in the alpha.
+float4 FindAirAt(float3 world) {
+  float density = Base.z * saturate((Base.x - world.y) / (Base.x - Base.y));
+  float3 given = Color.rgb * density;
+  for (uint index = 0; index < (uint)Base.w; index++) {
+    float3 offset = (world - Patches[index].place.xyz) * Patches[index].scale.xyz;
+    // It gets to nothing without a corner, so the edge is not seen.
+    float amount = saturate(1 - dot(offset, offset));
+    amount *= amount * Patches[index].place.w;
+    density += amount;
+    given += Patches[index].color.rgb * amount;
+  }
+  return float4(given / max(density, 0.000001), density);
+}
+#endif
+
 Texture2D<float> ShadowMap : register(t0, space0);
 SamplerComparisonState ShadowSampler : register(s0, space0);
 ByteAddressBuffer Lights : register(t1, space0); // The same as in Lighting.hlsl.
@@ -97,11 +125,20 @@ void CSMain(uint3 id : SV_DispatchThreadID) {
       float depth = span.x + (slice + 0.5) * thickness;
       float3 world = FindPoint(place, depth);
       // The density changes in a line, so the one of the middle is the one of the whole slice.
+#ifdef PATCHES
+      float4 air = FindAirAt(world);
+      float density = air.a;
+#else
       float density = Color.a * saturate((Place.layer.x - world.y) / (Place.layer.x - Place.layer.y));
+#endif
       float passed = exp(-density * meters);
       float fog = exp(-FogColor.a * max(dot(float4(world, 1), FogPlane), 0));
       float3 received = Ambient.rgb + SunColor.rgb * SampleSun(place, spans, slice) + SampleLights(world);
+#ifdef PATCHES
+      light += air.rgb * received * (transmittance * (1 - passed) * fog);
+#else
       light += Color.rgb * received * (transmittance * (1 - passed) * fog);
+#endif
       transmittance *= passed;
     }
     Result[uint3(id.xy, slice + 1)] = float4(light, transmittance);

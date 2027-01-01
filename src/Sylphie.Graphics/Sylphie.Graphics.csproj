@@ -59,6 +59,7 @@
     <Shader Include="AirBackground.vert" Source="Shaders/AirBackground.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="AirBackground.frag" Source="Shaders/AirBackground.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="AirGrid.comp" Source="Shaders/AirGrid.hlsl" Profile="cs_6_0" Entry="CSMain" />
+    <Shader Include="PatchedAirGrid.comp" Source="Shaders/AirGrid.hlsl" Profile="cs_6_0" Entry="CSMain" Options="-D PATCHES" />
     <Shader Include="Card.vert" Source="Shaders/Card.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Card.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="FocusedCard.frag" Source="Shaders/Card.hlsl" Profile="ps_6_0" Entry="PSFocused" />

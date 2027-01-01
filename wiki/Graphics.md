@@ -122,6 +122,7 @@ the matrices, the colors, and the effects. It only forgets the meshes that the l
 | `View`, `Projection`               | The camera; the [cameras](Engine.md#camera) provide both                                         |
 | `AddInstance`                      | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency)          |
 | `AddCaster`                        | A mesh that [only casts its shadow](#shadows-of-what-is-not-drawn), with its matrix              |
+| `AddAirPatch`                      | Air in [one place](#air-in-some-places), such as for a beam in front of a door                   |
 | `AddLight`                         | A point light with a position, a radius, and a color; at most 256                                |
 | `SunDirection`, `SunColor`         | The sun; the direction is a unit vector from the scene **to** the sun                            |
 | `AmbientSky`, `AmbientGround`      | Light that comes from above and from below, everywhere                                           |
@@ -721,9 +722,44 @@ What it does not do:
 - Only the sun casts shadows, so the glow of a lamp goes through walls, as its light already does.
 - With a perspective, a view that is almost level crosses many meters of air, and each of the 48 parts is long. It has less
   detail, it shimmers more when the camera moves, and there is nothing after the first 100 meters of air.
-- The air is the same everywhere at each height. There are no clouds or patches, and it does not move.
+- It does not move by itself, and it has no shape of a cloud. At each height it is the same everywhere, and only the
+  [patches](#air-in-some-places) change that.
 - The light goes straight to the camera. It does not spread from one part of the air to the others, and the air does not
   make the light weaker before it reaches the ground.
+
+#### Air in some places
+
+Air that is strong enough to show a beam covers the whole scene, with its dark sides. `AddAirPatch` adds air in one
+place, and everything else keeps its contrast:
+
+```csharp
+frame.Air = new Air(Vector3.One, Density: 0.002f, Bottom: -1, Top: 11);
+frame.AddAirPatch(new AirPatch(new Vector3(-3.5f, 3.5f, 0), new Vector3(7, 4.5f, 4.5f), Vector3.One, Density: 0.01f));
+```
+
+| Value      | Meaning                                                                               |
+| ---------- | ------------------------------------------------------------------------------------- |
+| `Position` | Center, in the world                                                                  |
+| `Radius`   | Meters from the center to the edge along each axis of the world                       |
+| `Color`    | Linear color, which is how much of each light it gives back; it can go above 1        |
+| `Density`  | How fast it covers what is behind, for each meter, at the center; it is 0 at the edge |
+
+- **Light:** a patch receives the same light as the rest of the air, with the shadows. A beam therefore comes from what
+  casts them, such as leaves, and the patch only chooses where it is seen.
+- **Edge:** the density gets to 0 without a corner, so the edge is not seen. At half of the radius it is 56% of the one of
+  the center.
+- **Together:** patches add to each other and to `Air`, which can be off. They use the same grid, so what this page says of
+  its detail, of what is transparent, and of the fog is also true for them.
+- **Coming and going:** change `Density` from 0, which turns a patch off. With `Air` on, keep the patch between its `Bottom`
+  and its `Top`. The 48 parts of the grid go around all the air, so a patch that goes beyond it makes them longer, and the
+  light of the whole scene changes a little in the frame when the patch appears.
+- **Limit:** a frame accepts `RenderFrame.MAXIMUM_AIR_PATCHES`, which is 8 with the ones that are off, and one more throws
+  `InvalidOperationException`.
+- **Cost:** each part of the grid looks at all of them, and the pixels do not. The grid takes about 0.2 ms with none, with
+  one, or with all 8, with the computer of [the other times](#how-the-times-were-measured). The 0.02 ms between them is
+  close to the noise.
+- **Without patches** the renderer uses the shader that does not know them.
+- A radius that is not above 0, a negative color or density, or a value that is not finite throws `ArgumentException`.
 
 ### Depth of field
 

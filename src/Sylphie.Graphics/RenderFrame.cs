@@ -12,6 +12,10 @@ public sealed class RenderFrame {
   /// <summary>Number of point lights that a frame can have.</summary>
   public const int MAXIMUM_LIGHTS = 256;
 
+  /// <summary>Number of patches of air that a frame can have.</summary>
+  public const int MAXIMUM_AIR_PATCHES = 8;
+
+  private readonly List<AirPatch> _airPatches = [];
   private readonly List<Billboard> _billboards = [];
   private readonly InstanceGroups _instances = new();
   private readonly List<PointLight> _lights = [];
@@ -196,6 +200,23 @@ public sealed class RenderFrame {
   /// <summary>Rectangles in the scene, in the order in which they were added.</summary>
   public ReadOnlySpan<Billboard> Billboards => CollectionsMarshal.AsSpan(_billboards);
 
+  /// <summary>Patches of air of this frame, with the ones that are off.</summary>
+  public ReadOnlySpan<AirPatch> AirPatches => CollectionsMarshal.AsSpan(_airPatches);
+
+  /// <summary>Whether a patch of air is on.</summary>
+  internal bool HasAirPatches {
+    get
+    {
+      foreach (ref readonly var patch in AirPatches)
+        if (patch.IsEnabled) { return true; }
+
+      return false;
+    }
+  }
+
+  /// <summary>Whether there is any air, everywhere or in patches.</summary>
+  internal bool HasAir => Air.IsEnabled || HasAirPatches;
+
   /// <summary>Liquids of this frame, in the order in which they were added.</summary>
   internal ReadOnlySpan<LiquidInstance> Liquids => CollectionsMarshal.AsSpan(_liquids);
 
@@ -230,6 +251,42 @@ public sealed class RenderFrame {
     }
 
     _lights.Add(light);
+  }
+
+  /// <summary>
+  ///   Adds air in one place, such as for a beam of light in front of a door. It adds to the <see cref="Air" />, which can
+  ///   be off.
+  /// </summary>
+  /// <exception cref="ArgumentException">
+  ///   The position is not finite, a radius is not above zero, or the color or the density is negative or not finite.
+  /// </exception>
+  /// <exception cref="InvalidOperationException">The frame already has <see cref="MAXIMUM_AIR_PATCHES" />.</exception>
+  public void AddAirPatch(in AirPatch patch) {
+    if (!float.IsFinite(patch.Position.X + patch.Position.Y + patch.Position.Z)) {
+      throw new ArgumentException("The position of a patch of air is finite.", nameof(patch));
+    }
+
+    if (patch.Radius is not {
+          X: > 0 and < float.PositiveInfinity, Y: > 0 and < float.PositiveInfinity, Z: > 0 and < float.PositiveInfinity
+        }) {
+      throw new ArgumentException("The radius of a patch of air is finite and above 0 on each axis.", nameof(patch));
+    }
+
+    if (patch.Color is not {
+          X: >= 0 and < float.PositiveInfinity,
+          Y: >= 0 and < float.PositiveInfinity,
+          Z: >= 0 and < float.PositiveInfinity
+        } ||
+        patch.Density is not (>= 0 and < float.PositiveInfinity)) {
+      throw new ArgumentException("The color and the density of a patch of air are finite and not negative.",
+        nameof(patch));
+    }
+
+    if (_airPatches.Count == MAXIMUM_AIR_PATCHES) {
+      throw new InvalidOperationException($"A frame supports at most {MAXIMUM_AIR_PATCHES} patches of air.");
+    }
+
+    _airPatches.Add(patch);
   }
 
   /// <summary>
@@ -334,10 +391,11 @@ public sealed class RenderFrame {
   }
 
   /// <summary>
-  ///   Removes instances, what only casts shadows, billboards, liquids, lights, and overlay, keeping their memory. A mesh
-  ///   without instances since the previous call is forgotten.
+  ///   Removes instances, what only casts shadows, billboards, liquids, lights, patches of air, and overlay, keeping their
+  ///   memory. A mesh without instances since the previous call is forgotten.
   /// </summary>
   public void Clear() {
+    _airPatches.Clear();
     _billboards.Clear();
     _lights.Clear();
     _liquids.Clear();

@@ -15,7 +15,7 @@ namespace Sylphie.Graphics;
 internal readonly record struct OptionalTextures(bool Focus, bool Layer, bool Air, bool Finished, bool Solid) {
   internal static OptionalTextures Create(RenderFrame frame, in SceneArea area, bool hasTransparent,
     bool hasSolid)
-    => new(frame.DepthOfField.IsEnabled, frame.DepthOfField.IsEnabled && hasTransparent, frame.Air.IsEnabled,
+    => new(frame.DepthOfField.IsEnabled, frame.DepthOfField.IsEnabled && hasTransparent, frame.HasAir,
       area.IsStretched, hasSolid && frame.AmbientOcclusion.IsEnabled);
 
   /// <summary>The ones that are in any of the two.</summary>
