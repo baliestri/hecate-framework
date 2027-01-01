@@ -71,20 +71,22 @@ public static class Shapes {
     return new MeshData("Ground", [.. vertices], [.. indices]);
   }
 
-  /// <summary>Creates a flat square of one meter, seen from above.</summary>
-  public static MeshData CreateSurface() {
-    var color = new Vector4(1, 1, 1, 0);
-    return new MeshData("Surface", [
-      new MeshVertex(new Vector3(-0.5f, 0, -0.5f), Vector3.UnitY, color),
-      new MeshVertex(new Vector3(-0.5f, 0, 0.5f), Vector3.UnitY, color),
-      new MeshVertex(new Vector3(0.5f, 0, 0.5f), Vector3.UnitY, color),
-      new MeshVertex(new Vector3(0.5f, 0, -0.5f), Vector3.UnitY, color)
-    ], [0, 1, 2, 0, 2, 3]);
+  /// <summary>Creates a flat square that is seen from above, with meters as its coordinates.</summary>
+  public static MeshData CreateSurface(float side) {
+    var end = side / 2;
+    return new MeshData("Surface", [At(-end, -end), At(-end, end), At(end, end), At(end, -end)], [0, 1, 2, 0, 2, 3]);
+
+    static MeshVertex At(float x, float z) {
+      return new MeshVertex(new Vector3(x, 0, z), Vector3.UnitY, new Vector4(1, 1, 1, 0)) {
+        TextureCoordinate = new Vector2(x, z)
+      };
+    }
   }
 
   /// <summary>Creates a white cube of one meter that stands on the ground, with flat faces.</summary>
-  public static MeshData CreateBox() {
-    var color = new Vector4(1, 1, 1, 0);
+  /// <param name="emission">Light of its own, which is only seen on it.</param>
+  public static MeshData CreateBox(float emission = 0) {
+    var color = new Vector4(1, 1, 1, emission);
     var vertices = new List<MeshVertex>();
     var indices = new List<uint>();
     foreach (var (normal, right, up) in _faces) {
@@ -107,6 +109,39 @@ public static class Shapes {
   /// <summary>Draws the plants that grow in the water.</summary>
   public static ImageData CreateReeds()
     => Paint(_reeds);
+
+  /// <summary>Draws dark plates with bright cracks between them. It repeats itself with no edge.</summary>
+  public static ImageData CreateCrust() {
+    const int SIDE = 80;
+    const int PLATES = 22;
+    var random = new Random(4);
+    var plates = new Vector2[PLATES];
+    foreach (ref var plate in plates.AsSpan()) plate = new Vector2(random.NextSingle(), random.NextSingle()) * SIDE;
+
+    var pixels = new byte[SIDE * SIDE * 4];
+    for (var row = 0; row < SIDE; row++) {
+      for (var column = 0; column < SIDE; column++) {
+        // A crack is where the two closest plates are at about the same distance.
+        var (first, second) = (float.MaxValue, float.MaxValue);
+        foreach (var plate in plates) {
+          var apart = Vector2.Abs(plate - new Vector2(column, row));
+          var distance = Vector2.Min(apart, new Vector2(SIDE) - apart).Length();
+          if (distance < first) { (first, second) = (distance, first); }
+          else if (distance < second) { second = distance; }
+        }
+
+        var color = (second - first) switch {
+          < 1.2f => 0xFFEC96u,
+          < 2.4f => 0xFF962Cu,
+          < 3.4f => 0xAA3414u,
+          var _ => 0x2C141Au
+        };
+        BinaryPrimitives.WriteUInt32BigEndian(pixels.AsSpan((row * SIDE + column) * 4, 4), color << 8 | 0xFF);
+      }
+    }
+
+    return new ImageData(SIDE, SIDE, pixels);
+  }
 
   /// <summary>Draws a circle that vanishes away from its center.</summary>
   public static ImageData CreatePuff() {

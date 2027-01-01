@@ -14,48 +14,56 @@ public sealed class LiquidStage {
   /// <summary>Height of the water of the pond.</summary>
   public const float LEVEL = -0.12f;
 
+  /// <summary>Meters of each side of the surface of the pond, which goes under the ground around it.</summary>
+  public const float POND_SIDE = 17;
+
+  /// <summary>Meters of each side of the surface of a tank, which goes into its walls.</summary>
+  public const float TANK_SIDE = 3.4f;
+
   private const float FLOOR = -0.9f;
   private const float PIXELS = 12; // For each meter of an image.
   private const uint WOOD = 0x6E4A2C;
 
-  private readonly static Liquid _water = new(LinearColor.FromRgb(0x1B8A86)) { Clarity = 0.55f };
   private readonly static Liquid _blue = new(LinearColor.FromRgb(0x2060C0)) { Clarity = 1.2f };
   private readonly static Liquid _green = new(LinearColor.FromRgb(0x30B060)) { Clarity = 1.2f };
   private readonly static Liquid _mud = new(LinearColor.FromRgb(0x6B4A2E));
+
+  /// <summary>The liquids of the tanks. The last one has its colors in the image of its mesh.</summary>
+  private readonly static Liquid[] _materials = [
+    new(LinearColor.FromRgb(0x4FB5B0)) {
+      Clarity = 2.5f, Foam = 0.05f, FoamRoughness = 0.5f, Ripples = 0.4f, Shine = 1
+    },
+    WaterMix.Create(LiquidLook.Windy),
+    new(LinearColor.FromRgb(0x5D6B2C)) {
+      Clarity = 0.2f, Foam = 0.05f, FoamRoughness = 1, Crests = 0.2f, Ripples = 0.35f, Shine = 0.6f
+    },
+    _mud with { Crests = 0.2f, Ripples = 0.35f, Shine = 0.25f },
+    new(LinearColor.FromRgb(0xFF6A14)) { Crests = 0.6f, Ripples = 1, Emission = 0.45f },
+    new(Vector4.One) { Emission = 1.1f, ImageSize = 4 }
+  ];
+
+  /// <summary>Where the lamps of each preset are, over the ground.</summary>
+  private readonly static Vector2[] _pondLamps = [new(-7.6f, 1.6f), new(1.5f, -7.8f), new(7.4f, -3.4f), new(4.6f, 7)];
+
+  private readonly static Vector2[] _otherLamps = [new(-8, -6), new(8, -6), new(-8, 6), new(8, 6)];
 
   private readonly static Vector2[] _reeds = [
     new(-4.6f, 2.8f), new(-4.1f, 3.4f), new(-5, 2.1f), new(4.9f, -2.5f), new(5.3f, -1.9f), new(4.4f, -3.1f)
   ];
 
   private readonly static Vector2[] _birds = [new(2.3f, -1.1f), new(-1.8f, 3.4f), new(-3.4f, -3.6f)];
-  private readonly ImageId _bird;
-  private readonly MeshId _box;
-  private readonly MeshId _ground;
+  private readonly StageImages _images;
+  private readonly StageMeshes _meshes;
   private readonly LiquidPreset _preset;
-  private readonly ImageId _puff;
-  private readonly ImageId _reed;
-  private readonly MeshId _surface;
 
   /// <summary>Creates what a preset shows.</summary>
-  /// <param name="meshes">
-  ///   The meshes of <see cref="Shapes.CreateGround" />, <see cref="Shapes.CreateSurface" />, and
-  ///   <see cref="Shapes.CreateBox" />, in this order.
-  /// </param>
-  /// <param name="images">
-  ///   The images of <see cref="Shapes.CreateBird" />, <see cref="Shapes.CreateReeds" />, and
-  ///   <see cref="Shapes.CreatePuff" />, in this order.
-  /// </param>
+  /// <param name="meshes">Meshes of the renderer.</param>
+  /// <param name="images">Images of the renderer.</param>
   /// <param name="preset">What to show.</param>
-  public LiquidStage(IReadOnlyList<MeshId> meshes, IReadOnlyList<ImageId> images, LiquidPreset preset) {
+  public LiquidStage(StageMeshes meshes, StageImages images, LiquidPreset preset) {
     ArgumentNullException.ThrowIfNull(meshes);
     ArgumentNullException.ThrowIfNull(images);
-    if (meshes.Count != 3) { throw new ArgumentException("The showcase has three meshes.", nameof(meshes)); }
-
-    if (images.Count != 3) { throw new ArgumentException("The showcase has three images.", nameof(images)); }
-
-    (_ground, _surface, _box) = (meshes[0], meshes[1], meshes[2]);
-    (_bird, _reed, _puff) = (images[0], images[1], images[2]);
-    _preset = preset;
+    (_meshes, _images, _preset) = (meshes, images, preset);
   }
 
   /// <summary>Whether the liquids are there.</summary>
@@ -64,8 +72,11 @@ public sealed class LiquidStage {
   /// <summary>Opacity of the wall in front of the water, and of the crates.</summary>
   public float Opacity { get; set; } = 1;
 
-  /// <summary>Clarity of everything that is not mud, or null for the one of each water.</summary>
-  public float? Clarity { get; init; }
+  /// <summary>Liquid of the pond.</summary>
+  public Liquid Water { get; set; } = WaterMix.Create(LiquidLook.Windy);
+
+  /// <summary>What lights the scene.</summary>
+  public LiquidLight Light { get; set; }
 
   /// <summary>Effects that also change the color of the liquids.</summary>
   public LiquidEffects Effects { get; set; }
@@ -77,13 +88,11 @@ public sealed class LiquidStage {
   /// <param name="frame">Frame to add it to.</param>
   /// <param name="camera">Camera that sees it.</param>
   /// <param name="time">Seconds since the start.</param>
-  public void Fill(RenderFrame frame, ICamera camera, float time) {
+  public void Fill(RenderFrame frame, ICamera camera, double time) {
     ArgumentNullException.ThrowIfNull(frame);
     ArgumentNullException.ThrowIfNull(camera);
-    frame.SunDirection = Vector3.Normalize(new Vector3(-0.35f, 0.9f, 0.65f));
-    frame.SunColor = new Vector3(0.96f, 0.85f, 0.68f);
-    frame.AmbientSky = new Vector3(0.34f, 0.37f, 0.46f);
-    frame.AmbientGround = new Vector3(0.22f, 0.19f, 0.16f);
+    frame.Time = time;
+    AddLights(frame);
     frame.AmbientOcclusion = HasOcclusion ? AmbientOcclusion.Default : AmbientOcclusion.Disabled;
     frame.Air = (Effects & LiquidEffects.Air) is not LiquidEffects.None
       ? new Air(Vector3.One, 0.03f, FLOOR, 4)
@@ -91,33 +100,67 @@ public sealed class LiquidStage {
     frame.DepthOfField = (Effects & LiquidEffects.Focus) is not LiquidEffects.None
       ? new DepthOfField(camera.Distance, 1.5f, 0.3f)
       : DepthOfField.Disabled;
-    if (_preset is LiquidPreset.Pond) { AddPond(frame, time); }
-    else { AddOverlap(frame, time); }
+    switch (_preset) {
+      case LiquidPreset.Pond:
+        AddPond(frame, (float)time);
+        break;
+      case LiquidPreset.Materials:
+        AddMaterials(frame);
+        break;
+      default:
+        AddOverlap(frame, (float)time);
+        break;
+    }
   }
 
   private static Vector4 GetColor(uint rgb, float opacity = 1)
     => LinearColor.FromRgb(rgb) with { W = opacity };
 
-  private void AddPond(RenderFrame frame, float time) {
-    frame.AddInstance(_ground, new MeshInstance(Matrix4x4.Identity, Vector4.One));
-    AddLiquid(frame, Matrix4x4.CreateScale(17, 1, 17) * Matrix4x4.CreateTranslation(0, LEVEL, 0), _water);
-    foreach (var place in _reeds) AddImage(frame, _reed, place);
+  private void AddLights(RenderFrame frame) {
+    var isNight = Light is LiquidLight.Night;
+    frame.SunDirection = Vector3.Normalize(new Vector3(-0.35f, 0.9f, 0.65f));
+    frame.SunColor = isNight ? new Vector3(0.1f, 0.14f, 0.26f) : new Vector3(0.96f, 0.85f, 0.68f);
+    frame.AmbientSky = isNight ? new Vector3(0.07f, 0.09f, 0.18f) : new Vector3(0.34f, 0.37f, 0.46f);
+    frame.AmbientGround = isNight ? new Vector3(0.03f, 0.03f, 0.06f) : new Vector3(0.22f, 0.19f, 0.16f);
+    foreach (var place in _preset is LiquidPreset.Pond ? _pondLamps : _otherLamps) AddLamp(frame, place, isNight);
 
-    foreach (var place in _birds) AddImage(frame, _bird, place);
+    // What the lava gives to what is around it. The renderer only makes the surface brighter.
+    if (!isNight ||
+        _preset is not LiquidPreset.Materials) { return; }
+
+    frame.AddLight(new PointLight(new Vector3(0, 0.7f, 1.8f), 4, new Vector3(2, 0.3f, 0.02f)));
+    frame.AddLight(new PointLight(new Vector3(3.6f, 0.7f, 1.8f), 4, new Vector3(2, 0.3f, 0.02f)));
+  }
+
+  /// <summary>Adds a post with a lamp, which only shines at night.</summary>
+  private void AddLamp(RenderFrame frame, Vector2 place, bool isLit) {
+    const float HEIGHT = 1.5f;
+    var bottom = _preset is LiquidPreset.Pond ? 0 : FLOOR;
+    AddBox(frame, new Vector3(0.14f, HEIGHT, 0.14f), new Vector3(place.X, bottom, place.Y), 0x4C3220);
+    var head = Matrix4x4.CreateScale(0.34f, 0.42f, 0.34f);
+    var top = new Vector3(place.X, bottom + HEIGHT, place.Y);
+    var color = isLit ? new Vector4(1, 0.72f, 0.36f, 1) : new Vector4(0.7f, 0.68f, 0.6f, 1);
+    frame.AddInstance(isLit ? _meshes.Lamp : _meshes.Box,
+      new MeshInstance(head * Matrix4x4.CreateTranslation(top), color));
+    if (isLit) { frame.AddLight(new PointLight(top + new Vector3(0, 0.2f, 0), 9, new Vector3(3, 1.4f, 0.35f))); }
+  }
+
+  private void AddPond(RenderFrame frame, float time) {
+    frame.AddInstance(_meshes.Ground, new MeshInstance(Matrix4x4.Identity, Vector4.One));
+    AddLiquid(frame, _meshes.Pond, Matrix4x4.CreateTranslation(0, LEVEL, 0), Water);
+    foreach (var place in _reeds) AddImage(frame, _images.Reeds, place);
+
+    foreach (var place in _birds) AddImage(frame, _images.Bird, place);
 
     AddPier(frame);
     // One floats, and the other is on the bottom.
     var crate = GetColor(0xA9743F, Opacity);
-    frame.AddInstance(_box, new MeshInstance(Matrix4x4.CreateTranslation(0, -0.5f, 0) *
-                                             Matrix4x4.CreateFromYawPitchRoll(0.4f, 0.12f * MathF.Sin(time), 0.2f) *
-                                             Matrix4x4.CreateTranslation(1.2f, LEVEL + 0.1f, 2.7f), crate));
-    frame.AddInstance(_box, new MeshInstance(Matrix4x4.CreateRotationY(0.9f) *
-                                             Matrix4x4.CreateTranslation(-0.6f, Shapes.GetHeight(-0.6f, 0.9f), 0.9f),
-      crate));
+    var floating = Matrix4x4.CreateFromYawPitchRoll(0.4f, 0.12f * MathF.Sin(time), 0.2f);
+    AddBox(frame, Matrix4x4.CreateTranslation(0, -0.5f, 0) * floating, new Vector3(1.2f, LEVEL + 0.1f, 2.7f), crate);
+    AddBox(frame, Matrix4x4.CreateRotationY(0.9f), new Vector3(-0.6f, Shapes.GetHeight(-0.6f, 0.9f), 0.9f), crate);
     // In front of the water, so what is behind it when it vanishes is a liquid.
-    frame.AddInstance(_box, new MeshInstance(Matrix4x4.CreateScale(3.4f, 1.8f, 0.3f) *
-                                             Matrix4x4.CreateRotationY(MathF.PI / 4) *
-                                             Matrix4x4.CreateTranslation(6.4f, 0, 3), GetColor(0xD8CDB8, Opacity)));
+    var wall = Matrix4x4.CreateScale(3.4f, 1.8f, 0.3f) * Matrix4x4.CreateRotationY(MathF.PI / 4);
+    AddBox(frame, wall, new Vector3(6.4f, 0, 3), GetColor(0xD8CDB8, Opacity));
     AddSmoke(frame, time);
   }
 
@@ -140,8 +183,35 @@ public sealed class LiquidStage {
     for (var puff = 0; puff < PUFFS; puff++) {
       var age = (puff / (float)PUFFS + time * 0.2f) % 1;
       var drift = 0.4f * MathF.Sin(puff * 2.4f + time);
-      frame.AddBillboard(new Billboard(new Vector3(-1.6f + age * 1.6f + drift, 0.4f + age * 2.2f, -1),
-        new Vector2(0.8f + age * 1.6f), new Vector4(0.55f, 0.55f, 0.6f, 0.8f * (1 - age))) { Image = _puff });
+      var place = new Vector3(-1.6f + age * 1.6f + drift, 0.4f + age * 2.2f, -1);
+      var color = new Vector4(0.55f, 0.55f, 0.6f, 0.8f * (1 - age));
+      frame.AddBillboard(new Billboard(place, new Vector2(0.8f + age * 1.6f), color) {
+        Image = _images.Puff, Lighting = BillboardLighting.Full
+      });
+    }
+  }
+
+  /// <summary>Adds the tanks, with something that stands and something that goes from the bottom to the air in each.</summary>
+  private void AddMaterials(RenderFrame frame) {
+    const int COLUMNS = 3;
+    const float STEP = TANK_SIDE + 0.2f;
+    const float WALL = 0.4f;
+    const uint STONE = 0x8C8A94;
+    AddBox(frame, new Vector3(Shapes.GROUND_SIDE, 0.2f, Shapes.GROUND_SIDE), new Vector3(0, FLOOR - 0.2f, 0), 0xC9B48A);
+    for (var line = -2; line <= 2; line += 2)
+      AddBox(frame, new Vector3(STEP * COLUMNS + WALL, 1.15f, WALL), new Vector3(0, FLOOR, line * STEP / 2), STONE);
+
+    for (var line = -3; line <= 3; line += 2)
+      AddBox(frame, new Vector3(WALL, 1.14f, STEP * 2), new Vector3(line * STEP / 2, FLOOR, 0), STONE);
+
+    var board = Matrix4x4.CreateScale(2.4f, 0.12f, 0.8f) * Matrix4x4.CreateRotationZ(0.5f);
+    for (var index = 0; index < _materials.Length; index++) {
+      var (row, column) = Math.DivRem(index, COLUMNS);
+      var middle = new Vector3((column - 1) * STEP, 0, (row - 0.5f) * STEP);
+      AddLiquid(frame, index == _materials.Length - 1 ? _meshes.Crust : _meshes.Tank,
+        Matrix4x4.CreateTranslation(middle), _materials[index]);
+      AddImage(frame, _images.Bird, middle + new Vector3(-0.7f, FLOOR, -0.5f));
+      AddBox(frame, board, middle + new Vector3(0.5f, -0.35f, 0.7f), GetColor(0xA9743F));
     }
   }
 
@@ -166,27 +236,25 @@ public sealed class LiquidStage {
   }
 
   private void AddSquare(RenderFrame frame, Vector3 place, float side, in Liquid liquid, float tilt = 0)
-    => AddLiquid(frame, Matrix4x4.CreateScale(side, 1, side) * Matrix4x4.CreateRotationZ(tilt) *
-                        Matrix4x4.CreateTranslation(place), liquid);
+    => AddLiquid(frame, _meshes.Square, Matrix4x4.CreateScale(side, 1, side) * Matrix4x4.CreateRotationZ(tilt) *
+                                        Matrix4x4.CreateTranslation(place), liquid);
 
-  private void AddLiquid(RenderFrame frame, in Matrix4x4 world, Liquid liquid) {
-    if (!HasLiquids) { return; }
-
-    // What nothing can be seen through stays so.
-    if (Clarity is { } clarity &&
-        liquid.Clarity > 0) { liquid = liquid with { Clarity = clarity }; }
-
-    frame.AddLiquid(_surface, world, liquid);
+  private void AddLiquid(RenderFrame frame, MeshId mesh, in Matrix4x4 world, in Liquid liquid) {
+    if (HasLiquids) { frame.AddLiquid(mesh, world, liquid); }
   }
 
   private void AddBox(RenderFrame frame, Vector3 size, Vector3 place, uint color)
-    => frame.AddInstance(_box,
-      new MeshInstance(Matrix4x4.CreateScale(size) * Matrix4x4.CreateTranslation(place), GetColor(color)));
+    => AddBox(frame, Matrix4x4.CreateScale(size), place, GetColor(color));
 
-  /// <summary>Adds an image that stands on the bottom, with a mask.</summary>
-  private void AddImage(RenderFrame frame, ImageId image, Vector2 place)
-    => frame.AddBillboard(new Billboard(new Vector3(place.X, Shapes.GetHeight(place.X, place.Y), place.Y),
-      new Vector2(12, 16) / PIXELS, Vector4.One) {
+  private void AddBox(RenderFrame frame, in Matrix4x4 shape, Vector3 place, Vector4 color)
+    => frame.AddInstance(_meshes.Box, new MeshInstance(shape * Matrix4x4.CreateTranslation(place), color));
+
+  /// <summary>Adds an image that stands on the bottom of the pond, with a mask.</summary>
+  private static void AddImage(RenderFrame frame, ImageId image, Vector2 place)
+    => AddImage(frame, image, new Vector3(place.X, Shapes.GetHeight(place.X, place.Y), place.Y));
+
+  private static void AddImage(RenderFrame frame, ImageId image, Vector3 place)
+    => frame.AddBillboard(new Billboard(place, new Vector2(12, 16) / PIXELS, Vector4.One) {
       Image = image, Pivot = new Vector2(0.5f, 0), Facing = BillboardFacing.Upright, Cutoff = 0.5f, CastsShadow = true,
       Lighting = BillboardLighting.Full
     });

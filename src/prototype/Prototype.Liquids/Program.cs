@@ -2,40 +2,53 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Diagnostics;
+using System.Numerics;
 using Prototype.Liquids;
 using Sylphie.Assets;
 using Sylphie.Engine;
 using Sylphie.Graphics;
 using Sylphie.Input;
 using Sylphie.Platform;
+using Sylphie.UI;
 
 const double WARMUP_SECONDS = 2;
 const float FADE_SPEED = 0.6f;
+const float LAMP_EMISSION = 2;
+const float LOW_ELEVATION = 0.33f; // In radians, as the next one.
+const float LOW_FIELD_OF_VIEW = 0.6f;
 
 try {
   var options = LiquidOptions.Parse(args);
   using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Liquids");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  MeshId[] meshes = [
-    renderer.AddMesh(Shapes.CreateGround()), renderer.AddMesh(Shapes.CreateSurface()),
-    renderer.AddMesh(Shapes.CreateBox())
-  ];
-  ImageId[] images = [
-    renderer.AddImage(Shapes.CreateBird(), ImageFilter.Nearest),
-    renderer.AddImage(Shapes.CreateReeds(), ImageFilter.Nearest),
-    renderer.AddImage(Shapes.CreatePuff())
-  ];
+  var tank = Shapes.CreateSurface(LiquidStage.TANK_SIDE);
+  var meshes = new StageMeshes(renderer.AddMesh(Shapes.CreateGround()), renderer.AddMesh(Shapes.CreateSurface(1)),
+    renderer.AddMesh(Shapes.CreateBox()), renderer.AddMesh(Shapes.CreateSurface(LiquidStage.POND_SIDE)),
+    renderer.AddMesh(tank), renderer.AddMesh(tank, renderer.AddImage(Shapes.CreateCrust(), ImageFilter.Nearest)),
+    renderer.AddMesh(Shapes.CreateBox(LAMP_EMISSION)));
+  var images = new StageImages(renderer.AddImage(Shapes.CreateBird(), ImageFilter.Nearest),
+    renderer.AddImage(Shapes.CreateReeds(), ImageFilter.Nearest), renderer.AddImage(Shapes.CreatePuff()));
   var presets = Enum.GetValues<LiquidPreset>();
+  var looks = Enum.GetValues<LiquidLook>();
   var stages = presets.Select(preset => new LiquidStage(meshes, images, preset) {
     HasLiquids = options.HasLiquids, HasOcclusion = options.HasOcclusion, Opacity = options.Opacity,
-    Clarity = options.Clarity, Effects = options.Effects
+    Water = options.CreateWater(), Light = options.Light, Effects = options.Effects
   }).ToArray();
+  var mix = new WaterMix(options.CreateWater());
+  var look = Array.IndexOf(looks, options.Look);
+  // Neither a capture nor a measure has the panel.
+  var hasPanel = options.Capture is null && options.BenchmarkSeconds is null;
+  var canvas = new Canvas(ShowcaseFont.Load());
+  renderer.SetOverlayImage(canvas.Font.Data.Image);
   var shown = Array.IndexOf(presets, options.Preset);
   var frame = new RenderFrame { Resolution = SceneResolution.FromScale(options.Resolution) };
   // Both cameras receive the same commands, so going from one to the other keeps the turn and the zoom.
-  ICamera[] cameras = [new OrbitCamera(), new PerspectiveCamera()];
-  var view = options.HasPerspective ? 1 : 0;
+  ICamera[] cameras = [
+    new OrbitCamera(), new PerspectiveCamera(),
+    new PerspectiveCamera { Elevation = LOW_ELEVATION, FieldOfView = LOW_FIELD_OF_VIEW }
+  ];
+  var view = (int)options.View;
   foreach (var camera in cameras) {
     camera.Turn(options.Turns);
     camera.Zoom(options.Zoom);
@@ -43,7 +56,7 @@ try {
   }
 
   if (options.Capture is { } path) {
-    PrepareFrame(options.Width / (float)options.Height, options.CaptureMilliseconds / 1000f);
+    PrepareFrame(new Vector2(options.Width, options.Height), options.CaptureMilliseconds / 1000d);
     renderer.Capture(frame, options.Width, options.Height, path);
     return 0;
   }
@@ -52,19 +65,21 @@ try {
   foreach (var effects in Enum.GetValues<LiquidEffects>()) {
     foreach (var stage in stages) stage.Effects = effects;
 
-    PrepareFrame(options.Width / (float)options.Height, 0);
+    PrepareFrame(new Vector2(options.Width, options.Height), 0);
     renderer.Prepare(frame, hasLiquids: true);
   }
 
   foreach (var stage in stages) stage.Effects = options.Effects;
 
   Console.WriteLine(
-    $"1, 2: {string.Join(", ", presets).ToLowerInvariant()}. L: liquids. F: effects. C: dark corners. " +
-    "O, P: opacity. Q, E: turn. Wheel: zoom. K: change the camera. Space: stop the time. Escape: close.");
+    $"1 to 3: {string.Join(", ", presets).ToLowerInvariant()}. N: day and night. K: change the camera. " +
+    "R: calm, windy, or turbulent water. Up, Down: choose a value of the water. Left, Right: change it. " +
+    "H: hide the values. L: liquids. F: effects. C: dark corners. O, P: opacity. Q, E: turn. Wheel: zoom. " +
+    "Space: stop the time. Escape: close.");
   var input = new InputState();
   var statistics = new FrameStatistics();
   var isStopped = false;
-  var time = 0f;
+  var time = 0d;
   if (options.BenchmarkSeconds is not null) { device.SetVerticalSync(false); }
 
   var start = Stopwatch.GetTimestamp();
@@ -96,8 +111,11 @@ try {
 
     if (input.WasPressed(Key.K)) { view = (view + 1) % cameras.Length; }
 
+    if (input.WasPressed(Key.H)) { hasPanel = !hasPanel; }
+
+    ChangeWater();
     ChangeStages(seconds);
-    var turn = (input.WasPressed(Key.E) ? 1 : 0) - (input.WasPressed(Key.Q) ? 1 : 0);
+    var turn = GetPress(Key.Q, Key.E);
     foreach (var camera in cameras) {
       camera.Turn(turn);
       camera.Zoom(input.Wheel);
@@ -108,16 +126,33 @@ try {
 
     var size = window.PixelSize;
     var memory = GC.GetAllocatedBytesForCurrentThread();
-    PrepareFrame(size.X / size.Y, time);
+    PrepareFrame(size, time);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
 
     allocated = GC.GetAllocatedBytesForCurrentThread() - memory;
+  }
+
+  void ChangeWater() {
+    if (input.WasPressed(Key.R)) { mix.Show(looks[look = (look + 1) % looks.Length]); }
+
+    if (GetPress(Key.Up, Key.Down) is var step and not 0) { mix.Choose(step); }
+
+    if (GetPress(Key.Left, Key.Right) is var direction and not 0) { mix.Change(direction); }
+  }
+
+  int GetPress(Key negative, Key positive) {
+    return (input.WasPressed(positive) ? 1 : 0) - (input.WasPressed(negative) ? 1 : 0);
   }
 
   void ChangeStages(float seconds) {
     var fade = ((input.IsDown(Key.P) ? 1 : 0) - (input.IsDown(Key.O) ? 1 : 0)) * FADE_SPEED * seconds;
     foreach (var stage in stages) {
       stage.Opacity = Math.Clamp(stage.Opacity + fade, 0, 1);
+      stage.Water = mix.Water;
+      if (input.WasPressed(Key.N)) {
+        stage.Light = stage.Light is LiquidLight.Day ? LiquidLight.Night : LiquidLight.Day;
+      }
+
       if (input.WasPressed(Key.L)) { stage.HasLiquids = !stage.HasLiquids; }
 
       if (input.WasPressed(Key.C)) { stage.HasOcclusion = !stage.HasOcclusion; }
@@ -126,12 +161,17 @@ try {
     }
   }
 
-  void PrepareFrame(float aspect, float moment) {
+  void PrepareFrame(Vector2 size, double moment) {
     var camera = cameras[view];
     frame.Clear();
     frame.View = camera.View;
-    frame.Projection = camera.GetProjection(aspect);
+    frame.Projection = camera.GetProjection(size.X / size.Y);
     stages[shown].Fill(frame, camera, moment);
+    if (!hasPanel) { return; }
+
+    canvas.Begin(size);
+    WaterPanel.Draw(canvas, mix.Lines);
+    CanvasExtractor.Extract(canvas, frame);
   }
 }
 catch (Exception error) when (error is FormatException or AssetException or SdlException) {

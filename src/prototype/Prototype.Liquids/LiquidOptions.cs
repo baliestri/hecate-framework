@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Runtime.InteropServices;
+using Sylphie.Graphics;
 
 namespace Prototype.Liquids;
 
@@ -24,14 +25,25 @@ public readonly record struct LiquidOptions(int Width, int Height, LiquidPreset 
   /// <summary>Opacity of the wall and of the crates, from 0 to 1.</summary>
   public float Opacity { get; private init; } = 1;
 
-  /// <summary>Meters after which 37% of what is behind the water is still seen, or null for the one of each water.</summary>
-  public float? Clarity { get; private init; }
-
   /// <summary>Part of the size of the window that the scene is drawn with, above 0 and up to 1.</summary>
   public float Resolution { get; private init; } = 1;
 
-  /// <summary>Whether it starts with the camera with perspective.</summary>
-  public bool HasPerspective { get; private init; }
+  /// <summary>Camera that it starts with.</summary>
+  public LiquidView View { get; private init; }
+
+  /// <summary>What lights the scene at the start.</summary>
+  public LiquidLight Light { get; private init; }
+
+  /// <summary>Water of the pond, before the values that were also asked for.</summary>
+  public LiquidLook Look { get; private init; } = LiquidLook.Windy;
+
+  private float? Clarity { get; init; }
+  private float? Foam { get; init; }
+  private float? FoamRoughness { get; init; }
+  private float? Crests { get; init; }
+  private float? Ripples { get; init; }
+  private float? Shine { get; init; }
+  private float? PixelsPerMeter { get; init; }
 
   /// <summary>Quarter turns that the camera starts with.</summary>
   public int Turns { get; private init; }
@@ -47,6 +59,16 @@ public readonly record struct LiquidOptions(int Width, int Height, LiquidPreset 
 
   /// <summary>Seconds to measure before closing, or null to stay open.</summary>
   public int? BenchmarkSeconds { get; private init; }
+
+  /// <summary>Returns the water of the pond that was asked for.</summary>
+  public Liquid CreateWater() {
+    var water = WaterMix.Create(Look);
+    return water with {
+      Clarity = Clarity ?? water.Clarity, Foam = Foam ?? water.Foam,
+      FoamRoughness = FoamRoughness ?? water.FoamRoughness, Crests = Crests ?? water.Crests,
+      Ripples = Ripples ?? water.Ripples, Shine = Shine ?? water.Shine, PixelsPerMeter = PixelsPerMeter ?? 0
+    };
+  }
 
   /// <summary>Reads the arguments, which are names followed by values.</summary>
   /// <exception cref="FormatException">An option is unknown or its value is not valid.</exception>
@@ -64,9 +86,17 @@ public readonly record struct LiquidOptions(int Width, int Height, LiquidPreset 
         "--liquids" => options with { HasLiquids = ParseChoice(name, value, "on", "off") },
         "--occlusion" => options with { HasOcclusion = ParseChoice(name, value, "on", "off") },
         "--opacity" => options with { Opacity = ParseDecimal(name, value, 0, 1) },
+        "--look" => options with { Look = ParseName<LiquidLook>(name, value) },
         "--clarity" => options with { Clarity = ParseDecimal(name, value, 0, 100) },
+        "--foam" => options with { Foam = ParseDecimal(name, value, 0, 100) },
+        "--roughness" => options with { FoamRoughness = ParseDecimal(name, value, 0, 1) },
+        "--crests" => options with { Crests = ParseDecimal(name, value, 0, 1) },
+        "--ripples" => options with { Ripples = ParseDecimal(name, value, 0, 1) },
+        "--shine" => options with { Shine = ParseDecimal(name, value, 0, 100) },
+        "--pixels" => options with { PixelsPerMeter = ParseDecimal(name, value, 0, 1000) },
+        "--camera" => options with { View = ParseName<LiquidView>(name, value) },
+        "--light" => options with { Light = ParseName<LiquidLight>(name, value) },
         "--resolution" => options with { Resolution = ParseDecimal(name, value, 0.1f, 1) },
-        "--camera" => options with { HasPerspective = ParseChoice(name, value, "perspective", "orbit") },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
         "--zoom" => options with { Zoom = ParseDecimal(name, value, -100, 100) },
         "--capture" => options with { Capture = value },

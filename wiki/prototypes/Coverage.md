@@ -102,6 +102,8 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Transparency](../Graphics.md#transparency) of an instance                                                  | [Lighting](lighting/Home.md)   |
 | [Transparency](../Graphics.md#transparency) of a building with images, and the glass of its windows         | [HD-2D](hd2d/Home.md)          |
 | [Liquids](../Graphics.md#liquids) that show what is under them, and that hide it                            | [Liquids](liquids/Home.md)     |
+| [Foam, ripples, and shine](../Graphics.md#calm-windy-and-turbulent-water) of a liquid, smooth or in pixels  | [Liquids](liquids/Home.md)     |
+| [A liquid with an image and light of its own](../Graphics.md#the-mesh-of-a-liquid)                          | [Liquids](liquids/Home.md)     |
 | [Liquids that meet](../Graphics.md#where-liquids-meet): crossing, in the same plane, side by side, and over | [Liquids](liquids/Home.md)     |
 | Emission and tone mapping                                                                                   | [Lighting](lighting/Home.md)   |
 | [Ambient occlusion and bloom](../Graphics.md#effects-of-the-image), with other values and turned off        | [Effects](effects/Home.md)     |

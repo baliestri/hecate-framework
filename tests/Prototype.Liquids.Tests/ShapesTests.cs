@@ -10,7 +10,7 @@ public sealed class ShapesTests {
   /// <summary>A liquid is only seen from its front, and so is everything under it.</summary>
   [Fact]
   public void EveryFaceLooksAwayFromTheShape()
-    => Assert.All([Shapes.CreateGround(), Shapes.CreateSurface(), Shapes.CreateBox()], mesh =>
+    => Assert.All([Shapes.CreateGround(), Shapes.CreateSurface(3), Shapes.CreateBox()], mesh =>
     {
       for (var index = 0; index < mesh.Indices.Length; index += 3) {
         var (first, second, third) = (mesh.Vertices[mesh.Indices[index]], mesh.Vertices[mesh.Indices[index + 1]],
@@ -43,6 +43,35 @@ public sealed class ShapesTests {
       Assert.Contains(255, GetAlphas(image).TakeLast(image.Width));
       Assert.Contains(0, GetAlphas(image));
     });
+
+  /// <summary>The foam and the ripples of a liquid have the size that the coordinates say.</summary>
+  [Theory]
+  [InlineData(1)]
+  [InlineData(17)]
+  public void ASurfaceHasItsCoordinatesInMeters(float side) {
+    var mesh = Shapes.CreateSurface(side);
+    Assert.Equal(side, mesh.Vertices.Max(vertex => vertex.Position.X) * 2);
+    Assert.All(mesh.Vertices,
+      vertex => Assert.Equal(new Vector2(vertex.Position.X, vertex.Position.Z), vertex.TextureCoordinate));
+  }
+
+  /// <summary>Both sides of each edge have about the same color, because the image repeats.</summary>
+  [Fact]
+  public void TheCrustHasDarkPlatesAndBrightCracksThatRepeat() {
+    var image = Shapes.CreateCrust();
+    var side = image.Width;
+    Assert.Equal(side, image.Height);
+    Assert.All(GetAlphas(image), alpha => Assert.Equal(255, alpha));
+    var red = Enumerable.Range(0, side * side).Select(index => (int)image.Pixels[index * 4]).ToArray();
+    Assert.InRange(red.Count(value => value < 80) / (float)red.Length, 0.4f, 0.9f);
+    Assert.InRange(red.Count(value => value == 255) / (float)red.Length, 0.05f, 0.4f);
+    var across = Enumerable.Range(0, side).Count(row => IsBright(row * side) == IsBright(row * side + side - 1));
+    Assert.InRange(across, side * 0.8f, side);
+
+    bool IsBright(int index) {
+      return red[index] > 80;
+    }
+  }
 
   [Fact]
   public void ThePuffVanishesAtItsBorder() {

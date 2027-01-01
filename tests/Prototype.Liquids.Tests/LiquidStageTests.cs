@@ -12,6 +12,7 @@ public sealed class LiquidStageTests {
 
   [Theory]
   [InlineData(LiquidPreset.Pond)]
+  [InlineData(LiquidPreset.Materials)]
   [InlineData(LiquidPreset.Overlap)]
   public void FillsAFrameWithoutMemory(LiquidPreset preset) {
     var stage = Create(preset);
@@ -66,6 +67,32 @@ public sealed class LiquidStageTests {
     Assert.Equal(AmbientOcclusion.Disabled, _frame.AmbientOcclusion);
   }
 
+  [Theory]
+  [InlineData(LiquidPreset.Pond)]
+  [InlineData(LiquidPreset.Materials)]
+  [InlineData(LiquidPreset.Overlap)]
+  public void HasLampsOnlyAtNight(LiquidPreset preset) {
+    var stage = Create(preset);
+    stage.Fill(_frame, _camera, 0);
+    var day = (_frame.SunColor, _frame.Lights.Count);
+    stage.Light = LiquidLight.Night;
+    _frame.Clear();
+    stage.Fill(_frame, _camera, 0);
+    Assert.Equal(0, day.Count);
+    Assert.InRange(_frame.Lights.Count, 3, 8);
+    Assert.True(_frame.SunColor.Length() < day.SunColor.Length() / 3);
+  }
+
+  /// <summary>A float loses the parts of a second after some days.</summary>
+  [Fact]
+  public void GivesTheWholeTimeToTheFrame() {
+    Create(LiquidPreset.Materials).Fill(_frame, _camera, 1_280_000.0625);
+    Assert.Equal(1_280_000.0625, _frame.Time);
+  }
+
   private static LiquidStage Create(LiquidPreset preset)
-    => new([new MeshId(0), new MeshId(1), new MeshId(2)], [default, default, default], preset);
+    => new(
+      new StageMeshes(new MeshId(0), new MeshId(1), new MeshId(2), new MeshId(3), new MeshId(4), new MeshId(5),
+        new MeshId(6)),
+      new StageImages(default, default, default), preset);
 }
