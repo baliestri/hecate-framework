@@ -47,6 +47,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   private readonly string _directory;
   private readonly ScenePipelines? _focusedScene;
   private readonly FinalPipelines? _image;
+
+  /// <summary>By whether they have the blur, and then the air. Most games have no liquid, so they are created when needed.</summary>
+  private readonly LiquidPipelines?[] _liquids = new LiquidPipelines?[4];
+
   private readonly ScenePipelines? _scene;
   private readonly FinalPipelines? _window;
 
@@ -183,6 +187,9 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     _focusedScene?.Dispose();
     _airScene?.Dispose();
     _airFocusedScene?.Dispose();
+    foreach (var liquids in _liquids) liquids?.Dispose();
+
+    Array.Clear(_liquids);
     _window?.Dispose();
     _image?.Dispose();
     if (AirGrid is not null) { SDL3.SDL_ReleaseGPUComputePipeline(_device.Handle, AirGrid); }
@@ -226,6 +233,12 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       (true, true) => _airFocusedScene!
     };
 
+  /// <summary>Returns what draws the liquids of a frame, which the first call creates.</summary>
+  /// <param name="hasBlur">Whether it also writes how much each pixel is blurred.</param>
+  /// <param name="hasAir">Whether it puts the air in front of everything.</param>
+  internal LiquidPipelines GetLiquids(bool hasBlur, bool hasAir)
+    => _liquids[(hasBlur ? 1 : 0) + (hasAir ? 2 : 0)] ??= new LiquidPipelines(this, hasBlur, hasAir);
+
   /// <summary>Returns what ends a frame.</summary>
   /// <param name="isImage">Whether the target has the format of a capture, which a scene to stretch also has.</param>
   internal FinalPipelines GetFinal(bool isImage)
@@ -242,45 +255,34 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   internal SDL_GPUGraphicsPipeline* CreateGeometry(string vertex, ReadOnlySpan<byte> vertexEntry, string fragment,
     ReadOnlySpan<byte> fragmentEntry, GeometryKind kind, bool hasBlur = false, bool hasAir = false,
     bool hasImage = false) {
-    var isLit = kind is GeometryKind.Opaque or GeometryKind.Transparent;
+    var isLiquid = kind is GeometryKind.Liquid;
+    var isLit = isLiquid || kind is GeometryKind.Opaque or GeometryKind.Transparent;
     var hasColor = kind is not GeometryKind.Depth;
     var buffers = stackalloc SDL_GPUVertexBufferDescription[2];
-    buffers[0] = new SDL_GPUVertexBufferDescription {
-      slot = 0, pitch = (uint)sizeof(MeshVertex), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX
-    };
-    buffers[1] = new SDL_GPUVertexBufferDescription {
-      slot = 1, pitch = (uint)sizeof(MeshInstance), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
-    };
-    const SDL_GPUVertexElementFormat FLOAT3 = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
-    const SDL_GPUVertexElementFormat FLOAT4 = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
     var attributes = stackalloc SDL_GPUVertexAttribute[9];
-    attributes[0] = new SDL_GPUVertexAttribute { location = 0, buffer_slot = 0, format = FLOAT3, offset = 0 };
-    attributes[1] = new SDL_GPUVertexAttribute { location = 1, buffer_slot = 0, format = FLOAT3, offset = 12 };
-    attributes[2] = new SDL_GPUVertexAttribute { location = 2, buffer_slot = 0, format = FLOAT4, offset = 24 };
-    for (var row = 0u; row < 5; row++)
-      attributes[3 + row] = new SDL_GPUVertexAttribute {
-        location = 3 + row, buffer_slot = 1, format = FLOAT4, offset = row * 16
-      };
-
-    attributes[8] = new SDL_GPUVertexAttribute {
-      location = 8, buffer_slot = 0, format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offset = 40
-    };
-
+    DescribeMesh(buffers, attributes);
     var targets = stackalloc SDL_GPUColorTargetDescription[2];
     DescribeScene(targets, kind switch {
       GeometryKind.Transparent => hasBlur ? _layered : _premultiplied,
       // A mask of zero, so that the color stays as it is.
-      GeometryKind.TransparentDepth => new SDL_GPUColorTargetBlendState { enable_color_write_mask = true },
+      GeometryKind.TransparentDepth or GeometryKind.LiquidDepth => new SDL_GPUColorTargetBlendState {
+        enable_color_write_mask = true
+      },
+      // Its blur has an alpha of one, so it takes the place of the one that is behind.
+      GeometryKind.Liquid => _premultiplied,
       var _ => default
-    }, hasBlur && kind is not GeometryKind.Opaque);
+    }, hasBlur && kind is GeometryKind.Transparent or GeometryKind.TransparentDepth);
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = buffers, num_vertex_buffers = 2, vertex_attributes = attributes,
-        num_vertex_attributes = hasImage ? 9u : 8
+        num_vertex_attributes = hasImage || isLiquid || kind is GeometryKind.LiquidDepth ? 9u : 8
       },
       rasterizer_state = new SDL_GPURasterizerState {
         cull_mode = SDL_GPUCullMode.SDL_GPU_CULLMODE_BACK,
-        front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE, enable_depth_clip = true
+        front_face = SDL_GPUFrontFace.SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE, enable_depth_clip = true,
+        // A little in front of its own depth, which is already there. It also writes this one, so another surface with
+        // the same depth is not drawn over it.
+        enable_depth_bias = isLiquid, depth_bias_constant_factor = isLiquid ? -4 : 0
       },
       multisample_state = new SDL_GPUMultisampleState {
         sample_count = hasColor ? SAMPLES : SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1
@@ -297,10 +299,38 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         depth_stencil_format = DEPTH_FORMAT
       }
     };
+    // A liquid reads a depth before its image, and has values of its own.
+    if (isLiquid) {
+      return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, hasAir ? 3u : 2, hasAir ? 5u : 4, 2);
+    }
+
     // In the pass of the scene, the image comes after what lights it, even for a shader that only reads the image.
     var samplers = isLit || hasImage && hasColor ? hasAir ? 3u : 2 : 0;
     return Create(info, vertex, vertexEntry, hasImage ? 2u : 1, fragment, fragmentEntry, isLit ? hasAir ? 2u : 1 : 0,
       hasImage ? samplers + 1 : samplers, isLit ? 2u : 0);
+  }
+
+  /// <summary>Describes the vertices of a mesh, and then the ones of its instances. The last attribute is of the image.</summary>
+  private static void DescribeMesh(SDL_GPUVertexBufferDescription* buffers, SDL_GPUVertexAttribute* attributes) {
+    buffers[0] = new SDL_GPUVertexBufferDescription {
+      slot = 0, pitch = (uint)sizeof(MeshVertex), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_VERTEX
+    };
+    buffers[1] = new SDL_GPUVertexBufferDescription {
+      slot = 1, pitch = (uint)sizeof(MeshInstance), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
+    };
+    const SDL_GPUVertexElementFormat FLOAT3 = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3;
+    const SDL_GPUVertexElementFormat FLOAT4 = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
+    attributes[0] = new SDL_GPUVertexAttribute { location = 0, buffer_slot = 0, format = FLOAT3, offset = 0 };
+    attributes[1] = new SDL_GPUVertexAttribute { location = 1, buffer_slot = 0, format = FLOAT3, offset = 12 };
+    attributes[2] = new SDL_GPUVertexAttribute { location = 2, buffer_slot = 0, format = FLOAT4, offset = 24 };
+    for (var row = 0u; row < 5; row++)
+      attributes[3 + row] = new SDL_GPUVertexAttribute {
+        location = 3 + row, buffer_slot = 1, format = FLOAT4, offset = row * 16
+      };
+
+    attributes[8] = new SDL_GPUVertexAttribute {
+      location = 8, buffer_slot = 0, format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offset = 40
+    };
   }
 
   /// <summary>Releases the ones that leave out a part of what is only a depth.</summary>

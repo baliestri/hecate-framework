@@ -17,6 +17,7 @@ public sealed class LayoutTests {
     Assert.Equal(224, Unsafe.SizeOf<CameraUniforms>());
     Assert.Equal(32, Unsafe.SizeOf<LightData>());
     Assert.Equal(160, Unsafe.SizeOf<LightingUniforms>());
+    Assert.Equal(288, Unsafe.SizeOf<LiquidUniforms>());
     Assert.Equal(72, Unsafe.SizeOf<OverlayQuad>());
     Assert.Equal(192, Unsafe.SizeOf<PostUniforms>());
     Assert.Equal(80, Unsafe.SizeOf<AirUniforms>());

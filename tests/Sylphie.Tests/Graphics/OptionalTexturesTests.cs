@@ -17,15 +17,16 @@ public sealed class OptionalTexturesTests {
 
   [Fact]
   public void EachOneIsNeededByItsOwnEffect() {
-    Assert.Equal(new OptionalTextures(true, false, false, false), Find(new RenderFrame { DepthOfField = _focus }));
-    Assert.Equal(new OptionalTextures(false, false, true, false), Find(new RenderFrame { Air = _air }));
-    Assert.Equal(new OptionalTextures(false, false, false, true),
+    Assert.Equal(new OptionalTextures(true, false, false, false, false),
+      Find(new RenderFrame { DepthOfField = _focus }));
+    Assert.Equal(new OptionalTextures(false, false, true, false, false), Find(new RenderFrame { Air = _air }));
+    Assert.Equal(new OptionalTextures(false, false, false, true, false),
       Find(new RenderFrame { Resolution = SceneResolution.FromScale(0.5f) }));
   }
 
   [Fact]
   public void AFrameCanNeedAllOfThem()
-    => Assert.Equal(new OptionalTextures(true, true, true, true),
+    => Assert.Equal(new OptionalTextures(true, true, true, true, false),
       Find(new RenderFrame {
         DepthOfField = _focus, Air = _air, Resolution = SceneResolution.FromHeight(180, ImageFilter.Nearest)
       }, true));
@@ -42,30 +43,46 @@ public sealed class OptionalTexturesTests {
   /// <summary>Something transparent only needs more with depth of field, and depth of field only with it.</summary>
   [Fact]
   public void WhatIsTransparentNeedsItsOwnOnlyWhenItIsBlurred() {
-    Assert.Equal(new OptionalTextures(true, true, false, false), Find(new RenderFrame { DepthOfField = _focus }, true));
+    Assert.Equal(new OptionalTextures(true, true, false, false, false),
+      Find(new RenderFrame { DepthOfField = _focus }, true));
     Assert.Equal(default, Find(new RenderFrame(), true));
     Assert.Equal(default, Find(new RenderFrame { DepthOfField = _focus with { Strength = 0 } }, true));
   }
 
   [Fact]
   public void WhatIsNeededIsWhatTheFrameUsesAndWhatWasPrepared() {
-    var used = new OptionalTextures(false, false, true, true);
-    var prepared = new OptionalTextures(true, false, false, false);
-    Assert.Equal(new OptionalTextures(true, false, true, true), used | prepared);
+    var used = new OptionalTextures(false, false, true, true, false);
+    var prepared = new OptionalTextures(true, false, false, false, false);
+    Assert.Equal(new OptionalTextures(true, false, true, true, false), used | prepared);
     Assert.Equal(used, used | default(OptionalTextures));
-    Assert.Equal(new OptionalTextures(true, true, false, false),
-      prepared | new OptionalTextures(false, true, false, false));
+    Assert.Equal(new OptionalTextures(true, true, false, false, false),
+      prepared | new OptionalTextures(false, true, false, false, false));
   }
 
   [Fact]
   public void AReleaseForgetsWhatWasPreparedAndNotUsed() {
-    var prepared = new OptionalTextures(true, true, true, false);
+    var prepared = new OptionalTextures(true, true, true, false, false);
     Assert.Equal(default, prepared & default(OptionalTextures));
-    Assert.Equal(new OptionalTextures(true, false, false, false),
-      prepared & new OptionalTextures(true, false, false, true));
-    Assert.Equal(prepared, prepared & new OptionalTextures(true, true, true, true));
+    Assert.Equal(new OptionalTextures(true, false, false, false, false),
+      prepared & new OptionalTextures(true, false, false, true, false));
+    Assert.Equal(prepared, prepared & new OptionalTextures(true, true, true, true, false));
+    var solid = new OptionalTextures(false, false, false, false, true);
+    Assert.Equal(solid, solid & new OptionalTextures(true, true, true, true, true));
+    Assert.Equal(solid, solid | default(OptionalTextures));
   }
 
-  private static OptionalTextures Find(RenderFrame frame, bool hasTransparent = false)
-    => OptionalTextures.Create(frame, SceneArea.Create(frame.Resolution, 640, 360), hasTransparent);
+  /// <summary>Without occlusion, nothing else uses the depth that it reads, so a liquid takes its place.</summary>
+  [Theory]
+  [InlineData(true, true, true)]
+  [InlineData(true, false, false)]
+  [InlineData(false, true, false)]
+  [InlineData(false, false, false)]
+  public void TheDepthOfWhatIsSolidIsApartOnlyWithOcclusion(bool hasOcclusion, bool hasSolid, bool isApart) {
+    var frame = new RenderFrame
+      { AmbientOcclusion = hasOcclusion ? AmbientOcclusion.Default : AmbientOcclusion.Disabled };
+    Assert.Equal(new OptionalTextures(false, false, false, false, isApart), Find(frame, hasSolid: hasSolid));
+  }
+
+  private static OptionalTextures Find(RenderFrame frame, bool hasTransparent = false, bool hasSolid = false)
+    => OptionalTextures.Create(frame, SceneArea.Create(frame.Resolution, 640, 360), hasTransparent, hasSolid);
 }

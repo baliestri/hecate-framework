@@ -18,7 +18,9 @@ public sealed unsafe partial class SceneRenderer {
     var post = PostUniforms.Create(frame, projection);
     _device.Statistics = default;
     _instances.Upload(command, frame);
-    var used = OptionalTextures.Create(frame, area, !_instances.List.Transparent.IsEmpty);
+    _liquids.Upload(command, frame);
+    var used = OptionalTextures.Create(frame, area, !_instances.List.Transparent.IsEmpty,
+      _liquids.List.IsClear && _instances.List.HasThin);
     if (used.Air) { _airShape = AirShape.Create(frame.Projection, width, height); }
 
     // What was prepared exists even when the frame does not use it, and only what it uses is drawn.
@@ -28,7 +30,7 @@ public sealed unsafe partial class SceneRenderer {
     _overlay.Upload(command, frame);
     // With the projection of the frame, so that the shadows are the same at any resolution.
     var shadow = ShadowArea.Create(frame.View, frame.Projection, frame.SunDirection,
-      _meshes.GetBounds(frame).Union(_instances.List.CardBounds), SHADOW_SIZE);
+      _meshes.GetBounds(frame).Union(_instances.List.CardBounds).Union(_liquids.List.Bounds), SHADOW_SIZE);
     _cards.Upload(command, frame, _instances.List, shadow);
     var camera = new CameraUniforms {
       ViewProjection = frame.View * projection, LightViewProjection = shadow.ViewProjection,
@@ -41,9 +43,11 @@ public sealed unsafe partial class SceneRenderer {
       _pipelines.CardShadow, _instances.List.HasCasters);
     if (frame.AmbientOcclusion.IsEnabled) { DrawOcclusion(command, camera.ViewProjection, post, area); }
 
+    DrawSolidDepth(command, camera.ViewProjection, used.Solid, frame);
+
     if (frame.Air.IsEnabled) { FillAir(command, frame, area, shadow); }
 
-    DrawScene(command, frame, camera, lighting, used.Layer);
+    DrawScene(command, frame, camera, lighting, used);
     var scene = _targets.Resolved;
     if (frame.DepthOfField.IsEnabled) {
       DrawDepthOfField(command, frame.DepthOfField.Shape, used.Layer);
@@ -70,7 +74,8 @@ public sealed unsafe partial class SceneRenderer {
 
   /// <summary>
   ///   Writes only the depth of the scene, seen through the given matrix. The pipelines are for instances that are
-  ///   transparent, of which they leave out a part, for meshes with a mask, and for cards.
+  ///   transparent, of which they leave out a part, for meshes with a mask, and for cards. Without the first one, only what
+  ///   is solid is there.
   /// </summary>
   private void DrawDepth(SDL_GPUCommandBuffer* command, SDL_GPUTexture* target, Matrix4x4 viewProjection,
     SDL_GPUGraphicsPipeline* thin, SDL_GPUGraphicsPipeline* masked, SDL_GPUGraphicsPipeline* card, bool hasCards) {
@@ -81,15 +86,19 @@ public sealed unsafe partial class SceneRenderer {
     try {
       BindPipeline(pass, _pipelines!.Depth);
       DrawSolid(pass, _instances.List.Opaque);
-      if (!_instances.List.TransparentRuns.IsEmpty) {
+      if (thin is not null &&
+          !_instances.List.TransparentRuns.IsEmpty) {
         BindPipeline(pass, thin);
         DrawSolid(pass, _instances.List.TransparentRuns);
       }
 
       var isBound = false;
       DrawTextured(command, pass, masked, 0, _instances.List.Opaque, true, ref isBound);
-      DrawTextured(command, pass, masked, 0, _instances.List.TransparentRuns, true, ref isBound);
-      if (hasCards) { DrawMasks(pass, card); }
+      if (thin is not null) {
+        DrawTextured(command, pass, masked, 0, _instances.List.TransparentRuns, true, ref isBound);
+      }
+
+      if (hasCards) { DrawMasks(pass, card, thin is not null); }
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
   }
@@ -106,9 +115,10 @@ public sealed unsafe partial class SceneRenderer {
   /// <param name="frame">What to draw.</param>
   /// <param name="camera">Values for the vertex shaders.</param>
   /// <param name="lighting">Values for the fragment shaders.</param>
-  /// <param name="hasLayer">Whether what is transparent is blurred apart, and so drawn in a pass of its own.</param>
+  /// <param name="used">Textures of the frame. What is transparent is blurred apart when it has the ones for it.</param>
   private void DrawScene(SDL_GPUCommandBuffer* command, RenderFrame frame, CameraUniforms camera,
-    LightingUniforms lighting, bool hasLayer) {
+    LightingUniforms lighting, in OptionalTextures used) {
+    var hasLayer = used.Layer;
     // An effect that is off has a texture in the place of its result, which would be the one of an older frame.
     var occlusion = frame.AmbientOcclusion.IsEnabled ? _targets.Occlusion : _noOcclusion;
     var background = frame.Fog.CoverBackground(_background, frame.Projection);
@@ -149,6 +159,7 @@ public sealed unsafe partial class SceneRenderer {
       DrawSolidCards(pass, pipelines);
       if (frame.Air.IsEnabled) { DrawBackground(pass, pipelines); }
 
+      DrawLiquids(command, pass, frame, camera.ViewProjection, used.Solid);
       if (!hasLayer) { DrawTransparent(command, pass, pipelines, occlusion, frame.Fog.IsEnabled); }
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
@@ -358,9 +369,11 @@ public sealed unsafe partial class SceneRenderer {
   }
 
   /// <summary>Writes the depth of the masks of the cards. The shader leaves out what has no place in the pass.</summary>
-  private void DrawMasks(SDL_GPURenderPass* pass, SDL_GPUGraphicsPipeline* pipeline) {
+  private void DrawMasks(SDL_GPURenderPass* pass, SDL_GPUGraphicsPipeline* pipeline, bool hasTransparent) {
     BindRectangles(pass, pipeline, _cards.Handle);
     foreach (var range in _instances.List.SolidCards) DrawRectangles(pass, 0, range.Image, range.First, range.Count);
+
+    if (!hasTransparent) { return; }
 
     foreach (var range in _instances.List.Transparent)
       if (range.IsCard) { DrawRectangles(pass, 0, range.Image, range.First, range.Count); }
@@ -419,13 +432,18 @@ public sealed unsafe partial class SceneRenderer {
 
   /// <summary>Gives the shaders the image of a mesh, which repeats itself, and its mask.</summary>
   private void BindSurface(SDL_GPUCommandBuffer* command, SDL_GPURenderPass* pass, uint slot, in MeshSurface surface) {
-    var image = _images!.Get(surface.Image);
+    BindRepeated(pass, slot, surface.Image);
+    var values = new Vector4(surface.Cutoff, 0, 0, 0);
+    SDL3.SDL_PushGPUVertexUniformData(command, 1, (nint)(&values), (uint)sizeof(Vector4));
+  }
+
+  /// <summary>Gives the shaders an image that repeats itself, or white.</summary>
+  private void BindRepeated(SDL_GPURenderPass* pass, uint slot, ImageId? id) {
+    var image = _images!.Get(id);
     var binding = new SDL_GPUTextureSamplerBinding {
       texture = image.Texture, sampler = image.Filter is ImageFilter.Nearest ? _nearestRepeated : _linearRepeated
     };
     SDL3.SDL_BindGPUFragmentSamplers(pass, slot, &binding, 1);
-    var values = new Vector4(surface.Cutoff, 0, 0, 0);
-    SDL3.SDL_PushGPUVertexUniformData(command, 1, (nint)(&values), (uint)sizeof(Vector4));
     _device.Statistics.ImageChanges++;
   }
 
@@ -442,11 +460,14 @@ public sealed unsafe partial class SceneRenderer {
     _device.Statistics.PipelineChanges++;
   }
 
-  private GpuMesh Bind(SDL_GPURenderPass* pass, MeshId id) {
+  private GpuMesh Bind(SDL_GPURenderPass* pass, MeshId id)
+    => Bind(pass, id, _instances.Handle);
+
+  private GpuMesh Bind(SDL_GPURenderPass* pass, MeshId id, SDL_GPUBuffer* instances) {
     var mesh = _meshes[id];
     var vertices = stackalloc SDL_GPUBufferBinding[2];
     vertices[0] = new SDL_GPUBufferBinding { buffer = mesh.Vertices };
-    vertices[1] = new SDL_GPUBufferBinding { buffer = _instances.Handle };
+    vertices[1] = new SDL_GPUBufferBinding { buffer = instances };
     SDL3.SDL_BindGPUVertexBuffers(pass, 0, vertices, 2);
     var indices = new SDL_GPUBufferBinding { buffer = mesh.Indices };
     SDL3.SDL_BindGPUIndexBuffer(pass, &indices, SDL_GPUIndexElementSize.SDL_GPU_INDEXELEMENTSIZE_32BIT);
