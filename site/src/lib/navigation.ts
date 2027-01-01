@@ -1,5 +1,3 @@
-import { NEXT } from "./versions.ts";
-
 export interface PageRef {
   slug: string;
   title: string;
@@ -101,14 +99,11 @@ export function buildNavigation(pages: readonly PageRef[]): NavigationGroup[] {
   })).filter((group) => group.items.length > 0);
 }
 
-/**
- * Compares the pages of every version, given as slugs, with the declared ones. A declared page that no version has is
- * only a mistake when the working tree is one of them: in the releases alone, it may be waiting for the next one.
- */
+/** Compares the pages of every version, given as slugs, with the declared ones. */
 export function checkNavigation(versions: ReadonlyMap<string, readonly string[]>): string[] {
   const declared = new Set(DECLARED_SLUGS);
   const found = new Set([...versions.values()].flat());
-  const unused = versions.has(NEXT) ? DECLARED_SLUGS.filter((slug) => !found.has(slug)) : [];
+  const unused = DECLARED_SLUGS.filter((slug) => !found.has(slug));
   return [
     ...[...versions].flatMap(([version, slugs]) =>
       slugs

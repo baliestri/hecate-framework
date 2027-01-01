@@ -7,7 +7,7 @@ export interface Version {
   released: boolean;
 }
 
-/** The name of the files on disk when they are shown as one more version. */
+/** The name of the version with the files on disk, which are the ones of `develop` in the published site. */
 export const NEXT = "next";
 
 const RELEASE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
