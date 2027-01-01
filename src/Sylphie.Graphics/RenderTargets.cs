@@ -41,6 +41,12 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
   /// </summary>
   internal SDL_GPUTexture* Finished { get; private set; }
 
+  /// <summary>
+  ///   Depth of what is solid, without what is transparent. It only exists after a frame whose <see cref="SampledDepth" />
+  ///   has both.
+  /// </summary>
+  internal SDL_GPUTexture* SolidDepth { get; private set; }
+
   public void Dispose() {
     Release(Color);
     Release(Depth);
@@ -51,6 +57,7 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
     Release(Bloom);
     Release(BloomScratch);
     ReleaseFinished();
+    ReleaseSolidDepth();
     Color = Depth = Resolved = SampledDepth = Occlusion = OcclusionScratch = Bloom = BloomScratch = null;
     _width = _height = 0;
   }
@@ -60,12 +67,16 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
     => Math.Max(1, side / 2);
 
   /// <summary>Prepares the textures for a scene, and does nothing when it has the size of the last one.</summary>
-  internal void Resize(uint width, uint height, bool isStretched) {
+  internal void Resize(uint width, uint height, bool isStretched, bool hasSolidDepth) {
     if (_width != width ||
         _height != height) { Create(width, height); }
 
     if (isStretched && Finished is null) {
       Finished = device.CreateTexture(width, height, FrameCapture.FORMAT, COLOR | SAMPLED);
+    }
+
+    if (hasSolidDepth && SolidDepth is null) {
+      SolidDepth = device.CreateTexture(width, height, GpuPipelines.DEPTH_FORMAT, DEPTH | SAMPLED);
     }
   }
 
@@ -73,6 +84,12 @@ internal sealed unsafe class RenderTargets(GpuDevice device) : IDisposable {
   internal void ReleaseFinished() {
     Release(Finished);
     Finished = null;
+  }
+
+  /// <summary>Releases <see cref="SolidDepth" />, which the next frame that needs it creates again.</summary>
+  internal void ReleaseSolidDepth() {
+    Release(SolidDepth);
+    SolidDepth = null;
   }
 
   private void Create(uint width, uint height) {

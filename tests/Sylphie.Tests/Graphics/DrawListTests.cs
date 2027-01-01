@@ -152,6 +152,30 @@ public sealed class DrawListTests {
     Assert.Equal(0, taken);
   }
 
+  /// <summary>Only what is drawn with holes, for the occlusion to see a part of it, leaves them in the depth.</summary>
+  [Theory]
+  [InlineData(1, false)]
+  [InlineData(0.5f, true)]
+  [InlineData(0, false)]
+  public void AnInstanceThatVanishesIsThin(float opacity, bool isThin) {
+    Add(0, 0, opacity);
+    _ = Build();
+    Assert.Equal(isThin, _list.HasThin);
+  }
+
+  [Theory]
+  [InlineData(0.5f, 1, false)]
+  [InlineData(0.5f, 0.5f, true)]
+  [InlineData(0, 0.5f, false)] // It has no depth at all.
+  public void ABillboardWithAMaskThatVanishesIsThin(float cutoff, float opacity, bool isThin) {
+    _frame.AddBillboard(new Billboard(Vector3.Zero, Vector2.One, Vector4.One with { W = opacity }) { Cutoff = cutoff });
+    _ = Build();
+    Assert.Equal(isThin, _list.HasThin);
+    _frame.Clear();
+    _ = Build();
+    Assert.False(_list.HasThin);
+  }
+
   private void Add(int mesh, float z, float opacity)
     => _frame.AddInstance(new MeshId(mesh),
       new MeshInstance(Matrix4x4.CreateTranslation(0, 0, z), new Vector4(1, 1, 1, opacity)));

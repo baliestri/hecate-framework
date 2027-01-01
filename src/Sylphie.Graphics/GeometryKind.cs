@@ -15,5 +15,11 @@ internal enum GeometryKind {
   TransparentDepth,
 
   /// <summary>The color, over what is behind, where the depth is the one that is already there.</summary>
-  Transparent
+  Transparent,
+
+  /// <summary>Only the depth of a liquid, in the pass of the scene.</summary>
+  LiquidDepth,
+
+  /// <summary>The color and the depth of a liquid, over what is behind, where it is the closest one.</summary>
+  Liquid
 }

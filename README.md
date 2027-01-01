@@ -120,6 +120,7 @@ content, and is the place to learn an API. The HD-2D one is the exception: it sh
 | [Input](wiki/prototypes/input/Home.md)                   | Actions, controllers, and changing the bindings                                                |
 | [Interface](wiki/prototypes/interface/Home.md)           | Controls, layout, text, dragging, options, and what a game shows                               |
 | [Lighting](wiki/prototypes/lighting/Home.md)             | The sun, point lights, shadows, glow, and transparency                                         |
+| [Liquids](wiki/prototypes/liquids/Home.md)               | Water, mud, and lava, with foam, a river, and surfaces that meet                               |
 | [Network](wiki/prototypes/network/Home.md)               | A server, its clients, and why connections end                                                 |
 | [HD-2D](wiki/prototypes/hd2d/Home.md)                    | A village in 3D with characters in pixel art, fire, and rain                                   |
 | [Particles](wiki/prototypes/particles/Home.md)           | Fire, smoke, rain, and other effects made of particles                                         |
