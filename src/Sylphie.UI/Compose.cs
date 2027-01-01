@@ -51,6 +51,15 @@ public static class Compose {
     return new TextElement(text);
   }
 
+  /// <summary>Text with parts in other colors and with images between the words.</summary>
+  /// <param name="runs">
+  ///   Parts, in order. A word may start in one and end in another. To change something, return another array.
+  /// </param>
+  public static Element RichText(Binding<TextRun[]> runs) {
+    ArgumentNullException.ThrowIfNull(runs);
+    return new RichTextElement(runs);
+  }
+
   /// <summary>Image, which keeps its proportion in any size.</summary>
   public static Element Image(Binding<ImageFile> image) {
     ArgumentNullException.ThrowIfNull(image);
@@ -175,7 +184,10 @@ public static class Compose {
   }
 
   /// <summary>Bar that shows how much of something there is. The player does not change it.</summary>
-  /// <remarks>One that grows to a side fills the width, and one that grows up or down fills the height.</remarks>
+  /// <remarks>
+  ///   One that grows to a side fills the width, and one that grows up or down fills the height.
+  ///   A clockwise one covers the whole element, so it needs a width and a height.
+  /// </remarks>
   /// <param name="value">From 0 to 1. What is outside appears at the closest one.</param>
   /// <param name="style">Look of the parts.</param>
   /// <param name="direction">Where the bar grows to.</param>

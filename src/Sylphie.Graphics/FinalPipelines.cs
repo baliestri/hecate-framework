@@ -19,7 +19,8 @@ internal sealed unsafe class FinalPipelines : IDisposable {
       GradedComposite = factory.CreateFullscreen("GradedComposite.frag", "PSGradedComposite\0"u8, 2, format);
       TabledComposite = factory.CreateFullscreen("TabledComposite.frag", "PSTabledComposite\0"u8, 4, format);
       Stretch = factory.CreateFullscreen("Stretch.frag", "PSStretch\0"u8, 1, format);
-      Overlay = factory.CreateOverlay(format);
+      Overlay = factory.CreateOverlay(format, false);
+      CutOverlay = factory.CreateOverlay(format, true);
     }
     catch {
       Dispose();
@@ -40,12 +41,16 @@ internal sealed unsafe class FinalPipelines : IDisposable {
 
   internal SDL_GPUGraphicsPipeline* Overlay { get; private set; }
 
+  /// <summary>Overlay of a frame where something is cut, slanted, or gray.</summary>
+  internal SDL_GPUGraphicsPipeline* CutOverlay { get; private set; }
+
   public void Dispose() {
     _factory.Release(Composite);
     _factory.Release(GradedComposite);
     _factory.Release(TabledComposite);
     _factory.Release(Stretch);
     _factory.Release(Overlay);
-    Composite = GradedComposite = TabledComposite = Stretch = Overlay = null;
+    _factory.Release(CutOverlay);
+    Composite = GradedComposite = TabledComposite = Stretch = Overlay = CutOverlay = null;
   }
 }

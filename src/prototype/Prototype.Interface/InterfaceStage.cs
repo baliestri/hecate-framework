@@ -57,6 +57,9 @@ public sealed class InterfaceStage {
   /// <summary>State of the page with the notes.</summary>
   public TextPage Text { get; } = new();
 
+  /// <summary>State of the page with the corners, gradients, and shadows.</summary>
+  public SurfacesPage Surfaces { get; } = new();
+
   /// <summary>State of the page with the shelves.</summary>
   public DragPage Drag { get; }
 
@@ -93,14 +96,15 @@ public sealed class InterfaceStage {
     => Compose.Row(SPACE, ComposeMenu(),
         Compose.Stack(ComposeWhen(Page.Buttons, Buttons.ComposePage), ComposeWhen(Page.Layout, Layout.ComposePage),
           ComposeWhen(Page.Values, Values.ComposePage), ComposeWhen(Page.Settings, Settings.ComposePage),
-          ComposeWhen(Page.Text, Text.ComposePage), ComposeWhen(Page.Drag, Drag.ComposePage),
+          ComposeWhen(Page.Text, Text.ComposePage), ComposeWhen(Page.Surfaces, Surfaces.ComposePage),
+          ComposeWhen(Page.Drag, Drag.ComposePage),
           Compose.When(() => _page.Value == Page.Hud, Hud.ComposePage)).Grow())
       .Style(ShowcaseTheme.Margin);
 
   private Element ComposeMenu()
     => Compose.Column(10, [
       Compose.Text("Interface").Style(ShowcaseTheme.Title),
-      .. ComposeGroup("Foundation", Page.Layout, Page.Text),
+      .. ComposeGroup("Foundation", Page.Layout, Page.Text, Page.Surfaces),
       .. ComposeGroup("Controls", Page.Buttons, Page.Values, Page.Drag),
       .. ComposeGroup("Examples", Page.Settings, Page.Hud),
       Compose.Text("Options").Style(ShowcaseTheme.Caption),

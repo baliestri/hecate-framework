@@ -16,6 +16,9 @@ public sealed record Style {
   /// <summary>Line around the element, over the background, or null for none.</summary>
   public Outline? Outline { get; init; }
 
+  /// <summary>Shadow or glow around the element, below the background, or null for none.</summary>
+  public Shadow? Shadow { get; init; }
+
   /// <summary>Space between the edges and the content.</summary>
   public Padding Padding { get; init; }
 
@@ -25,9 +28,35 @@ public sealed record Style {
   /// <summary>Color of the text, written as 0xRRGGBB, or null for the one of the element outside.</summary>
   public uint? TextColor { get; init; }
 
+  /// <summary>
+  ///   Line around the characters, or null for the one of the element outside. A thickness of 0 removes it.
+  /// </summary>
+  public Outline? TextOutline { get; init; }
+
+  /// <summary>
+  ///   Shadow or glow of the characters, or null for the one of the element outside. An opacity of 0 removes it.
+  /// </summary>
+  public Shadow? TextShadow { get; init; }
+
   /// <summary>Size in relation to the normal one. It only changes what is drawn, and not the space around.</summary>
   [SuppressMessage("ReSharper", "MemberCanBePrivate.Global", Justification = "A game sets it in its styles.")]
   public float Scale { get; init; } = 1;
+
+  /// <summary>
+  ///   Angle of the sides of the background, the outline, and the shadow, in radians, between a negative and a positive
+  ///   eighth of a turn. A positive one takes the top to the right. The content and a background with an image stay
+  ///   straight.
+  /// </summary>
+  public float Slant {
+    get;
+    init => field = ClipShape.VerifySlant(value);
+  }
+
+  /// <summary>How much color is left in the element and in everything inside, from 0, gray, to 1.</summary>
+  public float Saturation {
+    get;
+    init => field = VerifySaturation(value);
+  } = 1;
 
   /// <summary>
   ///   How to go from one state to another, or null to do it at once. Fonts and padding always change at once.
@@ -52,6 +81,13 @@ public sealed record Style {
   /// <summary>Changes while the player holds over the element something that it accepts.</summary>
   public StyleVariation? Targeted { get; init; }
 
+  /// <summary>Returns how much color is left, if it makes sense.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">It is not between 0 and 1.</exception>
+  internal static float VerifySaturation(float saturation)
+    => saturation is >= 0 and <= 1
+      ? saturation
+      : throw new ArgumentOutOfRangeException(nameof(saturation), saturation, "A saturation goes from 0 to 1.");
+
   /// <summary>Returns the style with the changes of every current state, the last one over the others.</summary>
   internal Style Resolve(ElementStates states) {
     var style = this;
@@ -70,9 +106,13 @@ public sealed record Style {
       style = style with {
         Background = variation.Background ?? style.Background,
         Outline = variation.Outline ?? style.Outline,
+        Shadow = variation.Shadow ?? style.Shadow,
         Padding = variation.Padding ?? style.Padding,
         Font = variation.Font ?? style.Font,
         TextColor = variation.TextColor ?? style.TextColor,
+        TextOutline = variation.TextOutline ?? style.TextOutline,
+        TextShadow = variation.TextShadow ?? style.TextShadow,
+        Saturation = variation.Saturation ?? style.Saturation,
         Scale = variation.Scale ?? style.Scale
       };
     }

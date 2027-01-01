@@ -11,6 +11,9 @@ public enum Page {
   /// <summary>A field, notes, and a text that appears little by little.</summary>
   Text,
 
+  /// <summary>Corners, gradients, shadows, and glows.</summary>
+  Surfaces,
+
   /// <summary>Buttons, choices, explanations, and a dialog.</summary>
   Buttons,
 

@@ -9,11 +9,16 @@ namespace Prototype.Interface;
 
 /// <summary>Look of the showcase. Every style and every motion is here.</summary>
 public static class ShowcaseTheme {
+  private const float HEALTH_SLANT = 0.35f;
   private readonly static Style _cap = new() { Padding = new Padding(8, 3) };
   private readonly static string _font = Path.Combine(AppContext.BaseDirectory, "Assets", "VarelaRound-Regular.ttf");
   private readonly static FontFace _body = new(_font, 24);
-  private readonly static FontFace _title = new(_font, 34);
+  private readonly static FontFace _title = new(_font, 34) { Reach = 6 };
   private readonly static FontFace _small = new(_font, 20);
+  private readonly static FontFace _hud = new(_font, 22) { Reach = 6 };
+  private readonly static Outline _healthEdge = new(0xDCE3F7, 3);
+  private readonly static Shadow _hudShadow = new(0x05070F, 14, new Vector2(0, 6), Opacity: 0.5f);
+  private readonly static Shadow _raised = new(0x000000, 26, new Vector2(0, 12), Opacity: 0.55f);
 
   /// <summary>Line along which something goes.</summary>
   private readonly static Style _groove = new() { Background = Fill.Color(0x10131C, 8) };
@@ -40,6 +45,25 @@ public static class ShowcaseTheme {
   /// <summary>Name of a page.</summary>
   public static Style Title { get; } = new() { Font = _title };
 
+  /// <summary>Text in front of something with many colors, before it has anything to separate it from them.</summary>
+  public static Style OverStripes { get; } = Title with { TextColor = 0xFFFFFF };
+
+  /// <summary>Text with a line around each character.</summary>
+  public static Style Outlined { get; } = OverStripes with { TextOutline = new Outline(0x10131C, 3) };
+
+  /// <summary>Text over a copy of itself.</summary>
+  public static Style Lifted { get; } =
+    OverStripes with { TextShadow = new Shadow(0x10131C, 0, new Vector2(3, 3), Opacity: 0.7f) };
+
+  /// <summary>Text that darkens what is behind it.</summary>
+  public static Style Shaded { get; } =
+    OverStripes with { TextShadow = new Shadow(0x10131C, 5, new Vector2(0, 2), 1, 0.9f) };
+
+  /// <summary>Text with a line around each character, which shines.</summary>
+  public static Style Glowing { get; } = OverStripes with {
+    TextColor = 0xFFF1CC, TextOutline = new Outline(0x9C5F2C, 2), TextShadow = new Shadow(0xF0C460, 4, Spread: 2)
+  };
+
   /// <summary>Name of a part of a page.</summary>
   public static Style Caption { get; } = new() { Font = _small, TextColor = 0x9AA3B8 };
 
@@ -48,18 +72,59 @@ public static class ShowcaseTheme {
     Background = Fill.Color(0x0E1018, 8), Padding = new Padding(14, 8), Font = _small, TextColor = 0xF2F4F8
   };
 
-  /// <summary>Notice that something is wrong.</summary>
-  public static Style Warning { get; } = Panel with { Background = Fill.Color(0xA8443C, 16), Padding = 16 };
+  /// <summary>Text directly over a game, which has any color.</summary>
+  public static Style HudText { get; } = new() {
+    Font = _hud, TextColor = 0xFFFFFF, TextOutline = new Outline(0x10172B, 2),
+    TextShadow = new Shadow(0x10172B, 3, new Vector2(0, 2), 1, 0.6f)
+  };
 
-  /// <summary>Part of a bar that is full.</summary>
-  public static Style FullSegment { get; } =
-    new() { Background = Fill.Color(0x6FC97B, 4), Motion = Motion.Smooth(0.3f) };
+  /// <summary>What matters most of the text over a game.</summary>
+  public static Style HudTitle { get; } = HudText with { Font = _title, TextOutline = new Outline(0x10172B, 3) };
 
-  /// <summary>Part of a bar that is full while little is left.</summary>
-  public static Style LowSegment { get; } = FullSegment with { Background = Fill.Color(0xF07F6A, 4) };
+  /// <summary>Warning over a game, which shines.</summary>
+  public static Style HudWarning { get; } = HudTitle with {
+    TextColor = 0xFFE3DC, TextOutline = new Outline(0x7A1F22, 2), TextShadow = new Shadow(0xFF5A4A, 4, Spread: 2)
+  };
 
-  /// <summary>Part of a bar that is empty.</summary>
-  public static Style EmptySegment { get; } = FullSegment with { Background = Fill.Color(0x1B1F2B, 4) };
+  /// <summary>What happened, over a darkness that ends after the text.</summary>
+  public static Style HudNotice { get; } = new() {
+    Background = Fill.Gradient(0x10172B, 0x10172B, FillDirection.Right, 8, 0.85f, 0), Padding = new Padding(16, 8),
+    Font = _small, TextColor = 0xF2F4F8
+  };
+
+  /// <summary>Slanted bar with the health.</summary>
+  public static ProgressStyle Health { get; } = CreateHealth(0x9CE58C, 0x2F8F56, _hudShadow);
+
+  /// <summary>Bar with the health while little is left, which shines.</summary>
+  public static ProgressStyle LowHealth { get; } =
+    CreateHealth(0xFF9A7A, 0xC4342F, new Shadow(0xFF5A4A, 22, Spread: 2, Opacity: 0.9f));
+
+  /// <summary>Button of a game. It is gray while the player cannot use it.</summary>
+  public static Style Action { get; } = new() {
+    Background = Fill.Gradient(0x33406B, 0x141A30, radius: 18), Padding = 4, Outline = new Outline(0x7C8BC0, 2),
+    Shadow = _hudShadow, Motion = Motion.Smooth(0.12f),
+    Hovered = new StyleVariation { Background = Fill.Gradient(0x4A5A92, 0x1D2646, radius: 18), Scale = 1.05f },
+    Focused = new StyleVariation { Outline = new Outline(0xF0C460, 4), Scale = 1.05f },
+    Pressed = new StyleVariation { Scale = 0.95f },
+    Disabled = new StyleVariation { Saturation = 0 }
+  };
+
+  /// <summary>Darkness over an action, for the time that is left.</summary>
+  public static ProgressStyle Cooldown { get; } =
+    new() { Track = new Style(), Fill = new Style { Background = Fill.Color(0x0B0F1E, 0, 0.72f) } };
+
+  /// <summary>Round map.</summary>
+  public static Style Map { get; } = new() {
+    Background = Fill.Gradient(0x33406B, 0x141A30, radius: 100), Shadow = _hudShadow
+  };
+
+  /// <summary>Line around the map.</summary>
+  public static Style MapRim { get; } =
+    new() { Background = Fill.Color(0, 100, 0), Outline = new Outline(0x7C8BC0, 4) };
+
+  /// <summary>Place of the player in the map.</summary>
+  public static Style MapCenter { get; } =
+    new() { Background = Fill.Color(0xFFFFFF, 7), Outline = new Outline(0x10172B, 2) };
 
   /// <summary>Button with text, in every state.</summary>
   public static Style Button { get; } = new() {
@@ -77,6 +142,35 @@ public static class ShowcaseTheme {
     Hovered = new StyleVariation { Background = Fill.Color(0x5B688E, 10), Scale = 1.06f },
     Focused = new StyleVariation { Outline = new Outline(0xF0C460, 3), Scale = 1.06f },
     Targeted = new StyleVariation { Background = Fill.Color(0x4E7D5B, 10), Outline = new Outline(0x7FE09A, 3) }
+  };
+
+  /// <summary>Light part of something with stripes, over which transparency is easy to see.</summary>
+  public static Style LightStripe { get; } = new() { Background = Fill.Color(0xC9D2E8) };
+
+  /// <summary>Dark part of something with stripes.</summary>
+  public static Style DarkStripe { get; } = new() { Background = Fill.Color(0x46506E) };
+
+  /// <summary>Panel through which what is behind appears, but not its own shadow.</summary>
+  public static Style Glass { get; } = new() {
+    Background = Fill.Gradient(0x262B3A, 0x262B3A, radius: 14, fromOpacity: 0.35f, toOpacity: 0.8f),
+    Shadow = new Shadow(0x000000, 18, new Vector2(0, 8), Opacity: 0.6f)
+  };
+
+  /// <summary>Card that rises when the player is at it, and shines when it is the chosen one.</summary>
+  public static Style Card { get; } = new() {
+    Background = Fill.Gradient(0x5A6790, 0x3C4562, radius: new Corners(18, 6, 18, 6)), Padding = new Padding(26, 18),
+    Shadow = new Shadow(0x000000, 10, new Vector2(0, 4), Opacity: 0.4f), Motion = Motion.Smooth(0.2f),
+    Selected = new StyleVariation {
+      Background = Fill.Gradient(0xE0A94A, 0x9C5F2C, radius: new Corners(18, 6, 18, 6)),
+      Shadow = new Shadow(0xF0C460, 24, Spread: 1, Opacity: 0.7f)
+    },
+    Hovered = new StyleVariation { Shadow = _raised, Scale = 1.05f },
+    Focused = new StyleVariation { Outline = new Outline(0xFFF1CC, 3), Shadow = _raised, Scale = 1.05f },
+    Pressed = new StyleVariation { Shadow = new Shadow(0x000000, 4, new Vector2(0, 1), Opacity: 0.5f), Scale = 0.98f },
+    Disabled = new StyleVariation {
+      Background = Fill.Color(0x343B50, new Corners(18, 6, 18, 6)), Shadow = new Shadow(0x000000, 0, Opacity: 0),
+      TextColor = 0x6E7892
+    }
   };
 
   /// <summary>Field where the player writes.</summary>
@@ -171,6 +265,19 @@ public static class ShowcaseTheme {
 
   /// <summary>Loads the font, in its sizes, the pictures, and the symbols of the commands.</summary>
   public static Atlas CreateAtlas()
-    => new([_body, _title, _small],
+    => new([_body, _title, _small, _hud],
       [.. ShapePictures.All, .. PromptSymbols.Default.Images, .. PromptFrames.Images]);
+
+  private static ProgressStyle CreateHealth(uint top, uint bottom, Shadow shadow)
+    => new() {
+      Track = new Style {
+        Background = Fill.Gradient(0x10172B, 0x27304F), Outline = _healthEdge, Shadow = shadow,
+        Slant = HEALTH_SLANT, Motion = Motion.Smooth(0.3f)
+      },
+      Fill = new Style {
+        Background = Fill.Gradient(top, bottom), Outline = _healthEdge, Slant = HEALTH_SLANT,
+        Motion = Motion.Smooth(0.3f)
+      },
+      Thickness = 34
+    };
 }

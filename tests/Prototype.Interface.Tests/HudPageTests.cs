@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Drawing;
 using System.Numerics;
 using Sylphie.Input;
 using Sylphie.UI;
@@ -28,10 +29,49 @@ public sealed class HudPageTests {
 
     // The notices are gone, and only the warning is left.
     _player.Run(frames: 100);
-    var low = _player.Draw().Count;
+    var low = _player.Draw();
     State.Heal();
+    Assert.True(State.Health > HudState.LOW);
     _player.Run(frames: 100);
-    Assert.True(_player.Draw().Count < low);
+    var high = _player.Draw();
+    Assert.True(high.Count < low.Count);
+    Assert.NotEqual(GetHealth(low).Color, GetHealth(high).Color);
+  }
+
+  [Fact]
+  public void TheHealthIsASlantedBar() {
+    var full = GetHealth(_player.Draw()).ClipShape!.Value;
+    State.Hit();
+    _player.Run();
+    var less = GetHealth(_player.Draw()).ClipShape!.Value;
+    Assert.NotEqual(0, less.Slant);
+    Assert.InRange(less.Area.Width, full.Area.Width * 0.8f, full.Area.Width * 0.9f);
+  }
+
+  [Fact]
+  public void AnActionIsGrayAndDarkWhileItWaits() {
+    // Nothing is left to recover, so it is only gray.
+    Assert.Equal((1, 0), GetAction());
+    State.Hit();
+    State.Hit();
+    _player.Run();
+    Assert.Equal((0, 0), GetAction());
+    State.Heal();
+    _player.Run();
+    Assert.Equal((1, 1), GetAction());
+
+    (int Gray, int Dark) GetAction() {
+      var quads = _player.Draw();
+      return (quads.Count(quad => quad.Saturation <= 0), quads.Count(quad => quad.Sector is not null));
+    }
+  }
+
+  [Fact]
+  public void TheMapCutsWhatPassesItsEdge() {
+    var marks = _player.Draw().Where(quad => quad.ClipShape is { Area.Width: > 150 and < 250 } shape &&
+                                             shape.Radius.TopLeft * 2 >= shape.Area.Width).ToArray();
+    Assert.Contains(marks, quad => RectangleF.Intersect(quad.Area, quad.Clip) != quad.Area);
+    Assert.Contains(marks, quad => RectangleF.Intersect(quad.Area, quad.Clip) == quad.Area);
   }
 
   [Fact]
@@ -53,16 +93,20 @@ public sealed class HudPageTests {
     Assert.Equal(target, State.Target);
   }
 
-  /// <summary>Places of the disc, which is the only circle, and of the area behind its name.</summary>
+  /// <summary>Returns the full part of the bar, without its outline.</summary>
+  private static UiQuad GetHealth(IEnumerable<UiQuad> quads)
+    => Assert.Single(quads, quad => quad is { ClipShape.Slant: not 0, Thickness: 0 });
+
+  /// <summary>Center of the disc, and the middle of what is written right above it.</summary>
   private (Vector2 Target, Vector2 Name) GetTarget() {
     var quads = _player.Draw();
-    var disc = Assert.Single(quads, IsCircle).Area;
+    var disc = Assert.Single(quads, quad => quad.Area.Width.Equals(HudField.RADIUS * 2) && quad.Blur <= 0).Area;
     var center = new Vector2(disc.X + disc.Width / 2, disc.Y + disc.Height / 2);
-    var name = quads.Where(quad => quad.Radius > 0 && quad.Area.Bottom <= disc.Top + 1).OrderBy(quad =>
-      Vector2.Distance(center, new Vector2(quad.Area.X + quad.Area.Width / 2, quad.Area.Bottom))).First().Area;
-    return (center, new Vector2(name.X + name.Width / 2, name.Bottom));
+    var name = quads.Where(quad =>
+      quad.Area is { Width: < 40, Height: < 40 } && quad.ClipShape is null && quad.Area.Bottom > disc.Top - 50 &&
+      quad.Area.Bottom < disc.Top + 20 && MathF.Abs(quad.Area.X - center.X) < 60).Select(quad => quad.Area).ToArray();
+    Assert.NotEmpty(name);
+    return (center, new Vector2((name.Min(area => area.Left) + name.Max(area => area.Right)) / 2,
+      name.Max(area => area.Bottom)));
   }
-
-  private static bool IsCircle(UiQuad quad)
-    => quad.Area.Width > 40 && MathF.Abs(quad.Area.Width - quad.Area.Height) < 1 && quad.Radius * 2 >= quad.Area.Width;
 }

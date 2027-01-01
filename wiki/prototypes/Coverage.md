@@ -140,6 +140,9 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists                           | [Interface](interface/Home.md) |
 | [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition                          | [Interface](interface/Home.md) |
 | [Styles](../Screens.md#styles) and how they change when hovered, pressed, focused, and selected              | [Interface](interface/Home.md) |
+| [Shadows](../Screens.md#shadows) and glows, gradients, and a radius for each corner                          | [Interface](interface/Home.md) |
+| [Cuts](../Screens.md#cuts) with round corners, slants, parts of a turn, and gray                             | [Interface](interface/Home.md) |
+| [Text over a scene](../Screens.md#text-over-a-scene), and colors and images in the middle of a text          | [Interface](interface/Home.md) |
 | [Motion](../Screens.md#motion): transitions, moves, and reveals                                              | [Interface](interface/Home.md) |
 | [Tooltips](../Screens.md#tooltips)                                                                           | [Interface](interface/Home.md) |
 | [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller                       | [Interface](interface/Home.md) |

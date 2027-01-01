@@ -37,5 +37,5 @@ internal sealed class SymbolElement : Element {
 
   private protected override void DrawContent(Canvas canvas)
     => canvas.Paint(Screen!.Atlas.GetImage(_symbol.Image, _area.Height), _area,
-      _symbol.IsMask ? FindTextColor() : Vector4.One);
+      _symbol.IsMask ? FindText().Color : Vector4.One);
 }

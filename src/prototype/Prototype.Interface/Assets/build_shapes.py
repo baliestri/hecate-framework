@@ -59,6 +59,33 @@ def save(path, rows):
     )
 
 
+def paint(x, y):
+    """Color of a point of the landscape: a sun over two hills."""
+    if y > 0.35 + 0.18 * math.sin(2.4 * x + 0.4):
+        return (0x2F, 0x5D, 0x57)
+    if y > 0.08 + 0.16 * math.sin(3.1 * x + 2.6):
+        return (0x4F, 0x8A, 0x6B)
+    if math.hypot(x - 0.25, y + 0.3) < 0.26:
+        return (0xFF, 0xE3, 0xA1)
+    amount = (y + 1) / 2
+    return tuple(top + (bottom - top) * amount for top, bottom in zip((0x5B, 0x4B, 0x9A), (0xF2, 0x9A, 0x6B)))
+
+
+def draw_landscape():
+    """Rows of a PNG without anything transparent, for a picture that fills its frame."""
+    rows = bytearray()
+    for row in range(SIZE):
+        rows.append(0)
+        for column in range(SIZE):
+            colors = [
+                paint((column + (x + 0.5) / SAMPLES) / SIZE * 2 - 1, (row + (y + 0.5) / SAMPLES) / SIZE * 2 - 1)
+                for x in range(SAMPLES)
+                for y in range(SAMPLES)
+            ]
+            rows += bytes(round(sum(parts) / SAMPLES**2) for parts in zip(*colors)) + b"\xff"
+    return bytes(rows)
+
+
 SHAPES = {
     "Circle": (polygon(64, 0.85), (0x5F, 0xA8, 0xF0)),
     "Square": (polygon(4, 1.05, 45), (0x6F, 0xC9, 0x7B)),
@@ -72,3 +99,4 @@ if __name__ == "__main__":
     TARGET.mkdir(exist_ok=True)
     for name, (corners, color) in SHAPES.items():
         save(TARGET / f"{name}.png", draw(corners, color))
+    save(TARGET / "Landscape.png", draw_landscape())

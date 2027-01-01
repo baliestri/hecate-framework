@@ -99,6 +99,7 @@
     <Shader Include="PolygonLayeredFill.frag" Source="Shaders/LayeredFocus.hlsl" Profile="ps_6_0" Entry="PSLayeredFill" Options="-D POLYGON" />
     <Shader Include="Overlay.vert" Source="Shaders/Overlay.hlsl" Profile="vs_6_0" Entry="VSMain" />
     <Shader Include="Overlay.frag" Source="Shaders/Overlay.hlsl" Profile="ps_6_0" Entry="PSMain" />
+    <Shader Include="CutOverlay.frag" Source="Shaders/Overlay.hlsl" Profile="ps_6_0" Entry="PSCut" />
     <None Include="@(Shader->'$(ShaderOutput)%(Identity).dxil')" Link="Shaders/%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>

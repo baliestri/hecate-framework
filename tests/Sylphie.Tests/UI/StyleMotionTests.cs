@@ -90,7 +90,7 @@ public sealed class StyleMotionTests {
     _isSelected.Value = true;
     Assert.Empty(_stack.Frame());
     var quad = Assert.Single(_stack.Frame(seconds: 0.5f));
-    Assert.Equal((new Vector4(0, 1, 0, 0.5f), 8), (quad.Color, quad.Radius));
+    Assert.Equal((new Vector4(0, 1, 0, 0.5f), 8), (quad.Color, quad.Radius.TopLeft));
     _isSelected.Value = false;
     _stack.Frame(seconds: 0.5f);
     Assert.Equal(new Vector4(0, 1, 0, 0.5f), Assert.Single(_stack.Frame(seconds: 0.5f)).Color);
@@ -135,7 +135,7 @@ public sealed class StyleMotionTests {
   /// <summary>Runs a frame and compares the only rectangle.</summary>
   private void AssertLook(float size, float radius, float opacity, float seconds) {
     var quad = Assert.Single(_stack.Frame(seconds: seconds));
-    Assert.Equal((size, radius, opacity), (quad.Area.Width, quad.Radius / quad.Area.Width * 100, quad.Color.W));
+    Assert.Equal((size, radius, opacity), (quad.Area.Width, quad.Radius.TopLeft / quad.Area.Width * 100, quad.Color.W));
   }
 
   private void Open(Style style)

@@ -20,6 +20,7 @@ public sealed class RenderFrame {
   private readonly List<LiquidInstance> _liquids = [];
   private readonly Dictionary<int, List<MeshInstance>> _meshes = [];
   private readonly List<OverlayQuad> _overlay = [];
+  private readonly List<OverlayCut> _overlayCuts = [];
   private readonly List<int> _unused = [];
   private readonly List<MeshId> _used = [];
 
@@ -203,6 +204,9 @@ public sealed class RenderFrame {
   /// <summary>Rectangles drawn over the scene, from back to front.</summary>
   public ReadOnlySpan<OverlayQuad> Overlay => CollectionsMarshal.AsSpan(_overlay);
 
+  /// <summary>Cuts that the rectangles of the overlay use.</summary>
+  internal ReadOnlySpan<OverlayCut> OverlayCuts => CollectionsMarshal.AsSpan(_overlayCuts);
+
   /// <summary>Returns the instances of a mesh in this frame.</summary>
   public ReadOnlySpan<MeshInstance> GetInstances(MeshId mesh)
     => _meshes.TryGetValue(mesh.Index, out var instances) ? CollectionsMarshal.AsSpan(instances) : [];
@@ -311,6 +315,22 @@ public sealed class RenderFrame {
   public void AddOverlay(in OverlayQuad quad)
     => _overlay.Add(quad);
 
+  /// <summary>Adds a rectangle that is cut, slanted, or gray over the previous ones.</summary>
+  /// <exception cref="InvalidOperationException">The frame has too many different cuts.</exception>
+  public void AddOverlay(in OverlayQuad quad, in OverlayCut cut) {
+    // What is inside the same element has the same cut.
+    if (_overlayCuts.Count == 0 ||
+        _overlayCuts[^1] != cut) {
+      if (_overlayCuts.Count == ushort.MaxValue) {
+        throw new InvalidOperationException($"A frame has at most {ushort.MaxValue} different cuts in its overlay.");
+      }
+
+      _overlayCuts.Add(cut);
+    }
+
+    _overlay.Add(quad with { Cut = _overlayCuts.Count, Lean = MathF.Abs(cut.Slant) });
+  }
+
   /// <summary>
   ///   Removes instances, billboards, liquids, lights, and overlay, keeping their memory. A mesh without instances since the
   ///   previous call is forgotten.
@@ -321,6 +341,7 @@ public sealed class RenderFrame {
     _liquids.Clear();
     _used.Clear();
     _overlay.Clear();
+    _overlayCuts.Clear();
     foreach (var (mesh, instances) in _meshes) {
       if (instances.Count == 0) { _unused.Add(mesh); }
 

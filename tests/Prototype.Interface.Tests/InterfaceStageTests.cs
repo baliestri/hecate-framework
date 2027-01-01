@@ -19,6 +19,7 @@ public sealed class InterfaceStageTests {
   [InlineData(Page.Buttons)]
   [InlineData(Page.Layout)]
   [InlineData(Page.Text)]
+  [InlineData(Page.Surfaces)]
   [InlineData(Page.Values)]
   [InlineData(Page.Drag)]
   [InlineData(Page.Settings)]

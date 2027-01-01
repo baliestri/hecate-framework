@@ -19,7 +19,7 @@ public sealed class OutlineTests {
     var quads = _stack.Frame();
     Assert.Equal([0, 3, 0], quads.Select(quad => quad.Thickness));
     Assert.Equal((new RectangleF(0, 0, 100, 50), new Vector4(1, 0, 0, 0.5f), 8),
-      (quads[1].Area, quads[1].Color, quads[1].Radius));
+      (quads[1].Area, quads[1].Color, quads[1].Radius.TopLeft));
   }
 
   [Fact]

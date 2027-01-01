@@ -65,8 +65,16 @@ internal sealed class LineEditor(int maximumLength) {
     => Caret = GetNext();
 
   /// <summary>Draws the part of the text that fits in the area, around the caret if it appears.</summary>
-  internal void Draw(Canvas canvas, Font font, RectangleF area, Vector4 color, float scale, bool showsCaret) {
-    var width = area.Width / scale;
+  /// <param name="canvas">Where to draw.</param>
+  /// <param name="font">Font of the text.</param>
+  /// <param name="area">Place of the line, in pixels of the window.</param>
+  /// <param name="look">Look of the text. The caret only has its color.</param>
+  /// <param name="scale">Pixels of the window for each one of the style.</param>
+  /// <param name="stretch">How much the characters stretch.</param>
+  /// <param name="showsCaret">Whether to show where the player is writing.</param>
+  internal void Draw(Canvas canvas, Font font, RectangleF area, TextLook look, float scale, float stretch,
+    bool showsCaret) {
+    var width = area.Width / stretch;
     var caret = showsCaret ? Caret : 0;
     var start = 0;
     while (font.Measure(Text.AsSpan(start, caret - start)) > width) start++;
@@ -74,12 +82,12 @@ internal sealed class LineEditor(int maximumLength) {
     var end = Text.Length;
     while (font.Measure(Text.AsSpan(start, end - start)) > width) end--;
 
-    var top = MathF.Round(area.Y + (area.Height - font.LineHeight * scale) / 2);
-    canvas.Write(font, Text.AsSpan(start, end - start), new Vector2(area.X, top), color, scale);
+    var top = MathF.Round(area.Y + (area.Height - font.LineHeight * stretch) / 2);
+    look.Draw(canvas, font, Text.AsSpan(start, end - start), new Vector2(area.X, top), scale, stretch);
     if (!showsCaret) { return; }
 
-    var left = MathF.Round(area.X + font.Measure(Text.AsSpan(start, caret - start)) * scale);
-    canvas.Fill(new RectangleF(left, top, 2, MathF.Round(font.LineHeight * scale)), color);
+    var left = MathF.Round(area.X + font.Measure(Text.AsSpan(start, caret - start)) * stretch);
+    canvas.Fill(new RectangleF(left, top, 2, MathF.Round(font.LineHeight * stretch)), look.Color);
   }
 
   private int GetPrevious()
