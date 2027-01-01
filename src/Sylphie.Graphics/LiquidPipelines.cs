@@ -12,6 +12,7 @@ internal sealed unsafe class LiquidPipelines : IDisposable {
   internal LiquidPipelines(GpuPipelines factory, bool hasBlur, bool hasAir) {
     _factory = factory;
     DepthSlot = hasAir ? 3u : 2;
+    ImageSlot = DepthSlot + 1;
     UniformSlot = hasAir ? 2u : 1;
     var fragment = $"{(hasAir ? "Air" : "")}{(hasBlur ? "Focused" : "")}Liquid.frag";
     try {
@@ -32,6 +33,9 @@ internal sealed unsafe class LiquidPipelines : IDisposable {
 
   /// <summary>Where the shader reads the depth of what is solid.</summary>
   internal uint DepthSlot { get; }
+
+  /// <summary>Where the shader reads the image of the mesh.</summary>
+  internal uint ImageSlot { get; }
 
   /// <summary>Where the shader reads the values of each liquid.</summary>
   internal uint UniformSlot { get; }

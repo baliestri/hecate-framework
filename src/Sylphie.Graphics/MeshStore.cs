@@ -71,6 +71,9 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
   internal void Verify(RenderFrame frame, ImageStore images) {
     _meshes.Verify(frame);
     foreach (var mesh in frame.MeshSpan) images.Verify([_meshes[mesh].Surface], nameof(frame));
+
+    foreach (ref readonly var liquid in frame.Liquids)
+      images.Verify([_meshes[liquid.Mesh].Surface], nameof(frame));
   }
 
   internal void Release(in GpuMesh mesh) {

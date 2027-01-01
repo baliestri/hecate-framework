@@ -432,13 +432,18 @@ public sealed unsafe partial class SceneRenderer {
 
   /// <summary>Gives the shaders the image of a mesh, which repeats itself, and its mask.</summary>
   private void BindSurface(SDL_GPUCommandBuffer* command, SDL_GPURenderPass* pass, uint slot, in MeshSurface surface) {
-    var image = _images!.Get(surface.Image);
+    BindRepeated(pass, slot, surface.Image);
+    var values = new Vector4(surface.Cutoff, 0, 0, 0);
+    SDL3.SDL_PushGPUVertexUniformData(command, 1, (nint)(&values), (uint)sizeof(Vector4));
+  }
+
+  /// <summary>Gives the shaders an image that repeats itself, or white.</summary>
+  private void BindRepeated(SDL_GPURenderPass* pass, uint slot, ImageId? id) {
+    var image = _images!.Get(id);
     var binding = new SDL_GPUTextureSamplerBinding {
       texture = image.Texture, sampler = image.Filter is ImageFilter.Nearest ? _nearestRepeated : _linearRepeated
     };
     SDL3.SDL_BindGPUFragmentSamplers(pass, slot, &binding, 1);
-    var values = new Vector4(surface.Cutoff, 0, 0, 0);
-    SDL3.SDL_PushGPUVertexUniformData(command, 1, (nint)(&values), (uint)sizeof(Vector4));
     _device.Statistics.ImageChanges++;
   }
 

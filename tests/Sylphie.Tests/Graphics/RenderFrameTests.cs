@@ -87,6 +87,71 @@ public sealed class RenderFrameTests {
     Refuse(new Liquid(new Vector4(1, 1, value, opacity)));
   }
 
+  [Theory]
+  [InlineData(-0.1f)]
+  [InlineData(float.NaN)]
+  [InlineData(float.PositiveInfinity)]
+  public void RefusesALiquidWithAnInvalidLook(float value) {
+    Refuse(new Liquid(Vector4.One) { Foam = value });
+    Refuse(new Liquid(Vector4.One) { FoamRoughness = value });
+    Refuse(new Liquid(Vector4.One) { Crests = value });
+    Refuse(new Liquid(Vector4.One) { Ripples = value });
+    Refuse(new Liquid(Vector4.One) { Shine = value });
+    Refuse(new Liquid(Vector4.One) { Emission = value });
+    Refuse(new Liquid(Vector4.One) { ImageSize = value });
+    Refuse(new Liquid(Vector4.One) { PixelsPerMeter = value });
+  }
+
+  [Fact]
+  public void RefusesALiquidWithMoreThanAllOfALook() {
+    Refuse(new Liquid(Vector4.One) { FoamRoughness = 1.01f });
+    Refuse(new Liquid(Vector4.One) { Crests = 1.01f });
+    Refuse(new Liquid(Vector4.One) { Ripples = 1.01f });
+  }
+
+  /// <summary>An image without a size would repeat without end inside of each pixel.</summary>
+  [Fact]
+  public void RefusesALiquidWhoseImageHasNoSize()
+    => Refuse(new Liquid(Vector4.One) { ImageSize = 0 });
+
+  [Fact]
+  public void AcceptsTheEndsOfEachLook() {
+    var frame = new RenderFrame();
+    frame.AddLiquid(new MeshId(0), Matrix4x4.Identity, new Liquid(Vector4.One));
+    frame.AddLiquid(new MeshId(0), Matrix4x4.Identity, new Liquid(Vector4.One) {
+      Clarity = 100, Foam = 50, FoamRoughness = 1, Crests = 1, Ripples = 1, Shine = 20, Emission = 20,
+      ImageSize = 0.01f,
+      PixelsPerMeter = 1000
+    });
+    Assert.Equal(2, frame.Liquids.Length);
+  }
+
+  /// <summary>A liquid that only has a color is a flat surface that hides everything, and has the size of an image.</summary>
+  [Fact]
+  public void ALiquidStartsWithOnlyItsColor()
+    => Assert.Equal(new Liquid(Vector4.One) {
+      Clarity = 0, Foam = 0, FoamRoughness = 0, Crests = 0, Ripples = 0, Shine = 0, Emission = 0, ImageSize = 1,
+      PixelsPerMeter = 0
+    }, new Liquid(Vector4.One));
+
+  [Theory]
+  [InlineData(double.NaN)]
+  [InlineData(double.PositiveInfinity)]
+  [InlineData(double.NegativeInfinity)]
+  public void RefusesATimeThatIsNotFinite(double time) {
+    var frame = new RenderFrame { Time = 3 };
+    Assert.Throws<ArgumentOutOfRangeException>(() => frame.Time = time);
+    Assert.Equal(3, frame.Time);
+  }
+
+  /// <summary>The game chooses it, as it does with the camera.</summary>
+  [Fact]
+  public void KeepsTheTimeWhenCleared() {
+    var frame = new RenderFrame { Time = -1e9 };
+    frame.Clear();
+    Assert.Equal(-1e9, frame.Time);
+  }
+
   /// <summary>Forgetting the color must not draw something black.</summary>
   [Fact]
   public void RefusesALiquidThatIsNotDescribed()

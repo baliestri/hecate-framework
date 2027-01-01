@@ -198,26 +198,39 @@ all of them are opaque, 0.3 ms with 10% transparent, and 1.9 ms when all of them
 
 ## Liquids
 
-A liquid is the surface of a mesh, lit as the others, which covers what is under it by how deep that is:
+A liquid is the surface of a mesh, lit as the others, which covers what is under it by how deep that is, with foam,
+ripples, and reflections of the lights:
 
 ```csharp
-var water = new Liquid(LinearColor.FromRgb(0x1B8A86)) { Clarity = 0.55f };
+var water = new Liquid(LinearColor.FromRgb(0x1B8A86)) { Clarity = 0.55f, Foam = 0.12f, Ripples = 0.6f, Shine = 1 };
+frame.Time = seconds;
 frame.AddLiquid(surface, Matrix4x4.CreateTranslation(0, -0.12f, 0), water);
 ```
 
 ![A pond with a pier, birds, and reeds, whose bottom can be seen close to the shore](prototypes/liquids/pond.png)
 
-| Value     | Meaning                                                                                                |
-| --------- | ------------------------------------------------------------------------------------------------------ |
-| `Color`   | Linear color, which multiplies the ones of the mesh. Its W is 1, and anything else is refused          |
-| `Clarity` | Meters of liquid after which 37% of what is behind is still seen. With 0, the default, it hides it all |
+Only the color is required. With nothing else, the liquid is flat, still, and hides what is under it:
+
+| Value            | Meaning                                                                                       | Default |
+| ---------------- | --------------------------------------------------------------------------------------------- | ------- |
+| `Color`          | Linear color, which multiplies the ones of the mesh. Its W is 1, and anything else is refused |         |
+| `Clarity`        | Meters of liquid after which 37% of what is behind is still seen. With 0, it hides it all     | 0       |
+| `Foam`           | Meters of depth that have foam where something touches the liquid. It needs a `Clarity`       | 0       |
+| `FoamRoughness`  | How irregular that foam is, from 0 to 1                                                       | 0       |
+| `Crests`         | Foam in lines away from what touches the liquid, from 0 to 1, where it covers most of it      | 0       |
+| `Ripples`        | How much the surface moves the light, from 0 to 1                                             | 0       |
+| `Shine`          | How much of the sun and of the lamps is seen on the surface. With 1, it is that of water      | 0       |
+| `Emission`       | Light of its own, which multiplies the color, as the alpha of a vertex does                   | 0       |
+| `ImageSize`      | Meters that the [image of the mesh](#textures) covers before it repeats                       | 1       |
+| `PixelsPerMeter` | Squares of each meter, so that the foam and the ripples look like pixel art. With 0, smooth   | 0       |
 
 - **How deep:** the meters go straight down, from the surface to what the pixel shows behind it. They do not change when
   the camera turns. The mesh can be larger than the place that has the liquid, and the ground hides what is left.
 - **Only the front:** a surface is not seen from below. A camera inside of the liquid shows nothing of it.
 - **Order:** it is drawn after everything solid and before what is transparent. Smoke, glass, and particles over the
   liquid are seen as usual.
-- **Light:** it receives the sun, the shadows, the lamps, the fog, and the air. The emission of the mesh makes it glow.
+- **Light:** it receives the sun, the shadows, the lamps, the fog, and the air. A liquid that glows does not light what is
+  around it, so lava also needs [lights](#many-lights) of the game.
 - **Shadow and ambient occlusion:** it casts no shadow, and corners under it are as dark as without it.
 - **Depth of field:** what is under the liquid has the blur of the surface.
 
@@ -228,7 +241,46 @@ It has limits:
 - **At the edge of something in front**, a pixel has both the edge and the liquid, and only one depth. The liquid takes the
   one of a pixel next to it. Where every neighbor also shows what is in front, as between thin leaves, it takes the
   color of deep water.
-- **It does not move by itself.** There are no waves, foam, reflections, or refraction.
+- **The surface stays flat and in its place.** Ripples only change the light. There are no waves, currents, or refraction,
+  and `Shine` only reflects the sun and the lamps, not what is around the liquid.
+
+### The mesh of a liquid
+
+`TextureCoordinate` has the place of each vertex **in meters**, so that the foam and the ripples have the same size in
+every liquid:
+
+```csharp
+new MeshVertex(new Vector3(x, 0, z), Vector3.UnitY, new Vector4(1, 1, 1, 0)) { TextureCoordinate = new Vector2(x, z) }
+```
+
+- **Meshes side by side** continue the pattern when their coordinates do. It repeats every 64 meters.
+- **A mesh that the matrix makes larger** also has a larger pattern. Create it with its own size instead.
+- **Without coordinates**, there are no ripples and no crests, and the foam is regular. The rest is the same.
+- **An image** multiplies the color and the emission, so its bright parts glow and its dark ones do not. With
+  `Emission = 1.1f`, dark plates with bright cracks between them are lava. A mask of the mesh is ignored.
+
+### Time
+
+`RenderFrame.Time` moves the pattern, in seconds. It is a `double`, and can be the time since the game started, however
+long: the pattern starts again every 64 seconds, with no jump. A game that is paused gives the same time again. `Clear`
+keeps it, as it does with the camera.
+
+### Calm, windy, and turbulent water
+
+![The same pond, calm, windy, and turbulent](prototypes/liquids/looks.png)
+
+|                       | `Clarity` | `Foam` | `FoamRoughness` | `Crests` | `Ripples` | `Shine` |
+| --------------------- | --------- | ------ | --------------- | -------- | --------- | ------- |
+| Calm                  | 0.55      | 0.06   | 0.2             | 0        | 0.2       | 1       |
+| Windy                 | 0.55      | 0.12   | 0.8             | 0.45     | 0.6       | 1       |
+| Turbulent             | 0.55      | 0.3    | 1               | 1        | 1         | 1       |
+| Mud                   | 0         | 0      | 0               | 0.2      | 0.35      | 0.25    |
+| Lava, `Emission` 0.45 | 0         | 0      | 0               | 0.6      | 1         | 0       |
+
+The foam is white, and gets the color of the liquid as its `Emission` gets close to 1. With `PixelsPerMeter`, the crests
+have at least the width of a square. About 20 suits crests, and the edges still have the pixels of the window.
+
+![Clear water, water, murky water, mud, lava, and lava with an image, at night](prototypes/liquids/materials.png)
 
 ### Where liquids meet
 
@@ -249,14 +301,24 @@ that is solid, so mud under water is not seen.
 This is the time between frames of the [showcase](prototypes/liquids/Home.md), with water over half of the screen,
 [measured](#how-the-times-were-measured) on a GeForce RTX 3060:
 
-| Size                          | Without the water | With it | More    |
-| ----------------------------- | ----------------- | ------- | ------- |
-| 1920 × 1080                   | 2.05 ms           | 2.24 ms | 0.18 ms |
-| 3840 × 2160                   | 8.86 ms           | 9.52 ms | 0.73 ms |
-| 3840 × 2160, the scene at 50% | 2.23 ms           | 2.43 ms | 0.20 ms |
+| Size                          | Without the water | More with it |
+| ----------------------------- | ----------------- | ------------ |
+| 1920 × 1080                   | 2.17 ms           | 0.22 ms      |
+| 3840 × 2160                   | 8.38 ms           | 0.75 ms      |
+| 3840 × 2160, the scene at 50% | 2.28 ms           | 0.20 ms      |
 
-The last column is the median of the differences of 7 rounds, which went from 0.39 to 1.47 ms at 3840 × 2160. It grows with
-the pixels that the liquids cover.
+The last column is the median of the differences of each round. At 3840 × 2160 there were 11, which went from 0.08 to
+1.10 ms. It grows with the pixels that the liquids cover.
+
+What the water has changes little. This is the time of the GPU in the pass that draws it, at 3840 × 2160:
+
+| Water                                           | Time    |
+| ----------------------------------------------- | ------- |
+| Flat and still, with only a color and a clarity | 0.74 ms |
+| Calm                                            | 0.79 ms |
+| Windy                                           | 0.82 ms |
+| Turbulent                                       | 0.86 ms |
+| Windy, at night, with 4 lights                  | 0.95 ms |
 
 A liquid with a clarity reads the depth of what is solid:
 

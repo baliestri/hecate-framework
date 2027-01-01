@@ -52,6 +52,7 @@ public sealed unsafe partial class SceneRenderer {
       if (hasAir) { BindAir(pass); }
 
       BindSolidDepth(pass, pipelines, _targets.SampledDepth);
+      BindRepeated(pass, pipelines.ImageSlot, null);
       SDL3.SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
     }
     finally { SDL3.SDL_EndGPURenderPass(pass); }
@@ -90,10 +91,12 @@ public sealed unsafe partial class SceneRenderer {
 
     BindPipeline(pass, pipelines.Surface);
     BindSolidDepth(pass, pipelines, GetSolidDepth(isApart));
+    var values = LiquidUniforms.Create(frame, viewProjection);
     for (var index = 0; index < frame.Liquids.Length; index++) {
-      var values = LiquidUniforms.Create(viewProjection, frame.Liquids[index].Liquid);
+      values.Describe(frame.Liquids[index].Liquid);
       SDL3.SDL_PushGPUFragmentUniformData(command, pipelines.UniformSlot, (nint)(&values),
         (uint)sizeof(LiquidUniforms));
+      BindRepeated(pass, pipelines.ImageSlot, _meshes[frame.Liquids[index].Mesh].Surface.Image);
       DrawLiquid(pass, frame, index);
     }
 

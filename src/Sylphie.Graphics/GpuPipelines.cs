@@ -275,7 +275,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = buffers, num_vertex_buffers = 2, vertex_attributes = attributes,
-        num_vertex_attributes = hasImage ? 9u : 8
+        num_vertex_attributes = hasImage || isLiquid || kind is GeometryKind.LiquidDepth ? 9u : 8
       },
       rasterizer_state = new SDL_GPURasterizerState {
         cull_mode = SDL_GPUCullMode.SDL_GPU_CULLMODE_BACK,
@@ -299,9 +299,9 @@ internal sealed unsafe class GpuPipelines : IDisposable {
         depth_stencil_format = DEPTH_FORMAT
       }
     };
-    // A liquid reads a depth in the place of an image, and has values of its own.
+    // A liquid reads a depth before its image, and has values of its own.
     if (isLiquid) {
-      return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, hasAir ? 3u : 2, hasAir ? 4u : 3, 2);
+      return Create(info, vertex, vertexEntry, 1, fragment, fragmentEntry, hasAir ? 3u : 2, hasAir ? 5u : 4, 2);
     }
 
     // In the pass of the scene, the image comes after what lights it, even for a shader that only reads the image.
