@@ -24,7 +24,8 @@ public static class CanvasExtractor {
       frame.AddOverlay(new OverlayQuad(quad.Area, quad.Source, quad.Color, quad.Clip,
         new Vector4(radius.TopLeft, radius.TopRight, radius.BottomRight, radius.BottomLeft)) {
         EndColor = quad.EndColor, Offset = quad.Offset, Blur = quad.Blur, Spread = quad.Spread,
-        Direction = ToVector(quad.Direction), Thickness = quad.Thickness, Hollow = quad.IsOutside ? 1 : 0
+        Direction = ToVector(quad.Direction), Thickness = quad.Thickness, Hollow = quad.IsOutside ? 1 : 0,
+        Range = quad.Range
       });
     }
   }

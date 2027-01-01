@@ -28,6 +28,16 @@ public sealed record Style {
   /// <summary>Color of the text, written as 0xRRGGBB, or null for the one of the element outside.</summary>
   public uint? TextColor { get; init; }
 
+  /// <summary>
+  ///   Line around the characters, or null for the one of the element outside. A thickness of 0 removes it.
+  /// </summary>
+  public Outline? TextOutline { get; init; }
+
+  /// <summary>
+  ///   Shadow or glow of the characters, or null for the one of the element outside. An opacity of 0 removes it.
+  /// </summary>
+  public Shadow? TextShadow { get; init; }
+
   /// <summary>Size in relation to the normal one. It only changes what is drawn, and not the space around.</summary>
   [SuppressMessage("ReSharper", "MemberCanBePrivate.Global", Justification = "A game sets it in its styles.")]
   public float Scale { get; init; } = 1;
@@ -77,6 +87,8 @@ public sealed record Style {
         Padding = variation.Padding ?? style.Padding,
         Font = variation.Font ?? style.Font,
         TextColor = variation.TextColor ?? style.TextColor,
+        TextOutline = variation.TextOutline ?? style.TextOutline,
+        TextShadow = variation.TextShadow ?? style.TextShadow,
         Scale = variation.Scale ?? style.Scale
       };
     }

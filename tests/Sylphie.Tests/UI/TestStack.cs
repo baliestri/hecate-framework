@@ -13,8 +13,12 @@ internal sealed class TestStack {
   private readonly Canvas _canvas;
 
   internal TestStack(VirtualKeyboard? keyboard = null, InputPrompts? prompts = null, PlayerInput? player = null,
-    params IEnumerable<ImageFile> images) {
-    _atlas = new Atlas([TestScreen.Face], images);
+    params IEnumerable<ImageFile> images) : this([TestScreen.Face], keyboard, prompts, player, images) {
+  }
+
+  internal TestStack(FontFace[] fonts, VirtualKeyboard? keyboard = null, InputPrompts? prompts = null,
+    PlayerInput? player = null, params IEnumerable<ImageFile> images) {
+    _atlas = new Atlas(fonts, images);
     _atlas.Update(Size.Y, 0);
     _canvas = new Canvas(_atlas);
     Screens = new ScreenStack(_atlas) { Keyboard = keyboard, Prompts = prompts };
@@ -77,6 +81,12 @@ internal sealed class TestStack {
     Size = new Vector2(width, height);
     _atlas.Update(height, 1);
     _atlas.Update(height, 1);
+  }
+
+  /// <summary>Changes the size without the time that the fonts wait to be drawn again.</summary>
+  internal void Stretch(float width, float height) {
+    Size = new Vector2(width, height);
+    _atlas.Update(height, 0);
   }
 
   internal IReadOnlyList<UiQuad> MovePointer(float x, float y)

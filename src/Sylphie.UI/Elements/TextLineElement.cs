@@ -19,5 +19,5 @@ internal class TextLineElement(LineEditor editor) : Element {
     => _area = area;
 
   private protected override void DrawContent(Canvas canvas)
-    => editor.Draw(canvas, Screen!.Atlas.GetFont(FindFont()), _area, FindTextColor(), Stretch, ShowsCaret);
+    => editor.Draw(canvas, Screen!.Atlas.GetFont(FindFont()), _area, FindText(), Scale, Stretch, ShowsCaret);
 }

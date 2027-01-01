@@ -34,6 +34,22 @@ public sealed class CanvasExtractorTests {
     AssertExtracted(Vector4.Zero, quad => quad with { Blur = 5 });
   }
 
+  [Fact]
+  public void WhatSurroundsATextReachesTheFrame() {
+    var face = new FontFace("VarelaRound-Regular.ttf", 20) { Reach = 4 };
+    var atlas = new Atlas([face], []);
+    atlas.Update(1080, 0);
+    var canvas = new Canvas(atlas);
+    canvas.Begin(new Vector2(100, 100));
+    canvas.WriteAround(atlas.GetFont(face), "a", new Vector2(10, 10), _color, 1, 1, 2);
+    var frame = new RenderFrame();
+    CanvasExtractor.Extract(canvas, frame);
+    var (quad, source) = (Assert.Single(frame.Overlay.ToArray()), Assert.Single(canvas.Quads));
+    Assert.Equal((source.Area, source.Source, 1, 2, source.Range), (quad.Area, quad.Source, quad.Spread, quad.Blur,
+      quad.Range));
+    Assert.True(quad.Range > 4);
+  }
+
   [Theory]
   [InlineData(FillDirection.Right, 1, 0)]
   [InlineData(FillDirection.Left, -1, 0)]

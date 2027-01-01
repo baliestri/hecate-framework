@@ -51,6 +51,15 @@ public static class Compose {
     return new TextElement(text);
   }
 
+  /// <summary>Text with parts in other colors and with images between the words.</summary>
+  /// <param name="runs">
+  ///   Parts, in order. A word may start in one and end in another. To change something, return another array.
+  /// </param>
+  public static Element RichText(Binding<TextRun[]> runs) {
+    ArgumentNullException.ThrowIfNull(runs);
+    return new RichTextElement(runs);
+  }
+
   /// <summary>Image, which keeps its proportion in any size.</summary>
   public static Element Image(Binding<ImageFile> image) {
     ArgumentNullException.ThrowIfNull(image);

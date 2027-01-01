@@ -45,4 +45,10 @@ public readonly record struct OverlayQuad(
 
   /// <summary>1 to draw nothing inside <see cref="Area" />, or 0.</summary>
   public float Hollow { get; init; }
+
+  /// <summary>
+  ///   Distance between the lightest and the darkest values of an image that has the distances to a character, in
+  ///   pixels, or 0 for other images.
+  /// </summary>
+  public float Range { get; init; }
 }

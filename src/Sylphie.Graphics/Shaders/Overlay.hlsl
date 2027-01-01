@@ -1,3 +1,4 @@
+#define EDGE 0.75 // Of an image of distances, as in DistanceField.
 #define SAMPLES 8 // Of the blur, where 4 would be wrong by up to 7 levels of 255, and 8 by up to 3.
 
 cbuffer Screen : register(b0, space1) {
@@ -16,6 +17,7 @@ struct QuadInput {
   float4 endColor : TEXCOORD5;
   float4 shadow : TEXCOORD6; // xy: offset, z: blur, w: spread, in pixels
   float4 shape : TEXCOORD7; // xy: direction of the gradient, z: thickness of the outline, w: 1 to draw only outside
+  float range : TEXCOORD8; // Distance between the ends of an image of distances, in pixels, or 0 for other images.
   uint corner : SV_VertexID;
 };
 
@@ -26,7 +28,8 @@ struct QuadOutput {
   float4 place : TEXCOORD0; // xy: place in the image, zw: from the center of the rectangle, in pixels
   nointerpolation uint4 colors : TEXCOORD1; // Of the start and of the end, already multiplied by their opacity.
   nointerpolation uint4 edges : TEXCOORD2; // xy: radii, as parts of half of the smallest side, zw: shadow
-  nointerpolation uint4 shape : TEXCOORD3; // xy: half of the size, in pixels, zw: direction, thickness, and hollow
+  // xy: half of the size, in pixels, zw: direction, thickness, and hollow, or the range as a negative number
+  nointerpolation uint4 shape : TEXCOORD3;
 };
 
 uint2 Pack(float4 values) {
@@ -50,7 +53,8 @@ float4 UnpackParts(uint2 bits) {
 QuadOutput VSMain(QuadInput input) {
   static const float2 CORNERS[6] = {float2(0, 0), float2(1, 0), float2(0, 1), float2(0, 1), float2(1, 0), float2(1, 1)};
   float2 corner = CORNERS[input.corner];
-  float reach = input.shadow.z + input.shadow.w;
+  // An image of distances already has the space around the character.
+  float reach = input.range > 0 ? 0 : input.shadow.z + input.shadow.w;
   float2 pixel = input.area.xy + input.area.zw * corner + input.shadow.xy + reach * (corner * 2 - 1);
   // Moving the corners to the clip area cuts the rectangle without changing what is inside.
   pixel = clamp(pixel, input.clip.xy, input.clip.xy + input.clip.zw);
@@ -63,7 +67,8 @@ QuadOutput VSMain(QuadInput input) {
   output.colors = uint4(PackParts(float4(input.color.rgb * input.color.a, input.color.a)),
     PackParts(float4(input.endColor.rgb * input.endColor.a, input.endColor.a)));
   output.edges = uint4(PackParts(input.radii / min(extent.x, extent.y)), Pack(input.shadow));
-  output.shape = uint4(asuint(extent), Pack(input.shape));
+  float4 shape = float4(input.shape.xyz, input.range > 0 ? -input.range : input.shape.w);
+  output.shape = uint4(asuint(extent), Pack(shape));
   return output;
 }
 
@@ -109,12 +114,25 @@ float GetBlurred(float2 offset, float2 extent, float4 radii, float blur) {
   return coverage * size / (deviation * sqrt(2 * 3.14159265));
 }
 
+// Returns an outline or a shadow around the character whose distances are in the image.
+float4 GetAround(QuadOutput input, float range) {
+  float2 shadow = Unpack(input.edges.zw).zw;
+  float distance = (EDGE - Image.Sample(ImageSampler, input.place.xy).a) * range - shadow.y;
+  float coverage = shadow.x > 0 ? 1 - smoothstep(0, shadow.x, distance) : saturate(0.5 - distance);
+  return UnpackParts(input.colors.xy) * coverage;
+}
+
 float4 PSMain(QuadOutput input) : SV_Target0 {
+  float4 shape = Unpack(input.shape.zw);
+  [branch]
+  if (shape.w < 0) {
+    return GetAround(input, -shape.w);
+  }
+
   float2 place = input.place.zw;
   float2 size = asfloat(input.shape.xy);
   float4 corners = UnpackParts(input.edges.xy) * min(size.x, size.y);
   float4 shadow = Unpack(input.edges.zw);
-  float4 shape = Unpack(input.shape.zw);
   float2 offset = place - shadow.xy;
   float2 extent = size + shadow.w;
   // A corner without a radius stays sharp when the rectangle grows.

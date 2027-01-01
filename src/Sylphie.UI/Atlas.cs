@@ -113,8 +113,11 @@ public sealed class Atlas {
 
   private void Draw() {
     var fonts = _faces.ToDictionary(face => face, face => FontLoader.Load(GetPath(face.Path), face.Size * Scale));
+    var distances = fonts.Where(font => font.Key.Reach > 0).ToDictionary(font => font.Key,
+      font => new GlyphDistances(font.Value, font.Key.Reach * Scale));
     var parts = fonts.Select(font => (font.Key.Path, font.Value.Image))
       .Concat(_pictures.SelectMany(picture => picture.Value.Select(image => (picture.Key.Path, Image: image))))
+      .Concat(distances.SelectMany(font => font.Value.Images.Select(image => (font.Key.Path, Image: image))))
       .ToArray();
     var size = SIZE;
     var places = AtlasPacker.Pack(parts, size, out var missing);
@@ -128,11 +131,19 @@ public sealed class Atlas {
     foreach (var (part, place) in parts.Zip(places)) AtlasPacker.Copy(part.Image, pixels, size, place);
 
     foreach (var (font, place) in fonts.Zip(places))
-      _fonts[font.Key] = new Font(font.Value, place, new Size(size, size));
+      _fonts[font.Key] = new Font(font.Value, font.Key, place, new Size(size, size));
 
-    var next = fonts.Count;
+    // The places are in the order of the parts.
+    var next = new Queue<Point>(places.Skip(fonts.Count));
     foreach (var (file, versions) in _pictures)
-      _images[file] = [.. versions.Select(image => Locate(image, places[next++], size))];
+      _images[file] = [.. versions.Select(image => Locate(image, next.Dequeue(), size))];
+
+    foreach (var ((face, font), place) in fonts.Zip(places)) {
+      if (!distances.TryGetValue(face, out var around)) { continue; }
+
+      var found = around.Characters.ToDictionary(character => character, _ => next.Dequeue());
+      _fonts[face] = new Font(font, face, place, new Size(size, size), found, around.Margin, around.Range);
+    }
 
     _image = new ImageData(size, size, pixels);
     DrawnScale = Scale;

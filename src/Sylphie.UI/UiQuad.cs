@@ -37,6 +37,12 @@ public readonly record struct UiQuad(
   /// <summary>How much larger than <see cref="Area" /> the rectangle is at each side, in pixels.</summary>
   public float Spread { get; init; }
 
+  /// <summary>
+  ///   Distance between the lightest and the darkest values of an image that has the distances to a character, in
+  ///   pixels, or 0 for other images. <see cref="Spread" /> and <see cref="Blur" /> then start at the character.
+  /// </summary>
+  public float Range { get; init; }
+
   /// <summary>Whether nothing is drawn inside <see cref="Area" />.</summary>
   public bool IsOutside { get; init; }
 }

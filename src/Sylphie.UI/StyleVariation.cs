@@ -26,6 +26,12 @@ public sealed record StyleVariation {
   /// <summary>Color of the text, written as 0xRRGGBB.</summary>
   public uint? TextColor { get; init; }
 
+  /// <summary>Line around the characters. A thickness of 0 removes it.</summary>
+  public Outline? TextOutline { get; init; }
+
+  /// <summary>Shadow or glow of the characters. An opacity of 0 removes it.</summary>
+  public Shadow? TextShadow { get; init; }
+
   /// <summary>Size in relation to the normal one, which only changes what is drawn.</summary>
   public float? Scale { get; init; }
 }

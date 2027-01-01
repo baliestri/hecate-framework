@@ -80,6 +80,7 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 | `Stack`         | Children over each other                                                   |
 | `Spacer`        | Empty space that takes what is left in a column or row                     |
 | `Text`          | Text, which uses more lines when it does not fit in one                    |
+| `RichText`      | Text with parts in other colors and with images between the words          |
 | `Image`         | Image, which always keeps its proportion                                   |
 | `Scroll`        | Part of a content that is taller than the space                            |
 | `Button`        | Text, or any other content, that runs an action when the player presses it |
@@ -91,6 +92,21 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 | `InputPrompt`   | What to press for an [action](#commands)                                   |
 | `InputHint`     | What to press for an action, with a text after it                          |
 | `InputBindings` | Everything that triggers an action in one device                           |
+
+Each part of a `RichText` is a string, an `ImageFile`, or a `TextRun`, which also has a color:
+
+```csharp
+Compose.RichText(Bind.OneWay<TextRun[]>(() => [
+  "Costs ", coin, new TextRun($" {price.Value}") { Color = 0xF0C460 }, " at the market"
+]))
+```
+
+- It breaks lines where a `Text` with the same content would, so a word may start in one part and end in another.
+- An image counts as a letter. It is as tall as a capital one and stays on the same line as them, without the outline
+  and the shadow of the text. Its `Color` multiplies the ones that it has.
+- To change something, return another array. One with the same content changes nothing.
+
+Every element follows these rules:
 
 - An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
@@ -143,9 +159,9 @@ Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / s
 
 ## Styles
 
-A `Style` has a background, an outline, a shadow, padding, a font, and the color of the text. Text without a font or a
-color uses the ones of the nearest element outside that has them; in the end, the first font of the [atlas](UI.md#atlas) and
-white.
+A `Style` has a background, an outline, a shadow, padding, and what a text uses: a font, a color, an outline, and a
+shadow. What a text does not have comes from the nearest element outside that has it. In the end, it is the first font
+of the [atlas](UI.md#atlas), in white, without an outline or a shadow.
 
 - `Fill.Color` is a plain color with rounded corners.
 - `Fill.Gradient` goes from one color to another, down or in another direction. Each end has its own opacity.
@@ -159,6 +175,7 @@ white.
   background, stays below the content, and takes no space.
 - `Shadow` is behind the background and follows its corners, such as `new Shadow(0x000000, 24, new Vector2(0, 10))`. It
   takes no space and receives no pointer. See [Shadows](#shadows).
+- `TextOutline` and `TextShadow` are the same around each character. See [Text over a scene](#text-over-a-scene).
 - `Pressed` also applies to a [value](#values) that the player is editing.
 - `Scale` changes the size of what is drawn, around the center. The elements around stay where they are.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
@@ -173,8 +190,8 @@ var button = new Style {
 };
 ```
 
-- The colors, the opacity, and the corners of the background, the outline, the shadow, the color of the text, and the
-  scale change this way. A change in the middle of another starts from what is on the screen.
+- The colors, the opacity, and the corners of the background, the outline, the shadow, the color of the text with its
+  outline and its shadow, and the scale change this way. A change in the middle of another starts from what is on the screen.
 - Fonts and padding change at once, because they change sizes. So does a background that goes from a color to an image,
   or to another image, or between gradients with different directions.
 
@@ -197,6 +214,30 @@ var sharp = new Shadow(0x10131C, 0, new Vector2(8, 8));
   [progress bar](#values) that is filled. Put the glow of a bar in its `Track`.
 - A blur costs more than a color for each pixel that it covers, so avoid several large ones over each other.
 
+### Text over a scene
+
+An outline or a shadow keeps a text readable over anything. Both need to know how far each pixel is from the
+characters, which the [atlas](UI.md#atlas) calculates only for the fonts with a `Reach`:
+
+```csharp
+var title = new FontFace("Assets/Title.ttf", 34) { Reach = 6 };
+var overScene = new Style {
+  Font = title, TextOutline = new Outline(0x10131C, 2), TextShadow = new Shadow(0x000000, 4, new Vector2(0, 2))
+};
+```
+
+- `TextOutline` is outside the characters, which keep their shape, and has at least one pixel. In `TextShadow`, the blur
+  and the spread start at the edge of each character.
+- The `Reach` of the font must be at least the thickness of the outline, and the blur plus the spread of the shadow.
+  Going beyond it throws when the text is drawn. A shadow without a blur and a spread is a copy of the characters, and
+  works with every font.
+- They come from the elements outside, like the color. A thickness of 0 removes the outline, and an opacity of 0 removes
+  the shadow, such as for a small text inside, whose font has no `Reach`.
+- They take no space and change no line. In each line, both are behind every character. In a text field, the caret has
+  none.
+- An outline that is not opaque is darker where the ones of two characters meet, also in the middle of a transition.
+- The corners of an outline are round, and a negative spread only makes a soft shadow weaker.
+
 ## Motion
 
 `Transition` tells how an element is when it is not on the screen. It enters from there and leaves to there:
@@ -213,8 +254,9 @@ Compose.When(() => isPaused.Value, () => Compose.Text("Pausa").Style(panel).Tran
 - What closes or is removed is gone at once: it takes no space, does not respond, and stops following the state. Its
   last look stays on the screen until every transition in it ends. Without any, it disappears at once.
 - What is leaving disappears when the size of the window changes.
-- `Reveal` shows the characters of a `Text` one after another, such as `Compose.Text(speech).Reveal(80)` for 80 per
-  second. The text takes its whole space from the start, and a different one starts again.
+- `Reveal` shows the characters of a `Text` or a `RichText` one after another, such as `Compose.Text(speech).Reveal(80)` for 80 per
+  second. The text takes its whole space from the start, and a different one starts again. An image counts as one
+  character.
 - `Move` makes an element slide when its place inside the one around it changes, such as the rows of a list in a new
   order: `row.Move(Motion.Bounce(0.2f))`. Appearing, a scroll, and a new size of the window do not count.
 - With `ScreenStack.IsAnimated` false, everything goes at once to where it would end.

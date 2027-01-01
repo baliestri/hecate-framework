@@ -379,7 +379,7 @@ public abstract class Element {
     }
 
     var background = _styleMotion is null ? CurrentStyle.Background?.Look : _styleMotion.GetFill(CurrentStyle);
-    if (background is { IsMask: true } mask) { background = mask.In(FindTextColor()); }
+    if (background is { IsMask: true } mask) { background = mask.In(FindText().Color); }
 
     var shadow = _styleMotion is null ? CurrentStyle.Shadow?.Look : _styleMotion.GetShadow(CurrentStyle);
     shadow?.Draw(canvas, Scale, Area, background);
@@ -503,11 +503,9 @@ public abstract class Element {
     return Screen!.Atlas.DefaultFace;
   }
 
-  private protected Vector4 FindTextColor() {
-    if (_styleMotion is not null) { return _styleMotion.GetTextColor(CurrentStyle, FindOuterTextColor()); }
-
-    return CurrentStyle.TextColor is { } color ? UiColor.FromRgb(color) : FindOuterTextColor();
-  }
+  /// <summary>Returns the look of the text here, which comes from the elements outside where this one has none.</summary>
+  private protected TextLook FindText()
+    => _styleMotion?.GetText(CurrentStyle, FindOuterText()) ?? FindOuterText().Inside(CurrentStyle);
 
   private protected virtual void SetRevealSpeed(float speed)
     => throw new InvalidOperationException("Only a text shows its characters one after another.");
@@ -524,8 +522,8 @@ public abstract class Element {
     => RectangleF.FromLTRB(MathF.Round(area.Left), MathF.Round(area.Top), MathF.Round(area.Right),
       MathF.Round(area.Bottom));
 
-  private Vector4 FindOuterTextColor()
-    => Parent?.FindTextColor() ?? Vector4.One;
+  private TextLook FindOuterText()
+    => Parent?.FindText() ?? TextLook.Default;
 
   private void RefreshStyle() {
     var previous = CurrentStyle;
@@ -571,10 +569,12 @@ public abstract class Element {
         CurrentStyle.Outline == previous.Outline &&
         CurrentStyle.Shadow == previous.Shadow &&
         CurrentStyle.TextColor == previous.TextColor &&
+        CurrentStyle.TextOutline == previous.TextOutline &&
+        CurrentStyle.TextShadow == previous.TextShadow &&
         CurrentStyle.Scale.Equals(previous.Scale)) { return; }
 
     _styleMotion ??= new StyleMotion();
-    _styleMotion.Start(motion, previous, FindOuterTextColor());
+    _styleMotion.Start(motion, previous, FindOuterText());
     Screen.Clock.Move(this);
   }
 }

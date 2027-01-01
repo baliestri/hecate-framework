@@ -135,7 +135,8 @@ the matrices, the colors, and the effects. It only forgets the meshes that the l
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
 It can also go from one color to another, have a radius for each corner, and be only an outline or a shadow. Gradients
-and shadows receive a fixed noise of up to half a level of 255, without which they would show bands.
+and shadows receive a fixed noise of up to half a level of 255, without which they would show bands. With a `Range`, the
+image has the distances to a shape, and the rectangle draws an outline or a shadow around it, in one color.
 
 - Opaque instances of the same mesh are drawn together, whatever the order in which they were added.
 - Colors of lights can go above 1.

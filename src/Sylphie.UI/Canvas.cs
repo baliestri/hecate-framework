@@ -174,6 +174,34 @@ public sealed class Canvas {
     }
   }
 
+  /// <summary>Draws what surrounds the characters of a line: an outline, or a soft shadow.</summary>
+  /// <param name="font">Font with a reach.</param>
+  /// <param name="text">Text without line breaks.</param>
+  /// <param name="position">Top left of the line, in pixels.</param>
+  /// <param name="color">Color and opacity.</param>
+  /// <param name="scale">Stretches the characters.</param>
+  /// <param name="spread">How far from the characters it is solid, in pixels.</param>
+  /// <param name="blur">Distance from there until it disappears, in pixels, or 0 for a sharp one.</param>
+  /// <param name="offset">Distance from the characters, in pixels.</param>
+  internal void WriteAround(Font font, ReadOnlySpan<char> text, Vector2 position, Vector4 color, float scale,
+    float spread, float blur, Vector2 offset = default) {
+    var pen = position.X;
+    var baseline = MathF.Round(position.Y + font.Data.Ascent * scale);
+    foreach (var character in text.EnumerateRunes()) {
+      var glyph = font.GetGlyph(character);
+      if (glyph.Source.Width > 0) {
+        // The characters are in whole pixels, and only the offset may not be.
+        Add(new UiQuad(new RectangleF(MathF.Round(pen) + (glyph.Offset.X - font.Margin) * scale + offset.X,
+          baseline + (glyph.Offset.Y - font.Margin) * scale + offset.Y, (glyph.Source.Width + font.Margin * 2) * scale,
+          (glyph.Source.Height + font.Margin * 2) * scale), font.GetDistances(character), color, default, default) {
+          Spread = spread, Blur = blur, Range = font.Range * scale
+        });
+      }
+
+      pen += glyph.Advance * scale;
+    }
+  }
+
   /// <summary>Returns a white part of the image.</summary>
   private RectangleF GetPlainSource()
     => Font.GetSource(new RectangleF(1.5f, 1.5f, 0, 0));
@@ -185,12 +213,13 @@ public sealed class Canvas {
   private void Add(in UiQuad quad) {
     var (area, scale, opacity) = (_transform.Apply(quad.Area), _transform.Scale, _transform.Opacity);
     var (offset, blur, spread) = (quad.Offset * scale, quad.Blur * scale, quad.Spread * scale);
+    // The image of the distances to a character already has the space around it.
+    var (growth, reach) = quad.Range > 0 ? (0, 0) : (spread, blur + spread);
     if (opacity <= 0 ||
         area.Width <= 0 ||
         area.Height <= 0 ||
-        MathF.Min(area.Width, area.Height) + spread * 2 <= 0) { return; }
+        MathF.Min(area.Width, area.Height) + growth * 2 <= 0) { return; }
 
-    var reach = blur + spread;
     if (!_clip.IntersectsWith(new RectangleF(area.X + offset.X - reach, area.Y + offset.Y - reach,
           area.Width + reach * 2, area.Height + reach * 2))) { return; }
 
@@ -198,7 +227,7 @@ public sealed class Canvas {
       Area = area, Clip = _clip, Color = quad.Color with { W = quad.Color.W * opacity },
       EndColor = quad.EndColor with { W = quad.EndColor.W * opacity },
       Radius = quad.Radius.Scale(scale).Limit(MathF.Min(area.Width, area.Height) / 2),
-      Thickness = quad.Thickness * scale, Offset = offset, Blur = blur, Spread = spread
+      Thickness = quad.Thickness * scale, Offset = offset, Blur = blur, Spread = spread, Range = quad.Range * scale
     });
   }
 }
