@@ -1,7 +1,7 @@
 name: Site
 
-# Apart from ci.yml, because release.yml runs all of that one. The site shows the wiki of the release tags, so a change
-# to wiki/ alone is only checked here, and published by the next release.
+# Apart from ci.yml, because release.yml runs all of that one. The site shows the wiki of the release tags, and the one
+# of develop as the version "next".
 on:
   pull_request:
     branches:
@@ -18,7 +18,9 @@ on:
       - develop
     paths:
       - "site/**"
+      - "wiki/**"
       - "docs/brand/**"
+      - "CHANGELOG.md"
       - ".github/workflows/site.yml"
   workflow_run:
     workflows:
@@ -72,14 +74,11 @@ jobs:
       - name: Test
         run: pnpm run test
 
-      - name: Build with the wiki of this branch
-        run: pnpm run build:working-tree
+      - name: Build
+        run: pnpm run build
 
       - name: Check the types
         run: pnpm run typecheck
-
-      - name: Build with the releases only
-        run: pnpm run build
 
       - name: Upload the site
         if: ${{ github.event_name != 'pull_request' }}

@@ -127,15 +127,16 @@ the cost of a change, measure before and after it.
 
 ## Documentation site
 
-[sylphie.baliestri.dev](https://sylphie.baliestri.dev) shows the `wiki/` of every release tag, so a change to the wiki
-appears there with the next release. Pull requests build the site with the wiki of the branch, as a version named `next`
-that is never published.
+[sylphie.baliestri.dev](https://sylphie.baliestri.dev) shows the `wiki/` of every release tag, and the one of `develop` as a
+version named `next`, which says that its changes were not released yet. A change to the wiki appears in `next` when it
+is merged, and in `/docs` with the next release. Pull requests build the site with the wiki of the branch as `next`,
+without publishing it.
 
 | Task            | Does                                                                                          |
 | --------------- | --------------------------------------------------------------------------------------------- |
 | `site:dev`      | Serves the site with the wiki on disk, without the search. Restart it after changing the wiki |
 | `site:preview`  | Builds the site with the wiki on disk and serves it as it is published                        |
-| `site:validate` | Checks, tests, and builds the site, with the wiki on disk and with the releases only          |
+| `site:validate` | Checks, tests, and builds the site, with the wiki on disk as `next`                           |
 
 Without devenv, use Node.js 24.2 or later and pnpm 12 in `site/`: `pnpm install`, then the scripts of
 [`package.json`](site/package.json).

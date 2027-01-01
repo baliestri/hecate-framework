@@ -44,15 +44,11 @@ describe("checkNavigation", () => {
     ]);
   });
 
-  it("reports a declared page that no version has, when the working tree is one of them", () => {
+  it("reports a declared page that no version has", () => {
     const slugs = all.filter((slug) => slug !== "network");
     expect(checkNavigation(new Map([["next", slugs]]))).toEqual([
       "network is in the navigation, but no version has it."
     ]);
-  });
-
-  it("accepts a page that waits for its release", () => {
-    expect(checkNavigation(new Map([["v1.0.0", all.filter((slug) => slug !== "network")]]))).toEqual([]);
   });
 });
 

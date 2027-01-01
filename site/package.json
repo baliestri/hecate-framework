@@ -5,9 +5,8 @@
   "type": "module",
   "scripts": {
     "extract": "node scripts/extract-versions.ts",
-    "dev": "node scripts/extract-versions.ts --working-tree && astro dev --force",
+    "dev": "node scripts/extract-versions.ts && astro dev --force",
     "build": "node scripts/extract-versions.ts && pnpm run bundle",
-    "build:working-tree": "node scripts/extract-versions.ts --working-tree && pnpm run bundle",
     "bundle": "astro build --force && pagefind --site dist && node scripts/check-links.ts",
     "preview": "astro preview",
     "lint": "oxfmt --check && oxlint",

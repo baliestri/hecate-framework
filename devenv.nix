@@ -95,16 +95,15 @@ in
       inSite "pnpm run dev"
     );
     "site:validate" =
-      task "Check, test, and build the site, with the wiki on disk and with the releases only" (inSite ''
+      task "Check, test, and build the site, with the wiki on disk and the one of every release" (inSite ''
         pnpm run lint
         pnpm run test
-        pnpm run build:working-tree
-        pnpm run typecheck
         pnpm run build
+        pnpm run typecheck
       '');
     "site:preview" =
       task "Build the site with the wiki on disk and serve the result, with the search" (inSite ''
-        pnpm run build:working-tree
+        pnpm run build
         pnpm run preview
       '');
     "prototype:animation" = task "Open the animation showcase on Windows, from WSL" "./eng/run-showcase.sh animation";
