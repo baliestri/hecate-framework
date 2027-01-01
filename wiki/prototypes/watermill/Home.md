@@ -18,6 +18,7 @@ screen. The [HD-2D showcase](../hd2d/Home.md) is the other side of this, a place
 | `--sunlight`       | Strength of the sun                                                              |
 | `--ambient`        | Strength of the light of the sky                                                 |
 | `--air`            | Density of the air, which shows the rays                                         |
+| `--beam`           | Density of the air in front of the door, at its center                           |
 | `--focus R,S`      | Meters that are sharp to each side of the focus, and how fast the blur grows     |
 | `--focus-offset`   | Meters from the target to the focus, away from the camera                        |
 | `--bloom T,S`      | Where the glow starts, and its strength                                          |
@@ -49,6 +50,10 @@ Most of the picture is in the shade, and the sun reaches a few places. `Canopy` 
 rays of the sun, and leaves holes in them over what matters: who is on the path, the front of the mill, and the wheel.
 The shadow map does the rest, because the [light in the air](../../Graphics.md#light-in-the-air) reads it too, and the
 rays come from the same holes.
+
+The air of the whole scene is thin, so that what is in the shade stays dark. A [patch of
+air](../../Graphics.md#air-in-some-places) in front of the door, which is five times denser at its center, shows the beam
+there. `--beam 0 --air 0.004` is the same picture with one density for everything.
 
 The leaves [only cast shadows](../../Graphics.md#shadows-of-what-is-not-drawn), so they can be between the camera and the
 mill. They stay in the same place for every shot, over the tallest tree, and the light does not move with the camera.

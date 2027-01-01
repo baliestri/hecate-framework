@@ -26,6 +26,7 @@ public sealed class LayoutTests {
     Assert.Equal(192, Unsafe.SizeOf<PostUniforms>());
     Assert.Equal(80, Unsafe.SizeOf<AirUniforms>());
     Assert.Equal(352, Unsafe.SizeOf<AirLightUniforms>());
+    Assert.Equal(16 + RenderFrame.MAXIMUM_AIR_PATCHES * 48, Unsafe.SizeOf<AirPatchUniforms>());
   }
 
   [Fact]

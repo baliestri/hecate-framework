@@ -46,7 +46,7 @@ public sealed unsafe partial class SceneRenderer {
 
     DrawSolidDepth(command, camera.ViewProjection, used.Solid, frame);
 
-    if (frame.Air.IsEnabled) { FillAir(command, frame, area, shadow); }
+    if (frame.HasAir) { FillAir(command, frame, area, shadow); }
 
     DrawScene(command, frame, camera, lighting, used);
     var scene = _targets.Resolved;
@@ -111,7 +111,14 @@ public sealed unsafe partial class SceneRenderer {
   private void FillAir(SDL_GPUCommandBuffer* command, RenderFrame frame, in SceneArea area, in ShadowArea shadow) {
     var grid = AirGrid.Create(frame.View, frame.Projection);
     var uniforms = AirLightUniforms.Create(frame, area, grid, shadow, _lights.Grid);
-    _air.Fill(command, _pipelines!.AirGrid, uniforms, _shadow, _shadowSampler, _lights);
+    var hasPatches = frame.HasAirPatches;
+    if (hasPatches) {
+      var patches = AirPatchUniforms.Create(frame);
+      SDL3.SDL_PushGPUComputeUniformData(command, 1, (nint)(&patches), (uint)sizeof(AirPatchUniforms));
+    }
+
+    _air.Fill(command, hasPatches ? _pipelines!.PatchedAirGrid : _pipelines!.AirGrid, uniforms, _shadow, _shadowSampler,
+      _lights);
     SDL3.SDL_PushGPUFragmentUniformData(command, 1, (nint)(&uniforms.Place), (uint)sizeof(AirUniforms));
   }
 
@@ -128,7 +135,7 @@ public sealed unsafe partial class SceneRenderer {
     var background = frame.Fog.CoverBackground(_background, frame.Projection);
     var hasBlur = frame.DepthOfField.IsEnabled;
     var blur = frame.DepthOfField.GetBlur(Fog.GetFarthestDepth(frame.Projection));
-    var pipelines = _pipelines!.GetScene(hasBlur, frame.Air.IsEnabled);
+    var pipelines = _pipelines!.GetScene(hasBlur, frame.HasAir);
     var colors = stackalloc SDL_GPUColorTargetInfo[2];
     colors[0] = new SDL_GPUColorTargetInfo {
       texture = _targets.Color, resolve_texture = _targets.Resolved,
@@ -152,7 +159,7 @@ public sealed unsafe partial class SceneRenderer {
     try {
       BindPipeline(pass, pipelines.Opaque);
       BindLighting(pass, occlusion);
-      if (frame.Air.IsEnabled) { BindAir(pass); }
+      if (frame.HasAir) { BindAir(pass); }
 
       foreach (var range in _instances.List.Opaque)
         if (_meshes[range.Mesh].Surface.Image is null) { DrawInstances(pass, range); }
@@ -161,7 +168,7 @@ public sealed unsafe partial class SceneRenderer {
       DrawTextured(command, pass, pipelines.TexturedOpaque, pipelines.ImageSlot, _instances.List.Opaque, false,
         ref isBound);
       DrawSolidCards(pass, pipelines);
-      if (frame.Air.IsEnabled) { DrawBackground(pass, pipelines); }
+      if (frame.HasAir) { DrawBackground(pass, pipelines); }
 
       DrawLiquids(command, pass, frame, camera.ViewProjection, used.Solid);
       if (!hasLayer) { DrawTransparent(command, pass, pipelines, occlusion, frame.Fog.IsEnabled); }
@@ -192,7 +199,7 @@ public sealed unsafe partial class SceneRenderer {
     var pass = BeginPass(command, colors, &depth, 2);
     try {
       BindLighting(pass, occlusion);
-      if (frame.Air.IsEnabled) { BindAir(pass); }
+      if (frame.HasAir) { BindAir(pass); }
 
       DrawTransparent(command, pass, pipelines, occlusion, frame.Fog.IsEnabled);
     }

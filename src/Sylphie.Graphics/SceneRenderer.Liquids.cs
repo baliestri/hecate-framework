@@ -12,7 +12,7 @@ public sealed unsafe partial class SceneRenderer {
   ///   also takes longer. The result goes to textures that every frame clears.
   /// </summary>
   private void PrepareLiquids(RenderFrame frame) {
-    var (hasBlur, hasAir) = (frame.DepthOfField.IsEnabled, frame.Air.IsEnabled);
+    var (hasBlur, hasAir) = (frame.DepthOfField.IsEnabled, frame.HasAir);
     var pipelines = _pipelines!.GetLiquids(hasBlur, hasAir);
     if (pipelines.WereUsed) { return; }
 
@@ -83,7 +83,7 @@ public sealed unsafe partial class SceneRenderer {
     in Matrix4x4 viewProjection, bool isApart) {
     if (_liquids.List.Count == 0) { return; }
 
-    var pipelines = _pipelines!.GetLiquids(frame.DepthOfField.IsEnabled, frame.Air.IsEnabled);
+    var pipelines = _pipelines!.GetLiquids(frame.DepthOfField.IsEnabled, frame.HasAir);
     if (_liquids.List.CanOverlap) {
       BindPipeline(pass, pipelines.Depth);
       for (var index = 0; index < frame.Liquids.Length; index++) DrawLiquid(pass, frame, index);

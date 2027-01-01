@@ -63,7 +63,9 @@ internal sealed unsafe class GpuPipelines : IDisposable {
       _focusedScene = new ScenePipelines(this, true, false);
       _airScene = new ScenePipelines(this, false, true);
       _airFocusedScene = new ScenePipelines(this, true, true);
-      AirGrid = ShaderLoader.LoadCompute(device, Path.Combine(directory, "AirGrid.comp.dxil"), "CSMain\0"u8, 1, 2);
+      AirGrid = ShaderLoader.LoadCompute(device, Path.Combine(directory, "AirGrid.comp.dxil"), "CSMain\0"u8, 1, 2, 1);
+      PatchedAirGrid = ShaderLoader.LoadCompute(device, Path.Combine(directory, "PatchedAirGrid.comp.dxil"),
+        "CSMain\0"u8, 1, 2, 2);
       ThinShadow = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinShadow.frag", "PSThinShadow\0"u8,
         GeometryKind.Depth);
       ThinOcclusion = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinOcclusion.frag", "PSThinOcclusion\0"u8,
@@ -108,6 +110,9 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   /// <summary>Finds the light of the air.</summary>
   internal SDL_GPUComputePipeline* AirGrid { get; private set; }
+
+  /// <summary>Same as <see cref="AirGrid" />, with the patches of air.</summary>
+  internal SDL_GPUComputePipeline* PatchedAirGrid { get; private set; }
 
   /// <summary>Same as <see cref="Depth" />, leaving out a part of the texels of the shadow map.</summary>
   internal SDL_GPUGraphicsPipeline* ThinShadow { get; private set; }
@@ -194,7 +199,9 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     _image?.Dispose();
     if (AirGrid is not null) { SDL3.SDL_ReleaseGPUComputePipeline(_device.Handle, AirGrid); }
 
-    AirGrid = null;
+    if (PatchedAirGrid is not null) { SDL3.SDL_ReleaseGPUComputePipeline(_device.Handle, PatchedAirGrid); }
+
+    AirGrid = PatchedAirGrid = null;
     ReleaseMasks();
     Release(Occlusion);
     Release(OcclusionBlur);

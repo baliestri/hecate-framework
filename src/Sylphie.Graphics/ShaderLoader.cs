@@ -30,14 +30,14 @@ internal static unsafe class ShaderLoader {
   ///   <paramref name="entrypoint" /> must end with a zero byte.
   /// </summary>
   internal static SDL_GPUComputePipeline* LoadCompute(GpuDevice device, string path, ReadOnlySpan<byte> entrypoint,
-    uint samplers, uint buffers) {
+    uint samplers, uint buffers, uint uniforms) {
     var code = Read(path);
     fixed (byte* bytes = code)
     fixed (byte* entry = entrypoint) {
       var info = new SDL_GPUComputePipelineCreateInfo {
         code = bytes, code_size = (nuint)code.Length, entrypoint = entry,
         format = SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_DXIL, num_samplers = samplers,
-        num_readonly_storage_buffers = buffers, num_readwrite_storage_textures = 1, num_uniform_buffers = 1,
+        num_readonly_storage_buffers = buffers, num_readwrite_storage_textures = 1, num_uniform_buffers = uniforms,
         threadcount_x = 8, threadcount_y = 8, threadcount_z = 1
       };
       var pipeline = SDL3.SDL_CreateGPUComputePipeline(device.Handle, &info);

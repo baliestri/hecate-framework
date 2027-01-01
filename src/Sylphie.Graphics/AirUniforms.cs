@@ -24,7 +24,7 @@ internal struct AirUniforms {
   /// <summary>Gives the meters from the camera to a point of the world, by a product with it.</summary>
   internal Vector4 Plane;
 
-  /// <summary>Top and bottom of the air.</summary>
+  /// <summary>Top and bottom of all the air, with the patches.</summary>
   internal Vector4 Layer;
 
   internal static AirUniforms Create(RenderFrame frame, in SceneArea area, in AirGrid grid, in AirRays rays) {
@@ -38,7 +38,19 @@ internal struct AirUniforms {
         frame.Projection.M43 / frame.Projection.M33),
       Slope = new Vector4(rays.Step.Y, rays.StepAcross.Y, rays.StepUp.Y, Fog.GetFarthestDepth(frame.Projection)),
       Plane = new Vector4(-frame.View.M13, -frame.View.M23, -frame.View.M33, -frame.View.M43),
-      Layer = new Vector4(frame.Air.Top, frame.Air.Bottom, 0, 0)
+      Layer = FindLayer(frame)
     };
+  }
+
+  private static Vector4 FindLayer(RenderFrame frame) {
+    var air = frame.Air;
+    var (top, bottom) = air.IsEnabled ? (air.Top, air.Bottom) : (float.NegativeInfinity, float.PositiveInfinity);
+    foreach (ref readonly var patch in frame.AirPatches)
+      if (patch.IsEnabled) {
+        top = MathF.Max(top, patch.Position.Y + patch.Radius.Y);
+        bottom = MathF.Min(bottom, patch.Position.Y - patch.Radius.Y);
+      }
+
+    return new Vector4(top, bottom, 0, 0);
   }
 }

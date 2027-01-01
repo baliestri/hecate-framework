@@ -53,7 +53,10 @@ internal sealed record Options {
 
   public float SunStrength { get; private init; } = 4.6f;
   public float Ambient { get; private init; } = 0.065f;
-  public float Air { get; private init; } = 0.004f;
+  public float Air { get; private init; } = 0.002f;
+
+  /// <summary>Density of the air in front of the door, which shows the beam there, at its center.</summary>
+  public float Beam { get; private init; } = 0.01f;
 
   /// <summary>Meters that are sharp to each side of the focus, and how much the blur grows after them.</summary>
   public Vector2 Focus { get; private init; } = new(5, 0.16f);
@@ -108,6 +111,7 @@ internal sealed record Options {
       "--sunlight" => this with { SunStrength = ReadNumber(name, value) },
       "--ambient" => this with { Ambient = ReadNumber(name, value) },
       "--air" => this with { Air = ReadNumber(name, value) },
+      "--beam" => this with { Beam = ReadNumber(name, value) },
       "--focus" => this with { Focus = ReadPair(name, value) },
       "--focus-offset" => this with { FocusOffset = ReadNumber(name, value) },
       "--bloom" => this with { Bloom = ReadPair(name, value) },
@@ -195,7 +199,13 @@ internal sealed record Options {
     var distance = camera.Distance;
     frame.AmbientOcclusion = Has("occlusion") ? new AmbientOcclusion(0.7f, 1.4f) : AmbientOcclusion.Disabled;
     frame.Bloom = Has("bloom") ? new Bloom(Bloom.X, Bloom.Y) : Sylphie.Graphics.Bloom.Disabled;
-    frame.Air = Has("air") ? new Air(new Vector3(1, 0.93f, 0.75f), Air, -1, 11) : Sylphie.Graphics.Air.Disabled;
+    var dust = new Vector3(1, 0.93f, 0.75f);
+    frame.Air = Has("air") ? new Air(dust, Air, -1, 11) : Sylphie.Graphics.Air.Disabled;
+    if (Has("air")) {
+      // From the steps of the door to who is on the path, and inside of the heights of the other air.
+      frame.AddAirPatch(new AirPatch(new Vector3(-3.5f, 3.5f, -0.5f), new Vector3(7, 4.5f, 4.5f), dust, Beam));
+    }
+
     frame.Fog = Has("fog") ? new Fog(new Vector3(0.012f, 0.016f, 0.014f), 0.03f, distance + 8) : Fog.Disabled;
     frame.DepthOfField =
       Has("focus") ? new DepthOfField(distance + FocusOffset, Focus.X, Focus.Y) : DepthOfField.Disabled;
