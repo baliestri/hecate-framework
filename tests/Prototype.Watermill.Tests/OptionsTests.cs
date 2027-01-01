@@ -17,7 +17,7 @@ public sealed class OptionsTests {
     Assert.Equal(float.DegreesToRadians(22), camera.FieldOfView);
     // A closer farthest plane than the one of the camera gives the shadows more detail.
     Assert.Equal(new ClipPlanes(camera.Distance * 0.2f, camera.Distance + 48), camera.Planes);
-    Assert.Equal((0.065f, 0.004f, 4.6f), (options.Ambient, options.Air, options.SunStrength));
+    Assert.Equal((0.065f, 0.002f, 0.01f, 4.6f), (options.Ambient, options.Air, options.Beam, options.SunStrength));
     Assert.Equal(6, options.Effects.Count);
   }
 
@@ -45,6 +45,29 @@ public sealed class OptionsTests {
     Assert.Equal(Bloom.Disabled, frame.Bloom);
     Assert.Equal(AmbientOcclusion.Disabled, frame.AmbientOcclusion);
     Assert.Empty(Options.Parse(["--effects", "none"]).Effects);
+  }
+
+  /// <summary>The air is in front of the door, and the bridge keeps its dark side.</summary>
+  [Fact]
+  public void TheBeamIsInFrontOfTheDoorAndNotOverTheBridge() {
+    var frame = new RenderFrame();
+    Options.Parse([]).Apply(frame, new PerspectiveCamera(), 16 / 9f);
+    var beam = Assert.Single(frame.AirPatches.ToArray());
+    // There, the density is at least a quarter of the one of the center.
+    Assert.True(GetDistance(new Vector3(-3.9f, 1.4f, -2)) < 0.7f);
+    Assert.True(GetDistance(new Vector3(7.5f, 1, 2)) > 1);
+    // Beyond the heights of the other air, it would change the light of the whole scene.
+    Assert.InRange(beam.Position.Y - beam.Radius.Y, frame.Air.Bottom, frame.Air.Top);
+    Assert.InRange(beam.Position.Y + beam.Radius.Y, frame.Air.Bottom, frame.Air.Top);
+
+    frame.Clear();
+    Options.Parse(["--effects", "bloom"]).Apply(frame, new PerspectiveCamera(), 16 / 9f);
+    Assert.Empty(frame.AirPatches.ToArray());
+
+    // The edge is at 1.
+    float GetDistance(Vector3 place) {
+      return ((place - beam.Position) / beam.Radius).Length();
+    }
   }
 
   /// <summary>The ends of the limits are the ones of the cameras, in degrees.</summary>

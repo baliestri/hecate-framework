@@ -112,6 +112,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Ambient occlusion and bloom](../Graphics.md#effects-of-the-image), with other values and turned off        | [Effects](effects/Home.md)     |
 | [Fog](../Graphics.md#fog) on what is opaque, transparent, and added                                         | [Effects](effects/Home.md)     |
 | [Light in the air](../Graphics.md#light-in-the-air), with the sun, lamps, and what is transparent           | [Effects](effects/Home.md)     |
+| [Air in some places](../Graphics.md#air-in-some-places), for a beam in front of a door                      | [Watermill](watermill/Home.md) |
 | [Depth of field](../Graphics.md#depth-of-field) on what is opaque, transparent, and added                   | [Effects](effects/Home.md)     |
 | [Shape of the blur](../Graphics.md#shape-of-the-blur) on lights that are opaque and added                   | [Effects](effects/Home.md)     |
 | [Color grading](../Graphics.md#color-grading), little by little and turned off                              | [Effects](effects/Home.md)     |
