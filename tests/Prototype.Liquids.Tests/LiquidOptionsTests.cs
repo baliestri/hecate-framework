@@ -13,6 +13,7 @@ public sealed class LiquidOptionsTests {
     Assert.Equal(WaterMix.Create(LiquidLook.Windy), options.CreateWater());
     Assert.Equal((0, 2, 0), (options.Turns, options.Zoom, options.CaptureMilliseconds));
     Assert.Equal((null, null), (options.Capture, options.BenchmarkSeconds));
+    Assert.Equal((1, 0), (options.Speed, options.Shift));
     Assert.True(options.HasLiquids);
     Assert.True(options.HasOcclusion);
   }
@@ -22,8 +23,10 @@ public sealed class LiquidOptionsTests {
     var options = LiquidOptions.Parse([
       "--size", "1920x1080", "--preset", "overlap", "--effects", "all", "--liquids", "off", "--occlusion", "off",
       "--opacity", "0.25", "--resolution", "0.5", "--camera", "low", "--light", "night", "--turns", "3",
-      "--zoom", "-2.5", "--capture", "pond.png", "--time", "700", "--benchmark", "15"
+      "--zoom", "-2.5", "--capture", "pond.png", "--time", "700", "--benchmark", "15",
+      "--speed", "2.5", "--shift", "3840003.0078125"
     ]);
+    Assert.Equal((2.5f, 3840003.0078125), (options.Speed, options.Shift));
     Assert.Equal((1920, 1080, LiquidPreset.Overlap), (options.Width, options.Height, options.Preset));
     Assert.Equal((LiquidEffects.All, 0.25f, 0.5f), (options.Effects, options.Opacity, options.Resolution));
     Assert.Equal((LiquidView.Low, LiquidLight.Night), (options.View, options.Light));
@@ -86,6 +89,8 @@ public sealed class LiquidOptionsTests {
   [InlineData("--ripples", "NaN")]
   [InlineData("--shine", "-1")]
   [InlineData("--pixels", "many")]
+  [InlineData("--speed", "-1")]
+  [InlineData("--shift", "Infinity")]
   [InlineData("--turns", "-1")]
   [InlineData("--zoom", "far")]
   [InlineData("--time", "-1")]

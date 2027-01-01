@@ -76,15 +76,15 @@ public sealed unsafe partial class SceneRenderer {
   }
 
   /// <summary>
-  ///   Draws the liquids over what is solid. With more than one, the depth of all of them comes first, so that each pixel
-  ///   only has the color of the closest one.
+  ///   Draws the liquids over what is solid. When something of them can be in front of the rest, the depth of all comes
+  ///   first, so that each pixel only has the color of the closest one.
   /// </summary>
   private void DrawLiquids(SDL_GPUCommandBuffer* command, SDL_GPURenderPass* pass, RenderFrame frame,
     in Matrix4x4 viewProjection, bool isApart) {
     if (_liquids.List.Count == 0) { return; }
 
     var pipelines = _pipelines!.GetLiquids(frame.DepthOfField.IsEnabled, frame.Air.IsEnabled);
-    if (_liquids.List.Count > 1) {
+    if (_liquids.List.CanOverlap) {
       BindPipeline(pass, pipelines.Depth);
       for (var index = 0; index < frame.Liquids.Length; index++) DrawLiquid(pass, frame, index);
     }

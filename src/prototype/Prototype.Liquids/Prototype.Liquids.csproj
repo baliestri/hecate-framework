@@ -13,6 +13,7 @@
     <ProjectReference Include="../../Sylphie.Engine/Sylphie.Engine.csproj" />
     <ProjectReference Include="../../Sylphie.Graphics/Sylphie.Graphics.csproj" />
     <ProjectReference Include="../../Sylphie.Input/Sylphie.Input.csproj" />
+    <ProjectReference Include="../../Sylphie.Particles/Sylphie.Particles.csproj" />
     <ProjectReference Include="../../Sylphie.Platform/Sylphie.Platform.csproj" />
     <ProjectReference Include="../../Sylphie.UI/Sylphie.UI.csproj" />
   </ItemGroup>

@@ -9,8 +9,12 @@ namespace Prototype.Liquids.Tests;
 public sealed class ShapesTests {
   /// <summary>A liquid is only seen from its front, and so is everything under it.</summary>
   [Fact]
-  public void EveryFaceLooksAwayFromTheShape()
-    => Assert.All([Shapes.CreateGround(), Shapes.CreateSurface(3), Shapes.CreateBox()], mesh =>
+  public void EveryFaceLooksAwayFromTheShape() {
+    var water = RiverShapes.CreateWater();
+    Assert.All([
+      Shapes.CreateGround(), Shapes.CreateSurface(3), Shapes.CreateBox(), RiverShapes.CreateGround(), water.Slope,
+      water.Fall, water.Pool
+    ], mesh =>
     {
       for (var index = 0; index < mesh.Indices.Length; index += 3) {
         var (first, second, third) = (mesh.Vertices[mesh.Indices[index]], mesh.Vertices[mesh.Indices[index + 1]],
@@ -19,6 +23,7 @@ public sealed class ShapesTests {
         Assert.True(Vector3.Dot(front, first.Normal) > 0);
       }
     });
+  }
 
   /// <summary>Otherwise the border of the surface of the pond would be seen.</summary>
   [Fact]

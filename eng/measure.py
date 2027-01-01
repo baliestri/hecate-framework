@@ -104,6 +104,12 @@ TABLES = {
         {"Without the water": "--liquids off", "With it": "--liquids on"},
         SIZES,
     ),
+    "river": Table(
+        "Liquids",
+        "--preset river --zoom 6",  # The water covers a third of the screen, with three meshes.
+        {"Without the water": "--liquids off", "With it": "--liquids on"},
+        SIZES,
+    ),
     "particles": Table(
         "Particles",
         "",

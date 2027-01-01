@@ -20,7 +20,7 @@ using var window = new SdlWindow(640, 360, "Capture");
 using var device = new GpuDevice(window);
 using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
 
-var white = new Vector4(1, 1, 1, 0); // W of a vertex is emission.
+var white = new Vector4(1, 1, 1, 0); // W of a vertex is emission, or the foam of a liquid.
 var triangle = renderer.AddMesh(new MeshData("Triangle", [
   new MeshVertex(new Vector3(-1, -1, 0), Vector3.UnitZ, white),
   new MeshVertex(new Vector3(1, -1, 0), Vector3.UnitZ, white),
@@ -211,21 +211,24 @@ frame.AddLiquid(surface, Matrix4x4.CreateTranslation(0, -0.12f, 0), water);
 
 Only the color is required. With nothing else, the liquid is flat, still, and hides what is under it:
 
-| Value            | Meaning                                                                                       | Default |
-| ---------------- | --------------------------------------------------------------------------------------------- | ------- |
-| `Color`          | Linear color, which multiplies the ones of the mesh. Its W is 1, and anything else is refused |         |
-| `Clarity`        | Meters of liquid after which 37% of what is behind is still seen. With 0, it hides it all     | 0       |
-| `Foam`           | Meters of depth that have foam where something touches the liquid. It needs a `Clarity`       | 0       |
-| `FoamRoughness`  | How irregular that foam is, from 0 to 1                                                       | 0       |
-| `Crests`         | Foam in lines away from what touches the liquid, from 0 to 1, where it covers most of it      | 0       |
-| `Ripples`        | How much the surface moves the light, from 0 to 1                                             | 0       |
-| `Shine`          | How much of the sun and of the lamps is seen on the surface. With 1, it is that of water      | 0       |
-| `Emission`       | Light of its own, which multiplies the color, as the alpha of a vertex does                   | 0       |
-| `ImageSize`      | Meters that the [image of the mesh](#textures) covers before it repeats                       | 1       |
-| `PixelsPerMeter` | Squares of each meter, so that the foam and the ripples look like pixel art. With 0, smooth   | 0       |
+| Value            | Meaning                                                                                                                                             | Default |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `Color`          | Linear color, which multiplies the ones of the mesh. Its W is 1, and anything else is refused                                                       |         |
+| `Clarity`        | Meters of liquid after which 37% of what is behind is still seen. With 0, it hides it all                                                           | 0       |
+| `Foam`           | Meters of depth that have foam where something touches the liquid. It needs a `Clarity`                                                             | 0       |
+| `FoamRoughness`  | How irregular that foam is, from 0 to 1                                                                                                             | 0       |
+| `Crests`         | Foam in lines away from what touches the liquid, from 0 to 1, where it covers most of it. The [alpha of a vertex](#the-mesh-of-a-liquid) adds to it | 0       |
+| `Ripples`        | How much the surface moves the light, from 0 to 1                                                                                                   | 0       |
+| `Shine`          | How much of the sun and of the lamps is seen on the surface. With 1, it is that of water                                                            | 0       |
+| `Emission`       | Light of its own, which multiplies the color                                                                                                        | 0       |
+| `ImageSize`      | Meters that the [image of the mesh](#textures) covers before it repeats                                                                             | 1       |
+| `PixelsPerMeter` | Squares of each meter, so that the foam and the ripples look like pixel art. With 0, smooth                                                         | 0       |
+| `Shift`          | Meters that the liquid [went](#rivers-and-waterfalls) along its mesh                                                                                | 0       |
+| `Thickness`      | Most meters that count for how much it hides, as in a [waterfall](#rivers-and-waterfalls). With 0, no limit                                         | 0       |
 
-- **How deep:** the meters go straight down, from the surface to what the pixel shows behind it. They do not change when
-  the camera turns. The mesh can be larger than the place that has the liquid, and the ground hides what is left.
+- **How deep:** the meters go from the surface to what the pixel shows behind it, along the normal of the mesh, which is
+  straight down on a level one. They do not change when the camera turns. The mesh can be larger than the place that has
+  the liquid, and the ground hides what is left.
 - **Only the front:** a surface is not seen from below. A camera inside of the liquid shows nothing of it.
 - **Order:** it is drawn after everything solid and before what is transparent. Smoke, glass, and particles over the
   liquid are seen as usual.
@@ -241,8 +244,8 @@ It has limits:
 - **At the edge of something in front**, a pixel has both the edge and the liquid, and only one depth. The liquid takes the
   one of a pixel next to it. Where every neighbor also shows what is in front, as between thin leaves, it takes the
   color of deep water.
-- **The surface stays flat and in its place.** Ripples only change the light. There are no waves, currents, or refraction,
-  and `Shine` only reflects the sun and the lamps, not what is around the liquid.
+- **The surface stays where the mesh is.** Ripples only change the light. There are no waves and no refraction, and
+  nothing that floats is carried by a river. `Shine` only reflects the sun and the lamps, not what is around the liquid.
 
 ### The mesh of a liquid
 
@@ -256,6 +259,9 @@ new MeshVertex(new Vector3(x, 0, z), Vector3.UnitY, new Vector4(1, 1, 1, 0)) { T
 - **Meshes side by side** continue the pattern when their coordinates do. It repeats every 64 meters.
 - **A mesh that the matrix makes larger** also has a larger pattern. Create it with its own size instead.
 - **Without coordinates**, there are no ripples and no crests, and the foam is regular. The rest is the same.
+- **The alpha of a vertex** is foam, and not emission as in the other meshes. It takes the `Crests` of that place from
+  the ones of the liquid, with 0, to 1. A mesh that has it where the liquid falls needs no other liquid for that. A
+  model with emission, drawn as a liquid, has foam there instead.
 - **An image** multiplies the color and the emission, so its bright parts glow and its dark ones do not. With
   `Emission = 1.1f`, dark plates with bright cracks between them are lava. A mask of the mesh is ignored.
 
@@ -264,6 +270,56 @@ new MeshVertex(new Vector3(x, 0, z), Vector3.UnitY, new Vector4(1, 1, 1, 0)) { T
 `RenderFrame.Time` moves the pattern, in seconds. It is a `double`, and can be the time since the game started, however
 long: the pattern starts again every 64 seconds, with no jump. A game that is paused gives the same time again. `Clear`
 keeps it, as it does with the camera.
+
+### Rivers and waterfalls
+
+![A river with a curve, which falls from a rock into a pool](prototypes/liquids/river.png)
+
+A river is a liquid on another mesh, whose coordinates follow it: U is the meters across, from its middle, and V the
+meters along, growing to where the water goes. `Shift` is how many meters it went. The game adds to it in each frame:
+
+```csharp
+shift += speed * seconds;
+var river = water with { Shift = shift };
+frame.AddLiquid(slope, world, river with { Thickness = 0.4f });
+frame.AddLiquid(fall, world, river with { Thickness = 0.4f, Foam = 0 });
+frame.AddLiquid(pool, world, river);
+```
+
+- **The speed can change at any time**, and the water only goes on from where it is. With 0, it stops, but the foam
+  still changes with the [time](#time). Do not multiply the speed by the time, or a change of the speed would make it
+  jump.
+- **It is a `double`**, and can have the meters since the game started: what moves only needs the part since the pattern
+  and the image last repeated, so the movement is as smooth after days as in the first second.
+- **With `PixelsPerMeter`**, it goes in whole squares.
+- **The foam where something touches the liquid stays there**, as around a rock. Only its border moves.
+
+**The parts of a river** are one mesh or many. Where two of them meet, give both the same vertices, with the same
+coordinates, normals, and alpha, and the same `Shift`, and nothing shows where one ends.
+
+**Where the water is faster**, as in a fall or a narrow place, make V grow less than the meters. With 0.3 in each meter,
+the water is about three times as fast, and the foam gets as much longer, as falling water does. All the river still has
+one `Shift`. Change it little by little from one row of vertices to the next.
+
+**A waterfall** is a surface that is almost vertical:
+
+- `Thickness` is how much water there is, or all of the way to the rock would count, and the whole sky where there is no
+  rock. It only limits what is hidden: `Foam` still sees where the rock is. Give it to what runs to the edge too, which
+  from behind is seen over what is far below.
+- The alpha of the vertices starts a little before the edge, is 1 at the foot, and vanishes in the pool.
+- The drops at the foot are [particles](Particles.md) of the game. Give birth to them in front of the surface, because
+  what is transparent is not seen behind a liquid.
+
+`CreateWater` in `RiverShapes.cs`, of the [showcase](prototypes/liquids/Home.md), makes a whole river from rows of
+vertices.
+
+It has limits:
+
+- **The surface is only seen from its front.** From behind a waterfall, there is none, unless the mesh also has faces to
+  that side.
+- **Another liquid is not seen through it**, such as the pool behind the fall.
+- **The water does not end.** A river that stops still has all of its water, and the sheet of the fall stays there.
+- **A curve that is tighter than the half of the width** of the river folds the mesh on its inner side.
 
 ### Calm, windy, and turbulent water
 
@@ -291,6 +347,7 @@ that is solid, so mud under water is not seen.
 
 - **In the same plane**, the one that was added first is seen. The renderer moves the others away from the camera, by less
   than a millimeter for most of them, and only the ones whose boxes touch. One that is alone stays exactly where it is.
+- **A mesh in front of itself**, such as a fall over its own pool, also shows only its closest part.
 - **Almost in the same plane**, up to 1 millimeter with `OrbitCamera`, the one that was added first can be seen even if
   the other is closer. Keep them farther apart, or in the same plane.
 - **Many of them in the same place** move a little more, and after 64 they are no longer apart. This does not depend on
@@ -319,6 +376,10 @@ What the water has changes little. This is the time of the GPU in the pass that 
 | Windy                                           | 0.82 ms |
 | Turbulent                                       | 0.86 ms |
 | Windy, at night, with 4 lights                  | 0.95 ms |
+
+A river costs as the same pixels of a pond do, and one more pass over them with only the depth, which any frame with two
+liquids, or with one that is not flat, also has. In the showcase, its three meshes cover a third of the screen and take
+0.68 ms of the GPU at 3840 × 2160, and 0.92 ms at night.
 
 A liquid with a clarity reads the depth of what is solid:
 

@@ -285,7 +285,8 @@ public sealed class RenderFrame {
           Foam: >= 0 and < float.PositiveInfinity,
           Shine: >= 0 and < float.PositiveInfinity,
           Emission: >= 0 and < float.PositiveInfinity,
-          PixelsPerMeter: >= 0 and < float.PositiveInfinity
+          PixelsPerMeter: >= 0 and < float.PositiveInfinity,
+          Thickness: >= 0 and < float.PositiveInfinity
         }) {
       throw new ArgumentException("The values of a liquid are finite and not negative.", nameof(liquid));
     }
@@ -293,6 +294,10 @@ public sealed class RenderFrame {
     if (liquid is not { FoamRoughness: >= 0 and <= 1, Crests: >= 0 and <= 1, Ripples: >= 0 and <= 1 }) {
       throw new ArgumentException("The roughness, the crests, and the ripples of a liquid are from 0 to 1.",
         nameof(liquid));
+    }
+
+    if (!double.IsFinite(liquid.Shift)) {
+      throw new ArgumentException("The shift of a liquid is finite.", nameof(liquid));
     }
 
     if (liquid.ImageSize is not (> 0 and < float.PositiveInfinity)) {

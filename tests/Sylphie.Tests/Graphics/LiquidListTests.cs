@@ -81,6 +81,33 @@ public sealed class LiquidListTests {
     Assert.Equal([0, 1, 2], FindRanks());
   }
 
+  /// <summary>As a pond, whose depth would only cost time.</summary>
+  [Fact]
+  public void OneThatIsFlatCannotOverlap() {
+    Assert.False(CanOverlap());
+    _frame.AddLiquid(new MeshId(0), Matrix4x4.CreateRotationZ(0.5f), new Liquid(Vector4.One));
+    Assert.False(CanOverlap());
+  }
+
+  [Fact]
+  public void MoreThanOneCanOverlap() {
+    Add(0, 0, 0);
+    Add(9, 0, 0);
+    Assert.True(CanOverlap());
+  }
+
+  /// <summary>The fall of a river is in front of the rest of it, which is the same mesh.</summary>
+  [Fact]
+  public void OneThatIsNotFlatCanOverlapItself() {
+    var list = new LiquidList(_ => new Bounds(Vector3.Zero, new Vector3(2, 0.5f, 8)));
+    Add(0, 0, 0);
+    list.Build(_frame);
+    Assert.True(list.CanOverlap);
+    _frame.Clear();
+    list.Build(_frame);
+    Assert.False(list.CanOverlap);
+  }
+
   /// <summary>The number of one that ended is free again.</summary>
   [Fact]
   public void EachOneTakesTheLeastThatIsFree() {
@@ -172,6 +199,11 @@ public sealed class LiquidListTests {
   private int[] FindRanks() {
     _list.Build(_frame);
     return _list.Ranks.ToArray();
+  }
+
+  private bool CanOverlap() {
+    _list.Build(_frame);
+    return _list.CanOverlap;
   }
 
   private MeshInstance[] Copy() {

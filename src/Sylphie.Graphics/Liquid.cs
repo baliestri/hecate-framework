@@ -28,7 +28,10 @@ public readonly record struct Liquid(Vector4 Color) {
   /// <summary>How irregular the foam of <see cref="Foam" /> is, from 0 to 1.</summary>
   public float FoamRoughness { get; init; }
 
-  /// <summary>Foam away from what touches the liquid, from 0, for a calm one, to 1, for a turbulent one.</summary>
+  /// <summary>
+  ///   Foam away from what touches the liquid, from 0, for a calm one, to 1, for a turbulent one. The alpha of a vertex
+  ///   takes it from this value, with 0, to 1.
+  /// </summary>
   public float Crests { get; init; }
 
   /// <summary>How much the surface moves the light, from 0, for a flat one, to 1.</summary>
@@ -37,7 +40,7 @@ public readonly record struct Liquid(Vector4 Color) {
   /// <summary>How much of the sun and of the lights is seen on the surface. With 1, it is that of water.</summary>
   public float Shine { get; init; }
 
-  /// <summary>Light of its own, which multiplies its color, as the alpha of a vertex does.</summary>
+  /// <summary>Light of its own, which multiplies its color.</summary>
   public float Emission { get; init; }
 
   /// <summary>Meters that the image of the mesh covers before it repeats.</summary>
@@ -48,4 +51,16 @@ public readonly record struct Liquid(Vector4 Color) {
   ///   the default, for smooth ones.
   /// </summary>
   public float PixelsPerMeter { get; init; }
+
+  /// <summary>
+  ///   Meters that the pattern and the image have gone to where V grows in the mesh, such as down a river. A game adds to
+  ///   it how far the liquid went in each frame, so the speed can change, or stop, without a jump.
+  /// </summary>
+  public double Shift { get; init; }
+
+  /// <summary>
+  ///   Most meters that count for how much the liquid hides, as for the thin sheet of a waterfall, or zero, which is the
+  ///   default, for no limit.
+  /// </summary>
+  public float Thickness { get; init; }
 }

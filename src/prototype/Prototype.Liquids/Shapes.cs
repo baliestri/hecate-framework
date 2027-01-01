@@ -49,8 +49,20 @@ public static class Shapes {
     return shoal * Math.Clamp(deep * 2, 0, 1) - 1.5f * deep * deep * (3 - 2 * deep);
   }
 
-  /// <summary>Creates the ground of the pond, with one color for each square.</summary>
-  public static MeshData CreateGround() {
+  /// <summary>Creates the ground of the pond.</summary>
+  public static MeshData CreateGround()
+    => CreateGround("Ground", GetHeight, (x, z) => GetHeight(x, z) switch {
+      > -0.03f => GRASS,
+      > -0.7f => SAND,
+      var _ => SILT
+    });
+
+  /// <summary>Creates a ground with one color for each square.</summary>
+  /// <param name="name">Name of the mesh.</param>
+  /// <param name="getHeight">Gives the height of a place.</param>
+  /// <param name="getColor">Gives the color of the square that has its middle in a place.</param>
+  internal static MeshData CreateGround(string name, Func<float, float, float> getHeight,
+    Func<float, float, uint> getColor) {
     const int COUNT = (int)(GROUND_SIDE / CELL);
     var vertices = new List<MeshVertex>(COUNT * COUNT * 4);
     var indices = new List<uint>(COUNT * COUNT * 6);
@@ -58,17 +70,33 @@ public static class Shapes {
     for (var row = 0; row < COUNT; row++) {
       for (var column = 0; column < COUNT; column++) {
         var (x, z) = (column * CELL - GROUND_SIDE / 2, row * CELL - GROUND_SIDE / 2);
-        var color = GetColor(GetHeight(x + CELL / 2, z + CELL / 2), random.NextSingle());
+        // With no emission.
+        var color = LinearColor.FromRgb(getColor(x + CELL / 2, z + CELL / 2));
+        color = (color * float.Lerp(0.86f, 1.1f, random.NextSingle())) with { W = 0 };
         var first = (uint)vertices.Count;
         vertices.AddRange([
-          CreatePoint(x, z, color), CreatePoint(x, z + CELL, color), CreatePoint(x + CELL, z + CELL, color),
-          CreatePoint(x + CELL, z, color)
+          CreatePoint(x, z), CreatePoint(x, z + CELL), CreatePoint(x + CELL, z + CELL), CreatePoint(x + CELL, z)
         ]);
         indices.AddRange([first, first + 1, first + 2, first, first + 2, first + 3]);
+
+        MeshVertex CreatePoint(float pointX, float pointZ) {
+          const float STEP = 0.1f;
+          var place = new Vector3(pointX, getHeight(pointX, pointZ), pointZ);
+          // A rock is flat, and what is above and below it does not look to its side.
+          const float ROCK = 1;
+          if (MathF.Abs(getHeight(x, z + CELL) - getHeight(x, z)) > ROCK) {
+            return new MeshVertex(place, Vector3.UnitZ, color);
+          }
+
+          var across = getHeight(pointX - STEP, pointZ) - getHeight(pointX + STEP, pointZ);
+          var along = getHeight(pointX, pointZ - STEP) - getHeight(pointX, pointZ + STEP);
+          var slope = new Vector3(across, 2 * STEP, MathF.Abs(along) > ROCK ? 0 : along);
+          return new MeshVertex(place, Vector3.Normalize(slope), color);
+        }
       }
     }
 
-    return new MeshData("Ground", [.. vertices], [.. indices]);
+    return new MeshData(name, [.. vertices], [.. indices]);
   }
 
   /// <summary>Creates a flat square that is seen from above, with meters as its coordinates.</summary>
@@ -181,18 +209,5 @@ public static class Shapes {
     }
 
     return new ImageData(width, height, pixels);
-  }
-
-  private static MeshVertex CreatePoint(float x, float z, Vector4 color) {
-    const float STEP = 0.1f;
-    var slope = new Vector3(GetHeight(x - STEP, z) - GetHeight(x + STEP, z), 2 * STEP,
-      GetHeight(x, z - STEP) - GetHeight(x, z + STEP));
-    return new MeshVertex(new Vector3(x, GetHeight(x, z), z), Vector3.Normalize(slope), color);
-  }
-
-  /// <summary>Returns the color of a square of the ground, with no emission.</summary>
-  private static Vector4 GetColor(float height, float noise) {
-    var color = LinearColor.FromRgb(height > -0.03f ? GRASS : height > -0.7f ? SAND : SILT);
-    return (color * float.Lerp(0.86f, 1.1f, noise)) with { W = 0 };
   }
 }

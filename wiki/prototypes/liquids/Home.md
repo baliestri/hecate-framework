@@ -1,24 +1,29 @@
 # Liquids showcase
 
-`Prototype.Liquids` shows [liquids](../../Graphics.md#liquids): a pond that can be calm or turbulent, six materials, and
-surfaces that meet in every way that they can. The ground, the shapes, and the images are made in code. Its only file is
-the font of the panel.
+`Prototype.Liquids` shows [liquids](../../Graphics.md#liquids): a pond that can be calm or turbulent, a river that falls
+from a rock, six materials, and surfaces that meet in every way that they can. The ground, the shapes, and the images
+are made in code. Its only file is the font of the panel.
 
 ![A pond with a pier, birds, and reeds, and with a wall and a crate that are transparent](pond.png)
 
-| Preset      | Shows                                                              | Look at                                                                                                |
-| ----------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `pond`      | Water over sand, with things that stand in it                      | The posts and the legs of the birds, which vanish with the depth, and the foam around them             |
-| `materials` | Clear water, water, murky water, mud, lava, and lava with an image | The same bird and the same board in each one, and the cracks, which are bright only where the image is |
-| `overlap`   | Water of two colors, and mud, in four ways to meet                 | The surfaces in the same plane, where the blue one stays over the green one from every side and zoom   |
+| Preset      | Shows                                                                        | Look at                                                                                                                     |
+| ----------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `pond`      | Water over sand, with things that stand in it                                | The posts and the legs of the birds, which vanish with the depth, and the foam around them                                  |
+| `materials` | Clear water, water, murky water, mud, lava, and lava with an image           | The same bird and the same board in each one, and the cracks, which are bright only where the image is                      |
+| `overlap`   | Water of two colors, and mud, in four ways to meet                           | The surfaces in the same plane, where the blue one stays over the green one from every side and zoom                        |
+| `river`     | Water that runs down a slope with a curve, and falls from a rock into a pool | The edge and the foot of the fall, where the foam goes from one mesh to the other, and the foam that stays around the rocks |
 
 ![Clear water, water, murky water, mud, lava, and lava with an image, at night](materials.png)
 
 ![Surfaces that cross, that are in the same plane, that share an edge, and one over the other](overlap.png)
 
+![A river with a curve, which falls from a rock into a pool](river.png)
+
 ## What to try
 
-- **`R`** makes the pond calm, windy, or turbulent.
+- **`R`** makes the pond and the river calm, windy, or turbulent.
+- **`G`** stops the river little by little, and lets it run again. `River speed`, the last value of the panel, changes
+  how fast it is. The foam and the drops never jump, and there are fewer drops when it is slow.
 - **The arrows** choose a value of the water and change it, with the panel at the bottom left. `Pixels per meter` at 20
   makes the foam look like pixel art.
 - **`N`** turns the day into night. The moon and the lamps are only seen on the water from some sides, so turn the camera
@@ -38,6 +43,10 @@ the font of the panel.
 | Describe mud, lava, and lava with an image                   | `_materials` in `LiquidStage.cs`              |
 | Give the time to the liquids                                 | `Fill` in `LiquidStage.cs`                    |
 | Put a surface over a ground                                  | `AddPond` in `LiquidStage.cs`                 |
+| Make the mesh of a river with a curve and a fall             | `CreateWater` in `RiverShapes.cs`             |
+| Change the speed of a river without a jump                   | `Update` in `RiverFlow.cs`                    |
+| Make the parts of a river the same water, with a thin fall   | `River` in `LiquidStage.cs`                   |
+| Give a fall drops that depend on the speed                   | `RiverSpray.cs`                               |
 | Make a ground with a place for the water                     | `GetHeight` and `CreateGround` in `Shapes.cs` |
 | Make a surface with its coordinates in meters                | `CreateSurface` in `Shapes.cs`                |
 | Draw an image that repeats itself, in code                   | `CreateCrust` in `Shapes.cs`                  |
@@ -45,15 +54,16 @@ the font of the panel.
 
 ## Modules
 
-| Module                        | Used for                                          |
-| ----------------------------- | ------------------------------------------------- |
-| [Graphics](../../Graphics.md) | The liquids, the images, the effects, and capture |
-| [Engine](../../Engine.md)     | The cameras                                       |
-| [Assets](../../Assets.md)     | The meshes and the images made in code, the font  |
-| [Core](../../Core.md)         | Linear colors                                     |
-| [Platform](../../Platform.md) | The window                                        |
-| [Input](../../Input.md)       | The keys below                                    |
-| [UI](../../UI.md)             | The panel                                         |
+| Module                          | Used for                                          |
+| ------------------------------- | ------------------------------------------------- |
+| [Graphics](../../Graphics.md)   | The liquids, the images, the effects, and capture |
+| [Engine](../../Engine.md)       | The cameras                                       |
+| [Assets](../../Assets.md)       | The meshes and the images made in code, the font  |
+| [Core](../../Core.md)           | Linear colors                                     |
+| [Particles](../../Particles.md) | The drops of the fall                             |
+| [Platform](../../Platform.md)   | The window                                        |
+| [Input](../../Input.md)         | The keys below                                    |
+| [UI](../../UI.md)               | The panel                                         |
 
 ## Running
 
@@ -65,9 +75,10 @@ The showcase is a Windows program. From WSL, this publishes and opens it:
 
 | Key             | Does                                                  |
 | --------------- | ----------------------------------------------------- |
-| `1` to `3`      | Pond, materials, overlap                              |
+| `1` to `4`      | Pond, materials, overlap, river                       |
 | `N`             | Day and night                                         |
 | `R`             | Calm, windy, or turbulent water                       |
+| `G`             | Stop the river, and let it run again                  |
 | `Up`, `Down`    | Choose a value of the water                           |
 | `Left`, `Right` | Change it                                             |
 | `H`             | Hide or show the values                               |
@@ -91,7 +102,7 @@ program with exit code 1.
 | `--preset overlap`   | `pond`     | What to start with, from the first table                                            |
 | `--liquids off`      | `on`       | `on` or `off`                                                                       |
 | `--light night`      | `day`      | `day` or `night`                                                                    |
-| `--look calm`        | `windy`    | Water of the pond: `calm`, `windy`, or `turbulent`                                  |
+| `--look calm`        | `windy`    | Water of the pond and of the river: `calm`, `windy`, or `turbulent`                 |
 | `--clarity 1.5`      |            | [Clarity](../../Graphics.md#liquids) in place of the one of the look, up to 100     |
 | `--foam 0.2`         |            | Foam in place of the one of the look, up to 100                                     |
 | `--roughness 1`      |            | Roughness of the foam, from 0 to 1                                                  |
@@ -99,6 +110,8 @@ program with exit code 1.
 | `--ripples 0`        |            | Ripples, from 0 to 1                                                                |
 | `--shine 2`          |            | Shine, up to 100                                                                    |
 | `--pixels 20`        | `0`        | Pixels per meter, up to 1000                                                        |
+| `--speed 2`          | `1`        | Meters per second of the river, up to 100                                           |
+| `--shift 500`        | `0`        | Meters that the river already went at the start, up to 1,000,000,000 to either side |
 | `--effects all`      | `none`     | `none`, `air`, `focus`, or `all`                                                    |
 | `--occlusion off`    | `on`       | `on` or `off`                                                                       |
 | `--opacity 0.5`      | `1`        | Opacity of the wall and of the crates, from 0 to 1                                  |
@@ -122,5 +135,6 @@ artifacts/prototype-liquids/Prototype.Liquids.exe --preset overlap --capture "$(
 
 ### Benchmark
 
-`--benchmark` turns VSync off, ignores the first 2 seconds, and then measures. With `--zoom 6`, the water of `pond` covers
-half of the screen. What it costs is in the [page of the module](../../Graphics.md#what-liquids-cost).
+`--benchmark` turns VSync off, ignores the first 2 seconds, and then measures. With `--zoom 6`, the water of `pond`
+covers half of the screen, and the one of `river` covers a third. What it costs is in the [page of the
+module](../../Graphics.md#what-liquids-cost).

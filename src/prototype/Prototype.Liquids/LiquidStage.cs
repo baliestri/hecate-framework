@@ -22,6 +22,8 @@ public sealed class LiquidStage {
 
   private const float FLOOR = -0.9f;
   private const float PIXELS = 12; // For each meter of an image.
+  private const float SHEET = 0.47f; // Meters of water of the slope, which are also the ones that fall.
+  private const uint ROCK = 0x86807C;
   private const uint WOOD = 0x6E4A2C;
 
   private readonly static Liquid _blue = new(LinearColor.FromRgb(0x2060C0)) { Clarity = 1.2f };
@@ -51,10 +53,23 @@ public sealed class LiquidStage {
     new(-4.6f, 2.8f), new(-4.1f, 3.4f), new(-5, 2.1f), new(4.9f, -2.5f), new(5.3f, -1.9f), new(4.4f, -3.1f)
   ];
 
+  private readonly static Vector2[] _riverLamps = [new(-3, -5.5f), new(3, -2.2f), new(-4.6f, 2.6f), new(5.4f, 1.4f)];
+
+  /// <summary>Reeds of the river, in the water close to its sides.</summary>
+  private readonly static Vector2[] _riverReeds = [
+    new(3.2f, 1.9f), new(2.9f, 2.5f), new(-3.3f, 0.6f), new(-3, 2.2f), new(-1.1f, 5), new(0.7f, -5.4f)
+  ];
+
+  /// <summary>Rocks in the river: where they are in X and Z, and how large they are.</summary>
+  private readonly static Vector3[] _rocks = [
+    new(0.5f, -3, 0.5f), new(-1.1f, -6.2f, 0.6f), new(-2.3f, 1.3f, 0.8f), new(1.7f, 2.6f, 0.6f), new(0.9f, 6.3f, 0.5f)
+  ];
+
   private readonly static Vector2[] _birds = [new(2.3f, -1.1f), new(-1.8f, 3.4f), new(-3.4f, -3.6f)];
   private readonly StageImages _images;
   private readonly StageMeshes _meshes;
   private readonly LiquidPreset _preset;
+  private readonly RiverSpray _spray = new();
 
   /// <summary>Creates what a preset shows.</summary>
   /// <param name="meshes">Meshes of the renderer.</param>
@@ -72,8 +87,23 @@ public sealed class LiquidStage {
   /// <summary>Opacity of the wall in front of the water, and of the crates.</summary>
   public float Opacity { get; set; } = 1;
 
-  /// <summary>Liquid of the pond.</summary>
+  /// <summary>Liquid of the pond and of the river.</summary>
   public Liquid Water { get; set; } = WaterMix.Create(LiquidLook.Windy);
+
+  /// <summary>How fast the river runs.</summary>
+  public RiverFlow Flow { get; init; } = new(1, 0);
+
+  /// <summary>Liquids of the parts of the river.</summary>
+  public (Liquid Slope, Liquid Fall, Liquid Pool) River {
+    get
+    {
+      var water = Water with { Shift = Flow.Shift };
+      // What is seen through the edge of the slope and through the fall is far behind, and the sides of the fall touch
+      // nothing.
+      var slope = water with { Thickness = SHEET };
+      return (slope, slope with { Foam = 0 }, water);
+    }
+  }
 
   /// <summary>What lights the scene.</summary>
   public LiquidLight Light { get; set; }
@@ -83,6 +113,14 @@ public sealed class LiquidStage {
 
   /// <summary>Whether corners are darker.</summary>
   public bool HasOcclusion { get; set; } = true;
+
+  /// <summary>Advances the river. Nothing else here remembers the last frame.</summary>
+  public void Update(float seconds) {
+    if (_preset is not LiquidPreset.River) { return; }
+
+    Flow.Update(seconds);
+    _spray.Update(Flow.Current, seconds);
+  }
 
   /// <summary>Adds the scene to the frame, which the caller clears and gives a camera.</summary>
   /// <param name="frame">Frame to add it to.</param>
@@ -107,6 +145,9 @@ public sealed class LiquidStage {
       case LiquidPreset.Materials:
         AddMaterials(frame);
         break;
+      case LiquidPreset.River:
+        AddRiver(frame);
+        break;
       default:
         AddOverlap(frame, (float)time);
         break;
@@ -122,7 +163,12 @@ public sealed class LiquidStage {
     frame.SunColor = isNight ? new Vector3(0.1f, 0.14f, 0.26f) : new Vector3(0.96f, 0.85f, 0.68f);
     frame.AmbientSky = isNight ? new Vector3(0.07f, 0.09f, 0.18f) : new Vector3(0.34f, 0.37f, 0.46f);
     frame.AmbientGround = isNight ? new Vector3(0.03f, 0.03f, 0.06f) : new Vector3(0.22f, 0.19f, 0.16f);
-    foreach (var place in _preset is LiquidPreset.Pond ? _pondLamps : _otherLamps) AddLamp(frame, place, isNight);
+    var lamps = _preset switch {
+      LiquidPreset.Pond => _pondLamps,
+      LiquidPreset.River => _riverLamps,
+      var _ => _otherLamps
+    };
+    foreach (var place in lamps) AddLamp(frame, place, isNight);
 
     // What the lava gives to what is around it. The renderer only makes the surface brighter.
     if (!isNight ||
@@ -135,7 +181,11 @@ public sealed class LiquidStage {
   /// <summary>Adds a post with a lamp, which only shines at night.</summary>
   private void AddLamp(RenderFrame frame, Vector2 place, bool isLit) {
     const float HEIGHT = 1.5f;
-    var bottom = _preset is LiquidPreset.Pond ? 0 : FLOOR;
+    var bottom = _preset switch {
+      LiquidPreset.Pond => 0,
+      LiquidPreset.River => RiverShapes.GetHeight(place.X, place.Y),
+      var _ => FLOOR
+    };
     AddBox(frame, new Vector3(0.14f, HEIGHT, 0.14f), new Vector3(place.X, bottom, place.Y), 0x4C3220);
     var head = Matrix4x4.CreateScale(0.34f, 0.42f, 0.34f);
     var top = new Vector3(place.X, bottom + HEIGHT, place.Y);
@@ -190,6 +240,27 @@ public sealed class LiquidStage {
       });
     }
   }
+
+  /// <summary>Adds the river, whose parts are the same water.</summary>
+  private void AddRiver(RenderFrame frame) {
+    frame.AddInstance(_meshes.Valley, new MeshInstance(Matrix4x4.Identity, Vector4.One));
+    var (slope, fall, pool) = River;
+    AddLiquid(frame, _meshes.Slope, Matrix4x4.Identity, slope);
+    AddLiquid(frame, _meshes.Fall, Matrix4x4.Identity, fall);
+    AddLiquid(frame, _meshes.Pool, Matrix4x4.Identity, pool);
+    _spray.Extract(frame, _images.Puff);
+    foreach (var place in _riverReeds) AddImage(frame, _images.Reeds, GetRiverPlace(place.X, place.Y));
+
+    AddImage(frame, _images.Bird, GetRiverPlace(-2.9f, 3));
+    foreach (var rock in _rocks) {
+      var shape = Matrix4x4.CreateScale(rock.Z, 1.3f, rock.Z * 0.8f) *
+                  Matrix4x4.CreateFromYawPitchRoll(rock.X, 0.15f, 0.1f);
+      AddBox(frame, shape, GetRiverPlace(rock.X, rock.Y) - new Vector3(0, 0.3f, 0), GetColor(ROCK));
+    }
+  }
+
+  private static Vector3 GetRiverPlace(float x, float z)
+    => new(x, RiverShapes.GetHeight(x, z), z);
 
   /// <summary>Adds the tanks, with something that stands and something that goes from the bottom to the air in each.</summary>
   private void AddMaterials(RenderFrame frame) {

@@ -100,6 +100,7 @@ public sealed class RenderFrameTests {
     Refuse(new Liquid(Vector4.One) { Emission = value });
     Refuse(new Liquid(Vector4.One) { ImageSize = value });
     Refuse(new Liquid(Vector4.One) { PixelsPerMeter = value });
+    Refuse(new Liquid(Vector4.One) { Thickness = value });
   }
 
   [Fact]
@@ -124,6 +125,17 @@ public sealed class RenderFrameTests {
       PixelsPerMeter = 1000
     });
     Assert.Equal(2, frame.Liquids.Length);
+  }
+
+  /// <summary>It can go to either side, and as far as a game runs.</summary>
+  [Fact]
+  public void RefusesOnlyALiquidThatWentToNoPlace() {
+    Refuse(new Liquid(Vector4.One) { Shift = double.NaN });
+    Refuse(new Liquid(Vector4.One) { Shift = double.PositiveInfinity });
+    Refuse(new Liquid(Vector4.One) { Shift = double.NegativeInfinity });
+    var frame = new RenderFrame();
+    frame.AddLiquid(new MeshId(0), Matrix4x4.Identity, new Liquid(Vector4.One) { Shift = -1e9 });
+    Assert.Equal(1, frame.Liquids.Length);
   }
 
   /// <summary>A liquid that only has a color is a flat surface that hides everything, and has the size of an image.</summary>
