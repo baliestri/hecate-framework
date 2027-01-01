@@ -13,18 +13,20 @@ The menu separates them in what everything uses, the controls, and examples made
 | -------- | ---------------------------------------------------------------------------------------------- |
 | Layout   | Rows, a grid, a stack, and a list that scrolls and changes its order                           |
 | Text     | Writing, notes, text that appears little by little, and text with outlines, colors, and images |
-| Surfaces | Corners, gradients, shadows, and glows, alone and in the states of a card                      |
+| Surfaces | Corners, gradients, shadows, glows, cuts, and gray, alone and in the states of a card          |
 | Buttons  | Buttons in every state, one choice among many, explanations, and a dialog                      |
 | Values   | A slider, a stepper, a toggle, and bars that grow in every direction                           |
 | Drag     | Two shelves whose pieces change places                                                         |
 | Settings | Options of a pretended game, saved at the end of each change                                   |
-| HUD      | Health, points, a warning, notices, and a name that follows something                          |
+| HUD      | Health, actions that take time, a round map, and texts over a game that moves                  |
 
-![Rectangles with different corners, gradients, shadows, and glows, and three cards, one of them golden and shining](surfaces.png)
+![Rectangles with different corners, gradients, shadows, glows, and cuts, and three cards, one of them golden and shining](surfaces.png)
 
 ![A field and a note, above a sentence with stars and colors, and five words over stripes: plain, with a copy, with a shadow, with an outline, and with a glow](text.png)
 
 ![Two sliders, a stepper, and a toggle, above four bars that show the value of the first slider](values.png)
+
+![A red slanted bar with little health, a round map, three actions, one of them gray and partly dark, and notices, over blue towers](hud.png)
 
 `Motion` in the menu turns off everything that moves little by little, to compare.
 
@@ -35,6 +37,7 @@ The menu separates them in what everything uses, the controls, and examples made
 | Compose a screen with a menu and pages that come and go              | `InterfaceStage.cs`                                        |
 | Define styles, their states, transitions, and motions in one place   | `ShowcaseTheme.cs`                                         |
 | Use corners, gradients, shadows, and glows                           | `SurfacesPage.cs`, and `Card` in `ShowcaseTheme.cs`        |
+| Cut something, show a part of a turn, or take its color              | The cuts in `SurfacesPage.cs`                              |
 | Put a text over a scene, with an outline or a shadow                 | `Outlined`, `Shaded`, and `Glowing` in `ShowcaseTheme.cs`  |
 | Put colors and images in the middle of a sentence                    | `DescribeNotes` in `TextPage.cs`                           |
 | Connect texts and controls to signals                                | `ButtonsPage.cs`                                           |
@@ -51,7 +54,9 @@ The menu separates them in what everything uses, the controls, and examples made
 | Carry something from one place to another                            | `ComposeSlot` in `DragPage.cs`                             |
 | Keep the state of a game apart from the interface                    | `HudState.cs`                                              |
 | Show a bar, notices that end, and a name over a place of the window  | `HudPage.cs`                                               |
-| Draw a game behind the interface                                     | `Draw` in `InterfaceStage.cs` and `HudPage.cs`             |
+| Show how long an action takes to be ready                            | `ComposeAction` in `HudPage.cs`, and `HudState.cs`         |
+| Make a round map that cuts what passes its edge                      | `ComposeMap` in `HudPage.cs`                               |
+| Draw a game behind the interface                                     | `Draw` in `InterfaceStage.cs` and `HudField.cs`            |
 | Load fonts, pictures, and symbols                                    | `CreateAtlas` in `ShowcaseTheme.cs` and `ShapePictures.cs` |
 | Test a screen without a window                                       | `TestPlayer.cs` in the tests                               |
 

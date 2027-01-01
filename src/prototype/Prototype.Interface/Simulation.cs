@@ -62,8 +62,9 @@ public static class Simulation {
         InterfaceActions.Right, InterfaceActions.Right
       ],
       Page.Hud => [
-        InterfaceActions.Right, InterfaceActions.Confirm, InterfaceActions.Confirm, InterfaceActions.Right,
-        InterfaceActions.Right, InterfaceActions.Confirm
+        InterfaceActions.Right, InterfaceActions.Confirm, InterfaceActions.Confirm, InterfaceActions.Confirm,
+        InterfaceActions.Confirm, InterfaceActions.Confirm, InterfaceActions.Confirm, InterfaceActions.Right,
+        InterfaceActions.Confirm, InterfaceActions.Right, InterfaceActions.Confirm
       ],
       var _ => throw new ArgumentOutOfRangeException(nameof(page))
     };

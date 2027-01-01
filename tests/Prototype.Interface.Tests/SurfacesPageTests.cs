@@ -21,6 +21,10 @@ public sealed class SurfacesPageTests {
     Assert.Contains(quads, quad => quad is { IsOutside: true, Blur: > 0 });
     Assert.Contains(quads, quad => quad is { IsOutside: true, Blur: 0, Offset.X: > 0 });
     Assert.Contains(quads, quad => quad is { IsOutside: false, Blur: > 0 });
+    Assert.Contains(quads, quad => quad.ClipShape is { Radius: { TopLeft: > 40, TopRight: < 20 } });
+    Assert.Contains(quads, quad => quad.Sector is not null);
+    Assert.Contains(quads, quad => quad.Slant > 0);
+    Assert.Contains(quads, quad => quad.Saturation <= 0);
   }
 
   [Fact]

@@ -7,13 +7,19 @@ using Sylphie.UI;
 
 namespace Prototype.Interface;
 
-/// <summary>What a background can have: corners, gradients, shadows, and glows.</summary>
+/// <summary>What a background can have: corners, gradients, shadows, glows, and cuts.</summary>
 public sealed class SurfacesPage {
   private const float WIDTH = 170;
   private const float HEIGHT = 104;
   private const uint TOP = 0x8FA6F2;
   private const uint BOTTOM = 0x4A3F8C;
   private readonly static string[] _names = ["Copper", "Silver", "Gold"];
+
+  private readonly static ProgressStyle _ring = new() {
+    Track = new Style { Outline = new Outline(0x10131C, 14), Background = Fill.Color(0, HEIGHT / 2, 0) },
+    Fill = new Style { Outline = new Outline(TOP, 14), Background = Fill.Color(0, HEIGHT / 2, 0) }
+  };
+
   private readonly Signal<int> _choice = new(0);
   private readonly Signal<bool> _isLocked = new(false);
 
@@ -37,6 +43,17 @@ public sealed class SurfacesPage {
         ComposeShadow(new Shadow(0x10131C, 0, new Vector2(8, 8))), ComposeShadow(new Shadow(0xF0C460, 22)),
         Stripes.PutBehind(ComposeSurface(ShowcaseTheme.Glass).Width(WIDTH - 44).Height(HEIGHT - 44)
           .Align(Alignment.Center)), ComposePortrait()),
+      ComposeSamples("Cuts, a slant, and what is left of the color",
+        Compose.Stack(Stripes.PutBehind(Compose.Text("Cut").Style(ShowcaseTheme.Shaded).Align(Alignment.Center)))
+          .Clip(new Corners(52, 12, 52, 12)),
+        Compose.Progress(0.7f, _ring, FillDirection.Clockwise).Width(HEIGHT).Height(HEIGHT).Align(Alignment.Center),
+        Compose.Stack(ComposePicture(new Style()),
+          Compose.Progress(0.35f, ShowcaseTheme.Cooldown, FillDirection.Clockwise)).Clip(14),
+        ComposeSurface(new Style {
+          Background = Fill.Gradient(TOP, BOTTOM), Outline = new Outline(0xC9D2E8, 3), Slant = 0.3f,
+          Shadow = new Shadow(0x000000, 18, new Vector2(0, 8))
+        }).Width(WIDTH - 32).Height(HEIGHT).Align(Alignment.Center),
+        ComposePicture(new Style { Saturation = 0 })),
       Compose.Text("Everything together, in each state").Style(ShowcaseTheme.Caption),
       Compose.Row(24, [
         .. _names.Select(ComposeCard),
@@ -63,6 +80,9 @@ public sealed class SurfacesPage {
 
   private static Element ComposeShadow(Shadow shadow)
     => ComposeSurface(new Style { Background = Fill.Gradient(0x5A6790, 0x3C4562, radius: 14), Shadow = shadow });
+
+  private static Element ComposePicture(Style style)
+    => ComposeSurface(style with { Background = Fill.Image(ShapePictures.Landscape, radius: 14) });
 
   /// <summary>Round picture with a glow, which would also appear behind invisible parts of the picture.</summary>
   private static Element ComposePortrait()
