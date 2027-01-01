@@ -20,6 +20,16 @@
       "sylphie.core": {
         "type": "Project"
       },
+      "sylphie.engine": {
+        "type": "Project",
+        "dependencies": {
+          "Roxy.Entities": "[1.6.0, )",
+          "Sylphie.Core": "[1.0.0, )",
+          "Sylphie.Graphics": "[1.0.0, )",
+          "Sylphie.Particles": "[1.0.0, )",
+          "Sylphie.UI": "[1.0.0, )"
+        }
+      },
       "sylphie.graphics": {
         "type": "Project",
         "dependencies": {
@@ -34,6 +44,9 @@
           "Sylphie.Core": "[1.0.0, )"
         }
       },
+      "sylphie.particles": {
+        "type": "Project"
+      },
       "sylphie.platform": {
         "type": "Project",
         "dependencies": {
@@ -41,11 +54,25 @@
           "ppy.SDL3-CS": "[2026.1217.0, )"
         }
       },
+      "sylphie.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Sylphie.Assets": "[1.0.0, )",
+          "Sylphie.Core": "[1.0.0, )",
+          "Sylphie.Input": "[1.0.0, )"
+        }
+      },
       "ppy.SDL3-CS": {
         "type": "CentralTransitive",
         "requested": "[2026.1217.0, )",
         "resolved": "2026.1217.0",
         "contentHash": "ogZgfnezomG3iKdpsnxAqZIEWON7PHo1/KQiEjjkA0Ko0Y5/xvtUF5T9oW/TbVrQ8iZotsMJfiWWFHUo7R10XA=="
+      },
+      "Roxy.Entities": {
+        "type": "CentralTransitive",
+        "requested": "[1.6.0, )",
+        "resolved": "1.6.0",
+        "contentHash": "KAh7OG5NXbKpJCrpGH0JWNYhD3y9hkLVsirXcEPri7e/EWvT9c+VquZzep8qqn11W2x68vWj136TYqffN1Hf6A=="
       },
       "SharpGLTF.Core": {
         "type": "CentralTransitive",

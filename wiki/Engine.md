@@ -61,26 +61,42 @@ Console.WriteLine(frame.GetInstances(new MeshId(0)).Length); // 1
 
 ## Camera
 
-There are two cameras, and a game chooses the one that suits it. Both look at `Target` and start at 45° from the axes.
-They are an `ICamera`, so a game can also go from one to the other.
+There are two cameras, and a game chooses the one that suits it. Both look at `Target`. They are an `ICamera`, so a game
+can also go from one to the other.
 
-| Camera              | What is far       | Looks from                                        | Distance to the target |
-| ------------------- | ----------------- | ------------------------------------------------- | ---------------------- |
-| `OrbitCamera`       | Has the same size | 30° above the ground                              | 40 meters              |
-| `PerspectiveCamera` | Is smaller        | `Elevation`, which is 30° unless the game says so | Changes with the zoom  |
+| Camera              | What is far       | Distance to the target                  |
+| ------------------- | ----------------- | --------------------------------------- |
+| `OrbitCamera`       | Has the same size | 40 meters, or more from a low elevation |
+| `PerspectiveCamera` | Is smaller        | Changes with the zoom                   |
 
-- `Turn` queues turns of 90°. Each one takes `OrbitCamera.TURN_SECONDS` (0.3 s) and plays in full. Turns asked for during another
-  one wait, and opposite ones cancel out.
+A game chooses where both look from when it creates them:
+
+```csharp
+var camera = new OrbitCamera { StartingYaw = 0, StartingHeight = 14, Elevation = MathF.PI / 9 };
+```
+
+| Value            | Without it | Limits              | Is                                                                                |
+| ---------------- | ---------- | ------------------- | --------------------------------------------------------------------------------- |
+| `StartingYaw`    | 45°        | A turn to each side | The angle around the target. With 0 the camera is at +Z, and with 90° it is at +X |
+| `StartingHeight` | 13 meters  | The ones of `Zoom`  | How many meters fit from the bottom to the top of the screen                      |
+| `Elevation`      | 30°        | 10° to 80°          | The angle above the ground, which never changes                                   |
+
+Angles are in radians. Another value, or one that is not finite, throws `ArgumentOutOfRangeException`.
+
+- `Turn` queues turns of 90° from the starting angle. Each one takes `OrbitCamera.TURN_SECONDS` (0.3 s) and plays in
+  full. Turns asked for during another one wait, and opposite ones cancel out.
 - `Zoom` changes `Height`, which is how many meters fit from the bottom to the top of the screen, one per step, between
-  `OrbitCamera.MINIMUM_HEIGHT` (7) and `OrbitCamera.MAXIMUM_HEIGHT` (16). It starts at 13 and moves smoothly.
+  `OrbitCamera.MINIMUM_HEIGHT` (7) and `OrbitCamera.MAXIMUM_HEIGHT` (16). It moves smoothly.
 - `Update` advances both. Nothing moves without it.
 - `Direction` is the unit vector from the target to the camera, for effects that depend on the side being seen.
 - `Right` is the unit vector that points to the right of the screen, along the ground. During a turn, it turns too.
 - `Distance` is how far the camera is from the target, such as to choose where the [fog](Graphics.md#fog) starts.
 - `GetDepth` is how far a point is from the camera, in the direction that it looks. It is the distance of the fog and of
   the [depth of field](Graphics.md#depth-of-field), and it is negative behind the camera.
-- `Planes` has the closest and the farthest distance that appear. The ones of `OrbitCamera` are 0.1 and 80 meters, which
-  leaves room for scenes of the size of a room.
+- `Planes` has the closest and the farthest distance that appear. The ones of `OrbitCamera` are 0.1 meters and twice its
+  `Distance`, which is 80 meters and leaves room for scenes of the size of a room.
+- Below 14° of elevation, the `Distance` of `OrbitCamera` grows, up to 57 meters with 10°. At 40 meters, the ground at the
+  bottom of the screen would be behind the camera.
 
 To change the camera while the game runs, keep both and give them the same commands. The turn, the zoom, and what is at
 the target are then the same in both, as in the [scene showcase](prototypes/scene/Home.md).
@@ -88,16 +104,14 @@ the target are then the same in both, as in the [scene showcase](prototypes/scen
 ### Perspective
 
 ```csharp
-var camera = new PerspectiveCamera { FieldOfView = MathF.PI / 9, Elevation = MathF.PI / 6 };
+var camera = new PerspectiveCamera { FieldOfView = MathF.PI / 9 };
 ```
 
 ![The same scene with OrbitCamera, at the left, and with PerspectiveCamera, at the right](prototypes/scene/cameras.png)
 
 - **Field of view:** the angle from the bottom to the top of the screen, from 10° to 60°. It starts at 20°, which shows
   depth and keeps the look of an isometric game. On a flat ground, what is at the top of the screen then has 53% of the
-  size of what is at the bottom, 63% with 15°, and 37% with 30°.
-- **Elevation:** from 10° to 80°. Both are in radians and are chosen when the camera is created. Another value throws
-  `ArgumentOutOfRangeException`.
+  size of what is at the bottom, 63% with 15°, and 37% with 30°. It is chosen when the camera is created.
 - **Zoom:** `Height` is measured at the target, so the zoom moves the camera and keeps the angle. With 20°, the camera is
   20 to 45 meters away. Give the fog and the depth of field the `Distance` of each frame, or the target leaves the focus.
 - **Shadows** are less sharp than with `OrbitCamera`, because [their area](Graphics.md#the-area-with-shadows) has all the

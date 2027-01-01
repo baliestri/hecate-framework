@@ -2,7 +2,6 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using Sylphie.Core;
 
 namespace Sylphie.Engine;
@@ -43,14 +42,14 @@ public sealed class PerspectiveCamera : ICamera {
   /// <exception cref="ArgumentOutOfRangeException">It is out of the limits.</exception>
   public float FieldOfView {
     get;
-    init => field = Verify(value, MINIMUM_FIELD_OF_VIEW, MAXIMUM_FIELD_OF_VIEW);
+    init => field = CameraMotion.Verify(value, MINIMUM_FIELD_OF_VIEW, MAXIMUM_FIELD_OF_VIEW);
   } = MathF.PI / 9;
 
   /// <summary>Angle between the ground and the direction to the camera, in radians. It starts at 30°.</summary>
   /// <exception cref="ArgumentOutOfRangeException">It is out of the limits.</exception>
   public float Elevation {
     get;
-    init => field = Verify(value, MINIMUM_ELEVATION, MAXIMUM_ELEVATION);
+    init => field = CameraMotion.Verify(value, MINIMUM_ELEVATION, MAXIMUM_ELEVATION);
   } = MathF.PI / 6;
 
   /// <summary>
@@ -71,6 +70,23 @@ public sealed class PerspectiveCamera : ICamera {
 
       field = value;
     }
+  }
+
+  /// <summary>
+  ///   Angle around the target before any turn, in radians, which is 45° unless the game says so. With 0 the camera is
+  ///   at +Z, and with 90° it is at +X. The turns are quarters from there.
+  /// </summary>
+  /// <exception cref="ArgumentOutOfRangeException">It is more than a whole turn to either side.</exception>
+  public float StartingYaw {
+    get => _motion.StartingYaw;
+    init => _motion.StartingYaw = CameraMotion.Verify(value, -MathF.Tau, MathF.Tau);
+  }
+
+  /// <summary><see cref="Height" /> before any zoom, which is 13 unless the game says so.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">It is out of the limits of the zoom.</exception>
+  public float StartingHeight {
+    get => _motion.StartingHeight;
+    init => _motion.StartingHeight = CameraMotion.Verify(value, OrbitCamera.MINIMUM_HEIGHT, OrbitCamera.MAXIMUM_HEIGHT);
   }
 
   /// <summary>Point at the center of the screen.</summary>
@@ -165,10 +181,4 @@ public sealed class PerspectiveCamera : ICamera {
     var ground = (MathF.Sin(Elevation) + GROUND) * MathF.Cos(half);
     return Distance * (ground < FARTHEST * descent ? ground / descent : FARTHEST);
   }
-
-  // A value that is not a number is out of any limits.
-  private static float Verify(float value, float minimum, float maximum, [CallerMemberName] string name = "")
-    => value >= minimum && value <= maximum
-      ? value
-      : throw new ArgumentOutOfRangeException(name, value, $"It must be from {minimum} to {maximum} radians.");
 }

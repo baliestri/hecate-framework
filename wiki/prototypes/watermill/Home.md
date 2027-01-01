@@ -10,10 +10,10 @@ screen. The [HD-2D showcase](../hd2d/Home.md) is the other side of this, a place
 | ------------------ | -------------------------------------------------------------------------------- |
 | `--camera`         | Sees the mill with `perspective` or `orthographic`                               |
 | `--target X,Y,Z`   | Point at the center of the screen                                                |
-| `--yaw`            | Degrees around the target                                                        |
-| `--elevation`      | Degrees over the ground, 19 without the option                                   |
-| `--fov`            | Degrees from the bottom to the top of the screen, 22 without the option          |
-| `--height`         | Meters from the bottom to the top of the screen, at the target, 14               |
+| `--yaw`            | Degrees around the target, from -360 to 360                                      |
+| `--elevation`      | Degrees over the ground, from 10 to 80, 19 without the option                    |
+| `--fov`            | Degrees from the bottom to the top of the screen, from 10 to 60, 22 without it   |
+| `--height`         | Meters from the bottom to the top of the screen, at the target, 7 to 16, 14      |
 | `--sun A,E`        | Where the sun is: degrees from `Z` to `X`, and over the ground                   |
 | `--sunlight`       | Strength of the sun                                                              |
 | `--ambient`        | Strength of the light of the sky                                                 |
@@ -38,9 +38,9 @@ The list of `--effects` has commas between `occlusion`, `bloom`, `fog`, `air`, `
 
 ## The shot
 
-`Shot` has its own matrices, because the [cameras](../../Engine.md) of the Engine turn in quarters and start at 45
-degrees. A narrow perspective keeps the pillars straight and still makes what is far smaller. Both cameras see the same
-meters at the target, so `C` compares only the perspective.
+The [cameras](../../Engine.md#camera) start in front of the mill. A narrow perspective keeps the pillars straight and
+still makes what is far smaller. Both cameras see the same meters at the target, so `C` compares the perspective. It also
+changes the edges of the shadows a little, because only the perspective has a closer farthest plane.
 
 ## The light
 
@@ -90,6 +90,7 @@ assets="$(wslpath -w src/prototype/Prototype.Watermill/Assets)"
 | Module                        | Used for                             |
 | ----------------------------- | ------------------------------------ |
 | [Assets](../../Assets.md)     | The images and the models            |
+| [Engine](../../Engine.md)     | The cameras                          |
 | [Graphics](../../Graphics.md) | Everything on the screen             |
 | [Input](../../Input.md)       | The keys that turn things on and off |
 | [Platform](../../Platform.md) | The window                           |
