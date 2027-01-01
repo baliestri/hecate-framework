@@ -1,7 +1,7 @@
 /** What several pages of the site link to or repeat. */
 export const SITE = {
   name: "Hecate",
-  description: "A modular .NET framework for isometric games entirely in 3D, on SDL3 and Direct3D 12.",
+  description: "A modular .NET framework for 3D games seen from above, from rendering to multiplayer.",
   repository: "https://github.com/baliestri/hecate-framework",
   entities: "https://roxy.baliestri.dev"
 } as const;

@@ -3,8 +3,8 @@
   <img src="docs/brand/logo-light.png" alt="Hecate" width="360">
 </picture>
 
-A framework for .NET to make isometric games entirely in 3D, from furniture to characters. Today, the camera looks from
-above, with or without perspective, and turns in 90° steps.
+A modular .NET framework for 3D games seen from above, from rendering to multiplayer. Today, the camera is isometric or
+has perspective, and turns in 90° steps.
 
 Hecate is not a general-purpose engine. It is a set of small modules that grows with the games made on it, where each
 one does a single job and can be used without the ones above it. Entities, components, and systems come from
