@@ -35,6 +35,12 @@ internal sealed class LiquidList(Func<MeshId, Bounds> getBounds) {
   internal bool IsClear { get; private set; }
 
   /// <summary>
+  ///   Whether one of them can be in front of another, or of itself, and the closest one has to be found first. A mesh
+  ///   without any thickness never is in front of itself.
+  /// </summary>
+  internal bool CanOverlap { get; private set; }
+
+  /// <summary>
   ///   For each liquid, the least number that no other one before it, in the same place, has. When two are in the same
   ///   plane, the one with the least is seen. It is zero for the ones that meet no other, which stay exactly where they
   ///   are, so it does not grow with the number of liquids.
@@ -46,12 +52,15 @@ internal sealed class LiquidList(Func<MeshId, Bounds> getBounds) {
     _ranks.Clear();
     Bounds = Bounds.Empty;
     IsClear = false;
+    CanOverlap = frame.Liquids.Length > 1;
     foreach (ref readonly var item in frame.Liquids) {
-      var box = getBounds(item.Mesh).Transform(item.World);
+      var shape = getBounds(item.Mesh);
+      var box = shape.Transform(item.World);
       _ranks.Add(FindRank(box));
       _boxes.Add(box);
       Bounds = Bounds.Union(box);
       IsClear |= item.Liquid.Clarity > 0;
+      CanOverlap |= !IsFlat(shape);
     }
   }
 
@@ -63,6 +72,12 @@ internal sealed class LiquidList(Func<MeshId, Bounds> getBounds) {
       ref readonly var item = ref frame.Liquids[index];
       target[index] = new MeshInstance(item.World, item.Liquid.Color with { W = _ranks[index] * step });
     }
+  }
+
+  /// <summary>Returns whether a mesh is in one plane, along two of its own axes.</summary>
+  private static bool IsFlat(in Bounds shape) {
+    var size = shape.Maximum - shape.Minimum;
+    return size.X is 0 || size.Y is 0 || size.Z is 0;
   }
 
   private static bool Meet(in Bounds left, in Bounds right)

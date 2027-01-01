@@ -9,14 +9,17 @@ namespace Sylphie.Graphics;
 /// <summary>Matches the <c>Liquid</c> buffer of Liquid.hlsl.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct LiquidUniforms {
+  /// <summary>Meters after which the pattern repeats.</summary>
+  private const double PERIOD = 64;
+
+  /// <summary>Much more than any scene has.</summary>
+  private const float ENDLESS = 1e30f;
+
   /// <summary>Takes points from the world to the screen.</summary>
   internal Matrix4x4 ViewProjection;
 
-  /// <summary>Gives the height of a point of the screen, by a product with it, before the division by the weight.</summary>
-  internal Vector4 Height;
-
-  /// <summary>Gives the weight of a point of the screen, by a product with it.</summary>
-  internal Vector4 Weight;
+  /// <summary>Takes points from the screen to the world, before the division by their W.</summary>
+  internal Matrix4x4 FromScreen;
 
   /// <summary>Where the camera is when W is one, or to which side it is when W is zero.</summary>
   internal Vector4 Eye;
@@ -27,8 +30,10 @@ internal struct LiquidUniforms {
   /// <summary>The ripples, the shine, the emission, and how many times the image repeats in each meter.</summary>
   internal Vector4 Surface;
 
-  /// <summary>The pixels of each meter in X.</summary>
-  internal Vector4 Pixels;
+  /// <summary>
+  ///   The pixels of each meter, the meters that the pattern and the image have gone, and the most meters that hide.
+  /// </summary>
+  internal Vector4 Flow;
 
   internal LiquidTurns Turns;
 
@@ -40,8 +45,7 @@ internal struct LiquidUniforms {
     var hasPlace = frame.Projection.M34 != 0;
     return new LiquidUniforms {
       ViewProjection = viewProjection,
-      Height = new Vector4(inverse.M12, inverse.M22, inverse.M32, inverse.M42),
-      Weight = new Vector4(inverse.M14, inverse.M24, inverse.M34, inverse.M44),
+      FromScreen = inverse,
       Eye = hasPlace ? new Vector4(camera.Translation, 1) : new Vector4(camera.M31, camera.M32, camera.M33, 0),
       Turns = LiquidTurns.Create(frame.Time)
     };
@@ -50,6 +54,21 @@ internal struct LiquidUniforms {
   internal void Describe(in Liquid liquid) {
     Look = new Vector4(liquid.Clarity, liquid.Foam, liquid.FoamRoughness, liquid.Crests);
     Surface = new Vector4(liquid.Ripples, liquid.Shine, liquid.Emission, 1 / liquid.ImageSize);
-    Pixels = new Vector4(liquid.PixelsPerMeter, 0, 0, 0);
+    var shift = GetShift(liquid);
+    Flow = new Vector4(liquid.PixelsPerMeter, Repeat(shift, PERIOD), Repeat(shift, liquid.ImageSize),
+      liquid.Thickness > 0 ? liquid.Thickness : ENDLESS);
   }
+
+  /// <summary>Returns how far a liquid went, in whole squares when it has them.</summary>
+  private static double GetShift(in Liquid liquid) {
+    double squares = liquid.PixelsPerMeter;
+    return squares > 0 ? Math.Floor(liquid.Shift * squares) / squares : liquid.Shift;
+  }
+
+  /// <summary>
+  ///   Takes the whole periods out of a distance, which changes nothing of what is seen. The digits that a float does not
+  ///   have are lost there.
+  /// </summary>
+  private static float Repeat(double distance, double period)
+    => (float)Math.IEEERemainder(distance, period);
 }
