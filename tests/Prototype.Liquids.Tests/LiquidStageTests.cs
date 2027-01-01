@@ -14,16 +14,19 @@ public sealed class LiquidStageTests {
   [InlineData(LiquidPreset.Pond)]
   [InlineData(LiquidPreset.Materials)]
   [InlineData(LiquidPreset.Overlap)]
+  [InlineData(LiquidPreset.River)]
   public void FillsAFrameWithoutMemory(LiquidPreset preset) {
     var stage = Create(preset);
-    Fill(); // The lists of the frame grow only once.
-    Fill();
+    // The lists of the frame grow only once, and the spray has the most after all of it was born again.
+    for (var step = 0; step < 50; step++) Fill();
+
     var before = GC.GetAllocatedBytesForCurrentThread();
     Fill();
     Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
 
     void Fill() {
       _frame.Clear();
+      stage.Update(0.1f);
       stage.Fill(_frame, _camera, 1);
     }
   }
@@ -71,6 +74,7 @@ public sealed class LiquidStageTests {
   [InlineData(LiquidPreset.Pond)]
   [InlineData(LiquidPreset.Materials)]
   [InlineData(LiquidPreset.Overlap)]
+  [InlineData(LiquidPreset.River)]
   public void HasLampsOnlyAtNight(LiquidPreset preset) {
     var stage = Create(preset);
     stage.Fill(_frame, _camera, 0);
@@ -90,9 +94,63 @@ public sealed class LiquidStageTests {
     Assert.Equal(1_280_000.0625, _frame.Time);
   }
 
+  /// <summary>With another shift, the foam would not go on where two of the parts meet.</summary>
+  [Fact]
+  public void EveryPartOfTheRiverWentAsFar() {
+    var stage = Create(LiquidPreset.River);
+    stage.Update(0.5f);
+    var (slope, fall, pool) = stage.River;
+    Assert.Equal(0.5, slope.Shift, 0.0001);
+    Assert.Equal((slope.Shift, slope.Shift), (fall.Shift, pool.Shift));
+  }
+
+  /// <summary>
+  ///   Past the edge of the rock, what is seen through the water is far below it. Both have the same limit there.
+  /// </summary>
+  [Fact]
+  public void OnlyThePoolIsAsDeepAsItsBottom() {
+    var (slope, fall, pool) = Create(LiquidPreset.River).River;
+    Assert.Equal((0.47f, 0.47f, 0), (slope.Thickness, fall.Thickness, pool.Thickness));
+    Assert.Equal(slope with { Foam = 0 }, fall);
+    Assert.Equal(slope with { Thickness = 0 }, pool);
+  }
+
+  [Fact]
+  public void OnlyTheRiverRuns() {
+    var stage = Create(LiquidPreset.Pond);
+    stage.Update(1);
+    Assert.Equal(0, stage.Flow.Shift);
+    Assert.Equal(0, stage.Water.Shift);
+  }
+
+  [Fact]
+  public void TheWaterSpraysOnlyWhileItFalls() {
+    var stage = Create(LiquidPreset.River);
+    Run(3);
+    var running = CountSpray();
+    stage.Flow.Speed = 0.3f;
+    Run(3);
+    var slow = CountSpray();
+    stage.Flow.IsStopped = true;
+    Run(3);
+    Assert.InRange(running, 30, 200);
+    Assert.InRange(slow, 5, running / 2);
+    Assert.Equal(0, CountSpray());
+
+    void Run(int seconds) {
+      for (var step = 0; step < seconds * 10; step++) stage.Update(0.1f);
+    }
+
+    int CountSpray() {
+      _frame.Clear();
+      stage.Fill(_frame, _camera, 0);
+      return _frame.Billboards.ToArray().Count(image => image.Cutoff == 0);
+    }
+  }
+
   private static LiquidStage Create(LiquidPreset preset)
     => new(
       new StageMeshes(new MeshId(0), new MeshId(1), new MeshId(2), new MeshId(3), new MeshId(4), new MeshId(5),
-        new MeshId(6)),
+        new MeshId(6), new MeshId(7), new MeshId(8), new MeshId(9), new MeshId(10)),
       new StageImages(default, default, default), preset);
 }

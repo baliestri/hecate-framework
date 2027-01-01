@@ -2,6 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Globalization;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Sylphie.Graphics;
 
@@ -45,6 +46,12 @@ public readonly record struct LiquidOptions(int Width, int Height, LiquidPreset 
   private float? Shine { get; init; }
   private float? PixelsPerMeter { get; init; }
 
+  /// <summary>Meters per second of the river.</summary>
+  public float Speed { get; private init; } = 1;
+
+  /// <summary>Meters that the river already went at the start.</summary>
+  public double Shift { get; private init; }
+
   /// <summary>Quarter turns that the camera starts with.</summary>
   public int Turns { get; private init; }
 
@@ -85,20 +92,22 @@ public readonly record struct LiquidOptions(int Width, int Height, LiquidPreset 
         "--effects" => options with { Effects = ParseName<LiquidEffects>(name, value) },
         "--liquids" => options with { HasLiquids = ParseChoice(name, value, "on", "off") },
         "--occlusion" => options with { HasOcclusion = ParseChoice(name, value, "on", "off") },
-        "--opacity" => options with { Opacity = ParseDecimal(name, value, 0, 1) },
+        "--opacity" => options with { Opacity = ParseDecimal(name, value, 0f, 1) },
         "--look" => options with { Look = ParseName<LiquidLook>(name, value) },
-        "--clarity" => options with { Clarity = ParseDecimal(name, value, 0, 100) },
-        "--foam" => options with { Foam = ParseDecimal(name, value, 0, 100) },
-        "--roughness" => options with { FoamRoughness = ParseDecimal(name, value, 0, 1) },
-        "--crests" => options with { Crests = ParseDecimal(name, value, 0, 1) },
-        "--ripples" => options with { Ripples = ParseDecimal(name, value, 0, 1) },
-        "--shine" => options with { Shine = ParseDecimal(name, value, 0, 100) },
-        "--pixels" => options with { PixelsPerMeter = ParseDecimal(name, value, 0, 1000) },
+        "--clarity" => options with { Clarity = ParseDecimal(name, value, 0f, 100) },
+        "--foam" => options with { Foam = ParseDecimal(name, value, 0f, 100) },
+        "--roughness" => options with { FoamRoughness = ParseDecimal(name, value, 0f, 1) },
+        "--crests" => options with { Crests = ParseDecimal(name, value, 0f, 1) },
+        "--ripples" => options with { Ripples = ParseDecimal(name, value, 0f, 1) },
+        "--shine" => options with { Shine = ParseDecimal(name, value, 0f, 100) },
+        "--pixels" => options with { PixelsPerMeter = ParseDecimal(name, value, 0f, 1000) },
+        "--speed" => options with { Speed = ParseDecimal(name, value, 0f, 100) },
+        "--shift" => options with { Shift = ParseDecimal(name, value, -1e9, 1e9) },
         "--camera" => options with { View = ParseName<LiquidView>(name, value) },
         "--light" => options with { Light = ParseName<LiquidLight>(name, value) },
         "--resolution" => options with { Resolution = ParseDecimal(name, value, 0.1f, 1) },
         "--turns" => options with { Turns = ParseNumber(name, value, 0) },
-        "--zoom" => options with { Zoom = ParseDecimal(name, value, -100, 100) },
+        "--zoom" => options with { Zoom = ParseDecimal(name, value, -100f, 100) },
         "--capture" => options with { Capture = value },
         "--time" => options with { CaptureMilliseconds = ParseNumber(name, value, 0) },
         "--benchmark" => options with { BenchmarkSeconds = ParseNumber(name, value, 1) },
@@ -133,9 +142,9 @@ public readonly record struct LiquidOptions(int Width, int Height, LiquidPreset 
       : throw Invalid(name, $"{first} or {second}");
   }
 
-  private static float ParseDecimal(string name, string value, float minimum, float maximum) {
+  private static T ParseDecimal<T>(string name, string value, T minimum, T maximum) where T : IFloatingPoint<T> {
     const NumberStyles STYLE = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign;
-    return float.TryParse(value, STYLE, CultureInfo.InvariantCulture, out var number) && number >= minimum &&
+    return T.TryParse(value, STYLE, CultureInfo.InvariantCulture, out var number) && number >= minimum &&
            number <= maximum
       ? number
       : throw Invalid(name, string.Create(CultureInfo.InvariantCulture, $"a number from {minimum} to {maximum}"));

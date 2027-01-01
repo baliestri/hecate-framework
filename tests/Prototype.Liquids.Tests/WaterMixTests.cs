@@ -7,7 +7,7 @@ using Sylphie.Graphics;
 namespace Prototype.Liquids.Tests;
 
 public sealed class WaterMixTests {
-  private readonly WaterMix _mix = new(WaterMix.Create(LiquidLook.Calm));
+  private readonly WaterMix _mix = new(WaterMix.Create(LiquidLook.Calm), 1);
 
   /// <summary>These are the ones that the wiki has.</summary>
   [Fact]
@@ -34,10 +34,10 @@ public sealed class WaterMixTests {
 
   [Fact]
   public void GoesAroundTheValues() {
-    _mix.Choose(-1);
+    _mix.Choose(-2);
     _mix.Change(1);
     Assert.Equal(WaterMix.Create(LiquidLook.Calm) with { PixelsPerMeter = 4 }, _mix.Water);
-    _mix.Choose(1);
+    _mix.Choose(2);
     _mix.Change(-1);
     Assert.Equal(0.5f, _mix.Water.Clarity);
   }
@@ -62,11 +62,24 @@ public sealed class WaterMixTests {
   public void SaysTheValuesAndWhichOneIsChosen() {
     Assert.Equal([
       "> Clarity: 0.55 m", "  Foam: 0.06 m", "  Foam roughness: 0.2", "  Crests: 0", "  Ripples: 0.2", "  Shine: 1",
-      "  Pixels per meter: 0"
+      "  Pixels per meter: 0", "  River speed: 1 m/s"
     ], _mix.Lines);
     _mix.Choose(2);
     _mix.Change(1);
     Assert.Equal(("  Clarity: 0.55 m", "> Foam roughness: 0.3"), (_mix.Lines[0], _mix.Lines[2]));
+  }
+
+  /// <summary>It belongs to the river, so another look does not change it.</summary>
+  [Fact]
+  public void ChangesTheSpeedOfTheRiver() {
+    _mix.Choose(-1);
+    _mix.Change(1);
+    Assert.Equal((1.25f, WaterMix.Create(LiquidLook.Calm)), (_mix.Speed, _mix.Water));
+    _mix.Show(LiquidLook.Turbulent);
+    Assert.Equal((1.25f, "> River speed: 1.25 m/s"), (_mix.Speed, _mix.Lines[^1]));
+    for (var press = 0; press < 50; press++) _mix.Change(-1);
+
+    Assert.Equal(0, _mix.Speed);
   }
 
   /// <summary>The frame has no memory of its own.</summary>

@@ -273,6 +273,8 @@ keeps it, as it does with the camera.
 
 ### Rivers and waterfalls
 
+![A river with a curve, which falls from a rock into a pool](prototypes/liquids/river.png)
+
 A river is a liquid on another mesh, whose coordinates follow it: U is the meters across, from its middle, and V the
 meters along, growing to where the water goes. `Shift` is how many meters it went. The game adds to it in each frame:
 
@@ -307,6 +309,9 @@ one `Shift`. Change it little by little from one row of vertices to the next.
 - The alpha of the vertices starts a little before the edge, is 1 at the foot, and vanishes in the pool.
 - The drops at the foot are [particles](Particles.md) of the game. Give birth to them in front of the surface, because
   what is transparent is not seen behind a liquid.
+
+`CreateWater` in `RiverShapes.cs`, of the [showcase](prototypes/liquids/Home.md), makes a whole river from rows of
+vertices.
 
 It has limits:
 
@@ -371,6 +376,10 @@ What the water has changes little. This is the time of the GPU in the pass that 
 | Windy                                           | 0.82 ms |
 | Turbulent                                       | 0.86 ms |
 | Windy, at night, with 4 lights                  | 0.95 ms |
+
+A river costs as the same pixels of a pond do, and one more pass over them with only the depth, which any frame with two
+liquids, or with one that is not flat, also has. In the showcase, its three meshes cover a third of the screen and take
+0.68 ms of the GPU at 3840 × 2160, and 0.92 ms at night.
 
 A liquid with a clarity reads the depth of what is solid:
 

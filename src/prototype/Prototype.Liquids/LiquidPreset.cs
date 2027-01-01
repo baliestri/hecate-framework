@@ -12,5 +12,8 @@ public enum LiquidPreset {
   Materials,
 
   /// <summary>Surfaces that cross, that are in the same plane, that share an edge, and one over the other.</summary>
-  Overlap
+  Overlap,
+
+  /// <summary>A river with a curve, a fall, and a pool, which runs, slows down, and stops.</summary>
+  River
 }
