@@ -32,10 +32,11 @@ internal readonly record struct ShadowLook(Vector4 Color, float Blur, Vector2 Of
   /// <param name="scale">Pixels of the window for each one of the style.</param>
   /// <param name="area">Place of the element.</param>
   /// <param name="background">Background of the element, whose corners it follows.</param>
-  internal void Draw(Canvas canvas, float scale, RectangleF area, FillLook? background) {
+  /// <param name="slant">Angle of the sides, in radians.</param>
+  internal void Draw(Canvas canvas, float scale, RectangleF area, FillLook? background, float slant) {
     if (Color.W > 0) {
       canvas.Shadow(area, Color, Blur * scale, Offset * scale, Spread * scale,
-        (background?.Radius ?? default).Scale(scale), background is { Image: null });
+        (background?.Radius ?? default).Scale(scale), background is { Image: null }, slant);
     }
   }
 }

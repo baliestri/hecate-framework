@@ -138,6 +138,10 @@ It can also go from one color to another, have a radius for each corner, and be 
 and shadows receive a fixed noise of up to half a level of 255, without which they would show bands. With a `Range`, the
 image has the distances to a shape, and the rectangle draws an outline or a shadow around it, in one color.
 
+`AddOverlay` also takes an `OverlayCut`, for what only a few rectangles have: a shape and a part of a turn outside which
+nothing is drawn, a slant, and how much color is left. Equal ones in sequence are sent once, and a frame has at most 65,535
+different ones. Without any, the frame uses a shader that does not read them, which is faster.
+
 - Opaque instances of the same mesh are drawn together, whatever the order in which they were added.
 - Colors of lights can go above 1.
 - A light has no effect from its radius on. Only the sun casts shadows, so a lamp next to a wall also lights the ground

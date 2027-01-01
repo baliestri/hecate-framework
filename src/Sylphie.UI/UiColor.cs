@@ -18,4 +18,18 @@ public static class UiColor {
       ? to with { W = 0 }
       : (Vector4.Lerp(from * from.W, to * to.W, amount) / opacity) with { W = opacity };
   }
+
+  /// <summary>Takes opacity and color from a color.</summary>
+  /// <param name="color">Color to change.</param>
+  /// <param name="opacity">How much of its opacity is left.</param>
+  /// <param name="saturation">How much of its color is left, from 0, gray, to 1.</param>
+  internal static Vector4 Fade(Vector4 color, float opacity, float saturation) {
+    if (!saturation.Equals(1)) {
+      // How much the eye notices each color, from Rec. 709. The shader has the same values, for the images.
+      var gray = Vector4.Dot(color, new Vector4(0.2126f, 0.7152f, 0.0722f, 0));
+      color = Vector4.Lerp(new Vector4(gray, gray, gray, color.W), color, saturation);
+    }
+
+    return color with { W = color.W * opacity };
+  }
 }

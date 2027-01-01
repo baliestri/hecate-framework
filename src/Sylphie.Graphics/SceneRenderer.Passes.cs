@@ -62,7 +62,7 @@ public sealed unsafe partial class SceneRenderer {
         _targets.Finished, frame.Resolution.Filter is ImageFilter.Nearest ? _nearest : _linear);
     }
 
-    _overlay.Draw(command, final.Overlay, target, _linear, width, height);
+    _overlay.Draw(command, _overlay.HasCuts ? final.CutOverlay : final.Overlay, target, _linear, width, height);
     _device.Statistics.Recording = Stopwatch.GetElapsedTime(start);
     Statistics = _device.Statistics;
     _used = used;

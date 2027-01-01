@@ -30,8 +30,9 @@ internal readonly record struct OutlineLook(Vector4 Color, float Thickness) {
   /// <param name="scale">Pixels of the window for each one of the style.</param>
   /// <param name="area">Place of the element.</param>
   /// <param name="radius">Radius of the corners, in pixels of the style.</param>
-  internal void Draw(Canvas canvas, float scale, RectangleF area, Corners radius) {
+  /// <param name="slant">Angle of the sides, in radians.</param>
+  internal void Draw(Canvas canvas, float scale, RectangleF area, Corners radius, float slant) {
     if (Color.W > 0 &&
-        Thickness > 0) { canvas.Outline(area, Color, MathF.Max(1, Thickness * scale), radius.Scale(scale)); }
+        Thickness > 0) { canvas.Outline(area, Color, MathF.Max(1, Thickness * scale), radius.Scale(scale), slant); }
   }
 }

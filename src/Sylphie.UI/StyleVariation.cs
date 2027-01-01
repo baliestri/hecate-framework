@@ -32,6 +32,12 @@ public sealed record StyleVariation {
   /// <summary>Shadow or glow of the characters. An opacity of 0 removes it.</summary>
   public Shadow? TextShadow { get; init; }
 
+  /// <summary>How much color is left in the element and in everything inside, from 0, gray, to 1.</summary>
+  public float? Saturation {
+    get;
+    init => field = value is { } saturation ? Style.VerifySaturation(saturation) : null;
+  }
+
   /// <summary>Size in relation to the normal one, which only changes what is drawn.</summary>
   public float? Scale { get; init; }
 }

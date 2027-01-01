@@ -11,6 +11,7 @@ internal sealed class StyleMotion {
   private FillLook? _fill;
   private Motion? _motion;
   private OutlineLook? _outline;
+  private float _saturation;
   private float _scale;
   private ShadowLook? _shadow;
   private Style? _start;
@@ -29,6 +30,7 @@ internal sealed class StyleMotion {
     _start = _motion is null ? previous : null;
     (_fill, _outline, _shadow, _scale) =
       (GetFill(previous), GetOutline(previous), GetShadow(previous), GetScale(previous));
+    _saturation = GetSaturation(previous);
     (_motion, _elapsed) = (motion, 0);
   }
 
@@ -59,6 +61,9 @@ internal sealed class StyleMotion {
     => _motion is null
       ? style.Shadow?.Look
       : ShadowLook.Mix(_shadow, style.Shadow?.Look, MathF.Min(Progress, 1));
+
+  internal float GetSaturation(Style style)
+    => _motion is null ? style.Saturation : float.Lerp(_saturation, style.Saturation, MathF.Min(Progress, 1));
 
   internal float GetScale(Style style)
     => _motion is null ? style.Scale : float.Lerp(_scale, style.Scale, Progress);

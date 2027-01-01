@@ -15,6 +15,9 @@ namespace Sylphie.UI;
 internal readonly record struct CanvasTransform(float Scale, Vector2 Offset, float Opacity) {
   internal static CanvasTransform None { get; } = new(1, Vector2.Zero, 1);
 
+  internal Vector2 Apply(Vector2 point)
+    => point * Scale + Offset;
+
   internal RectangleF Apply(RectangleF area)
     => this == None
       ? area

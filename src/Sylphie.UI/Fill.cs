@@ -28,8 +28,15 @@ public sealed record Fill {
     Corners radius = default,
     float fromOpacity = 1, float toOpacity = 1)
     => new(new FillLook(null, UiColor.FromRgb(from, fromOpacity), radius, 0) {
-      EndColor = UiColor.FromRgb(to, toOpacity), Direction = direction
+      EndColor = UiColor.FromRgb(to, toOpacity), Direction = VerifyDirection(direction)
     });
+
+  /// <summary>Returns a direction that a gradient can have.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">It goes around the center.</exception>
+  internal static FillDirection VerifyDirection(FillDirection direction)
+    => direction is not FillDirection.Clockwise
+      ? direction
+      : throw new ArgumentOutOfRangeException(nameof(direction), direction, "A gradient goes from side to side.");
 
   /// <summary>White image stretched over the element, in the color of its text.</summary>
   /// <param name="image">Image to show.</param>

@@ -43,6 +43,21 @@ public readonly record struct UiQuad(
   /// </summary>
   public float Range { get; init; }
 
+  /// <summary>
+  ///   Angle of the sides, in radians. A positive one takes the top to the right and the bottom to the left, around the
+  ///   center.
+  /// </summary>
+  public float Slant { get; init; }
+
+  /// <summary>How much of the colors of the image is left, from 0, gray, to 1. The other colors already changed.</summary>
+  public float Saturation { get; init; } = 1;
+
+  /// <summary>Shape that cuts the rectangle, besides <see cref="Clip" />, or null for none.</summary>
+  public ClipShape? ClipShape { get; init; }
+
+  /// <summary>Part of a turn that cuts the rectangle, or null for none.</summary>
+  public Sector? Sector { get; init; }
+
   /// <summary>Whether nothing is drawn inside <see cref="Area" />.</summary>
   public bool IsOutside { get; init; }
 }

@@ -50,6 +50,29 @@ public sealed class CanvasExtractorTests {
     Assert.True(quad.Range > 4);
   }
 
+  [Fact]
+  public void ACutReachesTheFrame() {
+    _canvas.PushClip(new RectangleF(1, 2, 30, 40), new Corners(1, 2, 3, 4), 0.25f);
+    _canvas.PushSector(new Vector2(5, 6), 0.75f);
+    _canvas.Fill(_area, _color, 0, -0.5f);
+    _canvas.PopSector();
+    _canvas.PopClip();
+    _canvas.PushSaturation(0.5f);
+    _canvas.Paint(new UiImage(new RectangleF(0, 0, 1, 1), Vector2.One), _area, _color);
+    _canvas.PopSaturation();
+    _canvas.Fill(_area, _color);
+    var frame = new RenderFrame();
+    CanvasExtractor.Extract(_canvas, frame);
+    Assert.Equal([
+      new OverlayCut {
+        Area = new RectangleF(1, 2, 30, 40), Radii = new Vector4(1, 2, 3, 4), AreaSlant = MathF.Tan(0.25f),
+        Center = new Vector2(5, 6), Amount = 0.75f, Slant = MathF.Tan(-0.5f)
+      },
+      new OverlayCut { Saturation = 0.5f }
+    ], frame.OverlayCuts.ToArray());
+    Assert.Equal([1, 2, 0], frame.Overlay.ToArray().Select(quad => quad.Cut));
+  }
+
   [Theory]
   [InlineData(FillDirection.Right, 1, 0)]
   [InlineData(FillDirection.Left, -1, 0)]

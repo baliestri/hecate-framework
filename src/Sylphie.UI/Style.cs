@@ -43,6 +43,22 @@ public sealed record Style {
   public float Scale { get; init; } = 1;
 
   /// <summary>
+  ///   Angle of the sides of the background, the outline, and the shadow, in radians, between a negative and a positive
+  ///   eighth of a turn. A positive one takes the top to the right. The content and a background with an image stay
+  ///   straight.
+  /// </summary>
+  public float Slant {
+    get;
+    init => field = ClipShape.VerifySlant(value);
+  }
+
+  /// <summary>How much color is left in the element and in everything inside, from 0, gray, to 1.</summary>
+  public float Saturation {
+    get;
+    init => field = VerifySaturation(value);
+  } = 1;
+
+  /// <summary>
   ///   How to go from one state to another, or null to do it at once. Fonts and padding always change at once.
   /// </summary>
   public Motion? Motion { get; init; }
@@ -64,6 +80,13 @@ public sealed record Style {
 
   /// <summary>Changes while the player holds over the element something that it accepts.</summary>
   public StyleVariation? Targeted { get; init; }
+
+  /// <summary>Returns how much color is left, if it makes sense.</summary>
+  /// <exception cref="ArgumentOutOfRangeException">It is not between 0 and 1.</exception>
+  internal static float VerifySaturation(float saturation)
+    => saturation is >= 0 and <= 1
+      ? saturation
+      : throw new ArgumentOutOfRangeException(nameof(saturation), saturation, "A saturation goes from 0 to 1.");
 
   /// <summary>Returns the style with the changes of every current state, the last one over the others.</summary>
   internal Style Resolve(ElementStates states) {
@@ -89,6 +112,7 @@ public sealed record Style {
         TextColor = variation.TextColor ?? style.TextColor,
         TextOutline = variation.TextOutline ?? style.TextOutline,
         TextShadow = variation.TextShadow ?? style.TextShadow,
+        Saturation = variation.Saturation ?? style.Saturation,
         Scale = variation.Scale ?? style.Scale
       };
     }

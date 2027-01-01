@@ -14,7 +14,7 @@ namespace Sylphie.Graphics;
 /// <param name="Color">Color and opacity, which multiply the ones of the image.</param>
 /// <param name="Clip">Part of the screen outside which nothing is drawn.</param>
 /// <param name="Radii">Radius of the corners, in pixels: top left, top right, bottom right, and bottom left.</param>
-[StructLayout(LayoutKind.Sequential)]
+[StructLayout(LayoutKind.Sequential, Size = 144)] // Groups of four values.
 [SuppressMessage("ReSharper", "NotAccessedPositionalProperty.Global",
   Justification = "The shader reads them, from the bytes of the struct.")]
 [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global",
@@ -51,4 +51,10 @@ public readonly record struct OverlayQuad(
   ///   pixels, or 0 for other images.
   /// </summary>
   public float Range { get; init; }
+
+  /// <summary>How many pixels the sides go to the right or to the left for each one up, without a sign.</summary>
+  internal float Lean { get; init; }
+
+  /// <summary>Number of the <see cref="OverlayCut" /> in the frame, from one, or 0 for none.</summary>
+  internal float Cut { get; init; }
 }

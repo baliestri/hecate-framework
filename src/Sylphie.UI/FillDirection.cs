@@ -15,5 +15,8 @@ public enum FillDirection {
   Up,
 
   /// <summary>From the top to the bottom.</summary>
-  Down
+  Down,
+
+  /// <summary>Around the center, from the top. Only for <see cref="Compose.Progress" />.</summary>
+  Clockwise
 }

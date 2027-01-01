@@ -446,18 +446,16 @@ internal sealed unsafe class GpuPipelines : IDisposable {
   }
 
   /// <summary>Pipeline that blends instanced rectangles over the target.</summary>
-  internal SDL_GPUGraphicsPipeline* CreateOverlay(SDL_GPUTextureFormat format) {
+  internal SDL_GPUGraphicsPipeline* CreateOverlay(SDL_GPUTextureFormat format, bool hasCuts) {
     var buffer = new SDL_GPUVertexBufferDescription {
       slot = 0, pitch = (uint)sizeof(OverlayQuad), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
     };
-    const uint GROUPS = 8; // Of four values each, and then a single one.
-    var attributes = stackalloc SDL_GPUVertexAttribute[(int)GROUPS + 1];
-    for (var index = 0u; index <= GROUPS; index++)
+    const uint GROUPS = 9; // Of four values each.
+    var attributes = stackalloc SDL_GPUVertexAttribute[(int)GROUPS];
+    for (var index = 0u; index < GROUPS; index++)
       attributes[index] = new SDL_GPUVertexAttribute {
         location = index, buffer_slot = 0, offset = index * 16,
-        format = index < GROUPS
-          ? SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4
-          : SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT
+        format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4
       };
 
     var target = new SDL_GPUColorTargetDescription {
@@ -466,14 +464,16 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = &buffer, num_vertex_buffers = 1, vertex_attributes = attributes,
-        num_vertex_attributes = GROUPS + 1
+        num_vertex_attributes = GROUPS
       },
       rasterizer_state = new SDL_GPURasterizerState { enable_depth_clip = true },
       target_info = new SDL_GPUGraphicsPipelineTargetInfo {
         color_target_descriptions = &target, num_color_targets = 1
       }
     };
-    return Create(info, "Overlay.vert", "VSMain\0"u8, 1, "Overlay.frag", "PSMain\0"u8, 0, 1);
+    return hasCuts
+      ? Create(info, "Overlay.vert", "VSMain\0"u8, 1, "CutOverlay.frag", "PSCut\0"u8, 0, 1, 1)
+      : Create(info, "Overlay.vert", "VSMain\0"u8, 1, "Overlay.frag", "PSMain\0"u8, 0, 1);
   }
 
   private SDL_GPUGraphicsPipeline* Create(SDL_GPUGraphicsPipelineCreateInfo info, string vertex,

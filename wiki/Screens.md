@@ -110,7 +110,7 @@ Every element follows these rules:
 
 - An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
-- What does not fit stays visible, except in a `Scroll`. It needs a `Height`, or `Grow` in a column, to be smaller than
+- What does not fit stays visible, except in a `Scroll` and in an element with a [`Clip`](#cuts). A `Scroll` needs a `Height`, or `Grow` in a column, to be smaller than
   its content. The wheel moves it, and so does the focus, but a controller does not reach the end of a content without
   controls. With a second argument, such as `Motion.Smooth(0.15f)`, the content slides to its new place. The pointer
   uses what is on the screen, and the focus does not wait.
@@ -177,6 +177,8 @@ of the [atlas](UI.md#atlas), in white, without an outline or a shadow.
   takes no space and receives no pointer. See [Shadows](#shadows).
 - `TextOutline` and `TextShadow` are the same around each character. See [Text over a scene](#text-over-a-scene).
 - `Pressed` also applies to a [value](#values) that the player is editing.
+- `Slant` leans the sides of the background, the outline, and the shadow, and `Saturation` takes color from the element.
+  See [Cuts](#cuts).
 - `Scale` changes the size of what is drawn, around the center. The elements around stay where they are.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
 
@@ -191,8 +193,8 @@ var button = new Style {
 ```
 
 - The colors, the opacity, and the corners of the background, the outline, the shadow, the color of the text with its
-  outline and its shadow, and the scale change this way. A change in the middle of another starts from what is on the screen.
-- Fonts and padding change at once, because they change sizes. So does a background that goes from a color to an image,
+  outline and its shadow, the saturation, and the scale change this way. A change in the middle of another starts from what is on the screen.
+- Fonts, padding, and the slant change at once. So does a background that goes from a color to an image,
   or to another image, or between gradients with different directions.
 
 ### Shadows
@@ -213,6 +215,32 @@ var sharp = new Shadow(0x10131C, 0, new Vector2(8, 8));
 - What cuts the element also cuts its shadow, such as a [scroll](#groups) or the part of a
   [progress bar](#values) that is filled. Put the glow of a bar in its `Track`.
 - A blur costs more than a color for each pixel that it covers, so avoid several large ones over each other.
+
+### Cuts
+
+`Clip` hides what is inside an element where it passes its edges or its corners, such as a round map:
+
+```csharp
+Compose.Stack(marks).Clip(100).Width(200).Height(200).Style(new Style {
+  Background = Fill.Color(0x1B1F2B, 100), Shadow = new Shadow(0x000000, 14, new Vector2(0, 6))
+});
+```
+
+- It cuts texts and images too, with soft edges, and the pointer does not reach what it hides. It does not cut the
+  background, the outline, and the shadow of the element itself.
+- The outline stays below the content. To have it in front of what was cut, put it in another element over this one.
+- Of an element with a `Clip` inside another, the one inside has round corners, and the one outside cuts as a rectangle.
+  A `Scroll` inside keeps the corners of the one outside.
+- Each layer that ends at the same cut has its own soft edge, so a little of the ones behind may appear along a corner.
+
+`Slant` is an angle in radians, less than an eighth of a turn to any side. A positive one takes the top to the right.
+The content and an image in the background stay straight, and the pointer uses the rectangle of the element.
+
+`Saturation` is how much color is left in the element and in everything inside, from 0, gray, to 1. One inside another
+multiplies it. It suits what the player cannot use: `Disabled = new StyleVariation { Saturation = 0 }`.
+
+Every rectangle that is cut, slanted, or an image without all of its color costs more for each pixel that it covers. So
+does, a little, everything else in the same frame.
 
 ### Text over a scene
 
@@ -475,6 +503,10 @@ or to play a sound:
 - The control shows what the game kept, so a function to write may refuse a value or keep another one.
 - `Progress` cuts its bar instead of stretching it, so its corners and its image keep their shape. It grows to the
   `Right`, `Left`, `Up`, or `Down`, and needs a `Height` in the last two.
+- With a [`Slant`](#cuts) in the `Track`, the end of the value leans too. Give the same one to the `Fill`.
+- `Clockwise` starts at the top and turns around the center. It covers the whole element, without the `Thickness`, and
+  needs a `Width` and a `Height`. A `Fill` with only an `Outline` makes a ring, and a translucent one over a picture shows
+  how long an action takes to be ready.
 
 ## Text fields
 

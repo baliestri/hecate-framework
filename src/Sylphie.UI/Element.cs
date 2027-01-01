@@ -15,6 +15,7 @@ public abstract class Element {
   private readonly List<Shortcut> _shortcuts = [];
   private readonly List<Slot> _slots = [];
   private Alignment? _alignment;
+  private Corners? _clip;
   private bool _ignoresPointer;
   private bool _isArranged;
   private bool _isEnabled = true;
@@ -249,6 +250,17 @@ public abstract class Element {
     return this;
   }
 
+  /// <summary>
+  ///   Hides what is inside the element where it passes its edges or its corners. There, the pointer does not reach it
+  ///   either.
+  /// </summary>
+  /// <param name="radius">Radius of the corners, up to half of the smallest side.</param>
+  public Element Clip(Corners radius = default) {
+    VerifyEditable();
+    _clip = radius;
+    return this;
+  }
+
   /// <summary>Shows the characters of a text one after another. The text takes its whole space from the start.</summary>
   /// <param name="speed">Characters per second.</param>
   /// <exception cref="InvalidOperationException">The element is not a text.</exception>
@@ -378,15 +390,26 @@ public abstract class Element {
       canvas.PushTransform(new Vector2(Area.X + Area.Width / 2, Area.Y + Area.Height / 2), scale, Vector2.Zero);
     }
 
+    var saturation = _styleMotion?.GetSaturation(CurrentStyle) ?? CurrentStyle.Saturation;
+    var isFaded = saturation < 1;
+    if (isFaded) { canvas.PushSaturation(saturation); }
+
+    var slant = CurrentStyle.Slant;
     var background = _styleMotion is null ? CurrentStyle.Background?.Look : _styleMotion.GetFill(CurrentStyle);
     if (background is { IsMask: true } mask) { background = mask.In(FindText().Color); }
 
     var shadow = _styleMotion is null ? CurrentStyle.Shadow?.Look : _styleMotion.GetShadow(CurrentStyle);
-    shadow?.Draw(canvas, Scale, Area, background);
-    background?.Draw(canvas, Screen!, Area);
+    shadow?.Draw(canvas, Scale, Area, background, slant);
+    background?.Draw(canvas, Screen!, Area, slant);
     var outline = _styleMotion is null ? CurrentStyle.Outline?.Look : _styleMotion.GetOutline(CurrentStyle);
-    outline?.Draw(canvas, Scale, Area, background?.Radius ?? default);
+    outline?.Draw(canvas, Scale, Area, background?.Radius ?? default, slant);
+    if (_clip is { } radius) { canvas.PushClip(Area, radius.Scale(Scale)); }
+
     DrawContent(canvas);
+    if (_clip is not null) { canvas.PopClip(); }
+
+    if (isFaded) { canvas.PopSaturation(); }
+
     if (isScaled) { canvas.PopTransform(); }
 
     if (isMoving) { canvas.PopTransform(); }
@@ -398,7 +421,9 @@ public abstract class Element {
 
   /// <summary>Returns the front element that stops the pointer at a point of the window.</summary>
   internal Element? Find(Vector2 point)
-    => _ignoresPointer ? null : FindInside(point) ?? (IsSolid && Area.Contains(point.X, point.Y) ? this : null);
+    => _ignoresPointer
+      ? null
+      : (IsCut(point) ? null : FindInside(point)) ?? (IsSolid && Area.Contains(point.X, point.Y) ? this : null);
 
   /// <summary>Returns what an action that the player started in this frame does here, or null.</summary>
   internal Action? FindShortcut(PlayerInput player) {
@@ -522,6 +547,11 @@ public abstract class Element {
     => RectangleF.FromLTRB(MathF.Round(area.Left), MathF.Round(area.Top), MathF.Round(area.Right),
       MathF.Round(area.Bottom));
 
+  /// <summary>Returns whether what is inside the element does not appear at a point of the window.</summary>
+  private bool IsCut(Vector2 point)
+    => _clip is { } radius &&
+       !new ClipShape(Area, radius.Scale(Scale).Limit(MathF.Min(Area.Width, Area.Height) / 2), 0).Contains(point);
+
   private TextLook FindOuterText()
     => Parent?.FindText() ?? TextLook.Default;
 
@@ -571,6 +601,7 @@ public abstract class Element {
         CurrentStyle.TextColor == previous.TextColor &&
         CurrentStyle.TextOutline == previous.TextOutline &&
         CurrentStyle.TextShadow == previous.TextShadow &&
+        CurrentStyle.Saturation.Equals(previous.Saturation) &&
         CurrentStyle.Scale.Equals(previous.Scale)) { return; }
 
     _styleMotion ??= new StyleMotion();

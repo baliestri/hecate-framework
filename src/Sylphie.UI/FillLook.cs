@@ -52,11 +52,12 @@ internal readonly record struct FillLook(ImageFile? Image, Vector4 Color, Corner
   internal FillLook In(Vector4 textColor)
     => this with { Color = Color * textColor, EndColor = EndColor * textColor, IsMask = false };
 
-  internal void Draw(Canvas canvas, Screen screen, RectangleF area) {
+  /// <summary>Draws the background. An image stays straight.</summary>
+  internal void Draw(Canvas canvas, Screen screen, RectangleF area, float slant) {
     if (Color.W <= 0 &&
         EndColor.W <= 0) { return; }
 
-    if (Image is null) { canvas.Fill(area, Color, EndColor, Direction, Radius.Scale(screen.Scale)); }
+    if (Image is null) { canvas.Fill(area, Color, EndColor, Direction, Radius.Scale(screen.Scale), slant); }
     else if (Border > 0) { DrawFrame(canvas, screen, Image, area); }
     else { canvas.Paint(screen.Atlas.GetImage(Image), area, Color, Radius.Scale(screen.Scale)); }
   }

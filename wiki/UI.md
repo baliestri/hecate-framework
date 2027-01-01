@@ -42,7 +42,11 @@ foreach (var line in font.Wrap("A lareira está ótima hoje", 140)) Console.Writ
 - `Write` draws one line, whose top left is the given position. Characters fall on whole pixels to stay sharp.
 - `Paint` draws a picture of the [atlas](#atlas), which can have rounded corners too. With a border, its corners keep
   their size while the rest stretches.
-- `PushClip` hides what is outside an area until `PopClip`. An area inside another one adds to it.
+- `Fill`, `Shadow`, and `Outline` can also have a slant, in radians. A positive one takes the top to the right.
+- `PushClip` hides what is outside an area until `PopClip`. An area inside another one adds to it. With a radius or a
+  slant, it is a shape with soft edges. Of two shapes, the last has its corners, and the one outside cuts as a rectangle.
+- `PushSector` hides what is outside a part of a turn around a point until `PopSector`. It starts at the top and goes
+  clockwise, from 0, nothing, to 1, the whole turn. Inside another one, only the last counts.
 - `PushTransform` changes the size, the place, and the opacity of what is drawn, until `PopTransform`. One inside
   another adds to it. [Transitions](Screens.md#motion) use it.
 - `UiColor.FromRgb` takes a color as `0xRRGGBB` and an opacity.

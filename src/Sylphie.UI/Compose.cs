@@ -184,7 +184,10 @@ public static class Compose {
   }
 
   /// <summary>Bar that shows how much of something there is. The player does not change it.</summary>
-  /// <remarks>One that grows to a side fills the width, and one that grows up or down fills the height.</remarks>
+  /// <remarks>
+  ///   One that grows to a side fills the width, and one that grows up or down fills the height.
+  ///   A clockwise one covers the whole element, so it needs a width and a height.
+  /// </remarks>
   /// <param name="value">From 0 to 1. What is outside appears at the closest one.</param>
   /// <param name="style">Look of the parts.</param>
   /// <param name="direction">Where the bar grows to.</param>
