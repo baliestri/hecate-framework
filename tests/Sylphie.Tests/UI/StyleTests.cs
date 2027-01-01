@@ -47,7 +47,7 @@ public sealed class StyleTests {
         Compose.Stack().Style(new Style { Background = Fill.Image(image) }).Width(100).Height(100)), image);
       screen.Resize(1920, 2160);
       var quads = screen.Draw();
-      Assert.Equal((16f, new Vector4(0.2f, 0.4f, 0.6f, 0.5f)), (quads[0].Radius, quads[0].Color));
+      Assert.Equal((16f, new Vector4(0.2f, 0.4f, 0.6f, 0.5f)), (quads[0].Radius.TopLeft, quads[0].Color));
       Assert.Equal(new RectangleF(200, 0, 2, 2), quads[1].Area);
       Assert.All(quads.Skip(1).SkipLast(1), quad => Assert.Equal(new Vector4(1, 0, 0, 1), quad.Color));
       Assert.Equal(new RectangleF(400, 0, 200, 200), quads[^1].Area);

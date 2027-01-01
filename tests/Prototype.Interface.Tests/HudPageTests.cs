@@ -58,11 +58,12 @@ public sealed class HudPageTests {
     var quads = _player.Draw();
     var disc = Assert.Single(quads, IsCircle).Area;
     var center = new Vector2(disc.X + disc.Width / 2, disc.Y + disc.Height / 2);
-    var name = quads.Where(quad => quad.Radius > 0 && quad.Area.Bottom <= disc.Top + 1).OrderBy(quad =>
+    var name = quads.Where(quad => quad.Radius.TopLeft > 0 && quad.Area.Bottom <= disc.Top + 1).OrderBy(quad =>
       Vector2.Distance(center, new Vector2(quad.Area.X + quad.Area.Width / 2, quad.Area.Bottom))).First().Area;
     return (center, new Vector2(name.X + name.Width / 2, name.Bottom));
   }
 
   private static bool IsCircle(UiQuad quad)
-    => quad.Area.Width > 40 && MathF.Abs(quad.Area.Width - quad.Area.Height) < 1 && quad.Radius * 2 >= quad.Area.Width;
+    => quad.Area.Width > 40 && MathF.Abs(quad.Area.Width - quad.Area.Height) < 1 &&
+       quad.Radius.TopLeft * 2 >= quad.Area.Width;
 }

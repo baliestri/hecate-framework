@@ -381,9 +381,11 @@ public abstract class Element {
     var background = _styleMotion is null ? CurrentStyle.Background?.Look : _styleMotion.GetFill(CurrentStyle);
     if (background is { IsMask: true } mask) { background = mask.In(FindTextColor()); }
 
+    var shadow = _styleMotion is null ? CurrentStyle.Shadow?.Look : _styleMotion.GetShadow(CurrentStyle);
+    shadow?.Draw(canvas, Scale, Area, background);
     background?.Draw(canvas, Screen!, Area);
     var outline = _styleMotion is null ? CurrentStyle.Outline?.Look : _styleMotion.GetOutline(CurrentStyle);
-    outline?.Draw(canvas, Scale, Area, background?.Radius ?? 0);
+    outline?.Draw(canvas, Scale, Area, background?.Radius ?? default);
     DrawContent(canvas);
     if (isScaled) { canvas.PopTransform(); }
 
@@ -567,6 +569,7 @@ public abstract class Element {
 
     if (CurrentStyle.Background == previous.Background &&
         CurrentStyle.Outline == previous.Outline &&
+        CurrentStyle.Shadow == previous.Shadow &&
         CurrentStyle.TextColor == previous.TextColor &&
         CurrentStyle.Scale.Equals(previous.Scale)) { return; }
 

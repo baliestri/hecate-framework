@@ -450,14 +450,12 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     var buffer = new SDL_GPUVertexBufferDescription {
       slot = 0, pitch = (uint)sizeof(OverlayQuad), input_rate = SDL_GPUVertexInputRate.SDL_GPU_VERTEXINPUTRATE_INSTANCE
     };
-    var attributes = stackalloc SDL_GPUVertexAttribute[6];
-    for (var index = 0u; index < 6; index++)
+    const uint GROUPS = 8; // Of four values each.
+    var attributes = stackalloc SDL_GPUVertexAttribute[(int)GROUPS];
+    for (var index = 0u; index < GROUPS; index++)
       attributes[index] = new SDL_GPUVertexAttribute {
-        // Four groups of four values, and then two single ones.
-        location = index, buffer_slot = 0, offset = index < 4 ? index * 16 : 64 + (index - 4) * 4,
-        format = index < 4
-          ? SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4
-          : SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT
+        location = index, buffer_slot = 0, offset = index * 16,
+        format = SDL_GPUVertexElementFormat.SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4
       };
 
     var target = new SDL_GPUColorTargetDescription {
@@ -466,7 +464,7 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     var info = new SDL_GPUGraphicsPipelineCreateInfo {
       vertex_input_state = new SDL_GPUVertexInputState {
         vertex_buffer_descriptions = &buffer, num_vertex_buffers = 1, vertex_attributes = attributes,
-        num_vertex_attributes = 6
+        num_vertex_attributes = GROUPS
       },
       rasterizer_state = new SDL_GPURasterizerState { enable_depth_clip = true },
       target_info = new SDL_GPUGraphicsPipelineTargetInfo {

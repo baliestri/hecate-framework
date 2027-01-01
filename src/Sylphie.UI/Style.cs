@@ -16,6 +16,9 @@ public sealed record Style {
   /// <summary>Line around the element, over the background, or null for none.</summary>
   public Outline? Outline { get; init; }
 
+  /// <summary>Shadow or glow around the element, below the background, or null for none.</summary>
+  public Shadow? Shadow { get; init; }
+
   /// <summary>Space between the edges and the content.</summary>
   public Padding Padding { get; init; }
 
@@ -70,6 +73,7 @@ public sealed record Style {
       style = style with {
         Background = variation.Background ?? style.Background,
         Outline = variation.Outline ?? style.Outline,
+        Shadow = variation.Shadow ?? style.Shadow,
         Padding = variation.Padding ?? style.Padding,
         Font = variation.Font ?? style.Font,
         TextColor = variation.TextColor ?? style.TextColor,

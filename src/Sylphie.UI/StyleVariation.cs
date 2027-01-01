@@ -13,6 +13,9 @@ public sealed record StyleVariation {
   /// <summary>Line around the element.</summary>
   public Outline? Outline { get; init; }
 
+  /// <summary>Shadow or glow around the element.</summary>
+  public Shadow? Shadow { get; init; }
+
   /// <summary>Space between the edges and the content.</summary>
   public Padding? Padding { get; init; }
 

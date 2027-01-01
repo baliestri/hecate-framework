@@ -79,21 +79,45 @@ public sealed class Canvas {
     => _transform = _transforms.Pop();
 
   /// <summary>Draws a plain rectangle, with rounded corners when the radius is not zero.</summary>
-  public void Fill(RectangleF area, Vector4 color, float radius = 0)
+  public void Fill(RectangleF area, Vector4 color, Corners radius = default)
     => Add(area, GetPlainSource(), color, radius);
+
+  /// <summary>Draws a rectangle whose color changes from one side to the other.</summary>
+  /// <param name="area">Place on the screen.</param>
+  /// <param name="from">Color and opacity where it starts.</param>
+  /// <param name="to">Color and opacity where it ends.</param>
+  /// <param name="direction">Where it goes to.</param>
+  /// <param name="radius">Radius of the corners, in pixels.</param>
+  public void Fill(RectangleF area, Vector4 from, Vector4 to, FillDirection direction, Corners radius = default)
+    => Add(new UiQuad(area, GetPlainSource(), from, default, radius) { EndColor = to, Direction = direction });
+
+  /// <summary>Draws the shadow of a rectangle, or a glow around it.</summary>
+  /// <param name="area">Rectangle that has the shadow.</param>
+  /// <param name="color">Color and opacity.</param>
+  /// <param name="blur">Distance from the edges at which it disappears, in pixels, or 0 for a sharp one.</param>
+  /// <param name="offset">Distance from the rectangle, in pixels.</param>
+  /// <param name="spread">How much larger than the rectangle it is at each side, in pixels.</param>
+  /// <param name="radius">Radius of the corners of the rectangle, in pixels.</param>
+  /// <param name="isOutside">Whether it only appears outside the rectangle, which may be translucent.</param>
+  public void Shadow(RectangleF area, Vector4 color, float blur, Vector2 offset = default, float spread = 0,
+    Corners radius = default, bool isOutside = true)
+    => Add(new UiQuad(area, GetPlainSource(), color, default, radius) {
+      Blur = UI.Shadow.VerifyBlur(blur), Offset = UI.Shadow.VerifyOffset(offset),
+      Spread = UI.Shadow.VerifySpread(spread), IsOutside = isOutside
+    });
 
   /// <summary>Draws only the outline of a rectangle, inside its edges.</summary>
   /// <param name="area">Rectangle around which the outline goes.</param>
   /// <param name="color">Color and opacity.</param>
   /// <param name="thickness">Thickness, in pixels. Without one, nothing is drawn.</param>
   /// <param name="radius">Radius of the corners outside, in pixels.</param>
-  public void Outline(RectangleF area, Vector4 color, float thickness, float radius = 0) {
+  public void Outline(RectangleF area, Vector4 color, float thickness, Corners radius = default) {
     if (thickness > 0) { Add(area, GetPlainSource(), color, radius, thickness); }
   }
 
-  /// <summary>Draws a picture stretched over an area.</summary>
-  public void Paint(UiImage image, RectangleF area, Vector4 color)
-    => Add(area, image.Source, color, 0);
+  /// <summary>Draws a picture stretched over an area, with rounded corners when the radius is not zero.</summary>
+  public void Paint(UiImage image, RectangleF area, Vector4 color, Corners radius = default)
+    => Add(area, image.Source, color, radius);
 
   /// <summary>Draws a picture whose corners keep their size, while the sides and the middle stretch.</summary>
   /// <param name="image">Picture to draw.</param>
@@ -154,13 +178,27 @@ public sealed class Canvas {
   private RectangleF GetPlainSource()
     => Font.GetSource(new RectangleF(1.5f, 1.5f, 0, 0));
 
-  private void Add(RectangleF area, RectangleF source, Vector4 color, float radius, float thickness = 0) {
-    area = _transform.Apply(area);
-    if (area is { Width: > 0, Height: > 0 } &&
-        _transform.Opacity > 0 &&
-        _clip.IntersectsWith(area)) {
-      _quads.Add(new UiQuad(area, source, color with { W = color.W * _transform.Opacity }, _clip,
-        radius * _transform.Scale, thickness * _transform.Scale));
-    }
+  private void Add(RectangleF area, RectangleF source, Vector4 color, Corners radius, float thickness = 0)
+    => Add(new UiQuad(area, source, color, default, radius, thickness));
+
+  /// <summary>Applies the transform and the clip to a rectangle, and keeps it if some of it appears.</summary>
+  private void Add(in UiQuad quad) {
+    var (area, scale, opacity) = (_transform.Apply(quad.Area), _transform.Scale, _transform.Opacity);
+    var (offset, blur, spread) = (quad.Offset * scale, quad.Blur * scale, quad.Spread * scale);
+    if (opacity <= 0 ||
+        area.Width <= 0 ||
+        area.Height <= 0 ||
+        MathF.Min(area.Width, area.Height) + spread * 2 <= 0) { return; }
+
+    var reach = blur + spread;
+    if (!_clip.IntersectsWith(new RectangleF(area.X + offset.X - reach, area.Y + offset.Y - reach,
+          area.Width + reach * 2, area.Height + reach * 2))) { return; }
+
+    _quads.Add(quad with {
+      Area = area, Clip = _clip, Color = quad.Color with { W = quad.Color.W * opacity },
+      EndColor = quad.EndColor with { W = quad.EndColor.W * opacity },
+      Radius = quad.Radius.Scale(scale).Limit(MathF.Min(area.Width, area.Height) / 2),
+      Thickness = quad.Thickness * scale, Offset = offset, Blur = blur, Spread = spread
+    });
   }
 }

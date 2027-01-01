@@ -12,6 +12,7 @@ internal sealed class StyleMotion {
   private Motion? _motion;
   private OutlineLook? _outline;
   private float _scale;
+  private ShadowLook? _shadow;
   private Vector4? _textColor;
 
   /// <summary>How much of the change happened. It may pass a little of 1.</summary>
@@ -22,7 +23,8 @@ internal sealed class StyleMotion {
   /// <param name="previous">Style that the element was going to.</param>
   /// <param name="outerColor">Color of the text around the element.</param>
   internal void Start(Motion motion, Style previous, Vector4 outerColor)
-    => (_fill, _outline, _textColor, _scale, _motion, _elapsed) = (GetFill(previous), GetOutline(previous),
+    => (_fill, _outline, _shadow, _textColor, _scale, _motion, _elapsed) = (GetFill(previous), GetOutline(previous),
+      GetShadow(previous),
       _motion is null ? ToColor(previous) : GetTextColor(previous, outerColor), GetScale(previous), motion, 0);
 
   /// <summary>Goes to the end.</summary>
@@ -47,6 +49,11 @@ internal sealed class StyleMotion {
     => _motion is null
       ? style.Outline?.Look
       : OutlineLook.Mix(_outline, style.Outline?.Look, MathF.Min(Progress, 1));
+
+  internal ShadowLook? GetShadow(Style style)
+    => _motion is null
+      ? style.Shadow?.Look
+      : ShadowLook.Mix(_shadow, style.Shadow?.Look, MathF.Min(Progress, 1));
 
   internal float GetScale(Style style)
     => _motion is null ? style.Scale : float.Lerp(_scale, style.Scale, Progress);

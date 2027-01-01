@@ -33,11 +33,15 @@ foreach (var line in font.Wrap("A lareira está ótima hoje", 140)) Console.Writ
 
 - `Begin` discards the previous frame and sets the size, in pixels. Everything is drawn from back to front, in the
   order of the calls.
-- `Fill` draws a rectangle, with rounded corners when it receives a radius.
+- `Fill` draws a rectangle, in one color or in a gradient between two, with rounded corners when it receives a radius.
+- `Corners` has a radius for each corner, and a number alone is the same for the four. A radius is never larger than half
+  of the smallest side, where the rectangle ends in half a circle.
+- `Shadow` draws a blurred rectangle, or a sharp one without a blur. It can leave out what is inside the original
+  rectangle, so that nothing dark appears through a transparent one.
 - `Outline` draws only the line around a rectangle, inside its edges, with a thickness.
 - `Write` draws one line, whose top left is the given position. Characters fall on whole pixels to stay sharp.
-- `Paint` draws a picture of the [atlas](#atlas). With a border, its corners keep their size while the rest
-  stretches.
+- `Paint` draws a picture of the [atlas](#atlas), which can have rounded corners too. With a border, its corners keep
+  their size while the rest stretches.
 - `PushClip` hides what is outside an area until `PopClip`. An area inside another one adds to it.
 - `PushTransform` changes the size, the place, and the opacity of what is drawn, until `PopTransform`. One inside
   another adds to it. [Transitions](Screens.md#motion) use it.

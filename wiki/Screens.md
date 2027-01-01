@@ -143,17 +143,22 @@ Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / s
 
 ## Styles
 
-A `Style` has a background, an outline, padding, a font, and the color of the text. Text without a font or a color uses
-the ones of the nearest element outside that has them; in the end, the first font of the [atlas](UI.md#atlas) and
+A `Style` has a background, an outline, a shadow, padding, a font, and the color of the text. Text without a font or a
+color uses the ones of the nearest element outside that has them; in the end, the first font of the [atlas](UI.md#atlas) and
 white.
 
 - `Fill.Color` is a plain color with rounded corners.
+- `Fill.Gradient` goes from one color to another, down or in another direction. Each end has its own opacity.
+- A radius is one number, or a `Corners` with one for each corner, such as `new Corners(12, 12, 0, 0)`.
 - `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
+  Without a border, it can have rounded corners. Both together throw.
 - `Fill.Mask` does the same with a white image, in the color of the text.
 - `Selected`, `Hovered`, `Focused`, `Pressed`, `Disabled`, and `Targeted` change parts of the style while the element is
   in that state. When two of them change the same part, the last one in this order wins.
-- `Outline` is a line inside the edges, such as `new Outline(0xF0C460, 3)`. It follows the corners of a plain
+- `Outline` is a line inside the edges, such as `new Outline(0xF0C460, 3)`. It follows the corners of the
   background, stays below the content, and takes no space.
+- `Shadow` is behind the background and follows its corners, such as `new Shadow(0x000000, 24, new Vector2(0, 10))`. It
+  takes no space and receives no pointer. See [Shadows](#shadows).
 - `Pressed` also applies to a [value](#values) that the player is editing.
 - `Scale` changes the size of what is drawn, around the center. The elements around stay where they are.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
@@ -168,10 +173,29 @@ var button = new Style {
 };
 ```
 
-- The color, the opacity, and the corners of the background, the outline, the color of the text, and the scale change
-  this way. A change in the middle of another starts from what is on the screen.
+- The colors, the opacity, and the corners of the background, the outline, the shadow, the color of the text, and the
+  scale change this way. A change in the middle of another starts from what is on the screen.
 - Fonts and padding change at once, because they change sizes. So does a background that goes from a color to an image,
-  or to another image.
+  or to another image, or between gradients with different directions.
+
+### Shadows
+
+A `Shadow` has a color, a blur, an offset, a spread, and an opacity:
+
+```csharp
+var raised = new Shadow(0x000000, 24, new Vector2(0, 10), Opacity: 0.5f);
+var glow = new Shadow(0xF0C460, 22);
+var sharp = new Shadow(0x10131C, 0, new Vector2(8, 8));
+```
+
+- `Blur` is the distance from the edges at which it disappears, `Spread` makes it larger than the element, or smaller
+  when negative, and `Offset` moves it. A bright color without an offset is a glow.
+- Behind a color or a gradient, it does not appear inside the element, even through a transparent background. Behind an
+  image, which may have invisible parts, and without a background, it does.
+- It covers the siblings that were drawn before. In a row or a column, that is what comes first.
+- What cuts the element also cuts its shadow, such as a [scroll](#groups) or the part of a
+  [progress bar](#values) that is filled. Put the glow of a bar in its `Track`.
+- A blur costs more than a color for each pixel that it covers, so avoid several large ones over each other.
 
 ## Motion
 
