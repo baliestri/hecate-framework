@@ -30,7 +30,8 @@ public sealed unsafe partial class SceneRenderer {
     _overlay.Upload(command, frame);
     // With the projection of the frame, so that the shadows are the same at any resolution.
     var shadow = ShadowArea.Create(frame.View, frame.Projection, frame.SunDirection,
-      _meshes.GetBounds(frame).Union(_instances.List.CardBounds).Union(_liquids.List.Bounds), SHADOW_SIZE);
+      _meshes.GetBounds(frame).Union(_instances.List.CardBounds).Union(_liquids.List.Bounds),
+      _meshes.GetCasterBounds(frame), SHADOW_SIZE);
     _cards.Upload(command, frame, _instances.List, shadow);
     var camera = new CameraUniforms {
       ViewProjection = frame.View * projection, LightViewProjection = shadow.ViewProjection,
@@ -40,7 +41,7 @@ public sealed unsafe partial class SceneRenderer {
     };
     var lighting = LightingUniforms.Create(frame, area.Width, area.Height, SHADOW_SIZE, shadow, _lights.Grid);
     DrawDepth(command, _shadow, shadow.ViewProjection, _pipelines!.ThinShadow, _pipelines.MaskedShadow,
-      _pipelines.CardShadow, _instances.List.HasCasters);
+      _pipelines.CardShadow, _instances.List.HasCardShadows, _instances.List.Casters);
     if (frame.AmbientOcclusion.IsEnabled) { DrawOcclusion(command, camera.ViewProjection, post, area); }
 
     DrawSolidDepth(command, camera.ViewProjection, used.Solid, frame);
@@ -75,10 +76,11 @@ public sealed unsafe partial class SceneRenderer {
   /// <summary>
   ///   Writes only the depth of the scene, seen through the given matrix. The pipelines are for instances that are
   ///   transparent, of which they leave out a part, for meshes with a mask, and for cards. Without the first one, only what
-  ///   is solid is there.
+  ///   is solid is there. What only casts shadows is left out, unless it is given.
   /// </summary>
   private void DrawDepth(SDL_GPUCommandBuffer* command, SDL_GPUTexture* target, Matrix4x4 viewProjection,
-    SDL_GPUGraphicsPipeline* thin, SDL_GPUGraphicsPipeline* masked, SDL_GPUGraphicsPipeline* card, bool hasCards) {
+    SDL_GPUGraphicsPipeline* thin, SDL_GPUGraphicsPipeline* masked, SDL_GPUGraphicsPipeline* card, bool hasCards,
+    ReadOnlySpan<InstanceRange> casters = default) {
     var camera = new CameraUniforms { ViewProjection = viewProjection };
     var depth = ClearedDepth(target, SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE);
     SDL3.SDL_PushGPUVertexUniformData(command, 0, (nint)(&camera), (uint)sizeof(CameraUniforms));
@@ -86,6 +88,7 @@ public sealed unsafe partial class SceneRenderer {
     try {
       BindPipeline(pass, _pipelines!.Depth);
       DrawSolid(pass, _instances.List.Opaque);
+      DrawSolid(pass, casters);
       if (thin is not null &&
           !_instances.List.TransparentRuns.IsEmpty) {
         BindPipeline(pass, thin);
@@ -94,6 +97,7 @@ public sealed unsafe partial class SceneRenderer {
 
       var isBound = false;
       DrawTextured(command, pass, masked, 0, _instances.List.Opaque, true, ref isBound);
+      DrawTextured(command, pass, masked, 0, casters, true, ref isBound);
       if (thin is not null) {
         DrawTextured(command, pass, masked, 0, _instances.List.TransparentRuns, true, ref isBound);
       }

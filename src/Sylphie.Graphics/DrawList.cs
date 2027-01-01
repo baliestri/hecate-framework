@@ -6,9 +6,13 @@ using System.Runtime.InteropServices;
 
 namespace Sylphie.Graphics;
 
-/// <summary>What to draw in a frame: the opaque instances of each mesh, and then what is transparent.</summary>
+/// <summary>
+///   What to draw in a frame: the opaque instances of each mesh, then what is transparent, and then what only casts
+///   shadows.
+/// </summary>
 /// <param name="getBounds">Returns the box around a mesh.</param>
 internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
+  private readonly List<InstanceRange> _casters = [];
   private readonly List<(MeshId Mesh, MeshInstance Instance)> _found = [];
   private readonly List<InstanceRange> _opaque = [];
   private readonly DepthOrder _order = new();
@@ -16,6 +20,7 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
   private readonly List<int> _shown = [];
   private readonly SolidCards _solid = new();
   private readonly List<TransparentRange> _transparent = [];
+  private int _transparentStart;
 
   /// <summary>Opaque instances, with one range for each mesh.</summary>
   internal ReadOnlySpan<InstanceRange> Opaque => CollectionsMarshal.AsSpan(_opaque);
@@ -28,6 +33,9 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
 
   /// <summary>Only the instances of <see cref="Transparent" />, with neighbors of the same mesh together.</summary>
   internal ReadOnlySpan<InstanceRange> TransparentRuns => CollectionsMarshal.AsSpan(_runs);
+
+  /// <summary>Instances that only cast shadows, with one range for each mesh.</summary>
+  internal ReadOnlySpan<InstanceRange> Casters => CollectionsMarshal.AsSpan(_casters);
 
   /// <summary>Number of billboards to draw that are not cards.</summary>
   internal int BillboardCount { get; private set; }
@@ -50,7 +58,7 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
   internal bool HasThin { get; private set; }
 
   /// <summary>Whether a card to draw casts a shadow.</summary>
-  internal bool HasCasters { get; private set; }
+  internal bool HasCardShadows { get; private set; }
 
   /// <summary>Number of instances to draw.</summary>
   internal int Count { get; private set; }
@@ -59,6 +67,7 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
   ///   Separates the instances of a frame by the opacity, which is the W of the tint, and orders what is transparent.
   /// </summary>
   internal void Build(RenderFrame frame) {
+    _casters.Clear();
     _found.Clear();
     _opaque.Clear();
     _order.Clear();
@@ -68,7 +77,7 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
     _transparent.Clear();
     BillboardCount = CardCount = Count = 0;
     CardBounds = Bounds.Empty;
-    HasMasks = HasCasters = HasThin = false;
+    HasMasks = HasCardShadows = HasThin = false;
     foreach (var mesh in frame.MeshSpan) {
       var opaque = 0;
       var center = getBounds(mesh).Center;
@@ -85,6 +94,7 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
       Count += opaque;
     }
 
+    _transparentStart = Count;
     FindBillboards(frame);
     _order.Sort();
     foreach (ref readonly var item in _order.Items)
@@ -93,6 +103,12 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
         ref readonly var billboard = ref frame.Billboards[_shown[item.Index - _found.Count]];
         AddBillboard(billboard.Image, billboard.IsCard);
       }
+
+    foreach (var mesh in frame.Casters.MeshSpan) {
+      var count = frame.Casters[mesh].Length;
+      _casters.Add(new InstanceRange(mesh, (uint)Count, (uint)count));
+      Count += count;
+    }
   }
 
   /// <summary>Copies the instances to draw to the places that the ranges say.</summary>
@@ -104,7 +120,9 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
       else { CopyOpaque(instances, place); }
     }
 
-    var next = Count - _found.Count;
+    foreach (var range in _casters) frame.Casters[range.Mesh].CopyTo(target[(int)range.First..]);
+
+    var next = _transparentStart;
     foreach (ref readonly var item in _order.Items)
       if (item.Index < _found.Count) { target[next++] = _found[item.Index].Instance; }
   }
@@ -183,7 +201,7 @@ internal sealed class DrawList(Func<MeshId, Bounds> getBounds) {
 
     HasMasks |= billboard.Cutoff > 0;
     HasThin |= billboard is { Cutoff: > 0, IsSolid: false };
-    HasCasters |= billboard.CastsShadow;
+    HasCardShadows |= billboard.CastsShadow;
     if (billboard.IsSolid) {
       _solid.Add(index, billboard.Image);
       return;

@@ -67,6 +67,16 @@ public sealed class MeshRegistryTests {
     Assert.Contains("mesh 0,", error.Message, StringComparison.Ordinal);
   }
 
+  [Fact]
+  public void RefusesAFrameWithAShadowWhoseMeshWasRemoved() {
+    var mesh = _registry.Add("mesh");
+    _frame.AddCaster(mesh, Matrix4x4.Identity);
+    _registry.Verify(_frame);
+    _registry.Remove(mesh);
+    var error = Assert.Throws<ArgumentException>(() => _registry.Verify(_frame));
+    Assert.Contains("mesh 0,", error.Message, StringComparison.Ordinal);
+  }
+
   /// <summary>A frame that is used again only counts for what it draws now.</summary>
   [Fact]
   public void AcceptsAFrameThatNoLongerUsesTheMesh() {

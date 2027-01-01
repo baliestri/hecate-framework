@@ -176,6 +176,29 @@ public sealed class DrawListTests {
     Assert.False(_list.HasThin);
   }
 
+  /// <summary>They share the buffer with the others, but only the shadows find them in it.</summary>
+  [Fact]
+  public void WhatOnlyCastsShadowsComesAfterEverythingElse() {
+    foreach (var (mesh, z) in new[] { (2, 7f), (0, 8f), (2, 9f) })
+      _frame.AddCaster(new MeshId(mesh), Matrix4x4.CreateTranslation(0, 0, z));
+
+    Add(0, 1, 1);
+    Add(0, 3, 0.5f);
+    Add(1, 2, 0.5f);
+    _frame.AddBillboard(new Billboard(Vector3.Zero, Vector2.One, Vector4.One));
+    var drawn = Build();
+    Assert.Equal([1f, 2, 3, 8, 7, 9], drawn.Select(instance => instance.World.M43));
+    Assert.Equal([new InstanceRange(new MeshId(0), 0, 1)], _list.Opaque.ToArray());
+    Assert.Equal([new InstanceRange(new MeshId(1), 1, 1), new InstanceRange(new MeshId(0), 2, 1)],
+      _list.TransparentRuns.ToArray());
+    Assert.Equal([new InstanceRange(new MeshId(0), 3, 1), new InstanceRange(new MeshId(2), 4, 2)],
+      _list.Casters.ToArray());
+    Assert.All(drawn[3..], instance => Assert.Equal(Vector4.One, instance.Tint));
+    _frame.Clear();
+    Assert.Empty(Build());
+    Assert.Empty(_list.Casters.ToArray());
+  }
+
   private void Add(int mesh, float z, float opacity)
     => _frame.AddInstance(new MeshId(mesh),
       new MeshInstance(Matrix4x4.CreateTranslation(0, 0, z), new Vector4(1, 1, 1, opacity)));

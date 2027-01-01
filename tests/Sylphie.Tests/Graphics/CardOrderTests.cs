@@ -131,13 +131,14 @@ public sealed class CardOrderTests {
   [InlineData(0.5f, true, 1, true, true)]
   [InlineData(0.5f, true, 0.5f, true, true)]
   [InlineData(0.5f, true, 0, false, false)]
-  public void KnowsWhichPassesHaveCards(float cutoff, bool castsShadow, float opacity, bool hasMasks, bool hasCasters) {
+  public void KnowsWhichPassesHaveCards(float cutoff, bool castsShadow, float opacity, bool hasMasks,
+    bool hasCardShadows) {
     _frame.AddBillboard(Mask(0, _a, opacity) with { Cutoff = cutoff, CastsShadow = castsShadow });
     Build();
-    Assert.Equal((hasMasks, hasCasters), (_list.HasMasks, _list.HasCasters));
+    Assert.Equal((hasMasks, hasCardShadows), (_list.HasMasks, _list.HasCardShadows));
     _frame.Clear();
     Build();
-    Assert.Equal((false, false), (_list.HasMasks, _list.HasCasters));
+    Assert.Equal((false, false), (_list.HasMasks, _list.HasCardShadows));
   }
 
   [Fact]

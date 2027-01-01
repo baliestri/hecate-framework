@@ -21,14 +21,18 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
     _meshes.Clear();
   }
 
-  /// <summary>Returns a box around every instance of a frame.</summary>
+  /// <summary>Returns a box around every instance of a frame, without the ones that only cast shadows.</summary>
   internal Bounds GetBounds(RenderFrame frame) {
     var result = Bounds.Empty;
-    foreach (var mesh in frame.MeshSpan) {
-      var bounds = _meshes[mesh].Bounds;
-      foreach (ref readonly var instance in frame.GetInstances(mesh))
-        result = result.Union(bounds.Transform(instance.World));
-    }
+    foreach (var mesh in frame.MeshSpan) result = result.Union(GetBounds(mesh, frame.GetInstances(mesh)));
+
+    return result;
+  }
+
+  /// <summary>Returns a box around what only casts shadows in a frame.</summary>
+  internal Bounds GetCasterBounds(RenderFrame frame) {
+    var result = Bounds.Empty;
+    foreach (var mesh in frame.Casters.MeshSpan) result = result.Union(GetBounds(mesh, frame.Casters[mesh]));
 
     return result;
   }
@@ -72,6 +76,8 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
     _meshes.Verify(frame);
     foreach (var mesh in frame.MeshSpan) images.Verify([_meshes[mesh].Surface], nameof(frame));
 
+    foreach (var mesh in frame.Casters.MeshSpan) images.Verify([_meshes[mesh].Surface], nameof(frame));
+
     foreach (ref readonly var liquid in frame.Liquids)
       images.Verify([_meshes[liquid.Mesh].Surface], nameof(frame));
   }
@@ -79,6 +85,14 @@ internal sealed unsafe class MeshStore(GpuDevice device) : IDisposable {
   internal void Release(in GpuMesh mesh) {
     Release(mesh.Vertices);
     Release(mesh.Indices);
+  }
+
+  private Bounds GetBounds(MeshId mesh, ReadOnlySpan<MeshInstance> instances) {
+    var bounds = _meshes[mesh].Bounds;
+    var result = Bounds.Empty;
+    foreach (ref readonly var instance in instances) result = result.Union(bounds.Transform(instance.World));
+
+    return result;
   }
 
   private void Release(SDL_GPUBuffer* buffer) {

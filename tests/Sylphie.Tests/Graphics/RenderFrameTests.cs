@@ -44,6 +44,19 @@ public sealed class RenderFrameTests {
     }
   }
 
+  /// <summary>Who reads a frame finds only what it shows.</summary>
+  [Fact]
+  public void WhatOnlyCastsShadowsIsNotAnInstance() {
+    var frame = new RenderFrame();
+    frame.AddCaster(new MeshId(3), Matrix4x4.Identity);
+    frame.AddInstance(new MeshId(5), default);
+    Assert.Equal([new MeshId(5)], frame.Meshes);
+    Assert.Empty(frame.GetInstances(new MeshId(3)).ToArray());
+    Assert.Equal([new MeshId(3)], frame.Casters.Meshes);
+    frame.Clear();
+    Assert.Empty(frame.Casters.Meshes);
+  }
+
   [Fact]
   public void ListsTheMeshesInTheOrderOfTheirNumbers() {
     var frame = new RenderFrame();
