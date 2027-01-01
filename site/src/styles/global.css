@@ -13,7 +13,7 @@
   }
 }
 
-/* The colors of docs/brand: cream and wine, the ruby and the amber of the eyes, and the sapphire of the earrings. */
+/* The colors of docs/brand: cream and wine, and the ruby of the eyes and the earrings. Amber and sapphire are accents. */
 @theme {
   --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

@@ -24,7 +24,7 @@ def mirrored(boxes):
 
 
 def gem(name, center, radius, height, surface):
-    """A long octahedron, like the stone of an earring."""
+    """A long octahedron, like the stone of a pendant."""
     x, y, z = center
     corners = [(radius, 0, 0), (0, 0, radius), (-radius, 0, 0), (0, 0, -radius)]
     points = [(x + a, y + b + height * 0.15, z + c) for a, b, c in corners]
@@ -37,84 +37,108 @@ def gem(name, center, radius, height, surface):
 
 
 def build():
-    skin = material("Skin", "FBDDC2")
-    skin_dark = material("SkinDark", "E0A58A")
-    hair = material("Hair", "F2ECEB")
-    hair_dark = material("HairDark", "D6CCD1")
+    skin = material("Skin", "F3E3E2")
+    skin_dark = material("SkinDark", "D2B2B6")
+    hair = material("Hair", "F4F2F6")
+    hair_dark = material("HairDark", "CBC6D4")
     white = material("White", "FFFFFF")
-    ruby = material("Ruby", "C5303F")
-    ruby_dark = material("RubyDark", "5E1424")
-    amber = material("Amber", "FFB765")
-    lash = material("Lash", "2A2028")
-    brow = material("Brow", "9A8580")
-    blush = material("Blush", "F2A796")
-    mouth = material("Mouth", "8A4038")
-    gold = material("Gold", "D9A94A")
-    sapphire = material("Sapphire", "2450E0")
+    ruby = material("Ruby", "C01426")
+    ruby_dark = material("RubyDark", "4A0712")
+    pupil = material("Pupil", "FF2A3C", 0.6)
+    black = material("Black", "17121B")
+    ribbon = material("Ribbon", "2A2232")
+    shadow = material("Shadow", "8A5A70")
+    brow = material("Brow", "8D8494")
+    lips = material("Lips", "4E1224")
+    silver = material("Silver", "C9CCD6")
 
     head = [
         ((-0.5, 0.14, -0.45), (0.5, 1.0, 0.45), skin),
         ((-0.41, 0.0, -0.4), (0.41, 0.16, 0.45), skin),
         ((-0.27, -0.09, -0.35), (0.27, 0.02, 0.45), skin),
+        ((-0.17, -0.3, -0.25), (0.17, -0.06, 0.2), skin_dark),
     ]
     model("Head", head, 0.012)
 
     eyes = [
-        ((0.1, 0.28, 0.45), (0.36, 0.56, 0.462), white),
-        ((0.13, 0.28, 0.462), (0.31, 0.55, 0.474), ruby),
-        ((0.13, 0.28, 0.474), (0.31, 0.36, 0.48), amber),
-        ((0.185, 0.36, 0.474), (0.255, 0.49, 0.48), ruby_dark),
-        ((0.08, 0.55, 0.45), (0.38, 0.6, 0.5), lash),
-        ((0.37, 0.52, 0.45), (0.42, 0.64, 0.49), lash),
-        ((0.12, 0.665, 0.45), (0.33, 0.695, 0.47), brow),
-        ((0.3, 0.18, 0.45), (0.42, 0.23, 0.458), blush),
-        ((0.07, 0.125, 0.45), (0.11, 0.155, 0.464), mouth),
+        ((0.1, 0.29, 0.45), (0.36, 0.53, 0.462), white),
+        ((0.13, 0.29, 0.462), (0.32, 0.53, 0.474), ruby),
+        ((0.13, 0.45, 0.474), (0.32, 0.53, 0.478), ruby_dark),
+        ((0.19, 0.34, 0.474), (0.26, 0.46, 0.482), pupil),
+        # Upper lid, and the liner that ends in a wing.
+        ((0.07, 0.52, 0.45), (0.39, 0.59, 0.5), black),
+        ((0.35, 0.55, 0.45), (0.43, 0.63, 0.495), black),
+        ((0.41, 0.6, 0.45), (0.47, 0.66, 0.49), black),
+        ((0.1, 0.265, 0.45), (0.37, 0.29, 0.47), black),
+        ((0.34, 0.29, 0.45), (0.39, 0.36, 0.47), black),
+        ((0.1, 0.59, 0.45), (0.35, 0.625, 0.458), shadow),
+        ((0.12, 0.665, 0.45), (0.34, 0.69, 0.47), brow),
     ]
     face = mirrored(eyes)
-    face += [((x, 0.46, 0.48), (x + 0.06, 0.52, 0.486), white) for x in (-0.3, 0.14)]
-    face += [((-0.08, 0.1, 0.45), (0.08, 0.13, 0.464), mouth), ((-0.025, 0.22, 0.45), (0.025, 0.26, 0.475), skin_dark)]
+    face += [((x, 0.43, 0.482), (x + 0.05, 0.48, 0.488), white) for x in (-0.3, 0.14)]
+    face += [
+        ((-0.1, 0.105, 0.45), (0.1, 0.14, 0.47), lips),
+        ((-0.065, 0.07, 0.45), (0.065, 0.105, 0.47), lips),
+        ((-0.025, 0.22, 0.45), (0.025, 0.26, 0.475), skin_dark),
+        ((0.27, 0.16, 0.45), (0.3, 0.19, 0.458), black),
+    ]
     model("Face", face, 0.004)
 
-    ears = [
-        ((0.5, 0.3, -0.08), (0.7, 0.54, 0.08), skin),
-        ((0.68, 0.37, -0.1), (0.87, 0.58, 0.05), skin),
-        ((0.85, 0.45, -0.12), (1.03, 0.62, 0.02), skin),
-        ((1.01, 0.53, -0.14), (1.18, 0.65, -0.02), skin),
-        ((0.62, 0.39, 0.04), (0.84, 0.5, 0.09), skin_dark),
-    ]
-    model("Ears", mirrored(ears), 0.012)
-
+    # A hime cut: the locks at the cheeks and at the back end in straight lines.
     sides = [
-        ((0.49, 0.56, -0.44), (0.6, 1.1, 0.4), hair),
-        ((0.49, 0.48, -0.02), (0.625, 1.06, 0.17), hair),
-        ((0.44, 0.4, 0.34), (0.615, 1.08, 0.56), hair),
-        ((0.46, 0.08, 0.36), (0.6, 0.42, 0.53), hair),
-        ((0.49, -0.1, 0.37), (0.64, 0.12, 0.51), hair),
-        ((0.55, -0.2, 0.385), (0.7, -0.05, 0.495), hair),
-        ((0.63, -0.26, 0.4), (0.78, -0.15, 0.48), hair),
-        ((0.46, 0.06, -0.55), (0.64, 0.6, -0.16), hair_dark),
-        ((0.5, -0.12, -0.53), (0.7, 0.1, -0.2), hair_dark),
-        ((0.58, -0.22, -0.5), (0.79, -0.08, -0.24), hair),
-        ((0.7, -0.27, -0.46), (0.9, -0.17, -0.28), hair),
+        ((0.49, 0.5, -0.44), (0.6, 1.1, 0.4), hair),
+        ((0.44, 0.13, 0.34), (0.615, 1.08, 0.56), hair),
+        ((0.505, 0.13, 0.2), (0.605, 0.72, 0.36), hair_dark),
+        ((0.47, -0.36, -0.55), (0.66, 0.8, -0.14), hair),
+        ((0.52, -0.42, -0.48), (0.63, -0.34, -0.22), hair_dark),
     ]
     locks = mirrored(sides)
     locks += [
         ((-0.58, 1.0, -0.56), (0.58, 1.13, 0.52), hair),
         ((-0.5, 1.11, -0.48), (0.5, 1.2, 0.44), hair),
         ((-0.36, 1.18, -0.34), (0.36, 1.25, 0.28), hair),
-        ((-0.57, -0.2, -0.61), (0.57, 1.06, -0.42), hair_dark),
+        ((-0.6, -0.38, -0.62), (0.6, 1.06, -0.42), hair_dark),
     ]
-    # The fringe parts to one side and leaves the forehead in sight.
-    fringe = [(-0.46, 0.6), (-0.35, 0.7), (-0.24, 0.8), (-0.13, 0.89), (-0.02, 0.86), (0.09, 0.79), (0.2, 0.7)]
-    fringe += [(0.31, 0.62)]
-    for index, (x, low) in enumerate(fringe):
+    # A blunt fringe that covers the top of the brows.
+    for index in range(8):
+        x = -0.46 + index * 0.115
         top, depth, surface = (1.11, 0.575, hair) if index % 2 else (1.07, 0.55, hair_dark)
+        low = 0.665 if index % 2 else 0.685
         locks.append(((x, low, 0.43), (x + 0.115, top, depth), surface))
     model("Hair", locks, 0.014)
 
-    model("Hooks", mirrored([((0.6, 0.18, 0.08), (0.64, 0.3, 0.12), gold)]), 0.006)
+    # A bow on one side of the head and two clips on the other. The loops widen away from the knot.
+    bow = [
+        ((0.45, 0.93, 0.54), (0.55, 1.05, 0.64), ribbon),
+        ((0.39, 0.94, 0.55), (0.45, 1.04, 0.61), black),
+        ((0.31, 0.9, 0.55), (0.39, 1.08, 0.61), black),
+        ((0.25, 0.87, 0.55), (0.31, 1.11, 0.61), black),
+        ((0.55, 0.94, 0.55), (0.61, 1.04, 0.61), black),
+        ((0.61, 0.9, 0.55), (0.69, 1.08, 0.61), black),
+        ((0.69, 0.87, 0.55), (0.75, 1.11, 0.61), black),
+        ((0.43, 0.78, 0.57), (0.49, 0.93, 0.61), black),
+        ((0.39, 0.66, 0.57), (0.45, 0.8, 0.61), black),
+        ((0.52, 0.78, 0.57), (0.58, 0.93, 0.61), ribbon),
+        ((0.56, 0.66, 0.57), (0.62, 0.8, 0.61), ribbon),
+    ]
+    model("Bow", bow, 0.01)
+    clips = [((-0.6, low, 0.56), (-0.38, low + 0.045, 0.6), black) for low in (0.82, 0.91)]
+    model("Clips", clips, 0.006)
+
+    choker = [
+        ((-0.19, -0.24, -0.27), (0.19, -0.13, 0.22), black),
+        ((-0.06, -0.29, 0.22), (0.06, -0.26, 0.25), silver),
+        ((-0.06, -0.21, 0.22), (0.06, -0.18, 0.25), silver),
+        ((-0.09, -0.26, 0.22), (-0.06, -0.21, 0.25), silver),
+        ((0.06, -0.26, 0.22), (0.09, -0.21, 0.25), silver),
+        ((-0.3, -0.38, -0.3), (0.3, -0.29, 0.24), ribbon),
+    ]
+    model("Choker", choker, 0.006)
+
+    chains = [((0.615, 0.12, 0.47), (0.645, 0.22, 0.5), silver)]
+    model("Chains", mirrored(chains), 0.004)
     for side in (-1, 1):
-        gem(f"Earring{side}", (side * 0.62, 0.05, 0.1), 0.085, 0.3, sapphire)
+        gem(f"Earring{side}", (side * 0.63, 0.0, 0.485), 0.06, 0.24, ruby)
 
 
 def light(name, energy, angle, direction, color):
@@ -132,7 +156,7 @@ def render(path):
     camera.ortho_scale = 2.35
     view = bpy.data.objects.new("Camera", camera)
     toward = Vector((math.sin(YAW) * math.cos(ELEVATION), -math.cos(YAW) * math.cos(ELEVATION), math.sin(ELEVATION)))
-    place = Matrix.Translation(Vector((0, 0, 0.47)) + toward * 10)
+    place = Matrix.Translation(Vector((0, 0, 0.44)) + toward * 10)
     view.matrix_world = place @ toward.to_track_quat("Z", "Y").to_matrix().to_4x4()
     scene.collection.objects.link(view)
     scene.camera = view
@@ -143,7 +167,7 @@ def render(path):
     scene.world.use_nodes = True
     background = next(node for node in scene.world.node_tree.nodes if node.type == "BACKGROUND")
     background.inputs["Color"].default_value = (0.72, 0.76, 1.0, 1.0)
-    background.inputs["Strength"].default_value = 0.55
+    background.inputs["Strength"].default_value = 0.5
 
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 96
