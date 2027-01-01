@@ -24,7 +24,7 @@ internal sealed record Options {
   public bool HasPerspective { get; init; } = true;
 
   /// <summary>Point at the center of the screen, which is also what is in focus.</summary>
-  private Vector3 Target { get; init; } = new(0.6f, 1.9f, 0);
+  public Vector3 Target { get; private init; } = new(0.6f, 1.9f, 0);
 
   /// <summary>Degrees around the target. Without any, the camera is at +Z.</summary>
   private float Yaw { get; init; }
@@ -173,8 +173,15 @@ internal sealed record Options {
       FieldOfView = Math.Clamp(float.DegreesToRadians(FieldOfView), PerspectiveCamera.MINIMUM_FIELD_OF_VIEW,
         PerspectiveCamera.MAXIMUM_FIELD_OF_VIEW)
     };
-    camera.CustomPlanes = new ClipPlanes(camera.Distance * 0.2f, camera.Distance + DEPTH);
+    SetPlanes(camera);
     return camera;
+  }
+
+  /// <summary>Puts the planes of a perspective around the place, which a zoom makes closer or farther.</summary>
+  public static void SetPlanes(ICamera camera) {
+    if (camera is PerspectiveCamera perspective) {
+      perspective.CustomPlanes = new ClipPlanes(camera.Distance * 0.2f, camera.Distance + DEPTH);
+    }
   }
 
   /// <summary>Gives a frame the camera, the light, and the effects.</summary>

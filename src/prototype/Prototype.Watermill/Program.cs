@@ -18,8 +18,8 @@ try {
   using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Watermill");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var camera = options.CreateCamera();
-  var stage = new Stage(renderer, options, camera);
+  var rig = new CameraRig(options);
+  var stage = new Stage(renderer, options);
   var frame = new RenderFrame();
   if (options.Capture is { } path) {
     Prepare(options.Width / (float)options.Height, options.Time);
@@ -28,9 +28,11 @@ try {
   }
 
   Console.WriteLine(
-    "1 to 6: occlusion, bloom, fog, air, focus, colors. C: camera. T: trees. M: dust. R: water. Escape: close.");
+    "Left, Right: move the camera. Wheel: zoom. 1 to 6: occlusion, bloom, fog, air, focus, colors. C: camera. " +
+    "T: trees. M: dust. R: water. Escape: close.");
   var input = new InputState();
   var start = Stopwatch.GetTimestamp();
+  var previous = start;
   while (true) {
     input.BeginFrame();
     if (!window.PumpEvents(input) ||
@@ -43,11 +45,7 @@ try {
         };
       }
 
-    if (input.WasPressed(Key.C)) {
-      options = options with { HasPerspective = !options.HasPerspective };
-      camera = options.CreateCamera();
-      stage.PlaceCanopy(options, camera);
-    }
+    if (input.WasPressed(Key.C)) { options = options with { HasPerspective = !options.HasPerspective }; }
 
     if (input.WasPressed(Key.T)) { options = options with { HasCanopy = !options.HasCanopy }; }
 
@@ -55,11 +53,16 @@ try {
 
     if (input.WasPressed(Key.R)) { options = options with { HasWater = !options.HasWater }; }
 
+    var now = Stopwatch.GetTimestamp();
+    rig.Move((input.IsDown(Key.Right) ? 1 : 0) - (input.IsDown(Key.Left) ? 1 : 0), input.Wheel,
+      MathF.Min((float)Stopwatch.GetElapsedTime(previous, now).TotalSeconds, 0.1f));
+    previous = now;
     Prepare(window.PixelSize.X / window.PixelSize.Y, (float)Stopwatch.GetElapsedTime(start).TotalSeconds);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
   }
 
   void Prepare(float aspect, float time) {
+    var camera = rig.Get(options.HasPerspective);
     frame.Clear();
     options.Apply(frame, camera, aspect);
     stage.Fill(frame, options, camera, time);

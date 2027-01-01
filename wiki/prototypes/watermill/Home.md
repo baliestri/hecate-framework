@@ -31,8 +31,9 @@ screen. The [HD-2D showcase](../hd2d/Home.md) is the other side of this, a place
 | `--capture <file>` | Saves a frame to a PNG file instead of opening a window                          |
 | `--time`           | Moment of the capture, in seconds                                                |
 
-`1` to `6` turn occlusion, bloom, fog, air, focus, and colors on and off. `C` changes the camera, `T` removes the trees
-out of the screen, `M` the dust, and `R` the water. `Esc` closes.
+`←` and `→` move the camera up to 5 meters to each side, and the wheel changes the zoom. `1` to `6` turn occlusion,
+bloom, fog, air, focus, and colors on and off. `C` changes the camera, `T` removes the trees out of the screen, `M` the
+dust, and `R` the water. `Esc` closes.
 
 The list of `--effects` has commas between `occlusion`, `bloom`, `fog`, `air`, `focus`, and `colors`.
 
@@ -49,9 +50,10 @@ rays of the sun, and leaves holes in them over what matters: who is on the path,
 The shadow map does the rest, because the [light in the air](../../Graphics.md#light-in-the-air) reads it too, and the
 rays come from the same holes.
 
-A frame has no way to add something that only casts a shadow, so each leaf goes up along its ray until the shot does not
-see it. They are placed again for another shot, and a camera that moves in every frame would need another way. A test
-looks for a leaf on the screen in several shots.
+The leaves [only cast shadows](../../Graphics.md#shadows-of-what-is-not-drawn), so they can be between the camera and the
+mill. They stay in the same place for every shot, over the tallest tree, and the light does not move with the camera.
+In a shot at 1920 × 1080, they take about 0.55 ms of the 6.3 ms of a frame, with the computer of [the other
+times](../../Graphics.md#how-the-times-were-measured).
 
 ## The water
 

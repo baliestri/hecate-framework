@@ -32,19 +32,15 @@ internal sealed class Stage {
   /// <summary>Characters in the order of their image.</summary>
   private readonly static string[] _names = ["Miller", "Elder", "Traveler", "Boy"];
 
+  private readonly MeshId _canopy;
   private readonly PointLight _lantern;
-
-  private readonly ImageId _leaves;
   private readonly ImageId _people;
   private readonly Placed[] _placed;
-  private readonly SceneRenderer _renderer;
   private readonly Vector3[] _standing;
   private readonly Water _water;
   private readonly (MeshId Mesh, Matrix4x4 World) _wheel;
-  private MeshId? _canopy;
 
-  public Stage(SceneRenderer renderer, Options options, ICamera camera) {
-    _renderer = renderer;
+  public Stage(SceneRenderer renderer, Options options) {
     var model = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, FILE));
     var meshes = model.Meshes;
     // The first mesh of each image has its name, so another density can replace it.
@@ -54,7 +50,7 @@ internal sealed class Stage {
         image.Filter)
       : renderer.AddImage(image)).ToArray();
     var ids = meshes.Select(mesh => renderer.AddMesh(mesh, images[mesh.Image.GetValueOrDefault()])).ToArray();
-    _leaves = images[Find("Leaves").Image.GetValueOrDefault()];
+    _canopy = renderer.AddMesh(Canopy.Build(options.SunDirection), images[Find("Leaves").Image.GetValueOrDefault()]);
     _placed = [
       .. model.Nodes.Where(node => node.Mesh is not null && node.Name is not "Wheel").Select((node, index)
         => new Placed(ids[node.Mesh.GetValueOrDefault()], new MeshInstance(node.World, GetTint(node.Name, index))))
@@ -65,7 +61,6 @@ internal sealed class Stage {
     _lantern = new PointLight(GetNode("Lantern").World.Translation, 4.2f, new Vector3(1, 0.6f, 0.26f) * 3.4f);
     _people = renderer.AddImage(ImageLoader.Load(Path.Combine(AppContext.BaseDirectory, PEOPLE)), ImageFilter.Nearest);
     _water = new Water(renderer, model, images, options.SunDirection);
-    PlaceCanopy(options, camera);
 
     MeshData Find(string name) {
       return meshes.First(mesh => string.Equals(mesh.Name, name, StringComparison.Ordinal));
@@ -79,21 +74,10 @@ internal sealed class Stage {
   /// <summary>Gives the model its colors back. A file has none above 1, so the script writes half of each one.</summary>
   internal static Vector4 Tint { get; } = new(2, 2, 2, 1);
 
-  /// <summary>Puts the trees that only cast shadows where the camera does not see them.</summary>
-  public void PlaceCanopy(Options options, ICamera camera) {
-    if (_canopy is { } old) { _renderer.RemoveMesh(old); }
-
-    _canopy = _renderer.AddMesh(Canopy.Build(options.SunDirection,
-      camera.View * camera.GetProjection(options.Width / (float)options.Height)), _leaves);
-  }
-
   public void Fill(RenderFrame frame, Options options, ICamera camera, float time) {
     foreach (var (mesh, instance) in _placed) frame.AddInstance(mesh, instance);
 
-    if (options.HasCanopy &&
-        _canopy is { } canopy) {
-      frame.AddInstance(canopy, new MeshInstance(Matrix4x4.Identity, Vector4.One));
-    }
+    if (options.HasCanopy) { frame.AddCaster(_canopy, Matrix4x4.Identity); }
 
     var turn = Matrix4x4.CreateRotationZ(time * 0.5f) * _wheel.World;
     frame.AddInstance(_wheel.Mesh, new MeshInstance(turn, Tint));

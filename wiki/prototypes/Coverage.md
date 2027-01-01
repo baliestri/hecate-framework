@@ -100,6 +100,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | Point lights, up to the limit of a [frame](../Graphics.md#frames)                                           | [Lighting](lighting/Home.md)   |
 | The sun, its shadows, and the ambient colors                                                                | [Lighting](lighting/Home.md)   |
 | [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                           | [Lighting](lighting/Home.md)   |
+| [Shadows](../Graphics.md#shadows-of-what-is-not-drawn) of what is not drawn                                 | [Watermill](watermill/Home.md) |
 | [Transparency](../Graphics.md#transparency) of an instance                                                  | [Lighting](lighting/Home.md)   |
 | [Transparency](../Graphics.md#transparency) of a building with images, and the glass of its windows         | [HD-2D](hd2d/Home.md)          |
 | [Liquids](../Graphics.md#liquids) that show what is under them, and that hide it                            | [Liquids](liquids/Home.md)     |
