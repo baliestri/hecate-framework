@@ -56,6 +56,7 @@ internal readonly record struct ModelSurface(int Image, ImageFilter Filter, floa
   private static float GetCutoff(float cutoff, float alpha)
     => alpha > 0 ? cutoff / alpha : cutoff > 0 ? float.PositiveInfinity : 0;
 
-  private static InvalidDataException Refuse(Material material, string reason)
+  /// <summary>Returns the error for a material that uses something not supported.</summary>
+  internal static InvalidDataException Refuse(Material material, string reason)
     => new($"Material '{GetName(material)}' {reason}.");
 }

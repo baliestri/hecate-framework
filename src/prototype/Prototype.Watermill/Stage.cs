@@ -44,9 +44,8 @@ internal sealed class Stage {
 
   public Stage(SceneRenderer renderer, Options options) {
     _renderer = renderer;
-    var file = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, FILE));
-    var model = ModelLoader.Read(file, FILE);
-    var meshes = VertexColors.Apply(model, file);
+    var model = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, FILE));
+    var meshes = model.Meshes;
     // The first mesh of each image has its name, so another density can replace it.
     var images = model.Images.Select((image, index) => options.Images is { } directory
       ? renderer.AddImage(ImageLoader.Load(Path.Combine(directory,
@@ -64,7 +63,7 @@ internal sealed class Stage {
     _standing = [.. _names.Select(name => GetNode(name).World.Translation)];
     _lantern = new PointLight(GetNode("Lantern").World.Translation, 4.2f, new Vector3(1, 0.6f, 0.26f) * 3.4f);
     _people = renderer.AddImage(ImageLoader.Load(Path.Combine(AppContext.BaseDirectory, PEOPLE)), ImageFilter.Nearest);
-    _water = new Water(renderer, model, meshes, images, options.SunDirection);
+    _water = new Water(renderer, model, images, options.SunDirection);
     PlaceCanopy(options);
 
     MeshData Find(string name) {
@@ -75,6 +74,9 @@ internal sealed class Stage {
       return model.Nodes.First(node => string.Equals(node.Name, name, StringComparison.Ordinal));
     }
   }
+
+  /// <summary>Gives the model its colors back. A file has none above 1, so the script writes half of each one.</summary>
+  internal static Vector4 Tint { get; } = new(2, 2, 2, 1);
 
   /// <summary>Puts the trees that only cast shadows where the camera of the options does not see them.</summary>
   public void PlaceCanopy(Options options) {
@@ -93,7 +95,7 @@ internal sealed class Stage {
     }
 
     var turn = Matrix4x4.CreateRotationZ(time * 0.5f) * _wheel.World;
-    frame.AddInstance(_wheel.Mesh, new MeshInstance(turn, Vector4.One));
+    frame.AddInstance(_wheel.Mesh, new MeshInstance(turn, Tint));
     if (options.HasWater) { _water.Fill(frame, turn, time); }
 
     frame.AddLight(_lantern);
@@ -106,11 +108,11 @@ internal sealed class Stage {
 
   /// <summary>Gives each copy a tone of its own, and less light to the ones that are far.</summary>
   private static Vector4 GetTint(string name, int index) {
-    if (IsMaterial(name)) { return Vector4.One; }
+    if (IsMaterial(name)) { return Tint; }
 
     var tone = (name.StartsWith("Far", StringComparison.Ordinal) ? 0.7f : 1) *
                (0.88f + Noise.Hash(index, 2, 500) * 0.24f);
-    return new Vector4(tone * (0.96f + Noise.Hash(index, 1, 500) * 0.08f), tone, tone, 1);
+    return new Vector4(tone * (0.96f + Noise.Hash(index, 1, 500) * 0.08f), tone, tone, 1) * Tint;
   }
 
   private void AddPeople(RenderFrame frame, Shot shot, float time) {

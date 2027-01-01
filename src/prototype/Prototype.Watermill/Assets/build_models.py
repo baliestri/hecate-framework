@@ -4,8 +4,8 @@
 
 Coordinates are in the space of the game, in meters: X right, Y up, Z toward the camera. Boards, tiles, and stones are
 separate shapes, so that each one takes the light. What the lights do not calculate, such as the shade of a corner, is in
-the colors of the vertices, whose alpha is the light of its own. The colors are half of what they mean, because a file has
-none above one."""
+the colors of the vertices. They are half of what they mean, because a file has none above one, and the program doubles
+them. What has a light of its own, which is the last value of a color here, has another material in the file."""
 
 import math
 import sys
@@ -26,6 +26,9 @@ from land import WATER, get_height, get_path, get_stream, hashed, smooth, step
 
 X, Y, Z = np.eye(3)
 TAU = math.tau
+
+# The materials of what has a light of its own, by how much. All of it is in the image of the props.
+GLOWS = {0.5: "glass", 1: "lantern"}
 
 # Meters that each image covers. The one of the leaves has cells of one unit.
 IMAGES = {
@@ -1037,7 +1040,7 @@ def shade(parts):
             )
 
 
-def material(name, image, has_mask):
+def material(name, image, has_mask=False, emission=0.0):
     result = bpy.data.materials.new(name)
     result.use_nodes = True
     nodes, links = result.node_tree.nodes, result.node_tree.links
@@ -1045,6 +1048,8 @@ def material(name, image, has_mask):
     texture = nodes.new("ShaderNodeTexImage")
     texture.image, texture.interpolation = image, "Closest"
     links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+    shader.inputs["Emission Color"].default_value = (1, 1, 1, 1)
+    shader.inputs["Emission Strength"].default_value = emission
     if has_mask:
         # The exporter turns this pair of nodes into a mask: 1 - (alpha < cutoff).
         hidden, shown = nodes.new("ShaderNodeMath"), nodes.new("ShaderNodeMath")
@@ -1070,12 +1075,17 @@ def create(name, part, materials):
     layer.data.foreach_set("uv", np.stack((places[order, 0], 1 - places[order, 1]), axis=1).astype(np.float32).ravel())
     colors = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
     values = np.array(part.colors, dtype=float)
+    emissions = [values[polygon[0], 3] for polygon in part.polygons]
     values[:, :3] /= 2
+    values[:, 3] = 1
     if values.max() > 1:
         print("warning:", name, "has colors above two:", values.max(axis=0))
     colors.data.foreach_set("color", np.clip(values, 0, 1).astype(np.float32).ravel())
     mesh.color_attributes.active_color = colors
-    mesh.materials.append(materials[part.image])
+    kinds = sorted(set(emissions))
+    for emission in kinds:
+        mesh.materials.append(materials[GLOWS.get(emission, part.image)])
+    mesh.polygons.foreach_set("material_index", [kinds.index(emission) for emission in emissions])
     mesh.normals_split_custom_set(convert(part.normals)[order].tolist())
     mesh.update()
     print(f"{name}: {len(part.points)} vertices, {sum(len(polygon) - 2 for polygon in part.polygons)} triangles")
@@ -1198,6 +1208,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     images = {name: bpy.data.images.load(str(DIRECTORY / "Images" / f"{name}.png")) for name in IMAGES}
     materials = {name: material(name, image, name == "leaves") for name, image in images.items()}
+    materials |= {name: material(name, images["props"], emission=emission) for emission, name in GLOWS.items()}
     parts = {
         name: Part(name.lower())
         for name in ("Wood", "Stone", "Slate", "Props", "Bark", "Rock", "Ground", "Grass", "Leaves")

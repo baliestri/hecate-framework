@@ -41,7 +41,8 @@ internal sealed class Water {
   private readonly MeshId[] _reflections;
   private readonly MeshId _wheel;
 
-  public Water(SceneRenderer renderer, ModelData model, MeshData[] meshes, ImageId[] images, Vector3 sun) {
+  public Water(SceneRenderer renderer, ModelData model, ImageId[] images, Vector3 sun) {
+    var meshes = model.Meshes;
     var groups = model.Nodes.Where(node => node.Mesh is not null && node.Name is not "Wheel")
       .GroupBy(node => meshes[node.Mesh.GetValueOrDefault()].Image.GetValueOrDefault());
     _reflections = [
@@ -60,10 +61,10 @@ internal sealed class Water {
   /// <param name="wheel">Place of the wheel, with its turn.</param>
   /// <param name="time">Seconds since the start.</param>
   public void Fill(RenderFrame frame, Matrix4x4 wheel, float time) {
-    foreach (var mesh in _reflections) frame.AddInstance(mesh, new MeshInstance(Matrix4x4.Identity, Vector4.One));
+    foreach (var mesh in _reflections) frame.AddInstance(mesh, new MeshInstance(Matrix4x4.Identity, Stage.Tint));
 
     frame.AddInstance(_wheel, new MeshInstance(_flip * wheel * _flip * Matrix4x4.CreateTranslation(0, 2 * HEIGHT, 0),
-      Vector4.One));
+      Stage.Tint));
     AddLines(frame, time);
     AddDrops(frame, wheel.Translation, time);
   }
