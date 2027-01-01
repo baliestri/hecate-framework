@@ -35,6 +35,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | Capability                                                                                 | Showcase                       |
 | ------------------------------------------------------------------------------------------ | ------------------------------ |
 | [Models](../Assets.md#models) from `.glb`, with their nodes                                | [Scene](scene/Home.md)         |
+| [Colors](../Assets.md#colors) of the vertices of a model                                   | [Watermill](watermill/Home.md) |
 | [Animations](../Assets.md#animations) from `.glb`                                          | [Animation](animation/Home.md) |
 | [Fonts](../Assets.md#fonts) from TrueType                                                  | [Interface](interface/Home.md) |
 | [Images](../Assets.md#images) from PNG                                                     | [Interface](interface/Home.md) |

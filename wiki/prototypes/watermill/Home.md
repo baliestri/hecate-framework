@@ -80,9 +80,10 @@ assets="$(wslpath -w src/prototype/Prototype.Watermill/Assets)"
   their shape, and with 64 they are too fine next to the characters. The images are measured in meters, so
   `paint_images.py --density 64 --output <dir>` and `--images <dir>` show another one.
 - **Shapes:** each board, tile, and stone of the mill is a shape of its own, so the light and the shadows find its edges.
-- **Shade:** the script darkens the corners in the colors of the vertices, whose alpha is a light of their own, for the
-  glass and the lantern. [`ModelLoader`](../../Assets.md#models) does not read these colors, so `VertexColors` takes them
-  from the same file.
+- **Shade:** the script darkens the corners in the [colors of the vertices](../../Assets.md#colors). Some colors are
+  above 1, which a file cannot have, so it has half of each one and the tint of the instances doubles them. In another
+  program, the model looks dark.
+- **Glow:** the glass and the lantern have materials of their own, with emission.
 
 ## Modules
 
