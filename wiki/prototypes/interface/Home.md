@@ -13,11 +13,14 @@ The menu separates them in what everything uses, the controls, and examples made
 | -------- | ------------------------------------------------------------------------------------ |
 | Layout   | Rows, a grid, a stack, and a list that scrolls and changes its order                 |
 | Text     | A field, the keyboard on the screen, notes, and a text that appears little by little |
+| Surfaces | Corners, gradients, shadows, and glows, alone and in the states of a card            |
 | Buttons  | Buttons in every state, one choice among many, explanations, and a dialog            |
 | Values   | A slider, a stepper, a toggle, and bars that grow in every direction                 |
 | Drag     | Two shelves whose pieces change places                                               |
 | Settings | Options of a pretended game, saved at the end of each change                         |
 | HUD      | Health, points, a warning, notices, and a name that follows something                |
+
+![Rectangles with different corners, gradients, shadows, and glows, and three cards, one of them golden and shining](surfaces.png)
 
 ![Two sliders, a stepper, and a toggle, above four bars that show the value of the first slider](values.png)
 
@@ -29,6 +32,7 @@ The menu separates them in what everything uses, the controls, and examples made
 | -------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Compose a screen with a menu and pages that come and go              | `InterfaceStage.cs`                                        |
 | Define styles, their states, transitions, and motions in one place   | `ShowcaseTheme.cs`                                         |
+| Use corners, gradients, shadows, and glows                           | `SurfacesPage.cs`, and `Card` in `ShowcaseTheme.cs`        |
 | Connect texts and controls to signals                                | `ButtonsPage.cs`                                           |
 | Change a number or a choice, and show it in a bar                    | `ValuesPage.cs`                                            |
 | Put a slider beside a button                                         | `OnConfirm` in `ValuesPage.cs`                             |

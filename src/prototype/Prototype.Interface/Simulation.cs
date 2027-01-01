@@ -55,6 +55,8 @@ public static class Simulation {
       ],
       Page.Layout => [InterfaceActions.Right, InterfaceActions.Down, InterfaceActions.Down],
       Page.Text => [InterfaceActions.Right, InterfaceActions.Confirm],
+      Page.Surfaces =>
+        [InterfaceActions.Right, InterfaceActions.Right, InterfaceActions.Confirm, InterfaceActions.Right],
       Page.Drag => [
         InterfaceActions.Right, InterfaceActions.Up, InterfaceActions.Grab, InterfaceActions.Down,
         InterfaceActions.Right, InterfaceActions.Right

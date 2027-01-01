@@ -14,6 +14,7 @@ public static class ShowcaseTheme {
   private readonly static FontFace _body = new(_font, 24);
   private readonly static FontFace _title = new(_font, 34);
   private readonly static FontFace _small = new(_font, 20);
+  private readonly static Shadow _raised = new(0x000000, 26, new Vector2(0, 12), Opacity: 0.55f);
 
   /// <summary>Line along which something goes.</summary>
   private readonly static Style _groove = new() { Background = Fill.Color(0x10131C, 8) };
@@ -77,6 +78,35 @@ public static class ShowcaseTheme {
     Hovered = new StyleVariation { Background = Fill.Color(0x5B688E, 10), Scale = 1.06f },
     Focused = new StyleVariation { Outline = new Outline(0xF0C460, 3), Scale = 1.06f },
     Targeted = new StyleVariation { Background = Fill.Color(0x4E7D5B, 10), Outline = new Outline(0x7FE09A, 3) }
+  };
+
+  /// <summary>Light part of something with stripes, over which transparency is easy to see.</summary>
+  public static Style LightStripe { get; } = new() { Background = Fill.Color(0xC9D2E8) };
+
+  /// <summary>Dark part of something with stripes.</summary>
+  public static Style DarkStripe { get; } = new() { Background = Fill.Color(0x46506E) };
+
+  /// <summary>Panel through which what is behind appears, but not its own shadow.</summary>
+  public static Style Glass { get; } = new() {
+    Background = Fill.Gradient(0x262B3A, 0x262B3A, radius: 14, fromOpacity: 0.35f, toOpacity: 0.8f),
+    Shadow = new Shadow(0x000000, 18, new Vector2(0, 8), Opacity: 0.6f)
+  };
+
+  /// <summary>Card that rises when the player is at it, and shines when it is the chosen one.</summary>
+  public static Style Card { get; } = new() {
+    Background = Fill.Gradient(0x5A6790, 0x3C4562, radius: new Corners(18, 6, 18, 6)), Padding = new Padding(26, 18),
+    Shadow = new Shadow(0x000000, 10, new Vector2(0, 4), Opacity: 0.4f), Motion = Motion.Smooth(0.2f),
+    Selected = new StyleVariation {
+      Background = Fill.Gradient(0xE0A94A, 0x9C5F2C, radius: new Corners(18, 6, 18, 6)),
+      Shadow = new Shadow(0xF0C460, 24, Spread: 1, Opacity: 0.7f)
+    },
+    Hovered = new StyleVariation { Shadow = _raised, Scale = 1.05f },
+    Focused = new StyleVariation { Outline = new Outline(0xFFF1CC, 3), Shadow = _raised, Scale = 1.05f },
+    Pressed = new StyleVariation { Shadow = new Shadow(0x000000, 4, new Vector2(0, 1), Opacity: 0.5f), Scale = 0.98f },
+    Disabled = new StyleVariation {
+      Background = Fill.Color(0x343B50, new Corners(18, 6, 18, 6)), Shadow = new Shadow(0x000000, 0, Opacity: 0),
+      TextColor = 0x6E7892
+    }
   };
 
   /// <summary>Field where the player writes.</summary>
