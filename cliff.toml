@@ -7,12 +7,12 @@
 
 [remote.github]
 owner = "baliestri"
-repo = "sylphie-framework"
+repo = "hecate-framework"
 
 [changelog]
 # template for the changelog header
 header = """
-# Sylphie Framework Changelog
+# Hecate Framework Changelog
 
 """
 # template for the changelog body

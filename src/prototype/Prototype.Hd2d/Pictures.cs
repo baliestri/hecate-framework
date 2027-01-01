@@ -4,7 +4,7 @@
 using System.Collections.Immutable;
 using System.Drawing;
 using System.Numerics;
-using Sylphie.Animation;
+using Hecate.Animation;
 
 namespace Prototype.Hd2d;
 

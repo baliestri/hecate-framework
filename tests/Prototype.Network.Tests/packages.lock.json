@@ -130,14 +130,14 @@
       "prototype.network": {
         "type": "Project",
         "dependencies": {
-          "Sylphie.Core": "[1.0.0, )",
-          "Sylphie.Network": "[1.0.0, )"
+          "Hecate.Core": "[1.0.0, )",
+          "Hecate.Network": "[1.0.0, )"
         }
       },
-      "sylphie.core": {
+      "hecate.core": {
         "type": "Project"
       },
-      "sylphie.network": {
+      "hecate.network": {
         "type": "Project"
       }
     },

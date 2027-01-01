@@ -1,9 +1,9 @@
-# Contributing to Sylphie
+# Contributing to Hecate
 
 Thanks for your interest. This document covers how to build, validate, and submit changes. For how each part behaves,
 see the [wiki](wiki/Home.md).
 
-Sylphie grows with the games made on it, so a feature enters when a game or a prototype needs it. Before writing
+Hecate grows with the games made on it, so a feature enters when a game or a prototype needs it. Before writing
 something large, open an issue to talk about it.
 
 ## Prerequisites
@@ -11,11 +11,11 @@ something large, open an issue to talk about it.
 The client runs only on Windows x64, and development happens in WSL. [Getting started](wiki/Getting-Started.md) has the
 complete list. There are three ways to get the tools:
 
-| Way                          | Provides                                                                                                 | You install                                                                             |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, Node.js, pnpm, the tools of `sylphie:lint` and of the releases, and the tasks below | Nix and devenv                                                                          |
-| [mise](https://mise.jdx.dev) | The .NET SDK                                                                                             | mise, `dxc`, the script tools if you change scripts, and `oxfmt` if you change Markdown |
-| By hand                      |                                                                                                          | Everything                                                                              |
+| Way                          | Provides                                                                                                | You install                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, Node.js, pnpm, the tools of `hecate:lint` and of the releases, and the tasks below | Nix and devenv                                                                          |
+| [mise](https://mise.jdx.dev) | The .NET SDK                                                                                            | mise, `dxc`, the script tools if you change scripts, and `oxfmt` if you change Markdown |
+| By hand                      |                                                                                                         | Everything                                                                              |
 
 `global.json` pins the SDK to **10.0.405** or a later patch, and `dotnet-tools.json` pins the ReSharper command line
 tools (`dotnet tool restore`).
@@ -26,12 +26,12 @@ Clone the repository inside the Linux file system, not in a directory of Windows
 
 ```text
 src/
-  Sylphie.*                  modules of the framework
+  Hecate.*                  modules of the framework
   prototype/
     Fonts                    font of the prototypes, with its license
     Prototype.<Feature>      showcase of one capability, such as Prototype.Lighting
 tests/
-  Sylphie.Tests              one directory per module, and the rules of the showcases
+  Hecate.Tests              one directory per module, and the rules of the showcases
   Prototype.<Feature>.Tests  what a showcase decides without a window
 wiki/                        documentation of the framework
   prototypes/<feature>/      documentation of each showcase
@@ -46,12 +46,12 @@ With devenv, the usual commands are tasks:
 
 | Task                                        | Does                                                                |
 | ------------------------------------------- | ------------------------------------------------------------------- |
-| `devenv tasks run sylphie:build`            | Builds the solution                                                 |
-| `devenv tasks run sylphie:test`             | Runs all tests                                                      |
-| `devenv tasks run sylphie:format`           | Runs the ReSharper cleanup on changed C# files and formats Markdown |
-| `devenv tasks run sylphie:inspect`          | Runs the ReSharper inspection on changed C# files                   |
-| `devenv tasks run sylphie:lint`             | Checks the workflows, the shell and Python scripts, and Markdown    |
-| `devenv tasks run sylphie:validate`         | Does all of the above, in the right order                           |
+| `devenv tasks run hecate:build`             | Builds the solution                                                 |
+| `devenv tasks run hecate:test`              | Runs all tests                                                      |
+| `devenv tasks run hecate:format`            | Runs the ReSharper cleanup on changed C# files and formats Markdown |
+| `devenv tasks run hecate:inspect`           | Runs the ReSharper inspection on changed C# files                   |
+| `devenv tasks run hecate:lint`              | Checks the workflows, the shell and Python scripts, and Markdown    |
+| `devenv tasks run hecate:validate`          | Does all of the above, in the right order                           |
 | `devenv tasks run prototype:animation`      | Opens the animation showcase on Windows                             |
 | `devenv tasks run prototype:authentication` | Runs the tour of the authentication showcase in the terminal        |
 | `devenv tasks run prototype:audio`          | Opens the audio showcase on Windows                                 |
@@ -74,23 +74,23 @@ only the inspection of the whole solution shows it.
 The plain commands work everywhere:
 
 ```bash
-dotnet build Sylphie.slnx
-dotnet test --solution Sylphie.slnx
+dotnet build Hecate.slnx
+dotnet test --solution Hecate.slnx
 ```
 
 Tests run on **Microsoft.Testing.Platform**, not VSTest, with xUnit v3. VSTest filters and options do not apply.
 
 ## Before you submit
 
-Run `devenv tasks run sylphie:validate`, or these commands in order, which look at the whole solution:
+Run `devenv tasks run hecate:validate`, or these commands in order, which look at the whole solution:
 
 ```bash
 dotnet tool restore
-dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Sylphie.slnx
+dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Hecate.slnx
 git ls-files -z --cached --others --exclude-standard -- '*.md' ':(exclude)CHANGELOG.md' | xargs -0 oxfmt --write
-dotnet jb inspectcode Sylphie.slnx --stdout --format=Text
-dotnet build Sylphie.slnx
-dotnet test --solution Sylphie.slnx
+dotnet jb inspectcode Hecate.slnx --stdout --format=Text
+dotnet build Hecate.slnx
+dotnet test --solution Hecate.slnx
 ```
 
 - **The inspection must report nothing.** Its findings do not make the command fail, so read them: CI does fail on
@@ -127,7 +127,7 @@ the cost of a change, measure before and after it.
 
 ## Documentation site
 
-[sylphie.baliestri.dev](https://sylphie.baliestri.dev) shows the `wiki/` of every release tag, and the one of `develop` as a
+[hecate.baliestri.dev](https://hecate.baliestri.dev) shows the `wiki/` of every release tag, and the one of `develop` as a
 version named `next`, which says that its changes were not released yet. A change to the wiki appears in `next` when it
 is merged, and in `/docs` with the next release. Pull requests build the site with the wiki of the branch as `next`,
 without publishing it.
@@ -157,7 +157,7 @@ Every pull request to `develop` or `main` runs [`ci.yml`](.github/workflows/ci.y
 | Job                           | On      | Does                                                                            | Runs for                                                           |
 | ----------------------------- | ------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Find what to run              | Ubuntu  | Compares the changed paths                                                      | Every change                                                       |
-| Lint, formatting & inspection | Ubuntu  | `sylphie:lint`, and the inspection and the cleanup of changed C# files          | Every change, but only the lint without C# files                   |
+| Lint, formatting & inspection | Ubuntu  | `hecate:lint`, and the inspection and the cleanup of changed C# files           | Every change, but only the lint without C# files                   |
 | Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases | Code, devenv, and the pages of the showcases, which the tests read |
 | Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                        | Code                                                               |
 

@@ -2,16 +2,16 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.UI;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.UI;
 
 namespace Prototype.Particles.Tests;
 
 /// <summary>Plays the showcase without a window and without a GPU, in the order of the real loop.</summary>
 internal sealed class TestPlayer {
   private const float STEP = 0.05f;
-  private readonly static Sylphie.UI.Atlas _fonts = CreateFonts();
+  private readonly static Hecate.UI.Atlas _fonts = CreateFonts();
   private readonly PlayerInput _input = ShowcaseActions.CreatePlayer(new InputState());
 
   public TestPlayer(params string[] arguments) {
@@ -80,7 +80,7 @@ internal sealed class TestPlayer {
     return canvas.Quads.Count;
   }
 
-  private static Sylphie.UI.Atlas CreateFonts() {
+  private static Hecate.UI.Atlas CreateFonts() {
     var fonts = ShowcaseTheme.CreateAtlas();
     fonts.Update(Size.Y, 0);
     return fonts;

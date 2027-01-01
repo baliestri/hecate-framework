@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Hecate.Assets/Hecate.Assets.csproj" />
+    <ProjectReference Include="../Hecate.Core/Hecate.Core.csproj" />
+    <ProjectReference Include="../Hecate.Input/Hecate.Input.csproj" />
+    <InternalsVisibleTo Include="Hecate.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Symbols/*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

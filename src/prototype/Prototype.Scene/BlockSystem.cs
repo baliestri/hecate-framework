@@ -3,9 +3,9 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Hecate.Core;
+using Hecate.Engine;
 using Roxy.Entities;
-using Sylphie.Core;
-using Sylphie.Engine;
 
 namespace Prototype.Scene;
 

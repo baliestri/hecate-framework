@@ -2,7 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Globalization;
-using Sylphie.UI;
+using Hecate.UI;
 
 namespace Prototype.Interface;
 

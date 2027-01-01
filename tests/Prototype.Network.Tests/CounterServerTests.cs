@@ -2,8 +2,8 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Net;
+using Hecate.Network;
 using Prototype.Network.Messages;
-using Sylphie.Network;
 
 namespace Prototype.Network.Tests;
 

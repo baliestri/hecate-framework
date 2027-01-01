@@ -2,8 +2,8 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.Core;
+using Hecate.Assets;
+using Hecate.Core;
 
 namespace Prototype.Effects;
 

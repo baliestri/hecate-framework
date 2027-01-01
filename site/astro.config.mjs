@@ -4,7 +4,7 @@ import { defineConfig, passthroughImageService } from "astro/config";
 import { wikiPlugin } from "./src/plugins/wiki.ts";
 
 export default defineConfig({
-  site: "https://sylphie.baliestri.dev",
+  site: "https://hecate.baliestri.dev",
   trailingSlash: "never",
   // One file per page, so that GitHub Pages does not redirect `/changelog` to `/changelog/`.
   build: { format: "file" },

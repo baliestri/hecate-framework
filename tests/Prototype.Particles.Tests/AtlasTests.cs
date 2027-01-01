@@ -2,7 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Drawing;
-using Sylphie.Assets;
+using Hecate.Assets;
 
 namespace Prototype.Particles.Tests;
 

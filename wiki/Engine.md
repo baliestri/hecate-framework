@@ -1,6 +1,6 @@
 # Engine
 
-`Sylphie.Engine` joins the other modules to [Roxy DOTS](https://github.com/baliestri/roxy-dots): it has the components
+`Hecate.Engine` joins the other modules to [Roxy DOTS](https://github.com/baliestri/roxy-dots): it has the components
 that make an entity visible, the cameras, and the code that turns a World into a [frame](Graphics.md#frames).
 
 ## Example
@@ -11,8 +11,8 @@ This complete `Program.cs` finds the entity under the center of the screen and p
 using System;
 using System.Numerics;
 using Roxy.Entities;
-using Sylphie.Engine;
-using Sylphie.Graphics;
+using Hecate.Engine;
+using Hecate.Graphics;
 
 const float ASPECT = 16f / 9;
 

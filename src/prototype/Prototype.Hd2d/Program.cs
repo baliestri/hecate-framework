@@ -3,13 +3,13 @@
 
 using System.Diagnostics;
 using System.Numerics;
+using Hecate.Assets;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
+using Hecate.UI;
 using Prototype.Hd2d;
-using Sylphie.Assets;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
-using Sylphie.UI;
 
 const float STEP_SECONDS = 1 / 60f; // Of a capture.
 const float LONGEST_SECONDS = 0.1f;
@@ -17,7 +17,7 @@ const double WARMUP_SECONDS = 2; // Of a benchmark.
 
 try {
   var options = VillageOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - The Lantern Village");
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - The Lantern Village");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var images = Pictures.Files.Select(file

@@ -10,8 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/prototype/Prototype.Liquids/Prototype.Liquids.csproj" />
-    <ProjectReference Include="../../src/Sylphie.Assets/Sylphie.Assets.csproj" />
-    <ProjectReference Include="../../src/Sylphie.Engine/Sylphie.Engine.csproj" />
-    <ProjectReference Include="../../src/Sylphie.Graphics/Sylphie.Graphics.csproj" />
+    <ProjectReference Include="../../src/Hecate.Assets/Hecate.Assets.csproj" />
+    <ProjectReference Include="../../src/Hecate.Engine/Hecate.Engine.csproj" />
+    <ProjectReference Include="../../src/Hecate.Graphics/Hecate.Graphics.csproj" />
   </ItemGroup>
 </Project>

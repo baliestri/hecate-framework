@@ -1,6 +1,6 @@
 # Network
 
-`Sylphie.Network` exchanges binary messages over WebSocket. It knows nothing about games: a protocol registers its own
+`Hecate.Network` exchanges binary messages over WebSocket. It knows nothing about games: a protocol registers its own
 messages, and the module takes care of connections, queues, and limits. It depends on no other module.
 
 The [network showcase](prototypes/network/Home.md) shows this page working, with a server that decides.
@@ -13,7 +13,7 @@ This complete `Program.cs` runs a server and a client in the same process. The s
 using System;
 using System.Net;
 using System.Threading;
-using Sylphie.Network;
+using Hecate.Network;
 
 var catalog = new MessageCatalog().Register<Text>(1);
 using var server = new NetworkServer(new IPEndPoint(IPAddress.Loopback, 0), catalog, new NetworkOptions());

@@ -2,9 +2,9 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Animation;
-using Sylphie.Assets;
-using Sylphie.Graphics;
+using Hecate.Animation;
+using Hecate.Assets;
+using Hecate.Graphics;
 
 namespace Prototype.Animation;
 

@@ -1,6 +1,6 @@
-# Sylphie wiki
+# Hecate wiki
 
-Reference documentation for the modules of Sylphie. The [README](../README.md) explains what the project is and where
+Reference documentation for the modules of Hecate. The [README](../README.md) explains what the project is and where
 it is going; these pages describe how each part behaves today.
 
 | Page                                  | Covers                                                                                                                                                         |

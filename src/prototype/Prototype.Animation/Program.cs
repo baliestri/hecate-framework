@@ -3,17 +3,17 @@
 
 using System.Diagnostics;
 using System.Numerics;
+using Hecate.Assets;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
 using Prototype.Animation;
-using Sylphie.Assets;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
 
 try {
   var options = AnimationOptions.Parse(args);
   var data = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", "puppet.glb"));
-  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Animation");
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Animation");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var model = new PuppetModel(data, [.. data.Meshes.Select(renderer.AddMesh)]);

@@ -39,7 +39,7 @@ const imagesOf = (version: string): Record<string, { url: string; width: number;
   JSON.parse(read(`${version}/images.json`)) as Record<string, { url: string; width: number; height: number }>;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "sylphie-site-"));
+  root = mkdtempSync(join(tmpdir(), "hecate-site-"));
   repository = join(root, "repository");
   output = join(root, "versions");
   images = join(root, "images");

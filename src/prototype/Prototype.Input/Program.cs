@@ -3,17 +3,17 @@
 
 using System.Diagnostics;
 using System.Numerics;
+using Hecate.Assets;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
+using Hecate.UI;
 using Prototype.Input;
-using Sylphie.Assets;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
-using Sylphie.UI;
 
 try {
   var options = InputOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Input");
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Input");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var atlas = ShowcaseTheme.CreateAtlas();

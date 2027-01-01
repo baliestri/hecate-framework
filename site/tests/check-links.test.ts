@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { checkSite } from "../scripts/check-links.ts";
 
-const SITE = "https://sylphie.example.com";
+const SITE = "https://hecate.example.com";
 let folder: string;
 
 const write = (path: string, content: string): void => {
@@ -14,7 +14,7 @@ const write = (path: string, content: string): void => {
 const check = (): string[] => checkSite(folder, SITE);
 
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), "sylphie-links-"));
+  folder = mkdtempSync(join(tmpdir(), "hecate-links-"));
   write("index.html", '<h1 id="top">Home</h1>');
   write("docs/graphics.html", '<h2 id="lights">Lights</h2>');
   write("logo.png", "");

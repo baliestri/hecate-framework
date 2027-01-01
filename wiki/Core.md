@@ -1,13 +1,13 @@
 # Core
 
-`Sylphie.Core` has the small calculations that the other modules and the games share. It depends on nothing.
+`Hecate.Core` has the small calculations that the other modules and the games share. It depends on nothing.
 
 ## Example
 
 ```csharp
 using System;
 using System.Numerics;
-using Sylphie.Core;
+using Hecate.Core;
 
 // A simulation of 20 ticks per second, fed with the time of each frame.
 var clock = new FixedStepClock(20);

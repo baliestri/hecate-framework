@@ -4,7 +4,7 @@
 using System.Drawing;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Sylphie.Assets;
+using Hecate.Assets;
 
 namespace Prototype.Particles;
 

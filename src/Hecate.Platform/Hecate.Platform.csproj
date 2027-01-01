@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ppy.SDL3-CS" />
+    <ProjectReference Include="../Hecate.Input/Hecate.Input.csproj" />
+    <InternalsVisibleTo Include="Hecate.Graphics" />
+    <InternalsVisibleTo Include="Hecate.Tests" />
+  </ItemGroup>
+</Project>

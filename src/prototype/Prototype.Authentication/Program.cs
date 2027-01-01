@@ -4,8 +4,8 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using Hecate.Network;
 using Prototype.Authentication;
-using Sylphie.Network;
 
 try {
   var options = ShowcaseOptions.Parse(args);

@@ -1,0 +1,59 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="dotnet-tools.json" />
+    <File Path="global.json" />
+    <File Path="LICENSE.md" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Sources/">
+    <Project Path="src/Hecate.Animation/Hecate.Animation.csproj" />
+    <Project Path="src/Hecate.Assets/Hecate.Assets.csproj" />
+    <Project Path="src/Hecate.Audio/Hecate.Audio.csproj" />
+    <Project Path="src/Hecate.Core/Hecate.Core.csproj" />
+    <Project Path="src/Hecate.Engine/Hecate.Engine.csproj" />
+    <Project Path="src/Hecate.Graphics/Hecate.Graphics.csproj" />
+    <Project Path="src/Hecate.Input/Hecate.Input.csproj" />
+    <Project Path="src/Hecate.Network/Hecate.Network.csproj" />
+    <Project Path="src/Hecate.Particles/Hecate.Particles.csproj" />
+    <Project Path="src/Hecate.Platform/Hecate.Platform.csproj" />
+    <Project Path="src/Hecate.UI/Hecate.UI.csproj" />
+  </Folder>
+  <Folder Name="/Sources/Prototypes/">
+    <Project Path="src/prototype/Prototype.Animation/Prototype.Animation.csproj" />
+    <Project Path="src/prototype/Prototype.Audio/Prototype.Audio.csproj" />
+    <Project Path="src/prototype/Prototype.Authentication/Prototype.Authentication.csproj" />
+    <Project Path="src/prototype/Prototype.Effects/Prototype.Effects.csproj" />
+    <Project Path="src/prototype/Prototype.Hd2d/Prototype.Hd2d.csproj" />
+    <Project Path="src/prototype/Prototype.Images/Prototype.Images.csproj" />
+    <Project Path="src/prototype/Prototype.Input/Prototype.Input.csproj" />
+    <Project Path="src/prototype/Prototype.Interface/Prototype.Interface.csproj" />
+    <Project Path="src/prototype/Prototype.Lighting/Prototype.Lighting.csproj" />
+    <Project Path="src/prototype/Prototype.Liquids/Prototype.Liquids.csproj" />
+    <Project Path="src/prototype/Prototype.Network/Prototype.Network.csproj" />
+    <Project Path="src/prototype/Prototype.Particles/Prototype.Particles.csproj" />
+    <Project Path="src/prototype/Prototype.Scene/Prototype.Scene.csproj" />
+    <Project Path="src/prototype/Prototype.Watermill/Prototype.Watermill.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/Prototype.Animation.Tests/Prototype.Animation.Tests.csproj" />
+    <Project Path="tests/Prototype.Audio.Tests/Prototype.Audio.Tests.csproj" />
+    <Project Path="tests/Prototype.Authentication.Tests/Prototype.Authentication.Tests.csproj" />
+    <Project Path="tests/Prototype.Effects.Tests/Prototype.Effects.Tests.csproj" />
+    <Project Path="tests/Prototype.Hd2d.Tests/Prototype.Hd2d.Tests.csproj" />
+    <Project Path="tests/Prototype.Images.Tests/Prototype.Images.Tests.csproj" />
+    <Project Path="tests/Prototype.Input.Tests/Prototype.Input.Tests.csproj" />
+    <Project Path="tests/Prototype.Interface.Tests/Prototype.Interface.Tests.csproj" />
+    <Project Path="tests/Prototype.Lighting.Tests/Prototype.Lighting.Tests.csproj" />
+    <Project Path="tests/Prototype.Liquids.Tests/Prototype.Liquids.Tests.csproj" />
+    <Project Path="tests/Prototype.Network.Tests/Prototype.Network.Tests.csproj" />
+    <Project Path="tests/Prototype.Particles.Tests/Prototype.Particles.Tests.csproj" />
+    <Project Path="tests/Prototype.Scene.Tests/Prototype.Scene.Tests.csproj" />
+    <Project Path="tests/Prototype.Watermill.Tests/Prototype.Watermill.Tests.csproj" />
+    <Project Path="tests/Hecate.Tests/Hecate.Tests.csproj" />
+  </Folder>
+</Solution>

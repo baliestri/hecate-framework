@@ -4,7 +4,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Sylphie.Graphics;
+using Hecate.Graphics;
 
 namespace Prototype.Lighting;
 

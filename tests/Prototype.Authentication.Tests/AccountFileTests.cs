@@ -6,7 +6,7 @@ namespace Prototype.Authentication.Tests;
 public sealed class AccountFileTests : IDisposable {
   private const string PASSWORD = "correct-horse";
 
-  private readonly string _directory = Directory.CreateTempSubdirectory("sylphie-accounts-").FullName;
+  private readonly string _directory = Directory.CreateTempSubdirectory("hecate-accounts-").FullName;
 
   public void Dispose()
     => Directory.Delete(_directory, true);

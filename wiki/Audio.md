@@ -1,6 +1,6 @@
 # Audio
 
-`Sylphie.Audio` plays sounds and music, and mixes them into one stereo stream. It does not know who reads the mix, which
+`Hecate.Audio` plays sounds and music, and mixes them into one stereo stream. It does not know who reads the mix, which
 can be the [output](Platform.md#sound) of the window, a test, or a recording.
 
 ## Example
@@ -9,8 +9,8 @@ This complete `Program.cs` plays two sounds and looks at the first samples of th
 
 ```csharp
 using System;
-using Sylphie.Assets;
-using Sylphie.Audio;
+using Hecate.Assets;
+using Hecate.Audio;
 
 var low = new SoundData(1, [0.25f, 0.25f, 0.25f]); // Mono.
 var high = new SoundData(2, [0.5f, 0, 0.5f, 0]);   // Stereo, only on the left.

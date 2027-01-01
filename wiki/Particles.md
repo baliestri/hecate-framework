@@ -1,6 +1,6 @@
 # Particles
 
-`Sylphie.Particles` moves many small things that live for a short time, such as smoke, sparks, and rain. An effect is
+`Hecate.Particles` moves many small things that live for a short time, such as smoke, sparks, and rain. An effect is
 only data, and the module calculates where each particle is. It draws nothing and depends on no other module, so it also
 runs without a window.
 
@@ -11,7 +11,7 @@ This complete `Program.cs` throws ten sparks and follows them until the last one
 ```csharp
 using System;
 using System.Numerics;
-using Sylphie.Particles;
+using Hecate.Particles;
 
 var sparks = new ParticleEffect {
   Capacity = 10,

@@ -4,9 +4,9 @@
 using System.Drawing;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Sylphie.Assets;
-using Sylphie.Engine;
-using Sylphie.Graphics;
+using Hecate.Assets;
+using Hecate.Engine;
+using Hecate.Graphics;
 
 namespace Prototype.Watermill;
 

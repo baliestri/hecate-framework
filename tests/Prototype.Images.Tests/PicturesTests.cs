@@ -3,8 +3,8 @@
 
 using System.Drawing;
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.Engine;
+using Hecate.Assets;
+using Hecate.Engine;
 
 namespace Prototype.Images.Tests;
 

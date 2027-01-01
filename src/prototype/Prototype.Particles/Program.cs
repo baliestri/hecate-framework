@@ -3,13 +3,13 @@
 
 using System.Diagnostics;
 using System.Numerics;
+using Hecate.Assets;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
+using Hecate.UI;
 using Prototype.Particles;
-using Sylphie.Assets;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
-using Sylphie.UI;
 using Atlas = Prototype.Particles.Atlas;
 
 const float STEP_SECONDS = 1 / 60f; // Of a capture.
@@ -17,7 +17,7 @@ const double WARMUP_SECONDS = 2;
 
 try {
   var options = ParticleOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Particles");
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Particles");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var meshes = Shapes.CreateAll().Select(renderer.AddMesh).ToArray();

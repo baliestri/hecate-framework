@@ -1,6 +1,6 @@
 # Screens
 
-`Sylphie.UI` builds screens from C# functions that return an `Element`. There are no classes to inherit from: composing
+`Hecate.UI` builds screens from C# functions that return an `Element`. There are no classes to inherit from: composing
 is calling functions, and what changes later is connected to the state of the game by bindings.
 
 The [interface showcase](prototypes/interface/Home.md) shows most of this page working.
@@ -13,9 +13,9 @@ This complete `Program.cs` uses the font of the prototypes, from the root of the
 using System;
 using System.IO;
 using System.Numerics;
-using Sylphie.Core;
-using Sylphie.Input;
-using Sylphie.UI;
+using Hecate.Core;
+using Hecate.Input;
+using Hecate.UI;
 
 var body = new FontFace(Path.GetFullPath("src/prototype/Fonts/VarelaRound-Regular.ttf"), 22);
 var health = new Signal<int>(100);
@@ -60,7 +60,7 @@ if (atlas.Update(size.Y, seconds)) { renderer.SetOverlayImage(atlas.Image); }
 screens.Update(player, size, seconds); // After player.Update.
 canvas.Begin(size);
 screens.Draw(canvas);
-CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
+CanvasExtractor.Extract(canvas, frame); // From Hecate.Engine.
 ```
 
 - The function given to `Screen` runs once, when the screen opens. `Rebuild` runs it again, or another one, and forgets
@@ -453,11 +453,11 @@ var atlas = new Atlas(fonts, symbols.Images);
   its images must be there since the start. If one is missing, `ScreenStack.Update` throws and the previous set stays on
   the screen.
 
-`src/Sylphie.UI/Symbols/build_symbols.py` draws the ones of the framework with the standard library of Python, and
-always writes the same files. They go to the output of every project that uses `Sylphie.UI`:
+`src/Hecate.UI/Symbols/build_symbols.py` draws the ones of the framework with the standard library of Python, and
+always writes the same files. They go to the output of every project that uses `Hecate.UI`:
 
 ```bash
-python3 src/Sylphie.UI/Symbols/build_symbols.py
+python3 src/Hecate.UI/Symbols/build_symbols.py
 ```
 
 ## Values

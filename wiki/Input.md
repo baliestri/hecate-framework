@@ -1,6 +1,6 @@
 # Input
 
-`Sylphie.Input` describes what the player did in one frame, in two layers that can be tested without a window:
+`Hecate.Input` describes what the player did in one frame, in two layers that can be tested without a window:
 
 - `InputState` has the keyboard, the mouse, and the controller. [Platform](Platform.md) writes it and everything
   else reads it.
@@ -13,7 +13,7 @@ This complete `Program.cs` plays the role of the platform for three frames:
 ```csharp
 using System;
 using System.Numerics;
-using Sylphie.Input;
+using Hecate.Input;
 
 var input = new InputState();
 
@@ -80,7 +80,7 @@ A game declares what the player can do and asks about that, not about keys. This
 
 ```csharp
 using System;
-using Sylphie.Input;
+using Hecate.Input;
 
 var room = new ActionMap("Room");
 var copy = room.Button("Copy", Key.C.With(Modifiers.Control));

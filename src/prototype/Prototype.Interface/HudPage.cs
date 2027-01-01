@@ -4,7 +4,7 @@
 using System.Drawing;
 using System.Globalization;
 using System.Numerics;
-using Sylphie.UI;
+using Hecate.UI;
 
 namespace Prototype.Interface;
 
