@@ -130,16 +130,16 @@
       "prototype.input": {
         "type": "Project",
         "dependencies": {
-          "Sylphie.Assets": "[1.0.0, )",
-          "Sylphie.Core": "[1.0.0, )",
-          "Sylphie.Engine": "[1.0.0, )",
-          "Sylphie.Graphics": "[1.0.0, )",
-          "Sylphie.Input": "[1.0.0, )",
-          "Sylphie.Platform": "[1.0.0, )",
-          "Sylphie.UI": "[1.0.0, )"
+          "Hecate.Assets": "[1.0.0, )",
+          "Hecate.Core": "[1.0.0, )",
+          "Hecate.Engine": "[1.0.0, )",
+          "Hecate.Graphics": "[1.0.0, )",
+          "Hecate.Input": "[1.0.0, )",
+          "Hecate.Platform": "[1.0.0, )",
+          "Hecate.UI": "[1.0.0, )"
         }
       },
-      "sylphie.assets": {
+      "hecate.assets": {
         "type": "Project",
         "dependencies": {
           "SharpGLTF.Core": "[1.0.7, )",
@@ -148,49 +148,49 @@
           "StbVorbisSharp": "[1.22.4, )"
         }
       },
-      "sylphie.core": {
+      "hecate.core": {
         "type": "Project"
       },
-      "sylphie.engine": {
+      "hecate.engine": {
         "type": "Project",
         "dependencies": {
           "Roxy.Entities": "[1.6.0, )",
-          "Sylphie.Core": "[1.0.0, )",
-          "Sylphie.Graphics": "[1.0.0, )",
-          "Sylphie.Particles": "[1.0.0, )",
-          "Sylphie.UI": "[1.0.0, )"
+          "Hecate.Core": "[1.0.0, )",
+          "Hecate.Graphics": "[1.0.0, )",
+          "Hecate.Particles": "[1.0.0, )",
+          "Hecate.UI": "[1.0.0, )"
         }
       },
-      "sylphie.graphics": {
+      "hecate.graphics": {
         "type": "Project",
         "dependencies": {
-          "Sylphie.Assets": "[1.0.0, )",
-          "Sylphie.Platform": "[1.0.0, )",
+          "Hecate.Assets": "[1.0.0, )",
+          "Hecate.Platform": "[1.0.0, )",
           "ppy.SDL3-CS": "[2026.1217.0, )"
         }
       },
-      "sylphie.input": {
+      "hecate.input": {
         "type": "Project",
         "dependencies": {
-          "Sylphie.Core": "[1.0.0, )"
+          "Hecate.Core": "[1.0.0, )"
         }
       },
-      "sylphie.particles": {
+      "hecate.particles": {
         "type": "Project"
       },
-      "sylphie.platform": {
+      "hecate.platform": {
         "type": "Project",
         "dependencies": {
-          "Sylphie.Input": "[1.0.0, )",
+          "Hecate.Input": "[1.0.0, )",
           "ppy.SDL3-CS": "[2026.1217.0, )"
         }
       },
-      "sylphie.ui": {
+      "hecate.ui": {
         "type": "Project",
         "dependencies": {
-          "Sylphie.Assets": "[1.0.0, )",
-          "Sylphie.Core": "[1.0.0, )",
-          "Sylphie.Input": "[1.0.0, )"
+          "Hecate.Assets": "[1.0.0, )",
+          "Hecate.Core": "[1.0.0, )",
+          "Hecate.Input": "[1.0.0, )"
         }
       },
       "ppy.SDL3-CS": {

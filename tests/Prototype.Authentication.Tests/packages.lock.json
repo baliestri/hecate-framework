@@ -130,10 +130,10 @@
       "prototype.authentication": {
         "type": "Project",
         "dependencies": {
-          "Sylphie.Network": "[1.0.0, )"
+          "Hecate.Network": "[1.0.0, )"
         }
       },
-      "sylphie.network": {
+      "hecate.network": {
         "type": "Project"
       }
     },

@@ -3,10 +3,10 @@
 
 using System.Globalization;
 using System.Numerics;
-using Sylphie.Core;
-using Sylphie.Input;
-using Sylphie.UI;
-using FontAtlas = Sylphie.UI.Atlas;
+using Hecate.Core;
+using Hecate.Input;
+using Hecate.UI;
+using FontAtlas = Hecate.UI.Atlas;
 
 namespace Prototype.Particles;
 

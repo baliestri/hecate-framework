@@ -2,9 +2,9 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Input;
-using Sylphie.UI;
-using FontAtlas = Sylphie.UI.Atlas;
+using Hecate.Input;
+using Hecate.UI;
+using FontAtlas = Hecate.UI.Atlas;
 
 namespace Prototype.Hd2d;
 

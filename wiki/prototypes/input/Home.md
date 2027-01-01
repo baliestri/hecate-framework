@@ -80,7 +80,7 @@ the binding of that device. `Escape` and Start cancel.
   chosen one. It is not saved.
 - `Escape` closes the list and does not quit, because the map of the interface is above the general one.
 
-The choices are kept in `%LOCALAPPDATA%\Sylphie\Showcases\input.json`. When the file is not valid, a message appears
+The choices are kept in `%LOCALAPPDATA%\Hecate\Showcases\input.json`. When the file is not valid, a message appears
 at the bottom of the window and the defaults are used. The file only changes when the player changes a binding.
 
 ## Every symbol

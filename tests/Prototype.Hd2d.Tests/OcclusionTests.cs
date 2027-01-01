@@ -2,7 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Engine;
+using Hecate.Engine;
 
 namespace Prototype.Hd2d.Tests;
 

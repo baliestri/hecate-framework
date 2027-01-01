@@ -1,9 +1,9 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
-using Sylphie.Core;
-using Sylphie.Input;
-using Sylphie.UI;
+using Hecate.Core;
+using Hecate.Input;
+using Hecate.UI;
 
 namespace Prototype.Input;
 

@@ -1,6 +1,6 @@
 # UI
 
-`Sylphie.UI` lays out text, pictures, and controls as a list of rectangles. It does not draw and does not know the
+`Hecate.UI` lays out text, pictures, and controls as a list of rectangles. It does not draw and does not know the
 renderer, so tests can read what would be on the screen. This page has the parts that draw; [Screens](Screens.md) has
 the system that places and updates them, with buttons and text fields.
 
@@ -12,8 +12,8 @@ This complete `Program.cs` uses the font of the prototypes, from the root of the
 using System;
 using System.Drawing;
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.UI;
+using Hecate.Assets;
+using Hecate.UI;
 
 var font = new Font(FontLoader.Load("src/prototype/Fonts/VarelaRound-Regular.ttf", 22));
 var canvas = new Canvas(font);
@@ -55,7 +55,7 @@ To reach the screen, the image of the font goes to the renderer once and the rec
 
 ```csharp
 renderer.SetOverlayImage(data.Image);
-CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
+CanvasExtractor.Extract(canvas, frame); // From Hecate.Engine.
 ```
 
 ## Atlas

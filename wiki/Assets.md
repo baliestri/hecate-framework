@@ -1,6 +1,6 @@
 # Assets
 
-`Sylphie.Assets` reads files into plain data: models and animations from binary glTF, fonts from TrueType, images
+`Hecate.Assets` reads files into plain data: models and animations from binary glTF, fonts from TrueType, images
 from PNG, color tables from `.cube`, sounds from WAV, and music from OGG. It does not know the GPU or the sound card, so the same files can be
 checked by tests.
 
@@ -12,7 +12,7 @@ prototypes, from the root of the repository:
 ```csharp
 using System;
 using System.Linq;
-using Sylphie.Assets;
+using Hecate.Assets;
 
 var model = ModelLoader.Load("src/prototype/Prototype.Scene/Assets/tower.glb");
 var tower = model.Nodes.Single(node => node.Name == "Tower");
@@ -43,7 +43,7 @@ them:
 ```csharp
 using System;
 using System.Threading;
-using Sylphie.Assets;
+using Hecate.Assets;
 
 using var cancellation = new CancellationTokenSource();
 var set = new AssetSet();
@@ -188,7 +188,7 @@ red of the color that is looked for changes first, then the green, and then the 
 `SoundLoader.Load` returns a `SoundData`, with samples from -1 to 1, in mono or stereo.
 
 - A WAV file can have 16 or 24 bits, or 32 bits in floating point.
-- It must have 48000 samples per second, the only rate that Sylphie uses. The error says which one the file has.
+- It must have 48000 samples per second, the only rate that Hecate uses. The error says which one the file has.
 
 Many sounds come with 44100. This converts one, with [FFmpeg](https://ffmpeg.org):
 

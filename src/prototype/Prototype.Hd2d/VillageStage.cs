@@ -3,9 +3,9 @@
 
 using System.Drawing;
 using System.Numerics;
-using Sylphie.Core;
-using Sylphie.Engine;
-using Sylphie.Graphics;
+using Hecate.Core;
+using Hecate.Engine;
+using Hecate.Graphics;
 
 namespace Prototype.Hd2d;
 

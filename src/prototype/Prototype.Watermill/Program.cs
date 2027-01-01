@@ -2,11 +2,11 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Diagnostics;
+using Hecate.Assets;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
 using Prototype.Watermill;
-using Sylphie.Assets;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
 
 // The keys that turn each effect on and off, in this order.
 (Key Key, string Effect)[] keys = [
@@ -15,7 +15,7 @@ using Sylphie.Platform;
 ];
 try {
   var options = Options.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Watermill");
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Watermill");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var rig = new CameraRig(options);

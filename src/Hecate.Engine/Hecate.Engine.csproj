@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Roxy.Entities" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Hecate.Core/Hecate.Core.csproj" />
+    <ProjectReference Include="../Hecate.Graphics/Hecate.Graphics.csproj" />
+    <ProjectReference Include="../Hecate.Particles/Hecate.Particles.csproj" />
+    <ProjectReference Include="../Hecate.UI/Hecate.UI.csproj" />
+  </ItemGroup>
+</Project>

@@ -2,7 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Globalization;
-using Sylphie.Graphics;
+using Hecate.Graphics;
 
 namespace Prototype.Hd2d;
 

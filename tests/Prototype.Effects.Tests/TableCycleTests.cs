@@ -1,7 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
-using Sylphie.Graphics;
+using Hecate.Graphics;
 
 namespace Prototype.Effects.Tests;
 

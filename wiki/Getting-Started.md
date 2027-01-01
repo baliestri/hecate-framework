@@ -2,7 +2,7 @@
 
 ## Requirements
 
-Sylphie is developed in WSL and runs on Windows x64. It needs:
+Hecate is developed in WSL and runs on Windows x64. It needs:
 
 - WSL with access to Windows executables, and a graphics card that supports Direct3D 12.
 - The .NET SDK **10.0.405** or a later patch of the same band.
@@ -18,8 +18,8 @@ Linux, the tests run there, and so does a server.
 ## Building from source
 
 ```bash
-dotnet build Sylphie.slnx
-dotnet test --solution Sylphie.slnx
+dotnet build Hecate.slnx
+dotnet test --solution Hecate.slnx
 ```
 
 What to run before a commit is in [CONTRIBUTING](../CONTRIBUTING.md#before-you-submit).
@@ -30,7 +30,7 @@ There are no packages to install. A project references the modules it uses, stra
 
 ```xml
 <ItemGroup>
-  <ProjectReference Include="path/to/src/Sylphie.Engine/Sylphie.Engine.csproj" />
+  <ProjectReference Include="path/to/src/Hecate.Engine/Hecate.Engine.csproj" />
   <PackageReference Include="Roxy.Entities" Version="1.3.0" />
 </ItemGroup>
 ```
@@ -49,12 +49,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.Core;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
+using Hecate.Assets;
+using Hecate.Core;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
 
 // Declared in the order of creation, so that they are disposed in the opposite one.
 using var window = new SdlWindow(1280, 720, "First window");

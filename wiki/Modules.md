@@ -1,6 +1,6 @@
 # Modules
 
-Sylphie is a set of small projects in `src`, where each one does a single job. A game references only what it uses: a
+Hecate is a set of small projects in `src`, where each one does a single job. A game references only what it uses: a
 server takes [Network](Network.md) and nothing that draws, and a game without multiplayer never loads a socket.
 
 ## Dependencies

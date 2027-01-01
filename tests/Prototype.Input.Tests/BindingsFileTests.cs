@@ -1,12 +1,12 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
-using Sylphie.Input;
+using Hecate.Input;
 
 namespace Prototype.Input.Tests;
 
 public sealed class BindingsFileTests : IDisposable {
-  private readonly string _directory = Directory.CreateTempSubdirectory("sylphie-input-").FullName;
+  private readonly string _directory = Directory.CreateTempSubdirectory("hecate-input-").FullName;
   private readonly PlayerInput _player = ShowcaseActions.CreatePlayer(new InputState());
 
   private string Path => System.IO.Path.Combine(_directory, "new", "input.json");

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="../../src/prototype/Fonts/VarelaRound-Regular.ttf" Link="VarelaRound-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Assets/Music/*.ogg" Link="Music/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Hecate.Animation/Hecate.Animation.csproj" />
+    <ProjectReference Include="../../src/Hecate.Assets/Hecate.Assets.csproj" />
+    <ProjectReference Include="../../src/Hecate.Audio/Hecate.Audio.csproj" />
+    <ProjectReference Include="../../src/Hecate.Core/Hecate.Core.csproj" />
+    <ProjectReference Include="../../src/Hecate.Engine/Hecate.Engine.csproj" />
+    <ProjectReference Include="../../src/Hecate.Graphics/Hecate.Graphics.csproj" />
+    <ProjectReference Include="../../src/Hecate.Input/Hecate.Input.csproj" />
+    <ProjectReference Include="../../src/Hecate.Network/Hecate.Network.csproj" />
+    <ProjectReference Include="../../src/Hecate.Particles/Hecate.Particles.csproj" />
+    <ProjectReference Include="../../src/Hecate.Platform/Hecate.Platform.csproj" />
+    <ProjectReference Include="../../src/Hecate.UI/Hecate.UI.csproj" />
+  </ItemGroup>
+</Project>

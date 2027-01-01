@@ -3,8 +3,8 @@
 
 using System.Buffers.Binary;
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.Core;
+using Hecate.Assets;
+using Hecate.Core;
 
 namespace Prototype.Liquids;
 

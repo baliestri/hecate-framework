@@ -3,13 +3,13 @@
 
 using System.Diagnostics;
 using System.Numerics;
+using Hecate.Assets;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
+using Hecate.UI;
 using Prototype.Liquids;
-using Sylphie.Assets;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
-using Sylphie.UI;
 
 const double WARMUP_SECONDS = 2;
 const float STEP_SECONDS = 1 / 60f;
@@ -20,7 +20,7 @@ const float LOW_FIELD_OF_VIEW = 0.6f;
 
 try {
   var options = LiquidOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Liquids");
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Liquids");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var tank = Shapes.CreateSurface(LiquidStage.TANK_SIDE);

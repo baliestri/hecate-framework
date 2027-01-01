@@ -3,8 +3,8 @@
 
 using System.Diagnostics;
 using System.Net;
+using Hecate.Network;
 using Prototype.Authentication.Messages;
-using Sylphie.Network;
 
 namespace Prototype.Authentication;
 
@@ -31,7 +31,7 @@ public sealed class Tour(Action<string> write, TimeSpan patience) {
 
   /// <summary>Runs every part until one fails, and returns whether none did.</summary>
   public bool Run() {
-    var directory = Directory.CreateTempSubdirectory("sylphie-authentication-");
+    var directory = Directory.CreateTempSubdirectory("hecate-authentication-");
     try {
       _file = Path.Combine(directory.FullName, "accounts.json");
       var accounts = new Accounts(ITERATIONS);

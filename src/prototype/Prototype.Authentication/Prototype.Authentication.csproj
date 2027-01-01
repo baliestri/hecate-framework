@@ -4,6 +4,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../Sylphie.Network/Sylphie.Network.csproj" />
+    <ProjectReference Include="../../Hecate.Network/Hecate.Network.csproj" />
   </ItemGroup>
 </Project>

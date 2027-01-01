@@ -1,6 +1,6 @@
 # Platform
 
-`Sylphie.Platform` owns the window and turns its events into [input](Input.md), on SDL3. It runs only on Windows x64;
+`Hecate.Platform` owns the window and turns its events into [input](Input.md), on SDL3. It runs only on Windows x64;
 elsewhere, creating a window throws `PlatformNotSupportedException`.
 
 ## Example
@@ -8,8 +8,8 @@ elsewhere, creating a window throws `PlatformNotSupportedException`.
 ```csharp
 using System;
 using System.Threading;
-using Sylphie.Input;
-using Sylphie.Platform;
+using Hecate.Input;
+using Hecate.Platform;
 
 using var window = new SdlWindow(640, 360, "Press Q");
 var input = new InputState();

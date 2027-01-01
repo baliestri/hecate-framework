@@ -2,9 +2,9 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.UI;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.UI;
 
 namespace Prototype.Hd2d.Tests;
 

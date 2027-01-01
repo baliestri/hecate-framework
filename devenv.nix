@@ -1,7 +1,7 @@
 { config, lib, pkgs, ... }:
 
 let
-  solution = "Sylphie.slnx";
+  solution = "Hecate.slnx";
 
   # Runs a ReSharper command on the C# files that changed since the branch left develop, committed or not, and on the
   # untracked ones, as `$changed`. CleanupCode fails when it finds nothing to clean.
@@ -77,12 +77,12 @@ in
   ];
 
   tasks = {
-    "sylphie:build" = task "Build the solution" commands.build;
-    "sylphie:test" = task "Run all tests" commands.test;
-    "sylphie:format" = task "Clean up the modified and new C# files, and format Markdown" commands.format;
-    "sylphie:inspect" = task "Inspect the modified and new C# files" commands.inspect;
-    "sylphie:lint" = task "Check the workflows, the shell and Python scripts, and the format of Markdown" commands.lint;
-    "sylphie:validate" = task "Format, inspect, lint, build, and test, in this order" (
+    "hecate:build" = task "Build the solution" commands.build;
+    "hecate:test" = task "Run all tests" commands.test;
+    "hecate:format" = task "Clean up the modified and new C# files, and format Markdown" commands.format;
+    "hecate:inspect" = task "Inspect the modified and new C# files" commands.inspect;
+    "hecate:lint" = task "Check the workflows, the shell and Python scripts, and the format of Markdown" commands.lint;
+    "hecate:validate" = task "Format, inspect, lint, build, and test, in this order" (
       lib.concatStringsSep "\n" [
         commands.format
         commands.inspect

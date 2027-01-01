@@ -4,9 +4,9 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Sylphie.Assets;
-using Sylphie.Core;
-using Sylphie.Graphics;
+using Hecate.Assets;
+using Hecate.Core;
+using Hecate.Graphics;
 
 namespace Prototype.Effects;
 
@@ -119,7 +119,7 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
     };
 
   private static AmbientOcclusion ParseOcclusion(string value) {
-    if (value is OFF) { return Sylphie.Graphics.AmbientOcclusion.Disabled; }
+    if (value is OFF) { return Hecate.Graphics.AmbientOcclusion.Disabled; }
 
     return ParsePair(value) is (>= 0 and var radius, >= 0 and var strength)
       ? new AmbientOcclusion(radius, strength)
@@ -127,7 +127,7 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
   }
 
   private static Bloom ParseBloom(string value) {
-    if (value is OFF) { return Sylphie.Graphics.Bloom.Disabled; }
+    if (value is OFF) { return Hecate.Graphics.Bloom.Disabled; }
 
     return ParsePair(value) is (>= 0 and var threshold, >= 0 and var strength)
       ? new Bloom(threshold, strength)
@@ -135,7 +135,7 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
   }
 
   private static Fog ParseFog(string value) {
-    if (value is OFF) { return Sylphie.Graphics.Fog.Disabled; }
+    if (value is OFF) { return Hecate.Graphics.Fog.Disabled; }
 
     return ParsePair(value) is (>= 0 and var density, var start)
       ? new Fog(EffectMix.FogColor, density, start)
@@ -143,7 +143,7 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
   }
 
   private static DepthOfField ParseFocus(string value) {
-    if (value is OFF) { return Sylphie.Graphics.DepthOfField.Disabled; }
+    if (value is OFF) { return Hecate.Graphics.DepthOfField.Disabled; }
 
     return ParseDecimals(value) is [>= 0 and var distance, >= 0 and var range, >= 0 and var strength]
       ? new DepthOfField(distance, range, strength)
@@ -165,7 +165,7 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
   }
 
   private static ColorGrading ParseGrading(string value) {
-    if (value is OFF) { return Sylphie.Graphics.ColorGrading.Disabled; }
+    if (value is OFF) { return Hecate.Graphics.ColorGrading.Disabled; }
 
     var parts = value.Split(',');
     var tint = parts is [var _, var _, var _, var color, var amount]
@@ -200,7 +200,7 @@ public readonly record struct EffectOptions(int Width, int Height, ImageEffect P
   }
 
   private static Air ParseAir(string value) {
-    if (value is OFF) { return Sylphie.Graphics.Air.Disabled; }
+    if (value is OFF) { return Hecate.Graphics.Air.Disabled; }
 
     return ParseDecimals(value) is [>= 0 and var density, var bottom, var top] && top > bottom
       ? new Air(Vector3.One, density, bottom, top)

@@ -2,7 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Runtime.InteropServices;
-using Sylphie.Graphics;
+using Hecate.Graphics;
 
 namespace Prototype.Images;
 

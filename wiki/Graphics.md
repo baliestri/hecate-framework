@@ -1,6 +1,6 @@
 # Graphics
 
-`Sylphie.Graphics` draws a frame with Direct3D 12, through SDL GPU. A frame is plain data that says what to show, and
+`Hecate.Graphics` draws a frame with Direct3D 12, through SDL GPU. A frame is plain data that says what to show, and
 the renderer decides how, so building one needs no GPU.
 
 ## Example
@@ -11,10 +11,10 @@ This complete `Program.cs` draws one triangle lit by a lamp and saves it as a PN
 using System;
 using System.IO;
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.Core;
-using Sylphie.Graphics;
-using Sylphie.Platform;
+using Hecate.Assets;
+using Hecate.Core;
+using Hecate.Graphics;
+using Hecate.Platform;
 
 using var window = new SdlWindow(640, 360, "Capture");
 using var device = new GpuDevice(window);

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { checkReleases, inlineParts, parseChangelog } from "../src/lib/changelog.ts";
 
-const REPOSITORY = "https://github.com/baliestri/sylphie-framework";
+const REPOSITORY = "https://github.com/baliestri/hecate-framework";
 const HASH = "5c39cf6db6d9e4d66b929778a94a7b3034944ab1";
-const SAMPLE = `# Sylphie Framework Changelog
+const SAMPLE = `# Hecate Framework Changelog
 
 ## [2027.1.0](${REPOSITORY}/compare/v2026.12.0..v2027.1.0) - 2026-12-22
 

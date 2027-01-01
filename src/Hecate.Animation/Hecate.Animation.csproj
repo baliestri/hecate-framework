@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Hecate.Assets/Hecate.Assets.csproj" />
+    <ProjectReference Include="../Hecate.Core/Hecate.Core.csproj" />
+  </ItemGroup>
+</Project>

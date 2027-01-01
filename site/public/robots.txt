@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sylphie.baliestri.dev/sitemap.xml
+Sitemap: https://hecate.baliestri.dev/sitemap.xml

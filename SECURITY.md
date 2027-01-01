@@ -1,12 +1,12 @@
 # Security policy
 
-Sylphie is at an early stage: its API changes without notice and there are no packages. Fixes land in `develop`, and
+Hecate is at an early stage: its API changes without notice and there are no packages. Fixes land in `develop`, and
 earlier releases are not patched.
 
 ## Reporting a vulnerability
 
 Do not open a public issue. Report it in private, through
-[a new security advisory](https://github.com/baliestri/sylphie-framework/security/advisories/new) or by email to
+[a new security advisory](https://github.com/baliestri/hecate-framework/security/advisories/new) or by email to
 <me@baliestri.dev>.
 
 Say which module it is in, the commit, what someone can do with it, and the smallest steps that reproduce it. A file, or
@@ -17,7 +17,7 @@ fixed before telling others, and say whether you want to be credited.
 
 ## Scope
 
-The modules, in `src/Sylphie.*`. The showcases, in `src/prototype`, are examples and not software to run in production.
+The modules, in `src/Hecate.*`. The showcases, in `src/prototype`, are examples and not software to run in production.
 
 These limits are known and documented, so they are not vulnerabilities:
 

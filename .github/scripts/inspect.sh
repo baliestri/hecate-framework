@@ -21,11 +21,11 @@ if [[ -n "$base" ]]; then
 
   printf 'Inspecting changed C# files:\n%s\n' "$changed"
   # Without the analysis of the whole solution, which takes most of the time. Only it finds public members that nothing
-  # uses: sylphie:inspect and the inspection without a base still do.
+  # uses: hecate:inspect and the inspection without a base still do.
   options+=(--no-swea --include="${changed//$'\n'/;}")
 fi
 
-dotnet jb inspectcode "${options[@]}" Sylphie.slnx
+dotnet jb inspectcode "${options[@]}" Hecate.slnx
 
 count=$(jq '[.runs[].results[]] | length' "$report")
 if ((count != 0)); then

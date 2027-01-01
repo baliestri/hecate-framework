@@ -1,41 +1,41 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png">
-  <img src="docs/brand/logo-light.png" alt="Sylphie" width="360">
+  <img src="docs/brand/logo-light.png" alt="Hecate" width="360">
 </picture>
 
 A framework for .NET to make isometric games entirely in 3D, from furniture to characters. Today, the camera looks from
 above, with or without perspective, and turns in 90° steps.
 
-Sylphie is not a general-purpose engine. It is a set of small modules that grows with the games made on it, where each
+Hecate is not a general-purpose engine. It is a set of small modules that grows with the games made on it, where each
 one does a single job and can be used without the ones above it. Entities, components, and systems come from
 [Roxy DOTS](https://github.com/baliestri/roxy-dots).
 
 > [!IMPORTANT]
-> Sylphie is at an early stage. Its API changes without notice, there are no packages to install, and the client runs
+> Hecate is at an early stage. Its API changes without notice, there are no packages to install, and the client runs
 > only on Windows x64.
 
 ## What it is today
 
 Eleven [modules](wiki/Modules.md), from the lowest to the highest:
 
-- **`Sylphie.Core`.** Easing, linear colors, rays, and a fixed-step clock.
-- **`Sylphie.Input`.** Keyboard, mouse, and controller, and the actions that players can bind to them,
+- **`Hecate.Core`.** Easing, linear colors, rays, and a fixed-step clock.
+- **`Hecate.Input`.** Keyboard, mouse, and controller, and the actions that players can bind to them,
   independent of the platform.
-- **`Sylphie.Assets`.** Loads models and animations from glTF binary files, fonts from TrueType files, images from
+- **`Hecate.Assets`.** Loads models and animations from glTF binary files, fonts from TrueType files, images from
   PNG files, color tables from `.cube` files, sounds from WAV files, and music from OGG files.
-- **`Sylphie.Animation`.** Skeletons, clips, an animator that fades from one clip to the next, and the frames of an
+- **`Hecate.Animation`.** Skeletons, clips, an animator that fades from one clip to the next, and the frames of an
   image.
-- **`Sylphie.Audio`.** Plays sounds in groups with volumes of their own, places them in the scene, fades from one music
+- **`Hecate.Audio`.** Plays sounds in groups with volumes of their own, places them in the scene, fades from one music
   to the next, and mixes everything.
-- **`Sylphie.Particles`.** Fire, smoke, rain, and other effects described by data, with a simulation that repeats.
-- **`Sylphie.Platform`.** The window, its events, and the output of the sound, on SDL3.
-- **`Sylphie.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, images that stand in
+- **`Hecate.Particles`.** Fire, smoke, rain, and other effects described by data, with a simulation that repeats.
+- **`Hecate.Platform`.** The window, its events, and the output of the sound, on SDL3.
+- **`Hecate.Graphics`.** A Direct3D 12 renderer on SDL GPU: instanced meshes, images that stand in
   the scene with its light and shadows, a sun with soft shadows, up to 256 point lights, ambient occlusion, bloom, fog,
   light in the air, depth of field, color grading, color tables, and frame capture to PNG.
-- **`Sylphie.UI`.** Screens composed from C# functions, text, and images, as rectangles that any renderer can draw.
-- **`Sylphie.Network`.** Binary messages over WebSocket, for servers and clients, with limits on size, queue, and
+- **`Hecate.UI`.** Screens composed from C# functions, text, and images, as rectangles that any renderer can draw.
+- **`Hecate.Network`.** Binary messages over WebSocket, for servers and clients, with limits on size, queue, and
   silence.
-- **`Sylphie.Engine`.** Joins the others to the ECS: transforms, mesh renderers, the cameras, and the
+- **`Hecate.Engine`.** Joins the others to the ECS: transforms, mesh renderers, the cameras, and the
   extraction of a frame from a World.
 
 Only `Platform` and `Graphics` know SDL, only `Engine` knows Roxy, and `Network` and `Particles` depend on no
@@ -43,7 +43,7 @@ other module.
 
 ## Design principles
 
-Sylphie grows from what a playable prototype needs, and nothing enters before it has a use. Rules live in plain code
+Hecate grows from what a playable prototype needs, and nothing enters before it has a use. Rules live in plain code
 that runs without a window, a GPU, or a connection, so they can be tested. In multiplayer, the server decides and the
 client shows.
 
@@ -53,8 +53,8 @@ client shows.
 using System;
 using System.Numerics;
 using Roxy.Entities;
-using Sylphie.Engine;
-using Sylphie.Graphics;
+using Hecate.Engine;
+using Hecate.Graphics;
 
 var runtime = new RuntimeBuilder().AddModule<EngineModule>().AddModule<GameModule>().Build();
 using var world = runtime.CreateWorld();
@@ -94,13 +94,13 @@ public readonly partial struct SpinSystem : ISystem {
 
 ## Getting started
 
-Sylphie is developed in WSL and runs on Windows. It needs a graphics card that supports Direct3D 12, the .NET SDK
+Hecate is developed in WSL and runs on Windows. It needs a graphics card that supports Direct3D 12, the .NET SDK
 10.0.405 or a later patch, and [`dxc`](https://github.com/microsoft/DirectXShaderCompiler/releases) in the `PATH`.
 [devenv](https://devenv.sh) provides the last two.
 
 ```bash
-dotnet build Sylphie.slnx
-dotnet test --solution Sylphie.slnx
+dotnet build Hecate.slnx
+dotnet test --solution Hecate.slnx
 ```
 
 [Getting started](wiki/Getting-Started.md) goes from here to a window with a cube on it.
@@ -141,12 +141,11 @@ content, and is the place to learn an API. The HD-2D one is the exception: it sh
 
 ## The name
 
-Sylphie is named after Sylphiette, a character from _Mushoku Tensei_. The logo shows her made of
-blocks.
+Hecate is the Greek goddess of magic, night, and crossroads.
 
 ## License
 
-Sylphie Framework is released under the [zlib/libpng License](LICENSE.md).
+Hecate Framework is released under the [zlib/libpng License](LICENSE.md).
 
 The libraries that it uses keep their own licenses.
 

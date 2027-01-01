@@ -4,9 +4,9 @@
 using System.Drawing;
 using System.Globalization;
 using System.Numerics;
-using Sylphie.Core;
-using Sylphie.Input;
-using Sylphie.UI;
+using Hecate.Core;
+using Hecate.Input;
+using Hecate.UI;
 
 namespace Prototype.Input;
 

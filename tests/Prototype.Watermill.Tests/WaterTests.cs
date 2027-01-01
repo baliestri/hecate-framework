@@ -4,7 +4,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
-using Sylphie.Assets;
+using Hecate.Assets;
 
 namespace Prototype.Watermill.Tests;
 

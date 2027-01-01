@@ -1,6 +1,6 @@
 # Animation
 
-`Sylphie.Animation` moves models made of rigid parts: each joint is a node of the model, and each part follows one of
+`Hecate.Animation` moves models made of rigid parts: each joint is a node of the model, and each part follows one of
 them. There is no skinning, so meshes never deform. It also says which [frame of an image](#frames-of-an-image) to show.
 
 ## Example
@@ -10,8 +10,8 @@ This complete `Program.cs` builds an arm that turns, plays it, and changes to an
 ```csharp
 using System;
 using System.Numerics;
-using Sylphie.Animation;
-using Sylphie.Assets;
+using Hecate.Animation;
+using Hecate.Assets;
 
 var up = Matrix4x4.CreateTranslation(0, 2, 0);
 var skeleton = new Skeleton([

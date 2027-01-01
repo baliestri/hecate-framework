@@ -3,8 +3,8 @@
 
 using System.Drawing;
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.Graphics;
+using Hecate.Assets;
+using Hecate.Graphics;
 
 namespace Prototype.Watermill;
 

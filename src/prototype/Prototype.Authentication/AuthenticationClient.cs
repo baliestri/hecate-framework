@@ -2,8 +2,8 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Globalization;
+using Hecate.Network;
 using Prototype.Authentication.Messages;
-using Sylphie.Network;
 
 namespace Prototype.Authentication;
 

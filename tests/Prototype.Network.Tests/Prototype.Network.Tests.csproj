@@ -10,6 +10,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/prototype/Prototype.Network/Prototype.Network.csproj" />
-    <ProjectReference Include="../../src/Sylphie.Network/Sylphie.Network.csproj" />
+    <ProjectReference Include="../../src/Hecate.Network/Hecate.Network.csproj" />
   </ItemGroup>
 </Project>

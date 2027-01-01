@@ -1,7 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
-using Sylphie.Input;
+using Hecate.Input;
 
 namespace Prototype.Input;
 
@@ -10,7 +10,7 @@ namespace Prototype.Input;
 public sealed class BindingsFile(string path) {
   /// <summary>File of the current user of the computer.</summary>
   public static string DefaultPath
-    => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sylphie", "Showcases",
+    => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Hecate", "Showcases",
       "input.json");
 
   /// <summary>Reads the choices, if there are any. Never changes the file.</summary>

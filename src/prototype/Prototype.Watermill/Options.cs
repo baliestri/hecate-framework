@@ -4,8 +4,8 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Numerics;
-using Sylphie.Engine;
-using Sylphie.Graphics;
+using Hecate.Engine;
+using Hecate.Graphics;
 
 namespace Prototype.Watermill;
 
@@ -198,9 +198,9 @@ internal sealed record Options {
     frame.AmbientGround = new Vector3(0.75f, 0.6f, 0.42f) * Ambient;
     var distance = camera.Distance;
     frame.AmbientOcclusion = Has("occlusion") ? new AmbientOcclusion(0.7f, 1.4f) : AmbientOcclusion.Disabled;
-    frame.Bloom = Has("bloom") ? new Bloom(Bloom.X, Bloom.Y) : Sylphie.Graphics.Bloom.Disabled;
+    frame.Bloom = Has("bloom") ? new Bloom(Bloom.X, Bloom.Y) : Hecate.Graphics.Bloom.Disabled;
     var dust = new Vector3(1, 0.93f, 0.75f);
-    frame.Air = Has("air") ? new Air(dust, Air, -1, 11) : Sylphie.Graphics.Air.Disabled;
+    frame.Air = Has("air") ? new Air(dust, Air, -1, 11) : Hecate.Graphics.Air.Disabled;
     if (Has("air")) {
       // From the steps of the door to who is on the path, and inside of the heights of the other air.
       frame.AddAirPatch(new AirPatch(new Vector3(-3.5f, 3.5f, -0.5f), new Vector3(7, 4.5f, 4.5f), dust, Beam));

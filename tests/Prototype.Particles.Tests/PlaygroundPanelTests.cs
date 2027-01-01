@@ -2,7 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Input;
+using Hecate.Input;
 
 namespace Prototype.Particles.Tests;
 

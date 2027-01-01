@@ -3,9 +3,9 @@
 
 using System.Net;
 using System.Net.Sockets;
+using Hecate.Core;
+using Hecate.Network;
 using Prototype.Network.Messages;
-using Sylphie.Core;
-using Sylphie.Network;
 
 namespace Prototype.Network;
 

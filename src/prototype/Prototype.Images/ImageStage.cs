@@ -3,10 +3,10 @@
 
 using System.Drawing;
 using System.Numerics;
-using Sylphie.Core;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Particles;
+using Hecate.Core;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Particles;
 
 namespace Prototype.Images;
 

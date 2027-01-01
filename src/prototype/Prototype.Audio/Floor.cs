@@ -2,9 +2,9 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Audio;
-using Sylphie.Engine;
-using Sylphie.Input;
+using Hecate.Audio;
+using Hecate.Engine;
+using Hecate.Input;
 
 namespace Prototype.Audio;
 
