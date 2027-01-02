@@ -25,17 +25,10 @@ internal static class SceneImage {
     => RuntimeHelpers.RunClassConstructor(typeof(SceneImage).TypeHandle);
 
   /// <summary>
-  ///   Returns the pixels in the format sRGB of the GPU. An <see cref="ImageData" /> has the encoded colors multiplied by
-  ///   the alpha, which suits the overlay. Here, it is the linear colors that are multiplied, and then encoded.
+  ///   Writes pixels in the format sRGB of the GPU. An <see cref="ImageData" /> has the encoded colors multiplied by the
+  ///   alpha, which suits the overlay, and a <see cref="ModelImage" /> does not have them multiplied. Here, it is the
+  ///   linear colors that are multiplied, and then encoded.
   /// </summary>
-  internal static byte[] Encode(ImageData image)
-    => Encode(image.Pixels, true);
-
-  /// <summary>Same for an image of a model, whose colors are not multiplied by the alpha yet.</summary>
-  internal static byte[] Encode(ModelImage image)
-    => Encode(image.Pixels, false);
-
-  /// <summary>Writes pixels in the format sRGB of the GPU, with the linear colors multiplied by the alpha.</summary>
   /// <param name="pixels">Red, green, blue, and alpha of each pixel.</param>
   /// <param name="target">Where they go, with the same size. It is never read, because memory of the GPU is slow to read.</param>
   /// <param name="isMultiplied">Whether the encoded colors are already multiplied by the alpha.</param>
@@ -53,18 +46,12 @@ internal static class SceneImage {
       var alpha = pixel >> 24;
       if (alpha != 255) {
         var row = alpha << 8;
-        pixel = (alpha << 24) | ((uint)table[row | ((pixel >> 16) & 255)] << 16) |
-                ((uint)table[row | ((pixel >> 8) & 255)] << 8) | table[row | (pixel & 255)];
+        pixel = alpha << 24 | (uint)table[row | pixel >> 16 & 255] << 16 |
+                (uint)table[row | pixel >> 8 & 255] << 8 | table[row | pixel & 255];
       }
 
       result[index] = pixel;
     }
-  }
-
-  private static byte[] Encode(byte[] pixels, bool isMultiplied) {
-    var result = new byte[pixels.Length];
-    Encode(pixels, result, isMultiplied);
-    return result;
   }
 
   private static byte[] CreateTable(Func<int, int, byte> convert)

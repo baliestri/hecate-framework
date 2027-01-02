@@ -194,31 +194,53 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   ///   Sends an image to the GPU at once, for billboards and meshes to show, where it stays until it is removed or the
   ///   renderer is disposed.
   /// </summary>
-  /// <param name="image">Image to send.</param>
+  /// <param name="image">Image to send, with at most 16384 pixels on each side.</param>
   /// <param name="filter">How it is stretched, whatever shows it.</param>
   /// <exception cref="ArgumentOutOfRangeException">
-  ///   The number of pixels is not the one of the size, or the filter does not exist.
+  ///   The size is not valid, or the number of pixels is not the one of the size, or the filter does not exist.
   /// </exception>
-  public ImageId AddImage(ImageData image, ImageFilter filter = ImageFilter.Linear) {
-    ArgumentNullException.ThrowIfNull(image);
-    VerifyFilter(filter, nameof(filter));
-    VerifySize(image.Width, image.Height, image.Pixels, nameof(image));
-    _device.Verify();
-    ObjectDisposedException.ThrowIf(_isDisposed, this);
-    return _images!.Add(image.Width, image.Height, SceneImage.Encode(image), filter);
-  }
+  public ImageId AddImage(ImageData image, ImageFilter filter = ImageFilter.Linear)
+    => AddImage(ImageSource.Create(image, filter, nameof(image)));
 
   /// <summary>Sends an image of a model to the GPU at once, as the other one, with the filter that it has.</summary>
   /// <exception cref="ArgumentOutOfRangeException">
-  ///   The number of pixels is not the one of the size, or the filter does not exist.
+  ///   The size is not valid, or the number of pixels is not the one of the size, or the filter does not exist.
   /// </exception>
-  public ImageId AddImage(ModelImage image) {
-    ArgumentNullException.ThrowIfNull(image);
-    VerifyFilter(image.Filter, nameof(image));
-    VerifySize(image.Width, image.Height, image.Pixels, nameof(image));
-    _device.Verify();
-    ObjectDisposedException.ThrowIf(_isDisposed, this);
-    return _images!.Add(image.Width, image.Height, SceneImage.Encode(image), image.Filter);
+  public ImageId AddImage(ModelImage image)
+    => AddImage(ImageSource.Create(image, nameof(image)));
+
+  /// <summary>Starts to send images of models to the GPU in parts, while the game goes on.</summary>
+  /// <param name="images">Images to send, each one with its filter. Their pixels must not change until the end.</param>
+  /// <param name="bytesPerFrame">
+  ///   Most bytes that each call to <see cref="ImageUpload.Advance" /> sends, with what completes the rows, and at least
+  ///   <see cref="ImageUpload.LEAST_BYTES_PER_FRAME" />.
+  /// </param>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   The size of an image is not valid, or its number of pixels is not the one of the size, or its filter does not
+  ///   exist, or the limit is too small.
+  /// </exception>
+  public ImageUpload BeginImageUpload(IEnumerable<ModelImage> images,
+    int bytesPerFrame = ImageUpload.DEFAULT_BYTES_PER_FRAME) {
+    ArgumentNullException.ThrowIfNull(images);
+    return BeginImageUpload([.. images.Select(image => ImageSource.Create(image, nameof(images)))], bytesPerFrame);
+  }
+
+  /// <summary>Starts to send images to the GPU in parts, while the game goes on.</summary>
+  /// <param name="images">Images to send. Their pixels must not change until the end.</param>
+  /// <param name="filter">How all of them are stretched, whatever shows them.</param>
+  /// <param name="bytesPerFrame">
+  ///   Most bytes that each call to <see cref="ImageUpload.Advance" /> sends, with what completes the rows, and at least
+  ///   <see cref="ImageUpload.LEAST_BYTES_PER_FRAME" />.
+  /// </param>
+  /// <exception cref="ArgumentOutOfRangeException">
+  ///   The size of an image is not valid, or its number of pixels is not the one of the size, or the filter does not
+  ///   exist, or the limit is too small.
+  /// </exception>
+  public ImageUpload BeginImageUpload(IEnumerable<ImageData> images, ImageFilter filter = ImageFilter.Linear,
+    int bytesPerFrame = ImageUpload.DEFAULT_BYTES_PER_FRAME) {
+    ArgumentNullException.ThrowIfNull(images);
+    return BeginImageUpload([.. images.Select(image => ImageSource.Create(image, filter, nameof(images)))],
+      bytesPerFrame);
   }
 
   /// <summary>Releases an image. What was already drawn is not affected, and the next frames cannot use it.</summary>
@@ -403,10 +425,20 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   private static void VerifySize(int width, int height, byte[] pixels, string parameter)
     => ArgumentOutOfRangeException.ThrowIfNotEqual(pixels.Length, width * height * 4, parameter);
 
-  private static void VerifyFilter(ImageFilter filter, string parameter) {
-    if (filter is not (ImageFilter.Linear or ImageFilter.Nearest)) {
-      throw new ArgumentOutOfRangeException(parameter, filter, "There is no such filter.");
+  private ImageId AddImage(ImageSource image) {
+    using var upload = BeginImageUpload([image], int.MaxValue);
+    while (upload.Advance()) {
+      // All of it goes now.
     }
+
+    return upload.Complete()[0];
+  }
+
+  private ImageUpload BeginImageUpload(ImageSource[] images, int bytesPerFrame) {
+    ArgumentOutOfRangeException.ThrowIfLessThan(bytesPerFrame, ImageUpload.LEAST_BYTES_PER_FRAME);
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    return _images!.Begin(images, bytesPerFrame);
   }
 
   private MeshId AddMesh(MeshData mesh, Func<MeshData, MeshSurface> getSurface) {

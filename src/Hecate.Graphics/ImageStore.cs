@@ -8,9 +8,10 @@ namespace Hecate.Graphics;
 
 /// <summary>Keeps every image sent to the GPU for the scene.</summary>
 internal sealed unsafe class ImageStore : IDisposable {
-  private const SDL_GPUTextureFormat FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB;
+  internal const SDL_GPUTextureFormat FORMAT = SDL_GPUTextureFormat.SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB;
   private readonly GpuDevice _device;
   private readonly ImageRegistry<GpuImage> _images = new();
+  private readonly HashSet<ImageUpload> _uploads = [];
   private SDL_GPUTexture* _white;
 
   internal ImageStore(GpuDevice device) {
@@ -20,20 +21,29 @@ internal sealed unsafe class ImageStore : IDisposable {
   }
 
   public void Dispose() {
-    foreach (var image in _images.Values) Release(image.Texture);
+    foreach (var upload in _uploads.ToArray()) upload.Dispose();
+
+    foreach (var image in _images.Values) Release(image);
 
     _images.Clear();
-    if (_white is not null) { Release(_white); }
+    if (_white is not null) { SDL3.SDL_ReleaseGPUTexture(_device.Handle, _white); }
 
     _white = null;
   }
 
-  /// <param name="width">Width in pixels.</param>
-  /// <param name="height">Height in pixels.</param>
-  /// <param name="pixels">What <see cref="SceneImage" /> returned for the image.</param>
-  /// <param name="filter">How it is stretched.</param>
-  internal ImageId Add(int width, int height, byte[] pixels, ImageFilter filter)
-    => _images.Add(new GpuImage(_device.CreateImage((uint)width, (uint)height, pixels, FORMAT), filter));
+  /// <summary>Starts to send images. The upload belongs to this store until it is closed.</summary>
+  internal ImageUpload Begin(ImageSource[] images, int bytesPerFrame) {
+    var upload = new ImageUpload(_device, this, images, bytesPerFrame);
+    _uploads.Add(upload);
+    return upload;
+  }
+
+  internal void Close(ImageUpload upload)
+    => _uploads.Remove(upload);
+
+  /// <summary>Keeps images that are complete, all of them or none.</summary>
+  internal ImageId[] Add(ReadOnlySpan<GpuImage> images)
+    => _images.Add(images);
 
   internal bool Contains(ImageId image)
     => _images.Contains(image);
@@ -47,7 +57,7 @@ internal sealed unsafe class ImageStore : IDisposable {
 
   /// <summary>Releases an image. SDL waits for the frames that still use it.</summary>
   internal void Remove(ImageId image)
-    => Release(_images.Remove(image).Texture);
+    => Release(_images.Remove(image));
 
   internal void Verify(RenderFrame frame)
     => _images.Verify(frame);
@@ -56,6 +66,7 @@ internal sealed unsafe class ImageStore : IDisposable {
   internal GpuImage Get(ImageId? image)
     => image is { } id ? _images[id] : new GpuImage(_white, ImageFilter.Linear);
 
-  private void Release(SDL_GPUTexture* texture)
-    => SDL3.SDL_ReleaseGPUTexture(_device.Handle, texture);
+  /// <summary>Releases the texture of an image, which may have never been complete.</summary>
+  internal void Release(in GpuImage image)
+    => SDL3.SDL_ReleaseGPUTexture(_device.Handle, image.Texture);
 }

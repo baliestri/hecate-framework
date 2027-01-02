@@ -5,12 +5,23 @@ namespace Hecate.Graphics;
 
 /// <summary>Gives a number to each image of the scene.</summary>
 /// <typeparam name="T">What is kept for each image.</typeparam>
-internal sealed class ImageRegistry<T>() : ResourceRegistry<T>("image", 0) {
+/// <param name="next">Number of the first one.</param>
+internal sealed class ImageRegistry<T>(int next = 0) : ResourceRegistry<T>("image", next) {
   internal T this[ImageId image] => Get(image.Index);
 
   /// <exception cref="OverflowException">There are no more numbers.</exception>
   internal ImageId Add(T image)
     => new(AddItem(image));
+
+  /// <summary>Gives a number to each one of several images, or to none of them when this fails.</summary>
+  /// <exception cref="OverflowException">There are not enough numbers.</exception>
+  internal ImageId[] Add(ReadOnlySpan<T> images) {
+    var result = new ImageId[images.Length];
+    Reserve(images.Length);
+    for (var index = 0; index < result.Length; index++) result[index] = Add(images[index]);
+
+    return result;
+  }
 
   /// <summary>Forgets an image, and returns what was kept for it.</summary>
   /// <exception cref="ArgumentException">There is no such image.</exception>

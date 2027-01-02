@@ -10,7 +10,7 @@ public sealed class SceneImageTests {
   [Fact]
   public void KeepsWhatIsOpaque() {
     byte[] pixels = [.. Enumerable.Range(0, 256).SelectMany(value => new byte[] { (byte)value, 0, 255, 255 })];
-    Assert.Equal(pixels, SceneImage.Encode(new ImageData(256, 1, pixels)));
+    Assert.Equal(pixels, Encode(new ImageData(256, 1, pixels)));
   }
 
   [Fact]
@@ -40,7 +40,7 @@ public sealed class SceneImageTests {
   [Fact]
   public void DoesNotChangeTheImage() {
     byte[] pixels = [100, 100, 100, 128];
-    SceneImage.Encode(new ImageData(1, 1, pixels));
+    Encode(new ImageData(1, 1, pixels));
     Assert.Equal([100, 100, 100, 128], pixels);
   }
 
@@ -52,7 +52,7 @@ public sealed class SceneImageTests {
   [Fact]
   public void AnImageOfAModelKeepsWhatIsOpaque() {
     byte[] pixels = [.. Enumerable.Range(0, 256).SelectMany(value => new byte[] { (byte)value, 0, 255, 255 })];
-    Assert.Equal(pixels, SceneImage.Encode(new ModelImage(256, 1, pixels, ImageFilter.Linear)));
+    Assert.Equal(pixels, Encode(new ModelImage(256, 1, pixels, ImageFilter.Linear)));
   }
 
   /// <summary>The shader of the meshes divides by the alpha, and has to find the color of the file.</summary>
@@ -65,7 +65,7 @@ public sealed class SceneImageTests {
   [InlineData(26, 5)]
   public void AnImageOfAModelCanBeDividedByTheAlpha(byte alpha, int error) {
     byte[] pixels = [.. Enumerable.Range(0, 256).SelectMany(value => new[] { (byte)value, (byte)0, (byte)0, alpha })];
-    var encoded = SceneImage.Encode(new ModelImage(256, 1, pixels, ImageFilter.Linear));
+    var encoded = Encode(new ModelImage(256, 1, pixels, ImageFilter.Linear));
     for (var value = 0; value < 256; value++) {
       Assert.Equal(alpha, encoded[value * 4 + 3]);
       var color = ToEncoded(ToLinear(encoded[value * 4] / 255.0) * 255 / alpha) * 255;
@@ -100,10 +100,22 @@ public sealed class SceneImageTests {
   [Fact]
   public void BothKindsOfImageAreTheSame()
     => Assert.Equal(Encode(100, 50, 25, 128),
-      SceneImage.Encode(new ModelImage(1, 1, [199, 100, 50, 128], ImageFilter.Linear)));
+      Encode(new ModelImage(1, 1, [199, 100, 50, 128], ImageFilter.Linear)));
 
   private static byte[] Encode(byte red, byte green, byte blue, byte alpha)
-    => SceneImage.Encode(new ImageData(1, 1, [red, green, blue, alpha]));
+    => Encode(new ImageData(1, 1, [red, green, blue, alpha]));
+
+  private static byte[] Encode(ImageData image)
+    => Encode(image.Pixels, true);
+
+  private static byte[] Encode(ModelImage image)
+    => Encode(image.Pixels, false);
+
+  private static byte[] Encode(byte[] pixels, bool isMultiplied) {
+    var result = new byte[pixels.Length];
+    SceneImage.Encode(pixels, result, isMultiplied);
+    return result;
+  }
 
   /// <summary>What the renderer calculated for each pixel before it had tables.</summary>
   private static byte Calculate(byte value, byte alpha, bool isMultiplied) {
