@@ -3,7 +3,7 @@
 #
 # Usage: inspect.sh [base]
 #   base  Commit to compare HEAD with; only the C# files that differ from it are inspected.
-#         Without it, the whole solution is inspected.
+#         Without it, every C# file of the solution is inspected.
 set -euo pipefail
 
 base="${1:-}"
@@ -23,6 +23,10 @@ if [[ -n "$base" ]]; then
   # Without the analysis of the whole solution, which takes most of the time. Only it finds public members that nothing
   # uses: hecate:inspect and the inspection without a base still do.
   options+=(--no-swea --include="${changed//$'\n'/;}")
+else
+  # Without this, it also inspects the shaders, and does not know what is new in HLSL 2021, such as select. The build
+  # already checks them with dxc, where warnings are errors.
+  options+=(--include='**/*.cs')
 fi
 
 dotnet jb inspectcode "${options[@]}" Hecate.slnx
