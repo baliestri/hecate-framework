@@ -45,6 +45,9 @@ larger difference, or one in more than a few pixels, is a change.
 They are made in Aseprite, with one palette, `Assets/village.gpl`, and 20 pixels are one meter in everything.
 `Assets/export_images.sh` writes each image again from its `.aseprite` file.
 
+They go to the GPU [in parts](../../Graphics.md#sending-images-in-parts), and so do the images of the models, while the
+blocks of the loading screen go on falling.
+
 - **Characters:** everyone has five views, which look to the right, and the other three directions are mirrors of them.
   The lantern of the character is in the middle of the backpack, so a mirror does not change its side.
 - **Walk:** the legs follow the body. They are slower along a wall, and who pushes a wall stands.

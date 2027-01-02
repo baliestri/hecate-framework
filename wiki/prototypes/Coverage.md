@@ -102,6 +102,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Creating them](../Graphics.md#creating-them-behind-a-loading-screen) behind a loading screen               | Every one with a window        |
 | [Meshes](../Graphics.md#meshes) and their instances with a tint                                             | [Lighting](lighting/Home.md)   |
 | [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them                               | [Scene](scene/Home.md)         |
+| [Sending images in parts](../Graphics.md#sending-images-in-parts)                                           | [HD-2D](hd2d/Home.md)          |
 | Point lights, up to the limit of a [frame](../Graphics.md#frames)                                           | [Lighting](lighting/Home.md)   |
 | The sun, its shadows, and the ambient colors                                                                | [Lighting](lighting/Home.md)   |
 | [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                           | [Lighting](lighting/Home.md)   |

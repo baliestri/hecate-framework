@@ -121,6 +121,15 @@ internal sealed class LoadingScreen(SdlWindow window, InputState input, int step
     work.GetAwaiter().GetResult(); // Throws what went wrong, if something did.
   }
 
+  /// <summary>Sends something to the GPU in parts, with a frame of the blocks after each one.</summary>
+  /// <param name="advance">Sends the next part, and returns true while there is something left to send.</param>
+  [SuppressMessage("ReSharper", "UnusedMember.Global",
+    Justification = "Each showcase has its own copy, and not all of them send something large.")]
+  public void Send(Func<bool> advance) {
+    while (advance())
+      if (isShown && !_isClosed) { DrawFrame(_renderer!.RenderOverlay); }
+  }
+
   /// <summary>Counts a step that the showcase did by itself, such as one that uses the renderer.</summary>
   [SuppressMessage("ReSharper", "MemberCanBePrivate.Global",
     Justification = "Each showcase has its own copy, and the scene one has no steps.")]
