@@ -9,7 +9,7 @@ interface Props {
 
 const { versions, current, slug } = Astro.props;
 const note = (version: DocVersion): string =>
-  version.name === newest.name ? "Latest" : version.released ? version.date : "Not released";
+  version.name === newest.name ? "Latest" : version.released ? version.date : "Unreleased changes";
 ---
 
 <details class="group relative" data-version-selector>

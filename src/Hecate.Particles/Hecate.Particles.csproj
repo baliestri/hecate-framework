@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Fire, smoke, rain, and other effects described by data, with a simulation that repeats.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hecate.Tests" />
+  </ItemGroup>
+</Project>

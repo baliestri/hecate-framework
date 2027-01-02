@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Binary messages over WebSocket for the servers and the clients of games, with limits on size, queue, and silence.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hecate.Tests" />
+  </ItemGroup>
+</Project>

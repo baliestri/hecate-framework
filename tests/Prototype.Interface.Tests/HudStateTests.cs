@@ -42,6 +42,31 @@ public sealed class HudStateTests {
   }
 
   [Fact]
+  public void HealthComesBackOnlyFromTimeToTime() {
+    Assert.False(_state.CanHeal);
+    _state.Hit();
+    _state.Hit();
+    Assert.True(_state.CanHeal);
+    _state.Heal();
+    var health = _state.Health;
+    Assert.InRange(health, 1, HudState.MAXIMUM - 1);
+    Assert.Equal((false, 1), (_state.CanHeal, _state.Cooldown));
+    _state.Heal();
+    _state.Update(HudState.COOLDOWN / 4);
+    Assert.Equal((health, 0.75f), (_state.Health, _state.Cooldown));
+    _state.Update(HudState.COOLDOWN);
+    Assert.Equal((true, 0), (_state.CanHeal, _state.Cooldown));
+  }
+
+  [Fact]
+  public void ThereIsNothingToTakeFromAnEmptyHealth() {
+    Assert.True(_state.CanHit);
+    while (_state.Health > 0) _state.Hit();
+
+    Assert.False(_state.CanHit);
+  }
+
+  [Fact]
   public void NoticesEndInTheirOrder() {
     _state.Hit();
     _state.Update(HudState.DURATION / 2);

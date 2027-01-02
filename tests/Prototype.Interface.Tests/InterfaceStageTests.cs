@@ -1,7 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
-using Sylphie.Input;
+using Hecate.Input;
 
 namespace Prototype.Interface.Tests;
 
@@ -19,6 +19,7 @@ public sealed class InterfaceStageTests {
   [InlineData(Page.Buttons)]
   [InlineData(Page.Layout)]
   [InlineData(Page.Text)]
+  [InlineData(Page.Surfaces)]
   [InlineData(Page.Values)]
   [InlineData(Page.Drag)]
   [InlineData(Page.Settings)]

@@ -75,14 +75,14 @@ describe("resolveWikiLink", () => {
 
   it("sends other files to GitHub, at the tag", () => {
     expect(link("../README.md#prototypes")).toBe(
-      "https://github.com/baliestri/sylphie-framework/blob/v2026.12.0/README.md#prototypes"
+      "https://github.com/baliestri/hecate-framework/blob/v2026.12.0/README.md#prototypes"
     );
-    expect(link("../tests/Smoke")).toBe("https://github.com/baliestri/sylphie-framework/tree/v2026.12.0/tests/Smoke");
+    expect(link("../tests/Smoke")).toBe("https://github.com/baliestri/hecate-framework/tree/v2026.12.0/tests/Smoke");
   });
 
   it("uses develop on GitHub for what was not released", () => {
     expect(link("../README.md", "wiki/Graphics.md", "next")).toBe(
-      "https://github.com/baliestri/sylphie-framework/blob/develop/README.md"
+      "https://github.com/baliestri/hecate-framework/blob/develop/README.md"
     );
   });
 

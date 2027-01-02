@@ -1,9 +1,9 @@
-# Contributing to Sylphie
+# Contributing to Hecate
 
 Thanks for your interest. This document covers how to build, validate, and submit changes. For how each part behaves,
 see the [wiki](wiki/Home.md).
 
-Sylphie grows with the games made on it, so a feature enters when a game or a prototype needs it. Before writing
+Hecate grows with the games made on it, so a feature enters when a game or a prototype needs it. Before writing
 something large, open an issue to talk about it.
 
 ## Prerequisites
@@ -11,11 +11,11 @@ something large, open an issue to talk about it.
 The client runs only on Windows x64, and development happens in WSL. [Getting started](wiki/Getting-Started.md) has the
 complete list. There are three ways to get the tools:
 
-| Way                          | Provides                                                                                                 | You install                                                                             |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, Node.js, pnpm, the tools of `sylphie:lint` and of the releases, and the tasks below | Nix and devenv                                                                          |
-| [mise](https://mise.jdx.dev) | The .NET SDK                                                                                             | mise, `dxc`, the script tools if you change scripts, and `oxfmt` if you change Markdown |
-| By hand                      |                                                                                                          | Everything                                                                              |
+| Way                          | Provides                                                                                                | You install                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [devenv](https://devenv.sh)  | The .NET SDK, `dxc`, Node.js, pnpm, the tools of `hecate:lint` and of the releases, and the tasks below | Nix and devenv                                                                          |
+| [mise](https://mise.jdx.dev) | The .NET SDK                                                                                            | mise, `dxc`, the script tools if you change scripts, and `oxfmt` if you change Markdown |
+| By hand                      |                                                                                                         | Everything                                                                              |
 
 `global.json` pins the SDK to **10.0.405** or a later patch, and `dotnet-tools.json` pins the ReSharper command line
 tools (`dotnet tool restore`).
@@ -26,12 +26,12 @@ Clone the repository inside the Linux file system, not in a directory of Windows
 
 ```text
 src/
-  Sylphie.*                  modules of the framework
+  Hecate.*                  modules of the framework
   prototype/
     Fonts                    font of the prototypes, with its license
     Prototype.<Feature>      showcase of one capability, such as Prototype.Lighting
 tests/
-  Sylphie.Tests              one directory per module, and the rules of the showcases
+  Hecate.Tests              one directory per module, and the rules of the showcases
   Prototype.<Feature>.Tests  what a showcase decides without a window
 wiki/                        documentation of the framework
   prototypes/<feature>/      documentation of each showcase
@@ -46,12 +46,12 @@ With devenv, the usual commands are tasks:
 
 | Task                                        | Does                                                                |
 | ------------------------------------------- | ------------------------------------------------------------------- |
-| `devenv tasks run sylphie:build`            | Builds the solution                                                 |
-| `devenv tasks run sylphie:test`             | Runs all tests                                                      |
-| `devenv tasks run sylphie:format`           | Runs the ReSharper cleanup on changed C# files and formats Markdown |
-| `devenv tasks run sylphie:inspect`          | Runs the ReSharper inspection on changed C# files                   |
-| `devenv tasks run sylphie:lint`             | Checks the workflows, the shell and Python scripts, and Markdown    |
-| `devenv tasks run sylphie:validate`         | Does all of the above, in the right order                           |
+| `devenv tasks run hecate:build`             | Builds the solution                                                 |
+| `devenv tasks run hecate:test`              | Runs all tests                                                      |
+| `devenv tasks run hecate:format`            | Runs the ReSharper cleanup on changed C# files and formats Markdown |
+| `devenv tasks run hecate:inspect`           | Runs the ReSharper inspection on changed C# files                   |
+| `devenv tasks run hecate:lint`              | Checks the workflows, the shell and Python scripts, and Markdown    |
+| `devenv tasks run hecate:validate`          | Does all of the above, in the right order                           |
 | `devenv tasks run prototype:animation`      | Opens the animation showcase on Windows                             |
 | `devenv tasks run prototype:authentication` | Runs the tour of the authentication showcase in the terminal        |
 | `devenv tasks run prototype:audio`          | Opens the audio showcase on Windows                                 |
@@ -60,10 +60,12 @@ With devenv, the usual commands are tasks:
 | `devenv tasks run prototype:input`          | Opens the input showcase on Windows                                 |
 | `devenv tasks run prototype:interface`      | Opens the interface showcase on Windows                             |
 | `devenv tasks run prototype:lighting`       | Opens the lighting showcase on Windows                              |
+| `devenv tasks run prototype:liquids`        | Opens the liquids showcase on Windows                               |
 | `devenv tasks run prototype:hd2d`           | Opens the HD-2D showcase on Windows                                 |
 | `devenv tasks run prototype:particles`      | Opens the particles showcase on Windows                             |
 | `devenv tasks run prototype:network`        | Runs the tour of the network showcase in the terminal               |
 | `devenv tasks run prototype:scene`          | Opens the scene showcase on Windows                                 |
+| `devenv tasks run prototype:watermill`      | Opens the watermill showcase on Windows                             |
 
 `format` and `inspect` look at the C# files that changed since the branch left `develop`, committed or not, and at the
 new ones. A change can also cause a finding in a file that it did not touch, such as a member that lost its last use, and
@@ -72,23 +74,23 @@ only the inspection of the whole solution shows it.
 The plain commands work everywhere:
 
 ```bash
-dotnet build Sylphie.slnx
-dotnet test --solution Sylphie.slnx
+dotnet build Hecate.slnx
+dotnet test --solution Hecate.slnx
 ```
 
 Tests run on **Microsoft.Testing.Platform**, not VSTest, with xUnit v3. VSTest filters and options do not apply.
 
 ## Before you submit
 
-Run `devenv tasks run sylphie:validate`, or these commands in order, which look at the whole solution:
+Run `devenv tasks run hecate:validate`, or these commands in order, which look at the whole solution:
 
 ```bash
 dotnet tool restore
-dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Sylphie.slnx
+dotnet jb cleanupcode --profile="Built-in: Full Cleanup" Hecate.slnx
 git ls-files -z --cached --others --exclude-standard -- '*.md' ':(exclude)CHANGELOG.md' | xargs -0 oxfmt --write
-dotnet jb inspectcode Sylphie.slnx --stdout --format=Text
-dotnet build Sylphie.slnx
-dotnet test --solution Sylphie.slnx
+dotnet jb inspectcode Hecate.slnx --stdout --format=Text
+dotnet build Hecate.slnx
+dotnet test --solution Hecate.slnx
 ```
 
 - **The inspection must report nothing.** Its findings do not make the command fail, so read them: CI does fail on
@@ -125,15 +127,16 @@ the cost of a change, measure before and after it.
 
 ## Documentation site
 
-[sylphie.baliestri.dev](https://sylphie.baliestri.dev) shows the `wiki/` of every release tag, so a change to the wiki
-appears there with the next release. Pull requests build the site with the wiki of the branch, as a version named `next`
-that is never published.
+[hecate.baliestri.dev](https://hecate.baliestri.dev) shows the `wiki/` of every release tag, and the one of `develop` as a
+version named `next`, which says that its changes were not released yet. A change to the wiki appears in `next` when it
+is merged, and in `/docs` with the next release. Pull requests build the site with the wiki of the branch as `next`,
+without publishing it.
 
 | Task            | Does                                                                                          |
 | --------------- | --------------------------------------------------------------------------------------------- |
 | `site:dev`      | Serves the site with the wiki on disk, without the search. Restart it after changing the wiki |
 | `site:preview`  | Builds the site with the wiki on disk and serves it as it is published                        |
-| `site:validate` | Checks, tests, and builds the site, with the wiki on disk and with the releases only          |
+| `site:validate` | Checks, tests, and builds the site, with the wiki on disk as `next`                           |
 
 Without devenv, use Node.js 24.2 or later and pnpm 12 in `site/`: `pnpm install`, then the scripts of
 [`package.json`](site/package.json).
@@ -151,12 +154,12 @@ Without devenv, use Node.js 24.2 or later and pnpm 12 in `site/`: `pnpm install`
 
 Every pull request to `develop` or `main` runs [`ci.yml`](.github/workflows/ci.yml):
 
-| Job                           | On      | Does                                                                            | Runs for                                                           |
-| ----------------------------- | ------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Find what to run              | Ubuntu  | Compares the changed paths                                                      | Every change                                                       |
-| Lint, formatting & inspection | Ubuntu  | `sylphie:lint`, and the inspection and the cleanup of changed C# files          | Every change, but only the lint without C# files                   |
-| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases | Code, devenv, and the pages of the showcases, which the tests read |
-| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                        | Code                                                               |
+| Job                           | On      | Does                                                                                          | Runs for                                                                                   |
+| ----------------------------- | ------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Find what to run              | Ubuntu  | Compares the changed paths                                                                    | Every change                                                                               |
+| Lint, formatting & inspection | Ubuntu  | `hecate:lint`, and the inspection and the cleanup of changed C# files                         | Every change, but only the lint without C# files                                           |
+| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, the tours of the network and authentication showcases, and the packages | Code, devenv, the pages of the showcases, which the tests read, and what the packages have |
+| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                                      | Code                                                                                       |
 
 [`changes.sh`](.github/scripts/changes.sh) says which paths need what. One that it does not list needs both builds, so
 list only what they do not read.
@@ -173,12 +176,22 @@ a window: the checks by eye above are still needed.
 
 ## Releases
 
-A release is a pre-release on GitHub with its changelog, without packages or binaries. Its tag is `vYYYY.M.N`, such as
-`v2027.1.0`: the year, the month, and the number of the release in that month, from 0.
+A release is a pre-release on GitHub with its changelog, and a package of each module on NuGet. Its tag is `vYYYY.M.N`,
+such as `v2027.1.0`: the year, the month, and the number of the release in that month, from 0. The packages have the same
+version with a suffix, such as `2027.1.0-preview`.
 
 The maintainer runs [`release.yml`](.github/workflows/release.yml) by hand. It validates `develop` with CI, writes
 `CHANGELOG.md` from the commits with [git-cliff](https://git-cliff.org), merges into `main`, tags, merges back into
-`develop`, and creates the pre-release.
+`develop`, checks the packages, and creates the pre-release. Its last job publishes the packages, and can run again by
+itself when NuGet fails. A version on NuGet can be hidden, but never replaced or deleted.
+
+The workflow has no key of NuGet. It uses [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing),
+which needs a policy on nuget.org for `release.yml` and the environment `nuget`, and the name of the account in the
+variable `NUGET_USER` of the repository.
+
+[`pack-and-verify.sh`](.github/scripts/pack-and-verify.sh) makes the packages in `artifacts/packages` and installs
+`Hecate.Engine` in a small game, to see that the shaders and the symbols arrive with it. Run it after changing what a
+package has. A new module needs a `Description` in its project.
 
 ## Conventions
 
@@ -189,11 +202,14 @@ The maintainer runs [`release.yml`](.github/workflows/release.yml) by hand. It v
   prototype for a module only when it mentions nothing of a game.
 - **NuGet versions are central.** Put them in `Directory.Packages.props`, never on a `PackageReference`, and commit the
   `packages.lock.json` changes that belong to your change.
+- **Modules work with Native AOT.** `IsAotCompatible` turns on its analyzers in all of them, but they do not see inside
+  the packages. After adding or updating one, publish a game that uses it with `PublishAot`. The version of the
+  analyzers is in `Directory.Build.targets`, and it follows the runtime of the SDK in `global.json`.
 - **A showcase shows one capability.** It is one executable in `src/prototype/Prototype.<Feature>` with a page in
   `wiki/prototypes/<feature>`, whose `Modules` table lists exactly the modules that it references. It references no
   other prototype, mentions nothing of a game, and accepts `--capture`. One without a window has a tour instead, which
-  checks what it shows. `ShowcaseRulesTests` checks what it can of this. `Prototype.Hd2d` is the exception to the one
-  capability: it shows a look that comes from several of them together.
+  checks what it shows. `ShowcaseRulesTests` checks what it can of this. `Prototype.Hd2d` and `Prototype.Watermill` are
+  the exceptions to the one capability: they show a look that comes from several of them together.
 - **A changed message changes the version.** In the network showcase, it is `CounterProtocol.VERSION`.
 - **The wiki describes the present.** Update the page of what you changed in the same pull request. Examples that start
   with `using System;` are complete programs and must compile.

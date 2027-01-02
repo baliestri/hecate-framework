@@ -1,0 +1,8 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- The analyzers of IsAotCompatible come in a package, which the lock files have. Each patch of the SDK asks for its
+       own version of it, and global.json accepts any patch, so a locked restore needs the version to be written here. -->
+  <ItemGroup>
+    <KnownILLinkPack Remove="Microsoft.NET.ILLink.Tasks" />
+    <KnownILLinkPack Include="Microsoft.NET.ILLink.Tasks" TargetFramework="net10.0" ILLinkPackVersion="10.0.16" />
+  </ItemGroup>
+</Project>

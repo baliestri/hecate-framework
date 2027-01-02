@@ -2,12 +2,12 @@
 
 ## Requirements
 
-Sylphie is developed in WSL and runs on Windows x64. It needs:
+Hecate is developed in WSL and runs on Windows x64. It needs:
 
 - WSL with access to Windows executables, and a graphics card that supports Direct3D 12.
 - The .NET SDK **10.0.405** or a later patch of the same band.
 - [`dxc`](https://github.com/microsoft/DirectXShaderCompiler/releases) in the `PATH`, to compile the shaders of
-  [Graphics](Graphics.md).
+  [Graphics](Graphics.md). The packages have them compiled, so a game that installs them does not need it.
 
 The repository has a [devenv](https://devenv.sh) with the SDK, `dxc`, and
 [tasks](../CONTRIBUTING.md#building-and-testing) for the usual commands, and a `mise.toml` with the SDK.
@@ -18,20 +18,30 @@ Linux, the tests run there, and so does a server.
 ## Building from source
 
 ```bash
-dotnet build Sylphie.slnx
-dotnet test --solution Sylphie.slnx
+dotnet build Hecate.slnx
+dotnet test --solution Hecate.slnx
 ```
 
 What to run before a commit is in [CONTRIBUTING](../CONTRIBUTING.md#before-you-submit).
 
 ## Referencing the modules
 
-There are no packages to install. A project references the modules it uses, straight from the repository:
+The modules are on [NuGet](https://www.nuget.org/profiles/baliestri), as pre-releases. `Hecate.Engine` brings every module
+that a game needs to draw, and [Roxy DOTS](https://github.com/baliestri/roxy-dots) with its generators:
+
+```bash
+dotnet add package Hecate.Engine --prerelease
+```
+
+[Animation](Animation.md), [Audio](Audio.md), and [Network](Network.md) are installed on their own. Use the same version
+of every `Hecate.*` package: they change together, and the API changes without notice.
+
+A project can also reference the modules straight from the repository, such as from a submodule:
 
 ```xml
 <ItemGroup>
-  <ProjectReference Include="path/to/src/Sylphie.Engine/Sylphie.Engine.csproj" />
-  <PackageReference Include="Roxy.Entities" Version="1.3.0" />
+  <ProjectReference Include="path/to/src/Hecate.Engine/Hecate.Engine.csproj" />
+  <PackageReference Include="Roxy.Entities" Version="1.6.0" />
 </ItemGroup>
 ```
 
@@ -49,12 +59,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.Core;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
+using Hecate.Assets;
+using Hecate.Core;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
 
 // Declared in the order of creation, so that they are disposed in the opposite one.
 using var window = new SdlWindow(1280, 720, "First window");
@@ -121,7 +131,35 @@ From WSL, publish it for Windows and open the executable:
 dotnet publish -c Release -r win-x64 --self-contained -o publish
 ```
 
-The compiled shaders of [Graphics](Graphics.md) follow the reference and end in `Shaders`, next to the executable.
+The compiled shaders of [Graphics](Graphics.md) follow the package or the reference and end in `Shaders`, next to the
+executable. The symbols of [UI](Screens.md#symbols) end in `Symbols`.
+
+### Native AOT
+
+Every module is compatible with [Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/), which
+compiles the game to machine code: the player does not need .NET, and the files take much less space. Add it to the
+project of the game:
+
+```xml
+<PropertyGroup>
+  <PublishAot>true</PublishAot>
+</PropertyGroup>
+```
+
+The compiler cannot make a Windows program from Linux, so this publish does not work from WSL. Run it on Windows, in
+another copy of the game, with the C++ tools of Visual Studio installed:
+
+```powershell
+dotnet publish -c Release -r win-x64 -o publish
+```
+
+A game that loads models gets warnings about `SharpGLTF.Core`, the library that [Assets](Assets.md) uses to read them.
+Models load the same, and only the message about an invalid one has less detail. If the project has
+`TreatWarningsAsErrors`, they stop the publish, unless it also has this property:
+
+```xml
+<IlcTreatWarningsAsErrors>false</IlcTreatWarningsAsErrors>
+```
 
 ## Where to go next
 
@@ -131,6 +169,6 @@ The compiled shaders of [Graphics](Graphics.md) follow the reference and end in 
 - [Animation](prototypes/animation/Home.md), [Audio](prototypes/audio/Home.md),
   [Effects](prototypes/effects/Home.md), [Images](prototypes/images/Home.md), [Input](prototypes/input/Home.md),
   [Interface](prototypes/interface/Home.md), [Lighting](prototypes/lighting/Home.md),
-  [Network](prototypes/network/Home.md), and [Scene](prototypes/scene/Home.md) for small programs that show one
+  [Liquids](prototypes/liquids/Home.md), [Network](prototypes/network/Home.md), and [Scene](prototypes/scene/Home.md) for small programs that show one
   capability each.
 - [Coverage](prototypes/Coverage.md) to find the showcase that has a capability.

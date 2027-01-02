@@ -1,6 +1,6 @@
 # Modules
 
-Sylphie is a set of small projects in `src`, where each one does a single job. A game references only what it uses: a
+Hecate is a set of small projects in `src`, where each one does a single job. A game references only what it uses: a
 server takes [Network](Network.md) and nothing that draws, and a game without multiplayer never loads a socket.
 
 ## Dependencies
@@ -24,6 +24,9 @@ server takes [Network](Network.md) and nothing that draws, and a game without mu
 - UI and Particles do not know the renderer: they say what there is, and Engine copies it to the frame.
 - Projects see only the references they declare (`DisableTransitiveProjectReferences`), so a dependency that is not in
   this table does not compile.
+
+Every module is compatible with trimming and with [Native AOT](Getting-Started.md#native-aot), and the build fails when
+one of them uses reflection that is not.
 
 There is no ECS and no job system of its own, because both come from Roxy. Physics and the like enter when a prototype
 needs them.

@@ -9,13 +9,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../Sylphie.Animation/Sylphie.Animation.csproj" />
-    <ProjectReference Include="../../Sylphie.Assets/Sylphie.Assets.csproj" />
-    <ProjectReference Include="../../Sylphie.Core/Sylphie.Core.csproj" />
-    <ProjectReference Include="../../Sylphie.Engine/Sylphie.Engine.csproj" />
-    <ProjectReference Include="../../Sylphie.Graphics/Sylphie.Graphics.csproj" />
-    <ProjectReference Include="../../Sylphie.Input/Sylphie.Input.csproj" />
-    <ProjectReference Include="../../Sylphie.Particles/Sylphie.Particles.csproj" />
-    <ProjectReference Include="../../Sylphie.Platform/Sylphie.Platform.csproj" />
+    <ProjectReference Include="../../Hecate.Animation/Hecate.Animation.csproj" />
+    <ProjectReference Include="../../Hecate.Assets/Hecate.Assets.csproj" />
+    <ProjectReference Include="../../Hecate.Core/Hecate.Core.csproj" />
+    <ProjectReference Include="../../Hecate.Engine/Hecate.Engine.csproj" />
+    <ProjectReference Include="../../Hecate.Graphics/Hecate.Graphics.csproj" />
+    <ProjectReference Include="../../Hecate.Input/Hecate.Input.csproj" />
+    <ProjectReference Include="../../Hecate.Particles/Hecate.Particles.csproj" />
+    <ProjectReference Include="../../Hecate.Platform/Hecate.Platform.csproj" />
   </ItemGroup>
 </Project>

@@ -2,7 +2,7 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Core;
+using Hecate.Core;
 
 namespace Prototype.Interface;
 
@@ -17,21 +17,36 @@ public sealed class HudState {
   /// <summary>Seconds that a notice stays.</summary>
   public const float DURATION = 3;
 
+  /// <summary>Seconds until the player can recover health again.</summary>
+  public const float COOLDOWN = 4;
+
   /// <summary>Notices that stay at the same time.</summary>
   public const int VISIBLE = 5;
 
   private const int DAMAGE = 15;
-  private const int CURE = 25;
+  private const int CURE = 20;
   private const int REWARD = 10;
 
+  private readonly Signal<float> _cooldown = new(0);
   private readonly Signal<int> _health = new(MAXIMUM);
   private readonly SignalList<Notice> _notices = [];
   private readonly Signal<int> _points = new(0);
   private int _lastNumber;
-  private float _seconds;
 
   /// <summary>From zero to <see cref="MAXIMUM" />.</summary>
   public int Health => _health.Value;
+
+  /// <summary>Whether there is health to take.</summary>
+  public bool CanHit => Health > 0;
+
+  /// <summary>Whether there is health to give back, and the time for it arrived.</summary>
+  public bool CanHeal => Health < MAXIMUM && Cooldown <= 0;
+
+  /// <summary>How much is left until the player can recover health again, from 1 to 0.</summary>
+  public float Cooldown => _cooldown.Value;
+
+  /// <summary>Seconds since the game started.</summary>
+  public float Seconds { get; private set; }
 
   /// <summary>What the player earned.</summary>
   public int Points => _points.Value;
@@ -40,13 +55,14 @@ public sealed class HudState {
   public IReadOnlyList<Notice> Notices => _notices;
 
   /// <summary>Place of what moves, from zero at the top left of the field to one at the bottom right.</summary>
-  public Vector2 Target => new(0.5f + 0.3f * MathF.Sin(_seconds * 0.7f), 0.5f + 0.15f * MathF.Sin(_seconds * 1.4f));
+  public Vector2 Target => new(0.5f + 0.3f * MathF.Sin(Seconds * 0.7f), 0.5f + 0.15f * MathF.Sin(Seconds * 1.4f));
 
-  /// <summary>Moves the target and removes the notices that ended.</summary>
+  /// <summary>Moves the target, brings the next recovery closer, and removes the notices that ended.</summary>
   public void Update(float seconds) {
-    _seconds += seconds;
+    Seconds += seconds;
+    _cooldown.Value = MathF.Max(_cooldown.Value - seconds / COOLDOWN, 0);
     while (_notices.Count > 0 &&
-           _notices[0].End <= _seconds)
+           _notices[0].End <= Seconds)
       _notices.RemoveAt(0);
   }
 
@@ -54,9 +70,13 @@ public sealed class HudState {
   public void Hit()
     => ChangeHealth(-DAMAGE, "Lost");
 
-  /// <summary>Gives health back.</summary>
-  public void Heal()
-    => ChangeHealth(CURE, "Recovered");
+  /// <summary>Gives health back, when it can.</summary>
+  public void Heal() {
+    if (!CanHeal) { return; }
+
+    ChangeHealth(CURE, "Recovered");
+    _cooldown.Value = 1;
+  }
 
   /// <summary>Gives points.</summary>
   public void Score() {
@@ -73,6 +93,6 @@ public sealed class HudState {
   private void Notify(string text) {
     if (_notices.Count == VISIBLE) { _notices.RemoveAt(0); }
 
-    _notices.Add(new Notice(++_lastNumber, text, _seconds + DURATION));
+    _notices.Add(new Notice(++_lastNumber, text, Seconds + DURATION));
   }
 }

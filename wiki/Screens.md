@@ -1,6 +1,6 @@
 # Screens
 
-`Sylphie.UI` builds screens from C# functions that return an `Element`. There are no classes to inherit from: composing
+`Hecate.UI` builds screens from C# functions that return an `Element`. There are no classes to inherit from: composing
 is calling functions, and what changes later is connected to the state of the game by bindings.
 
 The [interface showcase](prototypes/interface/Home.md) shows most of this page working.
@@ -13,9 +13,9 @@ This complete `Program.cs` uses the font of the prototypes, from the root of the
 using System;
 using System.IO;
 using System.Numerics;
-using Sylphie.Core;
-using Sylphie.Input;
-using Sylphie.UI;
+using Hecate.Core;
+using Hecate.Input;
+using Hecate.UI;
 
 var body = new FontFace(Path.GetFullPath("src/prototype/Fonts/VarelaRound-Regular.ttf"), 22);
 var health = new Signal<int>(100);
@@ -60,7 +60,7 @@ if (atlas.Update(size.Y, seconds)) { renderer.SetOverlayImage(atlas.Image); }
 screens.Update(player, size, seconds); // After player.Update.
 canvas.Begin(size);
 screens.Draw(canvas);
-CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
+CanvasExtractor.Extract(canvas, frame); // From Hecate.Engine.
 ```
 
 - The function given to `Screen` runs once, when the screen opens. `Rebuild` runs it again, or another one, and forgets
@@ -80,6 +80,7 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 | `Stack`         | Children over each other                                                   |
 | `Spacer`        | Empty space that takes what is left in a column or row                     |
 | `Text`          | Text, which uses more lines when it does not fit in one                    |
+| `RichText`      | Text with parts in other colors and with images between the words          |
 | `Image`         | Image, which always keeps its proportion                                   |
 | `Scroll`        | Part of a content that is taller than the space                            |
 | `Button`        | Text, or any other content, that runs an action when the player presses it |
@@ -92,9 +93,24 @@ CanvasExtractor.Extract(canvas, frame); // From Sylphie.Engine.
 | `InputHint`     | What to press for an action, with a text after it                          |
 | `InputBindings` | Everything that triggers an action in one device                           |
 
+Each part of a `RichText` is a string, an `ImageFile`, or a `TextRun`, which also has a color:
+
+```csharp
+Compose.RichText(Bind.OneWay<TextRun[]>(() => [
+  "Costs ", coin, new TextRun($" {price.Value}") { Color = 0xF0C460 }, " at the market"
+]))
+```
+
+- It breaks lines where a `Text` with the same content would, so a word may start in one part and end in another.
+- An image counts as a letter. It is as tall as a capital one and stays on the same line as them, without the outline
+  and the shadow of the text. Its `Color` multiplies the ones that it has.
+- To change something, return another array. One with the same content changes nothing.
+
+Every element follows these rules:
+
 - An element fills the space that its parent gives. `Align` makes it as large as its content and sets where it stays.
 - `Width` and `Height` set a size, `MaximumWidth` limits it, and `Grow` takes the space that is left.
-- What does not fit stays visible, except in a `Scroll`. It needs a `Height`, or `Grow` in a column, to be smaller than
+- What does not fit stays visible, except in a `Scroll` and in an element with a [`Clip`](#cuts). A `Scroll` needs a `Height`, or `Grow` in a column, to be smaller than
   its content. The wheel moves it, and so does the focus, but a controller does not reach the end of a content without
   controls. With a second argument, such as `Motion.Smooth(0.15f)`, the content slides to its new place. The pointer
   uses what is on the screen, and the focus does not wait.
@@ -143,18 +159,26 @@ Compose.At(Bind.EachFrame<Vector2?>(() => camera.Project(avatar.Head, size.X / s
 
 ## Styles
 
-A `Style` has a background, an outline, padding, a font, and the color of the text. Text without a font or a color uses
-the ones of the nearest element outside that has them; in the end, the first font of the [atlas](UI.md#atlas) and
-white.
+A `Style` has a background, an outline, a shadow, padding, and what a text uses: a font, a color, an outline, and a
+shadow. What a text does not have comes from the nearest element outside that has it. In the end, it is the first font
+of the [atlas](UI.md#atlas), in white, without an outline or a shadow.
 
 - `Fill.Color` is a plain color with rounded corners.
+- `Fill.Gradient` goes from one color to another, down or in another direction. Each end has its own opacity.
+- A radius is one number, or a `Corners` with one for each corner, such as `new Corners(12, 12, 0, 0)`.
 - `Fill.Image` stretches an image. With a border, that many pixels at each edge keep their size, which suits frames.
+  Without a border, it can have rounded corners. Both together throw.
 - `Fill.Mask` does the same with a white image, in the color of the text.
 - `Selected`, `Hovered`, `Focused`, `Pressed`, `Disabled`, and `Targeted` change parts of the style while the element is
   in that state. When two of them change the same part, the last one in this order wins.
-- `Outline` is a line inside the edges, such as `new Outline(0xF0C460, 3)`. It follows the corners of a plain
+- `Outline` is a line inside the edges, such as `new Outline(0xF0C460, 3)`. It follows the corners of the
   background, stays below the content, and takes no space.
+- `Shadow` is behind the background and follows its corners, such as `new Shadow(0x000000, 24, new Vector2(0, 10))`. It
+  takes no space and receives no pointer. See [Shadows](#shadows).
+- `TextOutline` and `TextShadow` are the same around each character. See [Text over a scene](#text-over-a-scene).
 - `Pressed` also applies to a [value](#values) that the player is editing.
+- `Slant` leans the sides of the background, the outline, and the shadow, and `Saturation` takes color from the element.
+  See [Cuts](#cuts).
 - `Scale` changes the size of what is drawn, around the center. The elements around stay where they are.
 - `Style` also takes a binding. Only a new font or padding makes sizes be calculated again.
 
@@ -168,10 +192,79 @@ var button = new Style {
 };
 ```
 
-- The color, the opacity, and the corners of the background, the outline, the color of the text, and the scale change
-  this way. A change in the middle of another starts from what is on the screen.
-- Fonts and padding change at once, because they change sizes. So does a background that goes from a color to an image,
-  or to another image.
+- The colors, the opacity, and the corners of the background, the outline, the shadow, the color of the text with its
+  outline and its shadow, the saturation, and the scale change this way. A change in the middle of another starts from what is on the screen.
+- Fonts, padding, and the slant change at once. So does a background that goes from a color to an image,
+  or to another image, or between gradients with different directions.
+
+### Shadows
+
+A `Shadow` has a color, a blur, an offset, a spread, and an opacity:
+
+```csharp
+var raised = new Shadow(0x000000, 24, new Vector2(0, 10), Opacity: 0.5f);
+var glow = new Shadow(0xF0C460, 22);
+var sharp = new Shadow(0x10131C, 0, new Vector2(8, 8));
+```
+
+- `Blur` is the distance from the edges at which it disappears, `Spread` makes it larger than the element, or smaller
+  when negative, and `Offset` moves it. A bright color without an offset is a glow.
+- Behind a color or a gradient, it does not appear inside the element, even through a transparent background. Behind an
+  image, which may have invisible parts, and without a background, it does.
+- It covers the siblings that were drawn before. In a row or a column, that is what comes first.
+- What cuts the element also cuts its shadow, such as a [scroll](#groups) or the part of a
+  [progress bar](#values) that is filled. Put the glow of a bar in its `Track`.
+- A blur costs more than a color for each pixel that it covers, so avoid several large ones over each other.
+
+### Cuts
+
+`Clip` hides what is inside an element where it passes its edges or its corners, such as a round map:
+
+```csharp
+Compose.Stack(marks).Clip(100).Width(200).Height(200).Style(new Style {
+  Background = Fill.Color(0x1B1F2B, 100), Shadow = new Shadow(0x000000, 14, new Vector2(0, 6))
+});
+```
+
+- It cuts texts and images too, with soft edges, and the pointer does not reach what it hides. It does not cut the
+  background, the outline, and the shadow of the element itself.
+- The outline stays below the content. To have it in front of what was cut, put it in another element over this one.
+- Of an element with a `Clip` inside another, the one inside has round corners, and the one outside cuts as a rectangle.
+  A `Scroll` inside keeps the corners of the one outside.
+- Each layer that ends at the same cut has its own soft edge, so a little of the ones behind may appear along a corner.
+
+`Slant` is an angle in radians, less than an eighth of a turn to any side. A positive one takes the top to the right.
+The content and an image in the background stay straight, and the pointer uses the rectangle of the element.
+
+`Saturation` is how much color is left in the element and in everything inside, from 0, gray, to 1. One inside another
+multiplies it. It suits what the player cannot use: `Disabled = new StyleVariation { Saturation = 0 }`.
+
+Every rectangle that is cut, slanted, or an image without all of its color costs more for each pixel that it covers. So
+does, a little, everything else in the same frame.
+
+### Text over a scene
+
+An outline or a shadow keeps a text readable over anything. Both need to know how far each pixel is from the
+characters, which the [atlas](UI.md#atlas) calculates only for the fonts with a `Reach`:
+
+```csharp
+var title = new FontFace("Assets/Title.ttf", 34) { Reach = 6 };
+var overScene = new Style {
+  Font = title, TextOutline = new Outline(0x10131C, 2), TextShadow = new Shadow(0x000000, 4, new Vector2(0, 2))
+};
+```
+
+- `TextOutline` is outside the characters, which keep their shape, and has at least one pixel. In `TextShadow`, the blur
+  and the spread start at the edge of each character.
+- The `Reach` of the font must be at least the thickness of the outline, and the blur plus the spread of the shadow.
+  Going beyond it throws when the text is drawn. A shadow without a blur and a spread is a copy of the characters, and
+  works with every font.
+- They come from the elements outside, like the color. A thickness of 0 removes the outline, and an opacity of 0 removes
+  the shadow, such as for a small text inside, whose font has no `Reach`.
+- They take no space and change no line. In each line, both are behind every character. In a text field, the caret has
+  none.
+- An outline that is not opaque is darker where the ones of two characters meet, also in the middle of a transition.
+- The corners of an outline are round, and a negative spread only makes a soft shadow weaker.
 
 ## Motion
 
@@ -189,8 +282,9 @@ Compose.When(() => isPaused.Value, () => Compose.Text("Pausa").Style(panel).Tran
 - What closes or is removed is gone at once: it takes no space, does not respond, and stops following the state. Its
   last look stays on the screen until every transition in it ends. Without any, it disappears at once.
 - What is leaving disappears when the size of the window changes.
-- `Reveal` shows the characters of a `Text` one after another, such as `Compose.Text(speech).Reveal(80)` for 80 per
-  second. The text takes its whole space from the start, and a different one starts again.
+- `Reveal` shows the characters of a `Text` or a `RichText` one after another, such as `Compose.Text(speech).Reveal(80)` for 80 per
+  second. The text takes its whole space from the start, and a different one starts again. An image counts as one
+  character.
 - `Move` makes an element slide when its place inside the one around it changes, such as the rows of a list in a new
   order: `row.Move(Motion.Bounce(0.2f))`. Appearing, a scroll, and a new size of the window do not count.
 - With `ScreenStack.IsAnimated` false, everything goes at once to where it would end.
@@ -359,11 +453,11 @@ var atlas = new Atlas(fonts, symbols.Images);
   its images must be there since the start. If one is missing, `ScreenStack.Update` throws and the previous set stays on
   the screen.
 
-`src/Sylphie.UI/Symbols/build_symbols.py` draws the ones of the framework with the standard library of Python, and
-always writes the same files. They go to the output of every project that uses `Sylphie.UI`:
+`src/Hecate.UI/Symbols/build_symbols.py` draws the ones of the framework with the standard library of Python, and
+always writes the same files. They go to the output of every project that uses `Hecate.UI`:
 
 ```bash
-python3 src/Sylphie.UI/Symbols/build_symbols.py
+python3 src/Hecate.UI/Symbols/build_symbols.py
 ```
 
 ## Values
@@ -409,6 +503,10 @@ or to play a sound:
 - The control shows what the game kept, so a function to write may refuse a value or keep another one.
 - `Progress` cuts its bar instead of stretching it, so its corners and its image keep their shape. It grows to the
   `Right`, `Left`, `Up`, or `Down`, and needs a `Height` in the last two.
+- With a [`Slant`](#cuts) in the `Track`, the end of the value leans too. Give the same one to the `Fill`.
+- `Clockwise` starts at the top and turns around the center. It covers the whole element, without the `Thickness`, and
+  needs a `Width` and a `Height`. A `Fill` with only an `Outline` makes a ring, and a translucent one over a picture shows
+  how long an action takes to be ready.
 
 ## Text fields
 

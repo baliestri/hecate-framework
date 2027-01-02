@@ -3,18 +3,18 @@
 
 using System.Diagnostics;
 using System.Numerics;
+using Hecate.Assets;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
 using Prototype.Scene;
-using Sylphie.Assets;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
 
 const double WARMUP_SECONDS = 2;
 
 try {
   var options = SceneOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Scene");
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Scene");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   using var scene = new SceneLoader(renderer, TimeSpan.FromMilliseconds(options.DelayMilliseconds));

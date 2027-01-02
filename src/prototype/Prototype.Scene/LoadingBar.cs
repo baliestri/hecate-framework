@@ -3,8 +3,8 @@
 
 using System.Drawing;
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.Graphics;
+using Hecate.Assets;
+using Hecate.Graphics;
 
 namespace Prototype.Scene;
 
@@ -28,9 +28,9 @@ public static class LoadingBar {
     var width = MathF.Round(size.X * WIDTH);
     var bar = new RectangleF(MathF.Round((size.X - width) / 2), MathF.Round((size.Y - HEIGHT) / 2), width, HEIGHT);
     var back = RectangleF.Inflate(bar, MARGIN, MARGIN);
-    frame.AddOverlay(new OverlayQuad(back, _whole, new Vector4(1, 1, 1, 0.15f), back, back.Height / 2));
+    frame.AddOverlay(new OverlayQuad(back, _whole, new Vector4(1, 1, 1, 0.15f), back, new Vector4(back.Height / 2)));
     // The clip area cuts the bar, so its corners stay round while it is short.
     var filled = bar with { Width = width * progress };
-    frame.AddOverlay(new OverlayQuad(bar, _whole, new Vector4(1, 0.69f, 0.23f, 1), filled, HEIGHT / 2));
+    frame.AddOverlay(new OverlayQuad(bar, _whole, new Vector4(1, 0.69f, 0.23f, 1), filled, new Vector4(HEIGHT / 2)));
   }
 }

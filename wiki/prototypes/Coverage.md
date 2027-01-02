@@ -35,6 +35,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | Capability                                                                                 | Showcase                       |
 | ------------------------------------------------------------------------------------------ | ------------------------------ |
 | [Models](../Assets.md#models) from `.glb`, with their nodes                                | [Scene](scene/Home.md)         |
+| [Colors](../Assets.md#colors) of the vertices of a model                                   | [Watermill](watermill/Home.md) |
 | [Animations](../Assets.md#animations) from `.glb`                                          | [Animation](animation/Home.md) |
 | [Fonts](../Assets.md#fonts) from TrueType                                                  | [Interface](interface/Home.md) |
 | [Images](../Assets.md#images) from PNG                                                     | [Interface](interface/Home.md) |
@@ -91,39 +92,47 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## Graphics
 
-| Capability                                                                                                | Showcase                       |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window                      | [Lighting](lighting/Home.md)   |
-| [Meshes](../Graphics.md#meshes) and their instances with a tint                                           | [Lighting](lighting/Home.md)   |
-| [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them                             | [Scene](scene/Home.md)         |
-| Point lights, up to the limit of a [frame](../Graphics.md#frames)                                         | [Lighting](lighting/Home.md)   |
-| The sun, its shadows, and the ambient colors                                                              | [Lighting](lighting/Home.md)   |
-| [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                         | [Lighting](lighting/Home.md)   |
-| [Transparency](../Graphics.md#transparency) of an instance                                                | [Lighting](lighting/Home.md)   |
-| [Transparency](../Graphics.md#transparency) of a building with images, and the glass of its windows       | [HD-2D](hd2d/Home.md)          |
-| Emission and tone mapping                                                                                 | [Lighting](lighting/Home.md)   |
-| [Ambient occlusion and bloom](../Graphics.md#effects-of-the-image), with other values and turned off      | [Effects](effects/Home.md)     |
-| [Fog](../Graphics.md#fog) on what is opaque, transparent, and added                                       | [Effects](effects/Home.md)     |
-| [Light in the air](../Graphics.md#light-in-the-air), with the sun, lamps, and what is transparent         | [Effects](effects/Home.md)     |
-| [Depth of field](../Graphics.md#depth-of-field) on what is opaque, transparent, and added                 | [Effects](effects/Home.md)     |
-| [Shape of the blur](../Graphics.md#shape-of-the-blur) on lights that are opaque and added                 | [Effects](effects/Home.md)     |
-| [Color grading](../Graphics.md#color-grading), little by little and turned off                            | [Effects](effects/Home.md)     |
-| [Color tables](../Graphics.md#color-tables), little by little and from one to another                     | [Effects](effects/Home.md)     |
-| [Resolution](../Graphics.md#resolution-of-the-scene) of the scene, smooth and with large pixels           | [Effects](effects/Home.md)     |
-| [Preparing](../Graphics.md#preparing-the-effects) the effects before a key turns them on                  | [Effects](effects/Home.md)     |
-| Every [effect](../Graphics.md#effects-of-the-image) at once, going from one weather to another            | [HD-2D](hd2d/Home.md)          |
-| [Releasing](../Graphics.md#rendering) the textures of the effects that another scene does not use         | [Effects](effects/Home.md)     |
-| [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent        | [Particles](particles/Home.md) |
-| [Images](../Graphics.md#images) of the scene, with several pictures in one                                | [Particles](particles/Home.md) |
-| [Billboards that stand and that are fixed](../Graphics.md#facing)                                         | [Images](images/Home.md)       |
-| [Masks](../Graphics.md#masks), solid and while they vanish                                                | [Images](images/Home.md)       |
-| [Light](../Graphics.md#light-on-billboards) and [shadows](../Graphics.md#shadows-of-billboards) on images | [Images](images/Home.md)       |
-| Pixel art, with the [filter](../Graphics.md#images) of each image                                         | [Images](images/Home.md)       |
-| [Textures](../Graphics.md#textures) on meshes, with parts of an image, repetition, and masks              | [Images](images/Home.md)       |
-| The [statistics](../Graphics.md#rendering) of a frame                                                     | [Particles](particles/Home.md) |
-| The overlay and its image                                                                                 | [Interface](interface/Home.md) |
-| [Capture](../Graphics.md#rendering) to PNG                                                                | [Lighting](lighting/Home.md)   |
-| VSync turned off for measurements                                                                         | [Scene](scene/Home.md)         |
+| Capability                                                                                                  | Showcase                       |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window                        | [Lighting](lighting/Home.md)   |
+| [Meshes](../Graphics.md#meshes) and their instances with a tint                                             | [Lighting](lighting/Home.md)   |
+| [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them                               | [Scene](scene/Home.md)         |
+| Point lights, up to the limit of a [frame](../Graphics.md#frames)                                           | [Lighting](lighting/Home.md)   |
+| The sun, its shadows, and the ambient colors                                                                | [Lighting](lighting/Home.md)   |
+| [Shadows](../Graphics.md#the-area-with-shadows) in a scene larger than the screen                           | [Lighting](lighting/Home.md)   |
+| [Shadows](../Graphics.md#shadows-of-what-is-not-drawn) of what is not drawn                                 | [Watermill](watermill/Home.md) |
+| [Transparency](../Graphics.md#transparency) of an instance                                                  | [Lighting](lighting/Home.md)   |
+| [Transparency](../Graphics.md#transparency) of a building with images, and the glass of its windows         | [HD-2D](hd2d/Home.md)          |
+| [Liquids](../Graphics.md#liquids) that show what is under them, and that hide it                            | [Liquids](liquids/Home.md)     |
+| [Foam, ripples, and shine](../Graphics.md#calm-windy-and-turbulent-water) of a liquid, smooth or in pixels  | [Liquids](liquids/Home.md)     |
+| [A liquid with an image and light of its own](../Graphics.md#the-mesh-of-a-liquid)                          | [Liquids](liquids/Home.md)     |
+| [Liquids that meet](../Graphics.md#where-liquids-meet): crossing, in the same plane, side by side, and over | [Liquids](liquids/Home.md)     |
+| [Liquids that run](../Graphics.md#rivers-and-waterfalls), with a curve, a fall, and a speed that changes    | [Liquids](liquids/Home.md)     |
+| Emission and tone mapping                                                                                   | [Lighting](lighting/Home.md)   |
+| [Ambient occlusion and bloom](../Graphics.md#effects-of-the-image), with other values and turned off        | [Effects](effects/Home.md)     |
+| [Fog](../Graphics.md#fog) on what is opaque, transparent, and added                                         | [Effects](effects/Home.md)     |
+| [Light in the air](../Graphics.md#light-in-the-air), with the sun, lamps, and what is transparent           | [Effects](effects/Home.md)     |
+| [Air in some places](../Graphics.md#air-in-some-places), for a beam in front of a door                      | [Watermill](watermill/Home.md) |
+| [Depth of field](../Graphics.md#depth-of-field) on what is opaque, transparent, and added                   | [Effects](effects/Home.md)     |
+| [Shape of the blur](../Graphics.md#shape-of-the-blur) on lights that are opaque and added                   | [Effects](effects/Home.md)     |
+| [Color grading](../Graphics.md#color-grading), little by little and turned off                              | [Effects](effects/Home.md)     |
+| [Color tables](../Graphics.md#color-tables), little by little and from one to another                       | [Effects](effects/Home.md)     |
+| [Resolution](../Graphics.md#resolution-of-the-scene) of the scene, smooth and with large pixels             | [Effects](effects/Home.md)     |
+| [Preparing](../Graphics.md#preparing-the-effects) the effects before a key turns them on                    | [Effects](effects/Home.md)     |
+| [Preparing](../Graphics.md#preparing-the-effects) the liquids before the first one appears                  | [Liquids](liquids/Home.md)     |
+| Every [effect](../Graphics.md#effects-of-the-image) at once, going from one weather to another              | [HD-2D](hd2d/Home.md)          |
+| [Releasing](../Graphics.md#rendering) the textures of the effects that another scene does not use           | [Effects](effects/Home.md)     |
+| [Billboards](../Graphics.md#billboards) that cover and that add, in order with what is transparent          | [Particles](particles/Home.md) |
+| [Images](../Graphics.md#images) of the scene, with several pictures in one                                  | [Particles](particles/Home.md) |
+| [Billboards that stand and that are fixed](../Graphics.md#facing)                                           | [Images](images/Home.md)       |
+| [Masks](../Graphics.md#masks), solid and while they vanish                                                  | [Images](images/Home.md)       |
+| [Light](../Graphics.md#light-on-billboards) and [shadows](../Graphics.md#shadows-of-billboards) on images   | [Images](images/Home.md)       |
+| Pixel art, with the [filter](../Graphics.md#images) of each image                                           | [Images](images/Home.md)       |
+| [Textures](../Graphics.md#textures) on meshes, with parts of an image, repetition, and masks                | [Images](images/Home.md)       |
+| The [statistics](../Graphics.md#rendering) of a frame                                                       | [Particles](particles/Home.md) |
+| The overlay and its image                                                                                   | [Interface](interface/Home.md) |
+| [Capture](../Graphics.md#rendering) to PNG                                                                  | [Lighting](lighting/Home.md)   |
+| VSync turned off for measurements                                                                           | [Scene](scene/Home.md)         |
 
 ## UI
 
@@ -134,6 +143,9 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists                           | [Interface](interface/Home.md) |
 | [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition                          | [Interface](interface/Home.md) |
 | [Styles](../Screens.md#styles) and how they change when hovered, pressed, focused, and selected              | [Interface](interface/Home.md) |
+| [Shadows](../Screens.md#shadows) and glows, gradients, and a radius for each corner                          | [Interface](interface/Home.md) |
+| [Cuts](../Screens.md#cuts) with round corners, slants, parts of a turn, and gray                             | [Interface](interface/Home.md) |
+| [Text over a scene](../Screens.md#text-over-a-scene), and colors and images in the middle of a text          | [Interface](interface/Home.md) |
 | [Motion](../Screens.md#motion): transitions, moves, and reveals                                              | [Interface](interface/Home.md) |
 | [Tooltips](../Screens.md#tooltips)                                                                           | [Interface](interface/Home.md) |
 | [Drag and drop](../Screens.md#drag-and-drop), with the pointer and with the controller                       | [Interface](interface/Home.md) |
@@ -173,6 +185,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | [Extraction](../Engine.md#extraction) of the canvas to a frame                                | [Interface](interface/Home.md) |
 | [Extraction](../Engine.md#extraction) of particles to a frame                                 | [Particles](particles/Home.md) |
 | [Camera](../Engine.md#camera): the view, turns, and zoom                                      | [Lighting](lighting/Home.md)   |
+| [Cameras](../Engine.md#camera) that start at another angle, elevation, and height             | [Watermill](watermill/Home.md) |
 | [Perspective](../Engine.md#perspective), and going from one camera to another                 | [Scene](scene/Home.md)         |
 | The distance of both cameras, for the fog and the depth of field                              | [Effects](effects/Home.md)     |
 | The right of the camera, for sounds                                                           | [Audio](audio/Home.md)         |

@@ -2,10 +2,10 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Core;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Particles;
+using Hecate.Core;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Particles;
 
 namespace Prototype.Particles;
 

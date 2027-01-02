@@ -1,6 +1,6 @@
-# Sylphie wiki
+# Hecate wiki
 
-Reference documentation for the modules of Sylphie. The [README](../README.md) explains what the project is and where
+Reference documentation for the modules of Hecate. The [README](../README.md) explains what the project is and where
 it is going; these pages describe how each part behaves today.
 
 | Page                                  | Covers                                                                                                                                                         |
@@ -36,10 +36,12 @@ shows how several capabilities look together.
 | [Input](prototypes/input/Home.md)                   | Showcase of actions, controllers, and changing the bindings                                                |
 | [Interface](prototypes/interface/Home.md)           | Showcase of controls, layout, text, dragging, and a HUD                                                    |
 | [Lighting](prototypes/lighting/Home.md)             | Showcase of the sun, point lights, shadows, glow, and transparency                                         |
+| [Liquids](prototypes/liquids/Home.md)               | Showcase of water, mud, and lava, with foam, a river, and surfaces that meet                               |
 | [Network](prototypes/network/Home.md)               | Showcase of a server, its clients, and why connections end                                                 |
 | [HD-2D](prototypes/hd2d/Home.md)                    | Showcase of a village in 3D with characters in pixel art, fire, and rain                                   |
 | [Particles](prototypes/particles/Home.md)           | Showcase of fire, smoke, rain, and other effects made of particles                                         |
 | [Scene](prototypes/scene/Home.md)                   | Showcase of models, entities, both cameras, and picking                                                    |
+| [Watermill](prototypes/watermill/Home.md)           | Showcase of one cinematic shot of a mill in HD-2D, with rays of sun, blur, and water                       |
 | [Coverage](prototypes/Coverage.md)                  | Each capability of the modules, and the showcase that has it                                               |
 
 To build, test, or change the project itself, see [CONTRIBUTING](../CONTRIBUTING.md).

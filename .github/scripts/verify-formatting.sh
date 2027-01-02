@@ -25,5 +25,5 @@ else
   options+=(--include='**/*.cs')
 fi
 
-dotnet jb cleanupcode "${options[@]}" Sylphie.slnx
+dotnet jb cleanupcode "${options[@]}" Hecate.slnx
 git diff --exit-code

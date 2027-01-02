@@ -3,7 +3,7 @@
 
 using System.Globalization;
 using System.Runtime.InteropServices;
-using Sylphie.Input;
+using Hecate.Input;
 
 namespace Prototype.Interface;
 

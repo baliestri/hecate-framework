@@ -4,9 +4,9 @@
 using System.Drawing;
 using System.Globalization;
 using System.Numerics;
-using Sylphie.Audio;
-using Sylphie.Input;
-using Sylphie.UI;
+using Hecate.Audio;
+using Hecate.Input;
+using Hecate.UI;
 
 namespace Prototype.Audio;
 

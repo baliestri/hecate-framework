@@ -2,9 +2,9 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
+using Hecate.Engine;
+using Hecate.Graphics;
 using Roxy.Entities;
-using Sylphie.Engine;
-using Sylphie.Graphics;
 
 namespace Prototype.Scene;
 

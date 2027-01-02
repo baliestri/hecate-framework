@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Skeletons, clips, and blending for 3D games, and the frames of an image.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Hecate.Assets/Hecate.Assets.csproj" />
+    <ProjectReference Include="../Hecate.Core/Hecate.Core.csproj" />
+  </ItemGroup>
+</Project>

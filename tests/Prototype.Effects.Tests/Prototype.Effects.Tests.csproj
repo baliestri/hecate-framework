@@ -10,9 +10,9 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/prototype/Prototype.Effects/Prototype.Effects.csproj" />
-    <ProjectReference Include="../../src/Sylphie.Assets/Sylphie.Assets.csproj" />
-    <ProjectReference Include="../../src/Sylphie.Engine/Sylphie.Engine.csproj" />
-    <ProjectReference Include="../../src/Sylphie.Graphics/Sylphie.Graphics.csproj" />
-    <ProjectReference Include="../../src/Sylphie.UI/Sylphie.UI.csproj" />
+    <ProjectReference Include="../../src/Hecate.Assets/Hecate.Assets.csproj" />
+    <ProjectReference Include="../../src/Hecate.Engine/Hecate.Engine.csproj" />
+    <ProjectReference Include="../../src/Hecate.Graphics/Hecate.Graphics.csproj" />
+    <ProjectReference Include="../../src/Hecate.UI/Hecate.UI.csproj" />
   </ItemGroup>
 </Project>

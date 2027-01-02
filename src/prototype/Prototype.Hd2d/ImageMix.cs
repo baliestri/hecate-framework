@@ -1,8 +1,8 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
-using Sylphie.Assets;
-using Sylphie.Graphics;
+using Hecate.Assets;
+using Hecate.Graphics;
 
 namespace Prototype.Hd2d;
 
@@ -44,10 +44,10 @@ public sealed class ImageMix {
     frame.AmbientOcclusion = IsOn(ImageEffect.Occlusion) ? look.Occlusion : AmbientOcclusion.Disabled;
     frame.Bloom = IsOn(ImageEffect.Bloom)
       ? look.Bloom with { Strength = look.Bloom.Strength * Bloom }
-      : Sylphie.Graphics.Bloom.Disabled;
+      : Hecate.Graphics.Bloom.Disabled;
     frame.Fog = IsOn(ImageEffect.Fog)
       ? look.Fog with { Density = look.Fog.Density * Fog, Start = distance + look.Fog.Start }
-      : Sylphie.Graphics.Fog.Disabled;
+      : Hecate.Graphics.Fog.Disabled;
     frame.Air = IsOn(ImageEffect.Air) ? look.Air : Air.Disabled;
     frame.DepthOfField = IsOn(ImageEffect.Focus)
       ? look.Focus with { Distance = distance + look.Focus.Distance }

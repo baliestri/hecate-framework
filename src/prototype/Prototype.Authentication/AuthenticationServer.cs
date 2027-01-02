@@ -3,8 +3,8 @@
 
 using System.Net;
 using System.Net.Sockets;
+using Hecate.Network;
 using Prototype.Authentication.Messages;
-using Sylphie.Network;
 
 namespace Prototype.Authentication;
 

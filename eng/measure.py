@@ -98,6 +98,18 @@ TABLES = {
         | {"256": "--preset lamps --lamps 256"},
         {"1920 × 1080": FULL, "3840 × 2160": UHD},
     ),
+    "liquids": Table(
+        "Liquids",
+        "--preset pond --zoom 6",  # The water covers half of the screen.
+        {"Without the water": "--liquids off", "With it": "--liquids on"},
+        SIZES,
+    ),
+    "river": Table(
+        "Liquids",
+        "--preset river --zoom 6",  # The water covers a third of the screen, with three meshes.
+        {"Without the water": "--liquids off", "With it": "--liquids on"},
+        SIZES,
+    ),
     "particles": Table(
         "Particles",
         "",

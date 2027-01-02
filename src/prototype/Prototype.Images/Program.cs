@@ -2,12 +2,12 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Diagnostics;
+using Hecate.Assets;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
 using Prototype.Images;
-using Sylphie.Assets;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
 
 const float STEP_SECONDS = 1 / 60f; // Of a capture.
 const double WARMUP_SECONDS = 2;
@@ -16,7 +16,7 @@ const float FADE_SPEED = 0.6f;
 
 try {
   var options = ImageOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Images");
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Images");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var images = Pictures.Files.Select(picture =>

@@ -2,9 +2,9 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.Core;
-using Sylphie.Graphics;
+using Hecate.Assets;
+using Hecate.Core;
+using Hecate.Graphics;
 
 namespace Prototype.Lighting;
 

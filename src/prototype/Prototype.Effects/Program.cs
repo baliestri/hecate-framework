@@ -3,13 +3,13 @@
 
 using System.Diagnostics;
 using System.Numerics;
+using Hecate.Assets;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
+using Hecate.UI;
 using Prototype.Effects;
-using Sylphie.Assets;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
-using Sylphie.UI;
 
 const float MOVE_SPEED = 10; // Meters per second.
 const float AIR_SPEED = 2; // Also meters per second.
@@ -17,7 +17,7 @@ const double WARMUP_SECONDS = 2;
 
 try {
   var options = EffectOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Effects");
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Effects");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var stage = new EffectStage([.. Shapes.CreateAll().Select(renderer.AddMesh)],

@@ -1,5 +1,3 @@
-import { NEXT } from "./versions.ts";
-
 export interface PageRef {
   slug: string;
   title: string;
@@ -60,9 +58,11 @@ const DECLARED: readonly { label: string; pages: Readonly<Record<string, string>
     pages: {
       "prototypes/scene": "Models, entities, both cameras, and picking.",
       "prototypes/lighting": "The sun, point lights, shadows, glow, and transparency.",
+      "prototypes/liquids": "Water, mud, and lava, with foam, ripples, and surfaces that meet.",
       "prototypes/effects": "Ambient occlusion, bloom, fog, depth of field, color grading, and light in the air.",
       "prototypes/images": "Characters and plants drawn as images, with light and shadows.",
       "prototypes/hd2d": "A village in 3D with characters in pixel art, by day and by night.",
+      "prototypes/watermill": "One cinematic shot of a mill in HD-2D, with rays of sun, blur, and water.",
       "prototypes/particles": "Fire, smoke, rain, and other effects made of particles.",
       "prototypes/animation": "Clips, a skeleton, and fading from one clip to the next.",
       "prototypes/interface": "Controls, layout, text, dragging, and what a game shows.",
@@ -99,14 +99,11 @@ export function buildNavigation(pages: readonly PageRef[]): NavigationGroup[] {
   })).filter((group) => group.items.length > 0);
 }
 
-/**
- * Compares the pages of every version, given as slugs, with the declared ones. A declared page that no version has is
- * only a mistake when the working tree is one of them: in the releases alone, it may be waiting for the next one.
- */
+/** Compares the pages of every version, given as slugs, with the declared ones. */
 export function checkNavigation(versions: ReadonlyMap<string, readonly string[]>): string[] {
   const declared = new Set(DECLARED_SLUGS);
   const found = new Set([...versions.values()].flat());
-  const unused = versions.has(NEXT) ? DECLARED_SLUGS.filter((slug) => !found.has(slug)) : [];
+  const unused = DECLARED_SLUGS.filter((slug) => !found.has(slug));
   return [
     ...[...versions].flatMap(([version, slugs]) =>
       slugs

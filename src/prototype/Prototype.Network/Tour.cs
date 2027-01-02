@@ -3,7 +3,7 @@
 
 using System.Diagnostics;
 using System.Net;
-using Sylphie.Network;
+using Hecate.Network;
 
 namespace Prototype.Network;
 

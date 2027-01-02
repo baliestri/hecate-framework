@@ -4,7 +4,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../Sylphie.Core/Sylphie.Core.csproj" />
-    <ProjectReference Include="../../Sylphie.Network/Sylphie.Network.csproj" />
+    <ProjectReference Include="../../Hecate.Core/Hecate.Core.csproj" />
+    <ProjectReference Include="../../Hecate.Network/Hecate.Network.csproj" />
   </ItemGroup>
 </Project>

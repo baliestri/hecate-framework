@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Sounds in groups with volumes and positions, and music that fades, mixed into one stereo stream.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Hecate.Assets/Hecate.Assets.csproj" />
+  </ItemGroup>
+</Project>

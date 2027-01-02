@@ -3,19 +3,19 @@
 
 using System.Diagnostics;
 using System.Numerics;
+using Hecate.Assets;
+using Hecate.Engine;
+using Hecate.Graphics;
+using Hecate.Input;
+using Hecate.Platform;
 using Prototype.Lighting;
-using Sylphie.Assets;
-using Sylphie.Engine;
-using Sylphie.Graphics;
-using Sylphie.Input;
-using Sylphie.Platform;
 
 const float MOVE_SPEED = 10; // Meters per second.
 const double WARMUP_SECONDS = 2;
 
 try {
   var options = LightingOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Sylphie - Lighting");
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Lighting");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
   var meshes = LightingScene.CreateMeshes().Select(renderer.AddMesh).ToArray();

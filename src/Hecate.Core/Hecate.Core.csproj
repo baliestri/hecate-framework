@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Easing, linear colors, rays, signals, and a fixed-step clock for games.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hecate.Tests" />
+  </ItemGroup>
+</Project>

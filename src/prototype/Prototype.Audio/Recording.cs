@@ -3,8 +3,8 @@
 
 using System.Numerics;
 using System.Text;
-using Sylphie.Assets;
-using Sylphie.Audio;
+using Hecate.Assets;
+using Hecate.Audio;
 
 namespace Prototype.Audio;
 

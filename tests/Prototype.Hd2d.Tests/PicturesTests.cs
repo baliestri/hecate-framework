@@ -4,8 +4,8 @@
 using System.Drawing;
 using System.Numerics;
 using System.Text.Json;
-using Sylphie.Animation;
-using Sylphie.Assets;
+using Hecate.Animation;
+using Hecate.Assets;
 
 namespace Prototype.Hd2d.Tests;
 

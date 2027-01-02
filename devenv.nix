@@ -1,7 +1,7 @@
 { config, lib, pkgs, ... }:
 
 let
-  solution = "Sylphie.slnx";
+  solution = "Hecate.slnx";
 
   # Runs a ReSharper command on the C# files that changed since the branch left develop, committed or not, and on the
   # untracked ones, as `$changed`. CleanupCode fails when it finds nothing to clean.
@@ -77,12 +77,12 @@ in
   ];
 
   tasks = {
-    "sylphie:build" = task "Build the solution" commands.build;
-    "sylphie:test" = task "Run all tests" commands.test;
-    "sylphie:format" = task "Clean up the modified and new C# files, and format Markdown" commands.format;
-    "sylphie:inspect" = task "Inspect the modified and new C# files" commands.inspect;
-    "sylphie:lint" = task "Check the workflows, the shell and Python scripts, and the format of Markdown" commands.lint;
-    "sylphie:validate" = task "Format, inspect, lint, build, and test, in this order" (
+    "hecate:build" = task "Build the solution" commands.build;
+    "hecate:test" = task "Run all tests" commands.test;
+    "hecate:format" = task "Clean up the modified and new C# files, and format Markdown" commands.format;
+    "hecate:inspect" = task "Inspect the modified and new C# files" commands.inspect;
+    "hecate:lint" = task "Check the workflows, the shell and Python scripts, and the format of Markdown" commands.lint;
+    "hecate:validate" = task "Format, inspect, lint, build, and test, in this order" (
       lib.concatStringsSep "\n" [
         commands.format
         commands.inspect
@@ -95,16 +95,15 @@ in
       inSite "pnpm run dev"
     );
     "site:validate" =
-      task "Check, test, and build the site, with the wiki on disk and with the releases only" (inSite ''
+      task "Check, test, and build the site, with the wiki on disk and the one of every release" (inSite ''
         pnpm run lint
         pnpm run test
-        pnpm run build:working-tree
-        pnpm run typecheck
         pnpm run build
+        pnpm run typecheck
       '');
     "site:preview" =
       task "Build the site with the wiki on disk and serve the result, with the search" (inSite ''
-        pnpm run build:working-tree
+        pnpm run build
         pnpm run preview
       '');
     "prototype:animation" = task "Open the animation showcase on Windows, from WSL" "./eng/run-showcase.sh animation";
@@ -116,8 +115,10 @@ in
     "prototype:hd2d" = task "Open the HD-2D showcase on Windows, from WSL" "./eng/run-showcase.sh hd2d";
     "prototype:interface" = task "Open the interface showcase on Windows, from WSL" "./eng/run-showcase.sh interface";
     "prototype:lighting" = task "Open the lighting showcase on Windows, from WSL" "./eng/run-showcase.sh lighting";
+    "prototype:liquids" = task "Open the liquids showcase on Windows, from WSL" "./eng/run-showcase.sh liquids";
     "prototype:network" = task "Run the tour of the network showcase" "dotnet run --project src/prototype/Prototype.Network";
     "prototype:particles" = task "Open the particles showcase on Windows, from WSL" "./eng/run-showcase.sh particles";
     "prototype:scene" = task "Open the scene showcase on Windows, from WSL" "./eng/run-showcase.sh scene";
+    "prototype:watermill" = task "Open the watermill showcase on Windows, from WSL" "./eng/run-showcase.sh watermill";
   };
 }

@@ -31,8 +31,10 @@ else
     .github/scripts/inspect.sh | .github/scripts/verify-formatting.sh | dotnet-tools.json) inspect=true ;;
     # Only Linux uses devenv, and the tests read the pages of the showcases, which are the same in both systems.
     devenv.* | .github/actions/setup-devenv/* | wiki/prototypes/*.md) linux=true ;;
+    # Only Linux checks the packages, which have these files, and the example of the README.
+    .github/scripts/pack-and-verify.sh | PACKAGE.md | LICENSE.md | README.md | docs/brand/icon-128.png) linux=true ;;
     # What only the lint looks at, or nothing does.
-    wiki/* | docs/* | eng/* | CHANGELOG.md | CONTRIBUTING.md | LICENSE.md | README.md | SECURITY.md) ;;
+    wiki/* | docs/* | eng/* | CHANGELOG.md | CONTRIBUTING.md | SECURITY.md) ;;
     cliff.toml | mise.toml | .github/CODEOWNERS | .github/workflows/release.yml | .github/scripts/next-version.sh) ;;
     # The site has a workflow of its own.
     site/* | .github/workflows/site.yml) ;;

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Keyboard, mouse, and controller state, and the actions that players can bind to them, independent of the platform.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Hecate.Core/Hecate.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,6 @@
 # Graphics
 
-`Sylphie.Graphics` draws a frame with Direct3D 12, through SDL GPU. A frame is plain data that says what to show, and
+`Hecate.Graphics` draws a frame with Direct3D 12, through SDL GPU. A frame is plain data that says what to show, and
 the renderer decides how, so building one needs no GPU.
 
 ## Example
@@ -11,16 +11,16 @@ This complete `Program.cs` draws one triangle lit by a lamp and saves it as a PN
 using System;
 using System.IO;
 using System.Numerics;
-using Sylphie.Assets;
-using Sylphie.Core;
-using Sylphie.Graphics;
-using Sylphie.Platform;
+using Hecate.Assets;
+using Hecate.Core;
+using Hecate.Graphics;
+using Hecate.Platform;
 
 using var window = new SdlWindow(640, 360, "Capture");
 using var device = new GpuDevice(window);
 using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
 
-var white = new Vector4(1, 1, 1, 0); // W of a vertex is emission.
+var white = new Vector4(1, 1, 1, 0); // W of a vertex is emission, or the foam of a liquid.
 var triangle = renderer.AddMesh(new MeshData("Triangle", [
   new MeshVertex(new Vector3(-1, -1, 0), Vector3.UnitZ, white),
   new MeshVertex(new Vector3(1, -1, 0), Vector3.UnitZ, white),
@@ -114,17 +114,20 @@ the ones after it, that is 3.4 ms, and 4.9 ms at most in 200 loads.
 
 ## Frames
 
-`RenderFrame` is made to be reused: `Clear` empties the instances, the billboards, the lights, and the overlay, and keeps the memory,
+`RenderFrame` is made to be reused: `Clear` empties the instances, the billboards, the liquids, the lights, and the overlay, and keeps the memory,
 the matrices, the colors, and the effects. It only forgets the meshes that the last frame did not draw.
 
 | Member                             | Meaning                                                                                          |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `View`, `Projection`               | The camera; the [cameras](Engine.md#camera) provide both                                         |
 | `AddInstance`                      | One copy of a mesh, with its matrix and a tint: a color and an [opacity](#transparency)          |
+| `AddCaster`                        | A mesh that [only casts its shadow](#shadows-of-what-is-not-drawn), with its matrix              |
+| `AddAirPatch`                      | Air in [one place](#air-in-some-places), such as for a beam in front of a door                   |
 | `AddLight`                         | A point light with a position, a radius, and a color; at most 256                                |
 | `SunDirection`, `SunColor`         | The sun; the direction is a unit vector from the scene **to** the sun                            |
 | `AmbientSky`, `AmbientGround`      | Light that comes from above and from below, everywhere                                           |
 | `AddBillboard`                     | A rectangle with an [image](#billboards), such as a character or a particle                      |
+| `AddLiquid`                        | The surface of a [liquid](#liquids), such as water or mud                                        |
 | `AddOverlay`                       | A rectangle over the scene; [UI](UI.md) produces them                                            |
 | `AmbientOcclusion`, `Bloom`, `Fog` | [Effects of the image](#effects-of-the-image)                                                    |
 | `DepthOfField`, `ColorGrading`     | [Depth of field](#depth-of-field) and [color grading](#color-grading), also effects of the image |
@@ -134,6 +137,13 @@ the matrices, the colors, and the effects. It only forgets the meshes that the l
 
 Every rectangle of the overlay shows a part of one image, which `SceneRenderer.SetOverlayImage` receives as an
 [`ImageData`](Assets.md#images). Its color multiplies the one of the image, and nothing is drawn outside its clip area.
+It can also go from one color to another, have a radius for each corner, and be only an outline or a shadow. Gradients
+and shadows receive a fixed noise of up to half a level of 255, without which they would show bands. With a `Range`, the
+image has the distances to a shape, and the rectangle draws an outline or a shadow around it, in one color.
+
+`AddOverlay` also takes an `OverlayCut`, for what only a few rectangles have: a shape and a part of a turn outside which
+nothing is drawn, a slant, and how much color is left. Equal ones in sequence are sent once, and a frame has at most 65,535
+different ones. Without any, the frame uses a shader that does not read them, which is faster.
 
 - Opaque instances of the same mesh are drawn together, whatever the order in which they were added.
 - Colors of lights can go above 1.
@@ -194,6 +204,204 @@ and tone mapping.
 Each transparent instance is drawn by itself, twice, while the opaque ones are drawn together for each mesh. With 2000
 instances of one mesh on a Ryzen 5 5600G, preparing a frame [takes](#how-the-times-were-measured) 0.1 ms of the CPU when
 all of them are opaque, 0.3 ms with 10% transparent, and 1.9 ms when all of them are.
+
+## Liquids
+
+A liquid is the surface of a mesh, lit as the others, which covers what is under it by how deep that is, with foam,
+ripples, and reflections of the lights:
+
+```csharp
+var water = new Liquid(LinearColor.FromRgb(0x1B8A86)) { Clarity = 0.55f, Foam = 0.12f, Ripples = 0.6f, Shine = 1 };
+frame.Time = seconds;
+frame.AddLiquid(surface, Matrix4x4.CreateTranslation(0, -0.12f, 0), water);
+```
+
+![A pond with a pier, birds, and reeds, whose bottom can be seen close to the shore](prototypes/liquids/pond.png)
+
+Only the color is required. With nothing else, the liquid is flat, still, and hides what is under it:
+
+| Value            | Meaning                                                                                                                                             | Default |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `Color`          | Linear color, which multiplies the ones of the mesh. Its W is 1, and anything else is refused                                                       |         |
+| `Clarity`        | Meters of liquid after which 37% of what is behind is still seen. With 0, it hides it all                                                           | 0       |
+| `Foam`           | Meters of depth that have foam where something touches the liquid. It needs a `Clarity`                                                             | 0       |
+| `FoamRoughness`  | How irregular that foam is, from 0 to 1                                                                                                             | 0       |
+| `Crests`         | Foam in lines away from what touches the liquid, from 0 to 1, where it covers most of it. The [alpha of a vertex](#the-mesh-of-a-liquid) adds to it | 0       |
+| `Ripples`        | How much the surface moves the light, from 0 to 1                                                                                                   | 0       |
+| `Shine`          | How much of the sun and of the lamps is seen on the surface. With 1, it is that of water                                                            | 0       |
+| `Emission`       | Light of its own, which multiplies the color                                                                                                        | 0       |
+| `ImageSize`      | Meters that the [image of the mesh](#textures) covers before it repeats                                                                             | 1       |
+| `PixelsPerMeter` | Squares of each meter, so that the foam and the ripples look like pixel art. With 0, smooth                                                         | 0       |
+| `Shift`          | Meters that the liquid [went](#rivers-and-waterfalls) along its mesh                                                                                | 0       |
+| `Thickness`      | Most meters that count for how much it hides, as in a [waterfall](#rivers-and-waterfalls). With 0, no limit                                         | 0       |
+
+- **How deep:** the meters go from the surface to what the pixel shows behind it, along the normal of the mesh, which is
+  straight down on a level one. They do not change when the camera turns. The mesh can be larger than the place that has
+  the liquid, and the ground hides what is left.
+- **Only the front:** a surface is not seen from below. A camera inside of the liquid shows nothing of it.
+- **Order:** it is drawn after everything solid and before what is transparent. Smoke, glass, and particles over the
+  liquid are seen as usual.
+- **Light:** it receives the sun, the shadows, the lamps, the fog, and the air. A liquid that glows does not light what is
+  around it, so lava also needs [lights](#many-lights) of the game.
+- **Shadow and ambient occlusion:** it casts no shadow, and corners under it are as dark as without it.
+- **Depth of field:** what is under the liquid has the blur of the surface.
+
+It has limits:
+
+- **What is transparent and under the surface is not seen**, such as a crate that vanishes at the bottom, or bubbles. The
+  liquid hides it as a solid thing would. What is only partly under it is cut at the surface.
+- **At the edge of something in front**, a pixel has both the edge and the liquid, and only one depth. The liquid takes the
+  one of a pixel next to it. Where every neighbor also shows what is in front, as between thin leaves, it takes the
+  color of deep water.
+- **The surface stays where the mesh is.** Ripples only change the light. There are no waves and no refraction, and
+  nothing that floats is carried by a river. `Shine` only reflects the sun and the lamps, not what is around the liquid.
+
+### The mesh of a liquid
+
+`TextureCoordinate` has the place of each vertex **in meters**, so that the foam and the ripples have the same size in
+every liquid:
+
+```csharp
+new MeshVertex(new Vector3(x, 0, z), Vector3.UnitY, new Vector4(1, 1, 1, 0)) { TextureCoordinate = new Vector2(x, z) }
+```
+
+- **Meshes side by side** continue the pattern when their coordinates do. It repeats every 64 meters.
+- **A mesh that the matrix makes larger** also has a larger pattern. Create it with its own size instead.
+- **Without coordinates**, there are no ripples and no crests, and the foam is regular. The rest is the same.
+- **The alpha of a vertex** is foam, and not emission as in the other meshes. It takes the `Crests` of that place from
+  the ones of the liquid, with 0, to 1. A mesh that has it where the liquid falls needs no other liquid for that. A
+  model with emission, drawn as a liquid, has foam there instead.
+- **An image** multiplies the color and the emission, so its bright parts glow and its dark ones do not. With
+  `Emission = 1.1f`, dark plates with bright cracks between them are lava. A mask of the mesh is ignored.
+
+### Time
+
+`RenderFrame.Time` moves the pattern, in seconds. It is a `double`, and can be the time since the game started, however
+long: the pattern starts again every 64 seconds, with no jump. A game that is paused gives the same time again. `Clear`
+keeps it, as it does with the camera.
+
+### Rivers and waterfalls
+
+![A river with a curve, which falls from a rock into a pool](prototypes/liquids/river.png)
+
+A river is a liquid on another mesh, whose coordinates follow it: U is the meters across, from its middle, and V the
+meters along, growing to where the water goes. `Shift` is how many meters it went. The game adds to it in each frame:
+
+```csharp
+shift += speed * seconds;
+var river = water with { Shift = shift };
+frame.AddLiquid(slope, world, river with { Thickness = 0.4f });
+frame.AddLiquid(fall, world, river with { Thickness = 0.4f, Foam = 0 });
+frame.AddLiquid(pool, world, river);
+```
+
+- **The speed can change at any time**, and the water only goes on from where it is. With 0, it stops, but the foam
+  still changes with the [time](#time). Do not multiply the speed by the time, or a change of the speed would make it
+  jump.
+- **It is a `double`**, and can have the meters since the game started: what moves only needs the part since the pattern
+  and the image last repeated, so the movement is as smooth after days as in the first second.
+- **With `PixelsPerMeter`**, it goes in whole squares.
+- **The foam where something touches the liquid stays there**, as around a rock. Only its border moves.
+
+**The parts of a river** are one mesh or many. Where two of them meet, give both the same vertices, with the same
+coordinates, normals, and alpha, and the same `Shift`, and nothing shows where one ends.
+
+**Where the water is faster**, as in a fall or a narrow place, make V grow less than the meters. With 0.3 in each meter,
+the water is about three times as fast, and the foam gets as much longer, as falling water does. All the river still has
+one `Shift`. Change it little by little from one row of vertices to the next.
+
+**A waterfall** is a surface that is almost vertical:
+
+- `Thickness` is how much water there is, or all of the way to the rock would count, and the whole sky where there is no
+  rock. It only limits what is hidden: `Foam` still sees where the rock is. Give it to what runs to the edge too, which
+  from behind is seen over what is far below.
+- The alpha of the vertices starts a little before the edge, is 1 at the foot, and vanishes in the pool.
+- The drops at the foot are [particles](Particles.md) of the game. Give birth to them in front of the surface, because
+  what is transparent is not seen behind a liquid.
+
+`CreateWater` in `RiverShapes.cs`, of the [showcase](prototypes/liquids/Home.md), makes a whole river from rows of
+vertices.
+
+It has limits:
+
+- **The surface is only seen from its front.** From behind a waterfall, there is none, unless the mesh also has faces to
+  that side.
+- **Another liquid is not seen through it**, such as the pool behind the fall.
+- **The water does not end.** A river that stops still has all of its water, and the sheet of the fall stays there.
+- **A curve that is tighter than the half of the width** of the river folds the mesh on its inner side.
+
+### Calm, windy, and turbulent water
+
+![The same pond, calm, windy, and turbulent](prototypes/liquids/looks.png)
+
+|                       | `Clarity` | `Foam` | `FoamRoughness` | `Crests` | `Ripples` | `Shine` |
+| --------------------- | --------- | ------ | --------------- | -------- | --------- | ------- |
+| Calm                  | 0.55      | 0.06   | 0.2             | 0        | 0.2       | 1       |
+| Windy                 | 0.55      | 0.12   | 0.8             | 0.45     | 0.6       | 1       |
+| Turbulent             | 0.55      | 0.3    | 1               | 1        | 1         | 1       |
+| Mud                   | 0         | 0      | 0               | 0.2      | 0.35      | 0.25    |
+| Lava, `Emission` 0.45 | 0         | 0      | 0               | 0.6      | 1         | 0       |
+
+The foam is white, and gets the color of the liquid as its `Emission` gets close to 1. With `PixelsPerMeter`, the crests
+have at least the width of a square. About 20 suits crests, and the edges still have the pixels of the window.
+
+![Clear water, water, murky water, mud, lava, and lava with an image, at night](prototypes/liquids/materials.png)
+
+### Where liquids meet
+
+Each pixel shows only the closest liquid, whatever the order in which they were added. What is under it is the first thing
+that is solid, so mud under water is not seen.
+
+![Surfaces that cross, that are in the same plane, that share an edge, and one over the other](prototypes/liquids/overlap.png)
+
+- **In the same plane**, the one that was added first is seen. The renderer moves the others away from the camera, by less
+  than a millimeter for most of them, and only the ones whose boxes touch. One that is alone stays exactly where it is.
+- **A mesh in front of itself**, such as a fall over its own pool, also shows only its closest part.
+- **Almost in the same plane**, up to 1 millimeter with `OrbitCamera`, the one that was added first can be seen even if
+  the other is closer. Keep them farther apart, or in the same plane.
+- **Many of them in the same place** move a little more, and after 64 they are no longer apart. This does not depend on
+  how many the frame has: a river of 100 parts moves only every other one.
+
+### What liquids cost
+
+This is the time between frames of the [showcase](prototypes/liquids/Home.md), with water over half of the screen,
+[measured](#how-the-times-were-measured) on a GeForce RTX 3060:
+
+| Size                          | Without the water | More with it |
+| ----------------------------- | ----------------- | ------------ |
+| 1920 × 1080                   | 2.17 ms           | 0.22 ms      |
+| 3840 × 2160                   | 8.38 ms           | 0.75 ms      |
+| 3840 × 2160, the scene at 50% | 2.28 ms           | 0.20 ms      |
+
+The last column is the median of the differences of each round. At 3840 × 2160 there were 11, which went from 0.08 to
+1.10 ms. It grows with the pixels that the liquids cover.
+
+What the water has changes little. This is the time of the GPU in the pass that draws it, at 3840 × 2160:
+
+| Water                                           | Time    |
+| ----------------------------------------------- | ------- |
+| Flat and still, with only a color and a clarity | 0.74 ms |
+| Calm                                            | 0.79 ms |
+| Windy                                           | 0.82 ms |
+| Turbulent                                       | 0.86 ms |
+| Windy, at night, with 4 lights                  | 0.95 ms |
+
+A river costs as the same pixels of a pond do, and one more pass over them with only the depth, which any frame with two
+liquids, or with one that is not flat, also has. In the showcase, its three meshes cover a third of the screen and take
+0.68 ms of the GPU at 3840 × 2160, and 0.92 ms at night.
+
+A liquid with a clarity reads the depth of what is solid:
+
+| Frame                                                                                  | What it takes                       |
+| -------------------------------------------------------------------------------------- | ----------------------------------- |
+| No liquid with a clarity                                                               | Nothing                             |
+| With ambient occlusion, and nothing transparent that has a shape                       | Nothing: the occlusion has it       |
+| Without ambient occlusion                                                              | One more pass with only the depth   |
+| With ambient occlusion, and an instance, or a billboard with a mask, that is vanishing | The same pass, and one more texture |
+
+In the showcase, at 3840 × 2160, that pass took less than what changes from one run to the next.
+
+What draws the liquids is created when the first one appears, which can be [prepared](#preparing-the-effects) before.
 
 ## Billboards
 
@@ -370,19 +578,23 @@ The [effects showcase](prototypes/effects/Home.md) turns each one on and off, an
 
 ### Preparing the effects
 
-The first frame that uses depth of field or the air takes some milliseconds more of the CPU, to create the textures. A
-game that turns one of them on in the middle of a scene can ask for them before, such as while it loads:
+The first frame that uses depth of field or the air takes some milliseconds more of the CPU, to create the textures, and
+so does the first one with a [liquid](#liquids), to create what draws it. A game that turns one of them on in the middle
+of a scene can ask for them before, such as while it loads:
 
 ```csharp
 frame.DepthOfField = new DepthOfField(camera.Distance, Range: 3, Strength: 0.3f);
 frame.Air = new Air(new Vector3(1, 0.98f, 0.94f), Density: 0.05f, Bottom: 0, Top: 4);
-renderer.Prepare(frame);
+renderer.Prepare(frame, hasLiquids: true);
 ```
 
-- **What it reads:** `DepthOfField`, `Air`, `Projection`, and `Resolution`, with the size of the window. The rest of the
-  frame can be empty. It draws nothing and does not change `Statistics`.
+- **What it reads:** `DepthOfField`, `Air`, `AmbientOcclusion`, `Projection`, and `Resolution`, with the size of the
+  window. The rest of the frame can be empty. Nothing appears, and `Statistics` does not change.
+- **Liquids:** what draws them is another one with depth of field, and with the air. A game that turns these on and off
+  calls `Prepare` once for each way that it uses. It is never released.
 - **What is transparent:** more than half of the memory of the depth of field is for blurring it. `Prepare(frame, false)`
-  leaves that out, for a game that never has something transparent out of focus.
+  leaves that out, for a game that never has something transparent out of focus. With liquids and ambient occlusion, it
+  also leaves out a texture for what is transparent, which takes 8 MiB at 1920 × 1080.
 - **What it creates:** all the textures of the renderer that the frame needs, with the ones that every frame has, so even
   the first frame of the renderer creates none.
 - **More than once:** it does nothing for what is ready, and other effects are added to the ones from before.
@@ -407,7 +619,8 @@ It is worth it for an effect that starts while the player moves or looks at some
 evening. It is not for an effect that is on from the first frame, because the time only changes place, nor for one that
 the player may never see, because the memory is taken in any case.
 
-Preparing only creates textures. What the graphics driver leaves for the first draw still happens then, and the air can
+For the effects, preparing only creates textures. What the graphics driver leaves for the first draw still happens then,
+and the air can
 still get copies of its texture in its first frames, one for each frame that the GPU has not finished.
 
 This is the time of the CPU to prepare the first and the second frame that have depth of field on something transparent,
@@ -418,6 +631,9 @@ This is the time of the CPU to prepare the first and the second frame that have 
 | First                  | 8.2 ms      | 19.7 ms     |
 | First, after `Prepare` | 0.6 ms      | 0.6 ms      |
 | Second                 | 0.3 ms      | 0.3 ms      |
+
+The first frame with a liquid is seen 16 ms after the one before it, at 1920 × 1080, and 4 ms after it with `Prepare`.
+The others of the same scene go up to 3 ms.
 
 Of what is left in the first one, a part is not of the effect: the first frame of another scene without any effect takes
 0.4 ms, and the second one 0.2 to 0.3 ms.
@@ -506,9 +722,44 @@ What it does not do:
 - Only the sun casts shadows, so the glow of a lamp goes through walls, as its light already does.
 - With a perspective, a view that is almost level crosses many meters of air, and each of the 48 parts is long. It has less
   detail, it shimmers more when the camera moves, and there is nothing after the first 100 meters of air.
-- The air is the same everywhere at each height. There are no clouds or patches, and it does not move.
+- It does not move by itself, and it has no shape of a cloud. At each height it is the same everywhere, and only the
+  [patches](#air-in-some-places) change that.
 - The light goes straight to the camera. It does not spread from one part of the air to the others, and the air does not
   make the light weaker before it reaches the ground.
+
+#### Air in some places
+
+Air that is strong enough to show a beam covers the whole scene, with its dark sides. `AddAirPatch` adds air in one
+place, and everything else keeps its contrast:
+
+```csharp
+frame.Air = new Air(Vector3.One, Density: 0.002f, Bottom: -1, Top: 11);
+frame.AddAirPatch(new AirPatch(new Vector3(-3.5f, 3.5f, 0), new Vector3(7, 4.5f, 4.5f), Vector3.One, Density: 0.01f));
+```
+
+| Value      | Meaning                                                                               |
+| ---------- | ------------------------------------------------------------------------------------- |
+| `Position` | Center, in the world                                                                  |
+| `Radius`   | Meters from the center to the edge along each axis of the world                       |
+| `Color`    | Linear color, which is how much of each light it gives back; it can go above 1        |
+| `Density`  | How fast it covers what is behind, for each meter, at the center; it is 0 at the edge |
+
+- **Light:** a patch receives the same light as the rest of the air, with the shadows. A beam therefore comes from what
+  casts them, such as leaves, and the patch only chooses where it is seen.
+- **Edge:** the density gets to 0 without a corner, so the edge is not seen. At half of the radius it is 56% of the one of
+  the center.
+- **Together:** patches add to each other and to `Air`, which can be off. They use the same grid, so what this page says of
+  its detail, of what is transparent, and of the fog is also true for them.
+- **Coming and going:** change `Density` from 0, which turns a patch off. With `Air` on, keep the patch between its `Bottom`
+  and its `Top`. The 48 parts of the grid go around all the air, so a patch that goes beyond it makes them longer, and the
+  light of the whole scene changes a little in the frame when the patch appears.
+- **Limit:** a frame accepts `RenderFrame.MAXIMUM_AIR_PATCHES`, which is 8 with the ones that are off, and one more throws
+  `InvalidOperationException`.
+- **Cost:** each part of the grid looks at all of them, and the pixels do not. The grid takes about 0.2 ms with none, with
+  one, or with all 8, with the computer of [the other times](#how-the-times-were-measured). The 0.02 ms between them is
+  close to the noise.
+- **Without patches** the renderer uses the shader that does not know them.
+- A radius that is not above 0, a negative color or density, or a value that is not finite throws `ArgumentException`.
 
 ### Depth of field
 
@@ -747,7 +998,7 @@ The effects are drawn at the size of the scene, and look alike at any resolution
 - `Statistics` says what the last `Render` or `Capture` did: draws of each kind, changes of pipeline and of image, bytes
   sent to the GPU, and the time of the CPU.
 - Each frame goes through the shadow map of the sun, [ambient occlusion](#effects-of-the-image), the light of the [air](#light-in-the-air), the scene with 4× MSAA,
-  what is transparent in it, [depth of field](#depth-of-field), bloom, [color grading](#color-grading), tone mapping, and [color tables](#color-tables). A scene that is smaller than the
+  the [liquids](#liquids) and what is transparent in it, [depth of field](#depth-of-field), bloom, [color grading](#color-grading), tone mapping, and [color tables](#color-tables). A scene that is smaller than the
   window is then [stretched](#resolution-of-the-scene). The overlay comes last and none of them changes its colors.
 
 ### The area with shadows
@@ -768,6 +1019,24 @@ camera sees, so a scene can have any size and be anywhere, and a game sets nothi
   meters. The more level the camera, the larger the area and the softer the shadows. Moving the target up or down changes
   the size of the area too, so the edges of still shadows can move a little.
 - With another perspective, the area can go up to the far plane, so keep that plane as near as the scene allows.
+
+### Shadows of what is not drawn
+
+`AddCaster` adds a copy of a mesh that is only in the shadow map, such as the trees over a path that the camera sees from
+above, or a wall behind it:
+
+```csharp
+frame.AddCaster(leaves, Matrix4x4.CreateTranslation(0, 20, 0));
+```
+
+- It shades the scene and the [light in the air](#light-in-the-air). It is not in the image, and neither ambient
+  occlusion, the liquids, nor depth of field find it, so it can be in front of the camera.
+- A [mask](#textures) leaves holes in the shadow. The rest of the mesh, such as its colors, changes nothing.
+- It receives no shadow, so its height does not count for the area: a tall one leaves the other shadows as sharp as they
+  were. The only thing that changes is how far toward the sun the map starts, which can move the edge of a shadow by a
+  pixel.
+- It costs its draw in the shadow map, whether or not its shadow reaches the screen. The same mesh can also be drawn by
+  `AddInstance` in the same frame.
 
 ## How the times were measured
 

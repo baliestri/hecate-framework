@@ -1,6 +1,6 @@
 # Assets
 
-`Sylphie.Assets` reads files into plain data: models and animations from binary glTF, fonts from TrueType, images
+`Hecate.Assets` reads files into plain data: models and animations from binary glTF, fonts from TrueType, images
 from PNG, color tables from `.cube`, sounds from WAV, and music from OGG. It does not know the GPU or the sound card, so the same files can be
 checked by tests.
 
@@ -12,7 +12,7 @@ prototypes, from the root of the repository:
 ```csharp
 using System;
 using System.Linq;
-using Sylphie.Assets;
+using Hecate.Assets;
 
 var model = ModelLoader.Load("src/prototype/Prototype.Scene/Assets/tower.glb");
 var tower = model.Nodes.Single(node => node.Name == "Tower");
@@ -43,7 +43,7 @@ them:
 ```csharp
 using System;
 using System.Threading;
-using Sylphie.Assets;
+using Hecate.Assets;
 
 using var cancellation = new CancellationTokenSource();
 var set = new AssetSet();
@@ -95,10 +95,22 @@ the set lets other work run between two files, but each file is still decoded at
 - `ModelData` has the nodes, meshes, and animations of a file, in the order of the file, and the images of its
   materials. Nodes point to their parent and to their mesh by index, and a mesh points to its [image](#textures).
 - `ModelNode.Local` is relative to the parent and `World` is relative to the model.
-- All the primitives of a mesh become a single list of vertices, with the color of each material written in them.
-- The W of a vertex color is not transparency: it is how much the surface shines by itself, taken from the strength of
-  the material's emission. Zero means that only light makes it visible.
+- All the primitives of a mesh become a single list of vertices, with the [color](#colors) of each material written in
+  them.
 - A mesh needs positions and normals.
+
+### Colors
+
+`MeshVertex.Color` is the base color of the material multiplied by the color of the vertex, `COLOR_0`, such as a shade
+that was painted or baked. Each one goes from 0 to 1, so a model that needs more gets it from the
+[tint](Graphics.md#frames) of its instances. A mesh can have colors only in some of its materials. Other sets, such as
+`COLOR_1`, are ignored.
+
+The W is not transparency: it is how much the surface shines by itself. Zero means that only light makes it visible. It
+is the strength of the emission of the material, multiplied by the brightest channel of its color. The image of an
+emission and the tone of its color are ignored.
+
+The alpha of a material or of a vertex is ignored where there is no [mask](#textures).
 
 ### Textures
 
@@ -112,7 +124,8 @@ left. The [renderer](Graphics.md#textures) multiplies it by the color of the mat
 - **The filter** is the one that enlarges the image: `Nearest`, or `Linear` when the file has none. The one that reduces
   it is ignored, because there are no smaller versions of the image.
 - **A mask**, which leaves holes where the alpha is low, is the `MASK` of glTF. `MeshData.AlphaCutoff` is the least alpha
-  of the image that appears. It already counts the alpha of the material.
+  of the image that appears. It already counts the alpha of the material, but not the one of the vertices, so they need an
+  alpha of 1.
 - Without a mask, the alpha of the image is ignored, as glTF asks, and every pixel of a `ModelImage` is opaque.
 
 A mesh has one image, one filter, and one mask. When its materials do not agree, `ModelLoader` throws, and the message
@@ -126,6 +139,7 @@ These also throw, but only in a material with an image:
 | An image that is mirrored, or that stops at its edges   | Coordinates from 0 to 1, or an image that repeats |
 | An image that is moved, turned, or scaled by a material | The change in the coordinates of the vertices     |
 | A mesh without the coordinates that the material uses   | A UV map in the mesh                              |
+| Vertices with an alpha below 1 in a mesh with a mask    | The alpha only in the image                       |
 
 ## Animations
 
@@ -174,7 +188,7 @@ red of the color that is looked for changes first, then the green, and then the 
 `SoundLoader.Load` returns a `SoundData`, with samples from -1 to 1, in mono or stereo.
 
 - A WAV file can have 16 or 24 bits, or 32 bits in floating point.
-- It must have 48000 samples per second, the only rate that Sylphie uses. The error says which one the file has.
+- It must have 48000 samples per second, the only rate that Hecate uses. The error says which one the file has.
 
 Many sounds come with 44100. This converts one, with [FFmpeg](https://ffmpeg.org):
 
@@ -215,3 +229,7 @@ For a [texture](#textures), connect an Image Texture to the Base Color of the Pr
   are a Less Than and a Subtract. The Alpha connected directly is a blend, which is refused.
 
 The images showcase does both [with a script](prototypes/images/Home.md#the-models).
+
+For the [colors](#colors) of the vertices, choose the active color attribute in the options of the exporter, because it
+leaves out the ones that no material uses. The watermill showcase does it
+[with a script](prototypes/watermill/Home.md#the-models).

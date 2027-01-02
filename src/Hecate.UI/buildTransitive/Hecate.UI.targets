@@ -1,0 +1,7 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Copies the symbols of the package next to the program that installs it, directly or through another package. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../Symbols/*.png" Link="Symbols/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>

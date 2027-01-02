@@ -67,15 +67,15 @@ jobs:
         uses: ./.github/actions/setup-devenv
 
       - name: Check scripts, workflows, and Markdown
-        run: devenv tasks run sylphie:lint
+        run: devenv tasks run hecate:lint
 
       - name: Restore
         if: needs.changes.outputs.inspect == 'true'
-        run: devenv shell -- bash -c 'dotnet tool restore && dotnet restore Sylphie.slnx --locked-mode'
+        run: devenv shell -- bash -c 'dotnet tool restore && dotnet restore Hecate.slnx --locked-mode'
 
       - name: Build (Debug)
         if: needs.changes.outputs.inspect == 'true'
-        run: devenv shell -- dotnet build Sylphie.slnx -c Debug --no-restore
+        run: devenv shell -- dotnet build Hecate.slnx -c Debug --no-restore
 
       - name: Run ReSharper InspectCode
         if: needs.changes.outputs.inspect == 'true'
@@ -103,18 +103,21 @@ jobs:
 
       # The restore also audits the packages, and a known vulnerability fails it, because warnings are errors.
       - name: Restore
-        run: devenv shell -- dotnet restore Sylphie.slnx --locked-mode
+        run: devenv shell -- dotnet restore Hecate.slnx --locked-mode
 
       - name: Build (Release)
-        run: devenv shell -- dotnet build Sylphie.slnx -c Release --no-restore
+        run: devenv shell -- dotnet build Hecate.slnx -c Release --no-restore
 
       - name: Run tests
-        run: devenv shell -- dotnet test --solution Sylphie.slnx -c Release --no-build -- --minimum-expected-tests 1
+        run: devenv shell -- dotnet test --solution Hecate.slnx -c Release --no-build -- --minimum-expected-tests 1
 
       - name: Run the tours of the showcases without a window
         run: |
           devenv shell -- dotnet run --project src/prototype/Prototype.Network -c Release --no-build
           devenv shell -- dotnet run --project src/prototype/Prototype.Authentication -c Release --no-build
+
+      - name: Pack the modules and install them in a game
+        run: devenv shell -- ./.github/scripts/pack-and-verify.sh
 
   windows:
     name: Build & tests (win-x64)
@@ -134,7 +137,7 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Building Sylphie.Graphics compiles the shaders with dxc, which the Windows SDK of the runner has.
+      # Building Hecate.Graphics compiles the shaders with dxc, which the Windows SDK of the runner has.
       - name: Add dxc to the PATH
         shell: pwsh
         run: |
@@ -145,13 +148,13 @@ jobs:
           $dxc.DirectoryName | Add-Content $env:GITHUB_PATH
 
       - name: Restore
-        run: dotnet restore Sylphie.slnx --locked-mode
+        run: dotnet restore Hecate.slnx --locked-mode
 
       - name: Build (Release)
-        run: dotnet build Sylphie.slnx -c Release --no-restore
+        run: dotnet build Hecate.slnx -c Release --no-restore
 
       - name: Run tests
-        run: dotnet test --solution Sylphie.slnx -c Release --no-build -- --minimum-expected-tests 1
+        run: dotnet test --solution Hecate.slnx -c Release --no-build -- --minimum-expected-tests 1
 
       - name: Run the tours of the showcases without a window
         run: |
@@ -164,6 +167,6 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $ErrorActionPreference = 'Stop'
-          foreach ($name in 'Animation', 'Audio', 'Effects', 'Hd2d', 'Images', 'Input', 'Interface', 'Lighting', 'Particles', 'Scene') {
+          foreach ($name in 'Animation', 'Audio', 'Effects', 'Hd2d', 'Images', 'Input', 'Interface', 'Lighting', 'Liquids', 'Particles', 'Scene', 'Watermill') {
             dotnet publish "src/prototype/Prototype.$name" -c Release -r win-x64 --self-contained -o "artifacts/$name"
           }

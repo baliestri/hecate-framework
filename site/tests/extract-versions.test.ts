@@ -39,7 +39,7 @@ const imagesOf = (version: string): Record<string, { url: string; width: number;
   JSON.parse(read(`${version}/images.json`)) as Record<string, { url: string; width: number; height: number }>;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "sylphie-site-"));
+  root = mkdtempSync(join(tmpdir(), "hecate-site-"));
   repository = join(root, "repository");
   output = join(root, "versions");
   images = join(root, "images");
@@ -65,7 +65,7 @@ describe("extractVersions", () => {
 
     extractVersions({ repository, output, images });
 
-    expect(names()).toEqual(["v1.10.0", "v1.0.0"]);
+    expect(names()).toEqual(["next", "v1.10.0", "v1.0.0"]);
     expect(read("v1.0.0/wiki/Graphics.md")).toBe("# One");
     expect(read("v1.10.0/wiki/Graphics.md")).toBe("# Two");
     expect(read("CHANGELOG.md")).toBe("second");
@@ -76,7 +76,7 @@ describe("extractVersions", () => {
     ]);
   });
 
-  it("ignores what is not in a tag, unless asked for the working tree", () => {
+  it("adds the files on disk as the next version, and takes the changelog from them", () => {
     write("wiki/Graphics.md", "# One");
     write("CHANGELOG.md", "first");
     commit("v1.0.0");
@@ -85,10 +85,7 @@ describe("extractVersions", () => {
     write("CHANGELOG.md", "changed");
 
     extractVersions({ repository, output, images });
-    expect(names()).toEqual(["v1.0.0"]);
-    expect(read("CHANGELOG.md")).toBe("first");
 
-    extractVersions({ repository, output, images, workingTree: true });
     expect(names()).toEqual(["next", "v1.0.0"]);
     expect(read("next/wiki/New.md")).toBe("# New");
     expect(read("next/wiki/Graphics.md")).toBe("# Changed");
@@ -101,9 +98,11 @@ describe("extractVersions", () => {
     write("wiki/Graphics.md", "# One");
     write("CHANGELOG.md", "first");
     commit("v1.0.0");
-    extractVersions({ repository, output, images, workingTree: true });
+    commit("v1.1.0");
     extractVersions({ repository, output, images });
-    expect(existsSync(join(output, "next"))).toBe(false);
+    git("tag", "--delete", "v1.1.0");
+    extractVersions({ repository, output, images });
+    expect(existsSync(join(output, "v1.1.0"))).toBe(false);
   });
 
   it("fails without release tags", () => {
@@ -145,8 +144,9 @@ describe("extractVersions", () => {
     write("CHANGELOG.md", "first");
     commit("v2026.12.0");
     write("wiki/new.png", png(1, 1));
-    extractVersions({ repository, output, images, workingTree: true });
+    extractVersions({ repository, output, images });
     expect(readdirSync(images)).toHaveLength(1);
+    rmSync(join(repository, "wiki/new.png"));
     extractVersions({ repository, output, images });
     expect(readdirSync(images)).toEqual([]);
   });

@@ -3,7 +3,7 @@
 
 using System.Drawing;
 using System.Numerics;
-using Sylphie.Input;
+using Hecate.Input;
 
 namespace Prototype.Interface.Tests;
 

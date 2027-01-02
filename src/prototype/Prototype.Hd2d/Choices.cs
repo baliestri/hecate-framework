@@ -2,9 +2,9 @@
 // See the LICENSE file in the repository root for full license text.
 
 using System.Collections.Immutable;
-using Sylphie.Core;
-using Sylphie.Engine;
-using Sylphie.Input;
+using Hecate.Core;
+using Hecate.Engine;
+using Hecate.Input;
 
 namespace Prototype.Hd2d;
 

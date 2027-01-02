@@ -3,7 +3,7 @@
 
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Sylphie.Graphics;
+using Hecate.Graphics;
 
 namespace Prototype.Hd2d;
 
@@ -21,7 +21,8 @@ public readonly record struct Look(
   Fog Fog,
   Air Air,
   DepthOfField Focus,
-  ColorGrading Colors) {
+  ColorGrading Colors
+) {
   /// <summary>Returns what is between two of them.</summary>
   /// <param name="from">What it is at 0.</param>
   /// <param name="to">What it is at 1.</param>

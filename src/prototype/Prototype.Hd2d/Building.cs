@@ -15,7 +15,8 @@ public sealed record Building(
   Model Model,
   Vector3 Place,
   ImmutableArray<Volume> Volumes,
-  ImmutableArray<Obstacle> Obstacles) {
+  ImmutableArray<Obstacle> Obstacles
+) {
   /// <summary>Whether it is one of the three houses.</summary>
   public bool IsHouse => Model is Model.Cottage or Model.Workshop or Model.Herbalist;
 }

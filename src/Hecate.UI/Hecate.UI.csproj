@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Screens composed from C# functions, text, and images, as rectangles that any renderer can draw.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Hecate.Assets/Hecate.Assets.csproj" />
+    <ProjectReference Include="../Hecate.Core/Hecate.Core.csproj" />
+    <ProjectReference Include="../Hecate.Input/Hecate.Input.csproj" />
+    <InternalsVisibleTo Include="Hecate.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Symbols/*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+          Pack="true" PackagePath="Symbols/%(Filename)%(Extension)" />
+    <!-- A reference to the project copies the symbols by itself. In a package, this file does it. -->
+    <None Update="buildTransitive/Hecate.UI.targets" Pack="true" PackagePath="buildTransitive/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

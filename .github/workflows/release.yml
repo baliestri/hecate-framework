@@ -1,6 +1,6 @@
 name: Release
 
-# A release is a pre-release of GitHub with its changelog, on a CalVer tag. It has no packages and no binaries.
+# A release is a pre-release of GitHub with its changelog, on a CalVer tag, and the packages of the modules on NuGet.
 on:
   workflow_dispatch:
     inputs:
@@ -25,6 +25,15 @@ jobs:
       version: ${{ steps.choose.outputs.version }}
       target_ref: ${{ steps.choose.outputs.target_ref }}
     steps:
+      - name: Check the account of NuGet
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          if [[ -z "$NUGET_USER" ]]; then
+            echo "::error::The variable NUGET_USER of the repository must have the name of the account on nuget.org."
+            exit 1
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,7 +113,22 @@ jobs:
           git checkout -B develop origin/develop
           git merge --no-ff "$VERSION" -m "chore(release): back-merge ${VERSION} into develop"
 
-          git push --atomic origin main develop "refs/tags/${VERSION}"
+      # Before the push, so that a package that is wrong leaves no tag behind. The packages name the commit of the tag.
+      - name: Pack the modules
+        run: |
+          set -euo pipefail
+          git checkout -q "refs/tags/${VERSION}"
+          devenv shell -- ./.github/scripts/pack-and-verify.sh "${VERSION#v}-preview"
+
+      - name: Keep the packages for the next job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: error
+
+      - name: Push the branches and the tag
+        run: git push --atomic origin main develop "refs/tags/${VERSION}"
 
       - name: Publish the pre-release
         env:
@@ -116,3 +140,33 @@ jobs:
           git checkout -q "refs/tags/${VERSION}"
           devenv shell -- git cliff --current --strip header --output "${RUNNER_TEMP}/notes.md"
           gh release create "$VERSION" --prerelease --verify-tag --title "$VERSION" --notes-file "${RUNNER_TEMP}/notes.md"
+
+  # Apart from the release, so that it can run again by itself when NuGet fails.
+  packages:
+    name: Publish the packages
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: nuget
+    permissions:
+      id-token: write
+    steps:
+      - name: Download the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: packages
+
+      # Trusted publishing: nuget.org trusts this workflow, and gives it a key that lasts one hour.
+      - name: Log in to NuGet
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push the packages
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "packages/*.nupkg" --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json --skip-duplicate
