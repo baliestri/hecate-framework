@@ -260,7 +260,8 @@ These also throw, but only in a material with an image:
 ## Fonts
 
 - `FontLoader.Load` draws the characters once, in white, at the given line size in pixels. Another size needs another
-  load.
+  load. `FontData.Size` has the size, which tells the [atlas](UI.md#fonts-and-images-from-anywhere) how much to stretch
+  the characters. A game that makes its own `FontData` fills it too.
 - It includes the Latin letters with their accents, digits, punctuation, dashes, curved quotes, the bullet, the
   ellipsis, and the euro sign, as long as the font has them.
 - A font has a checksum of its own, which is checked first. One that was damaged or cut throws `AssetException`, and so

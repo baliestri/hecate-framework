@@ -11,7 +11,7 @@ namespace Hecate.Tests.UI;
 /// <summary>Font whose characters are all 10 pixels wide.</summary>
 internal static class TestFont {
   internal static Font Create()
-    => new(new FontData(new ImageData(64, 64, new byte[64 * 64 * 4]), 12, 16, "abcdefgç ?".ToDictionary(
+    => new(new FontData(new ImageData(64, 64, new byte[64 * 64 * 4]), 16, 12, 16, "abcdefgç ?".ToDictionary(
       character => (int)character,
       character => new Glyph(new RectangleF(8, 8, character == ' ' ? 0 : 8, 12), new Vector2(1, -12), 10))));
 }

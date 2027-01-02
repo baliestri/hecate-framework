@@ -229,14 +229,15 @@ public sealed class Canvas {
     ArgumentNullException.ThrowIfNull(font);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(scale);
     var pen = position.X;
-    var baseline = MathF.Round(position.Y + font.Data.Ascent * scale);
+    var baseline = MathF.Round(position.Y + font.Ascent * scale);
+    var pixel = font.Ratio * scale;
     foreach (var character in text.EnumerateRunes()) {
       var glyph = font.GetGlyph(character);
       var source = glyph.Source;
       // Whole pixels keep the characters as sharp as they were drawn.
       if (source.Width > 0) {
         Add(new UiQuad(new RectangleF(MathF.Round(pen) + glyph.Offset.X * scale, baseline + glyph.Offset.Y * scale,
-          source.Width * scale, source.Height * scale), font.GetSource(source), color, default, 0));
+          source.Width * pixel, source.Height * pixel), font.GetSource(source), color, default, 0));
       }
 
       pen += glyph.Advance * scale;
@@ -255,15 +256,17 @@ public sealed class Canvas {
   internal void WriteAround(Font font, ReadOnlySpan<char> text, Vector2 position, Vector4 color, float scale,
     float spread, float blur, Vector2 offset = default) {
     var pen = position.X;
-    var baseline = MathF.Round(position.Y + font.Data.Ascent * scale);
+    var baseline = MathF.Round(position.Y + font.Ascent * scale);
+    var pixel = font.Ratio * scale;
     foreach (var character in text.EnumerateRunes()) {
       var glyph = font.GetGlyph(character);
-      if (glyph.Source.Width > 0) {
+      if (glyph.Source is { Width: > 0, Height: > 0 } source) {
+        var margin = font.Margin * font.Ratio;
         // The characters are in whole pixels, and only the offset may not be.
-        Add(new UiQuad(new RectangleF(MathF.Round(pen) + (glyph.Offset.X - font.Margin) * scale + offset.X,
-          baseline + (glyph.Offset.Y - font.Margin) * scale + offset.Y, (glyph.Source.Width + font.Margin * 2) * scale,
-          (glyph.Source.Height + font.Margin * 2) * scale), font.GetDistances(character), color, default, default) {
-          Spread = spread, Blur = blur, Range = font.Range * scale
+        Add(new UiQuad(new RectangleF(MathF.Round(pen) + (glyph.Offset.X - margin) * scale + offset.X,
+          baseline + (glyph.Offset.Y - margin) * scale + offset.Y, (source.Width + font.Margin * 2) * pixel,
+          (source.Height + font.Margin * 2) * pixel), font.GetDistances(character), color, default, default) {
+          Spread = spread, Blur = blur, Range = font.Range * pixel
         });
       }
 

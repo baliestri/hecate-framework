@@ -65,7 +65,8 @@ public static unsafe class FontLoader {
             (int)glyph.Source.Width, (int)glyph.Source.Height, WIDTH, scale, scale, character);
       }
 
-      return new FontData(Whiten(WIDTH, height, pixels), ascent * scale, (ascent - descent + gap) * scale, glyphs);
+      return new FontData(Whiten(WIDTH, height, pixels), size, ascent * scale, (ascent - descent + gap) * scale,
+        glyphs);
     }
   }
 

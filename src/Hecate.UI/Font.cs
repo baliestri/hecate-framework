@@ -24,40 +24,54 @@ public sealed class Font(FontData data) {
   private readonly Glyph _unknown = data.Glyphs[UNKNOWN];
 
   /// <summary>Font whose characters were copied to a larger image.</summary>
-  /// <param name="data">Characters drawn at the size to use.</param>
+  /// <param name="data">Characters and their image.</param>
   /// <param name="face">What the game asked for.</param>
+  /// <param name="ratio">Size to use, divided by the one that the characters were drawn for.</param>
   /// <param name="origin">Place of the image of the font in the larger one.</param>
   /// <param name="imageSize">Size of the larger image.</param>
-  internal Font(FontData data, FontFace face, Point origin, Size imageSize) : this(data)
-    => (_face, _origin, _imageSize) = (face, origin, imageSize);
+  internal Font(FontData data, FontFace face, float ratio, Point origin, Size imageSize) : this(data)
+    => (_face, Ratio, _origin, _imageSize) = (face, ratio, origin, imageSize);
 
   /// <summary>Font that also has images with the distances to its characters.</summary>
-  /// <param name="data">Characters drawn at the size to use.</param>
+  /// <param name="data">Characters and their image.</param>
   /// <param name="face">What the game asked for.</param>
+  /// <param name="ratio">Size to use, divided by the one that the characters were drawn for.</param>
   /// <param name="origin">Place of the image of the font in the larger one.</param>
   /// <param name="imageSize">Size of the larger image.</param>
   /// <param name="distances">Place in the larger image of the distances to each character.</param>
-  /// <param name="margin">How much larger than the character they are at each side, in pixels.</param>
-  /// <param name="range">Distance between their lightest and darkest values, in pixels.</param>
-  internal Font(FontData data, FontFace face, Point origin, Size imageSize, IReadOnlyDictionary<int, Point> distances,
-    int margin, float range) : this(data, face, origin, imageSize)
+  /// <param name="margin">How much larger than the character they are at each side, in pixels of the image.</param>
+  /// <param name="range">Distance between their lightest and darkest values, in pixels of the image.</param>
+  internal Font(FontData data, FontFace face, float ratio, Point origin, Size imageSize,
+    IReadOnlyDictionary<int, Point> distances, int margin, float range) : this(data, face, ratio, origin, imageSize)
     => (_distances, Margin, Range) = (distances, margin, range);
 
-  /// <summary>Characters and their image.</summary>
+  /// <summary>Characters and their image, as they were drawn, which may be for another size.</summary>
   public FontData Data { get; } = data;
 
-  /// <summary>Distance between two lines, in pixels.</summary>
-  public float LineHeight => Data.LineHeight;
+  /// <summary>Size of the font divided by the one that its characters were drawn for.</summary>
+  internal float Ratio { get; } = 1;
 
-  /// <summary>How much larger than a character the image of its distances is at each side, in pixels.</summary>
+  /// <summary>Distance from the top of a line to its baseline, in pixels.</summary>
+  internal float Ascent => Data.Ascent * Ratio;
+
+  /// <summary>Distance between two lines, in pixels.</summary>
+  public float LineHeight => Data.LineHeight * Ratio;
+
+  /// <summary>How much larger than a character the image of its distances is at each side, in pixels of the image.</summary>
   internal int Margin { get; }
 
-  /// <summary>Distance between the lightest and the darkest values of the images of distances, in pixels.</summary>
+  /// <summary>Distance between the lightest and the darkest values of the images of distances, in pixels of the image.</summary>
   internal float Range { get; }
 
   /// <summary>Returns a question mark for characters that the font does not have.</summary>
-  public Glyph GetGlyph(Rune character)
-    => Data.Glyphs.GetValueOrDefault(character.Value, _unknown);
+  /// <remarks>
+  ///   The offset and the advance are in pixels of the font. The source is in pixels of the image, which are others when
+  ///   the characters were drawn for another size.
+  /// </remarks>
+  public Glyph GetGlyph(Rune character) {
+    var glyph = Data.Glyphs.GetValueOrDefault(character.Value, _unknown);
+    return glyph with { Offset = glyph.Offset * Ratio, Advance = glyph.Advance * Ratio };
+  }
 
   /// <summary>Converts an area of the image of the font to fractions of the image that the canvas draws with.</summary>
   internal RectangleF GetSource(RectangleF area)

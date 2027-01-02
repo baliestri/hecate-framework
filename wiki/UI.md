@@ -60,17 +60,64 @@ CanvasExtractor.Extract(canvas, frame); // From Hecate.Engine.
 
 ## Atlas
 
-- `Atlas` receives every font, in each size, and every PNG image. Using another one throws.
+- `Atlas` receives every font, in each size, and every image. Using another one throws. They are files beside the
+  program, unless the game [gives them](#fonts-and-images-from-anywhere).
 - Images of up to 256 pixels with even sides also have smaller versions in it, each with half of the size of the
   previous one. Symbols and frames use the one that fits, so their lines do not break when they are small.
 - A font with a `Reach` also has an image with the distances to each character, for [outlines and
   shadows](Screens.md#text-over-a-scene) that go as far as it. They take time and space when the atlas is drawn, which
   grow with the size and the reach, so give it only to the fonts that need it.
 - It gathers them in an image of 2048 × 2048 pixels, or 4096 × 4096 when they do not fit. More than that throws
-  `AssetException`, like files that cannot be loaded.
+  `AssetException`, like files that cannot be loaded. What was drawn before stays, and the next `Update` tries again.
 - Fonts are drawn again a quarter of a second after the height of the window stops changing. Until then, the previous
   ones are stretched.
 - `Update` returns true when `Image` changed and must go to the renderer.
+
+### Fonts and images from anywhere
+
+A `FontFace` and an `ImageFile` only say which font and which image. Two functions, each one optional, say where their
+content comes from: a pack, the memory, or code. This complete `Program.cs` gives an atlas a font that is already in
+memory and an image made in code, by names that are not files:
+
+```csharp
+using System;
+using System.Collections.Generic;
+using Hecate.Assets;
+using Hecate.UI;
+
+var fonts = new AssetSet();
+var body = fonts.Add("src/prototype/Fonts/VarelaRound-Regular.ttf", (content, _) => content);
+fonts.LoadAsync().GetAwaiter().GetResult(); // A game draws frames until it ends.
+
+var contents = new Dictionary<string, byte[]> { ["fonts/body"] = body.Value };
+var white = new ImageData(1, 1, [255, 255, 255, 255]);
+var atlas = new Atlas([new FontFace("fonts/body", 24), new FontFace("fonts/body", 40)], [new ImageFile("icons:dot")],
+  getFont: (face, size) => FontLoader.Read(contents[face.Path], face.Path, size), getImage: _ => white);
+
+Console.WriteLine(atlas.Update(1080, 0)); // True
+Console.WriteLine(atlas.Image.Width);     // 2048
+```
+
+|                     | Images                                 | Fonts                                           |
+| ------------------- | -------------------------------------- | ----------------------------------------------- |
+| When it is asked    | Once each, by the constructor          | By `Update`, each time that the fonts are drawn |
+| What the game gives | Colors already multiplied by the alpha | White characters, multiplied by the alpha       |
+| Who owns it         | The game, which does not change it     | The game, which does not change it              |
+
+- **The names** arrive as the game wrote them, so `inventory:sword` is as good as a path. The
+  [symbols of the framework](Screens.md#symbols) are `Symbols/<name>.png` on every system.
+- **Both functions answer at once**, in the thread that calls the atlas. Load what takes long before, with an
+  [`AssetSet`](Assets.md#loading-while-the-game-runs). Drawing the characters, making the smaller versions of the images,
+  and filling the atlas still happen in the thread that calls it.
+- **The size** that `getFont` receives is `Size` × the height of the window / 1080, in pixels, and at least half of
+  `Size`. A change of height asks for the fonts again, and never for the images.
+- **A font of another size** is stretched to the one that was asked for, by the `Size` of its `FontData`. Its outlines
+  and shadows keep their thickness. Only the exact size is as sharp as it was drawn: give the next larger one, and never
+  more than twice as large, because thin lines break.
+- **Other characters** than the ones of [`FontLoader`](Assets.md#fonts) appear when the `FontData` has them. It always
+  needs a question mark, and the 3 × 3 pixels at the top left of its image white and opaque.
+- **What cannot be used** throws `AssetException` with the name of the font or of the image, and so does anything that a
+  function throws. The colors are not checked: an image that is not multiplied by the alpha only looks wrong.
 
 ## Font
 

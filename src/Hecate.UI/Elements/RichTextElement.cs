@@ -132,7 +132,7 @@ internal sealed class RichTextElement : RevealElement {
 
   private void DrawImage(Canvas canvas, ImageFile image, Vector2 position, uint? color) {
     var size = GetImageSize(image);
-    var baseline = MathF.Round(position.Y + _font!.Data.Ascent * Stretch);
+    var baseline = MathF.Round(position.Y + _font!.Ascent * Stretch);
     canvas.Paint(Screen!.Atlas.GetImage(image, size.Y),
       new RectangleF(MathF.Round(position.X), baseline - size.Y, size.X, size.Y), UiColor.FromRgb(color ?? 0xFFFFFF));
   }
