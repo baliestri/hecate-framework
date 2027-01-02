@@ -556,15 +556,18 @@ would make them lighter in one view than in another. They take light without one
 
 ### Images
 
-- `AddImage` sends an image to the GPU at once and returns the `ImageId` used in billboards and in [meshes](#textures). `RemoveImage` releases it,
-  with the same rules as [`RemoveMesh`](#meshes): the number never comes back, and a frame that still uses it throws
-  `ArgumentException`.
+- `AddImage` sends an image to the GPU at once, which suits a few small ones, while many or large ones go
+  [in parts](#sending-images-in-parts). It returns the `ImageId` used in billboards and in [meshes](#textures).
+- `RemoveImage` releases an image, with the same rules as [`RemoveMesh`](#meshes): the number never comes back, and a frame
+  that still uses it throws `ArgumentException`.
 - The image is converted to linear colors, unlike the one of the overlay. Its edges get no dark line, because the colors
   are multiplied by the opacity in linear space, before they are filtered.
 - Each channel has 8 bits after that multiplication, so a color that is almost transparent keeps few of its levels. Keep
   the image light, and make things darker or more transparent with `Color`.
 - `ImageFilter.Linear`, the default, mixes neighbor pixels when the image is stretched. `ImageFilter.Nearest` keeps each
   pixel with one color, for pixel art. The filter belongs to the image, so one never changes another.
+- Each side has from 1 to 16,384 pixels. This is a limit of the framework, and not a promise that every graphics card
+  accepts an image of that size.
 - There are no smaller versions of the image, so one that is much larger than on the screen shimmers when it moves.
 
 Several pictures can share one image, side by side, without any space between them:
@@ -573,6 +576,57 @@ Several pictures can share one image, side by side, without any space between th
   pixel of the part, and everything else stays where it is.
 - The sides of a part must be between two pixels. A part that ends in the middle of a pixel shows that pixel.
 - [`ImageGrid`](Animation.md#frames-of-an-image) divides an image into equal parts, and `FrameClip` plays them.
+
+### Sending images in parts
+
+`BeginImageUpload` returns an `ImageUpload`, which sends images without stopping a frame, as
+[`BeginUpload`](#sending-in-parts) does with meshes:
+
+```csharp
+using var upload = renderer.BeginImageUpload(model.Images);
+while (upload.Advance()) { DrawFrame(upload.Progress); } // One part in each frame.
+
+var images = upload.Complete(); // In the same order.
+using var meshes = renderer.BeginUpload(model.Meshes, images);
+```
+
+- It accepts each `ModelImage` with its own filter, or each `ImageData` with one filter for all of them. Use two uploads
+  for images with different filters.
+- Each call to `Advance` sends at most 4 MB, or what `bytesPerFrame` says, which is at least
+  `ImageUpload.LEAST_BYTES_PER_FRAME`: 64 KB, a row of the widest image. An image that is larger than that is divided.
+- It also creates at most 4 textures, and one that is larger than a part is created by a call that does nothing else.
+- The limit counts what is sent, with up to 255 bytes that complete each row and up to 511 between two images. `Progress`
+  only counts the images, so it does not move when a call only creates a texture.
+- **The limit is for each call.** Two calls in a frame send twice as much, and so do two uploads.
+- **The limit is of work, not of time.** Creating a texture cannot be divided: one of 4096 × 4096 takes about 3 ms, and one
+  of 8192 × 8192 about 10 ms.
+- No image exists for the game before `Complete`, which does not wait for the GPU. From then on, the game is who removes
+  them. Disposing of an upload before it releases what was sent.
+- The pixels must not change until `Complete`. The upload forgets them after that.
+
+A game that only shows a loading screen can send more in each frame, until some time passes:
+
+```csharp
+var isLeft = true;
+while (isLeft) {
+  var start = Stopwatch.GetTimestamp();
+  do { isLeft = upload.Advance(); } while (isLeft && Stopwatch.GetElapsedTime(start).TotalMilliseconds < 8);
+
+  DrawFrame(upload.Progress);
+}
+```
+
+Measured on 2027-01-02, on the [computer of the other times](#how-the-times-were-measured), as the median of five rounds.
+The frame only has a loading screen, which takes 0.2 ms by itself:
+
+| Images                                | One call of `AddImage` | Longest frame in parts | Frames |
+| ------------------------------------- | ---------------------- | ---------------------- | ------ |
+| One of 2048 × 2048, opaque            | 4.5 ms                 | 1.4 ms                 | 5      |
+| One of 2048 × 2048, with transparency | 9.7 ms                 | 2.8 ms                 | 5      |
+| One of 4096 × 4096, opaque            | 15 ms                  | 3.1 ms                 | 17     |
+| One of 4096 × 4096, with transparency | 36 ms                  | 3.0 ms                 | 17     |
+
+A thousand images of 64 × 64 take 250 calls, with 0.3 s of work in place of 0.7 s.
 
 ## Effects of the image
 

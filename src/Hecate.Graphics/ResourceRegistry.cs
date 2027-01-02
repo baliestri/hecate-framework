@@ -35,6 +35,13 @@ internal abstract class ResourceRegistry<T>(string kind, int next) {
     return number;
   }
 
+  /// <summary>Makes sure that adding this many items cannot fail.</summary>
+  /// <exception cref="OverflowException">There are not enough numbers.</exception>
+  protected void Reserve(int count) {
+    _ = checked(_next + count);
+    _items.EnsureCapacity(_items.Count + count);
+  }
+
   /// <exception cref="ArgumentException">There is no such number.</exception>
   protected T RemoveItem(int number)
     => _items.Remove(number, out var removed)

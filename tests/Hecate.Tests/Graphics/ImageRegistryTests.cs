@@ -51,6 +51,23 @@ public sealed class ImageRegistryTests {
     Assert.Contains("image 0", error.Message, StringComparison.Ordinal);
   }
 
+  [Fact]
+  public void SeveralImagesKeepTheirOrder() {
+    _registry.Add("first");
+    var images = _registry.Add(["second", "third"]);
+    Assert.Equal(["second", "third"], images.Select(image => _registry[image]), StringComparer.Ordinal);
+    Assert.Empty(_registry.Add([]));
+  }
+
+  /// <summary>An upload whose images do not all fit must not leave some of them behind.</summary>
+  [Fact]
+  public void WithoutNumbersForAllTheImagesNoneIsAdded() {
+    var registry = new ImageRegistry<string>(int.MaxValue - 2);
+    Assert.Throws<OverflowException>(() => registry.Add(["first", "second", "third"]));
+    Assert.Equal(0, registry.Count);
+    Assert.Equal(2, registry.Add(["first", "second"]).Length);
+  }
+
   private void Show(ImageId? image)
     => _frame.AddBillboard(new Billboard(default, Vector2.One, Vector4.One) { Image = image });
 }

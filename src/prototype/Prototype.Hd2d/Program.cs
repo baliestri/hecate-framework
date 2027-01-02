@@ -28,14 +28,15 @@ try {
   using var device = loading.CreateDevice();
   using var renderer = loading.CreateRenderer(device);
   var pictures = loading.Wait(readPictures);
-  var images = pictures.Select(picture => renderer.AddImage(picture, ImageFilter.Nearest)).ToArray();
+  using var pictureUpload = renderer.BeginImageUpload(pictures, ImageFilter.Nearest);
+  loading.Send(pictureUpload.Advance);
+  var images = pictureUpload.Complete();
   loading.Step();
   var data = loading.Wait(readModel);
-  using var upload = renderer.BeginUpload(Models.Sort(data), [.. data.Images.Select(renderer.AddImage)]);
-  while (upload.Advance()) {
-    // They are small enough for the window to wait.
-  }
-
+  using var modelImages = renderer.BeginImageUpload(data.Images);
+  loading.Send(modelImages.Advance);
+  using var upload = renderer.BeginUpload(Models.Sort(data), modelImages.Complete());
+  loading.Send(upload.Advance);
   var stage = new VillageStage(upload.Complete(), Models.GetPanes(data), images,
     new Walker(options.Place, float.DegreesToRadians(options.Facing))) { HasTransparency = options.HasTransparency };
   loading.Step();
