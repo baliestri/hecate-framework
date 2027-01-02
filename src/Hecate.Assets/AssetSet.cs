@@ -3,9 +3,10 @@
 
 namespace Hecate.Assets;
 
-/// <summary>Files that are read and decoded together while the game goes on. Each set loads once.</summary>
+/// <summary>Assets that are loaded together while the game goes on. Each set loads once.</summary>
 /// <remarks>
-///   It needs no <c>Dispose</c>, because it only has managed memory. After loading, it no longer refers to its assets.
+///   It needs no <c>Dispose</c>. When it fails or is cancelled, it releases the values that are its own before the end.
+///   After loading, it no longer refers to its assets, which belong to the game.
 /// </remarks>
 public sealed class AssetSet {
   private readonly List<IPendingAsset> _assets = [];
@@ -22,10 +23,16 @@ public sealed class AssetSet {
     => _read = read ?? ReadFileAsync;
 
   /// <summary>
-  ///   Part of the files that are ready, from 0 to 1. It never goes back, and it stops where it is when loading fails
-  ///   or is cancelled. Every file counts the same, so it does not tell how much time is left.
+  ///   Part of the assets that are ready, from 0 to 1. It never goes back, and it stops where it is when loading fails
+  ///   or is cancelled. Every asset counts the same, so it does not tell how much time is left.
   /// </summary>
   public float Progress => _progress;
+
+  /// <summary>
+  ///   What went wrong while the set released its values, each one with the name of its asset. It is empty until the task
+  ///   of <see cref="LoadAsync(CancellationToken)" /> ends, and these errors never take the place of the one of the task.
+  /// </summary>
+  public IReadOnlyList<Exception> ReleaseErrors { get; private set; } = [];
 
   /// <summary>Adds a file.</summary>
   /// <param name="path">Path of the file.</param>
@@ -43,13 +50,55 @@ public sealed class AssetSet {
     return asset;
   }
 
-  /// <summary>Starts to load, one file at a time, and goes on by itself.</summary>
+  /// <summary>Adds an asset that a function loads, and that the set never releases.</summary>
+  /// <remarks>It only adds the asset. The function runs when the set loads.</remarks>
+  /// <param name="name">Name of the asset, for the function and for the message of an error.</param>
+  /// <param name="load">
+  ///   Returns the asset from its name. It starts outside the thread of the window, unless the program has only one, and
+  ///   should stop when the token is cancelled. What it created before an error or a cancellation is its own to release.
+  /// </param>
+  /// <returns>
+  ///   The asset. When the set fails or is cancelled, a value that was ready is only forgotten: use it for managed memory,
+  ///   and for what belongs to something else, such as a cache.
+  /// </returns>
+  /// <exception cref="InvalidOperationException">The set already started to load.</exception>
+  public Asset<T> AddAsync<T>(string name, Func<string, CancellationToken, ValueTask<T>> load)
+    => AddFunction(name, load, null);
+
+  /// <summary>Adds an asset that a function loads, and that belongs to the set until all of it is loaded.</summary>
+  /// <inheritdoc cref="AddAsync{T}(string, Func{string, CancellationToken, ValueTask{T}})" />
+  /// <param name="name">Name of the asset, for the function and for the message of an error.</param>
+  /// <param name="load">Returns the asset from its name.</param>
+  /// <param name="release">
+  ///   Releases the value when the set fails or is cancelled, once, outside the thread of the window. It is not called
+  ///   after a success, when the value belongs to the game.
+  /// </param>
+  /// <returns>The asset.</returns>
+  public Asset<T> AddAsync<T>(string name, Func<string, CancellationToken, ValueTask<T>> load, Action<T> release) {
+    ArgumentNullException.ThrowIfNull(release);
+    return AddFunction(name, load, value =>
+    {
+      release(value);
+      return ValueTask.CompletedTask;
+    });
+  }
+
+  /// <inheritdoc cref="AddAsync{T}(string, Func{string, CancellationToken, ValueTask{T}}, Action{T})" />
+  public Asset<T> AddAsync<T>(string name, Func<string, CancellationToken, ValueTask<T>> load,
+    Func<T, ValueTask> release) {
+    ArgumentNullException.ThrowIfNull(release);
+    return AddFunction(name, load, release);
+  }
+
+  /// <summary>Starts to load, one asset at a time, and goes on by itself.</summary>
   /// <remarks>
-  ///   The task ends after the work in progress stops, even when it is cancelled. In the loop of a game, look at
-  ///   <see cref="Task.IsCompleted" /> in each frame: what comes after an <c>await</c> could run in another thread.
+  ///   The task ends after the work in progress stops, even when it is cancelled, and after the values of the set are
+  ///   released, from the last one to the first. What fails there is in <see cref="ReleaseErrors" />. In the loop of a game,
+  ///   look at <see cref="Task.IsCompleted" /> in each frame: what comes after an <c>await</c> could run in another
+  ///   thread.
   /// </remarks>
   /// <param name="cancellationToken">Cancels what is left.</param>
-  /// <returns>A task that fails with <see cref="AssetException" /> when a file is missing or damaged.</returns>
+  /// <returns>A task that fails with <see cref="AssetException" /> when an asset cannot be loaded.</returns>
   /// <exception cref="InvalidOperationException">The set already started to load.</exception>
   public Task LoadAsync(CancellationToken cancellationToken = default)
     => LoadAsync(TaskScheduler.Default, cancellationToken);
@@ -63,17 +112,36 @@ public sealed class AssetSet {
       TaskCreationOptions.DenyChildAttach, scheduler).Unwrap();
   }
 
+  private Asset<T> AddFunction<T>(string name, Func<string, CancellationToken, ValueTask<T>> load,
+    Func<T, ValueTask>? release) {
+    ArgumentException.ThrowIfNullOrWhiteSpace(name);
+    ArgumentNullException.ThrowIfNull(load);
+    VerifyNotStarted();
+    var asset = new Asset<T>(name);
+    _assets.Add(new PendingFunction<T>(asset, load, release));
+    return asset;
+  }
+
   private async Task RunAsync(CancellationToken cancellation) {
     var isLoaded = false;
     try {
       for (var index = 0; index < _assets.Count; index++) {
-        await LoadAsync(_assets[index], cancellation).ConfigureAwait(true);
+        var asset = _assets[index];
+        cancellation.ThrowIfCancellationRequested();
+        try { await asset.LoadAsync(_read, cancellation).ConfigureAwait(true); }
+        catch (Exception error) when (IsFailure(error, cancellation)) {
+          throw new AssetException($"Cannot load '{asset.Path}': {error.Message}", error);
+        }
+
+        cancellation.ThrowIfCancellationRequested();
         if (index < _assets.Count - 1) { _progress = (index + 1f) / _assets.Count; }
       }
 
       isLoaded = true;
     }
     finally {
+      if (!isLoaded) { ReleaseErrors = await ReleaseAsync().ConfigureAwait(true); }
+
       foreach (var asset in _assets) asset.Finish(isLoaded);
 
       _assets.Clear();
@@ -81,24 +149,21 @@ public sealed class AssetSet {
     }
   }
 
-  private async Task LoadAsync(IPendingAsset asset, CancellationToken cancellation) {
-    cancellation.ThrowIfCancellationRequested();
-    try {
-      var content = await _read(asset.Path, cancellation).ConfigureAwait(true);
-      // Leaves the thread that delivered the content. With a single one, this lets a frame run between two files, even
-      // when the content was already there.
-      await Task.Yield();
-      cancellation.ThrowIfCancellationRequested();
-      asset.Decode(content);
-    }
-    catch (Exception error) when (IsFailure(error, cancellation)) {
-      throw new AssetException($"Cannot load '{asset.Path}': {error.Message}", error);
+  /// <summary>Releases what belongs to the set, and returns what went wrong.</summary>
+  private async Task<IReadOnlyList<Exception>> ReleaseAsync() {
+    List<Exception> errors = [];
+    for (var index = _assets.Count - 1; index >= 0; index--) {
+      var asset = _assets[index];
+      try { await asset.ReleaseAsync().ConfigureAwait(true); }
+      catch (Exception error) {
+        errors.Add(new AssetException($"Cannot release '{asset.Path}': {error.Message}", error));
+      }
     }
 
-    cancellation.ThrowIfCancellationRequested();
+    return errors;
   }
 
-  /// <summary>Tells whether an error still needs the path of the file.</summary>
+  /// <summary>Tells whether an error still needs the name of the asset.</summary>
   private static bool IsFailure(Exception error, CancellationToken cancellation)
     => error is not (AssetException or OutOfMemoryException) &&
        !(error is OperationCanceledException && cancellation.IsCancellationRequested);
