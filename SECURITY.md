@@ -1,7 +1,7 @@
 # Security policy
 
-Hecate is at an early stage: its API changes without notice and there are no packages. Fixes land in `develop`, and
-earlier releases are not patched.
+Hecate is at an early stage: its API changes without notice and its packages are pre-releases. Fixes land in `develop`
+and go out in the next release, and earlier ones are not patched.
 
 ## Reporting a vulnerability
 
