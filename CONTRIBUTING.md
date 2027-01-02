@@ -154,12 +154,12 @@ Without devenv, use Node.js 24.2 or later and pnpm 12 in `site/`: `pnpm install`
 
 Every pull request to `develop` or `main` runs [`ci.yml`](.github/workflows/ci.yml):
 
-| Job                           | On      | Does                                                                            | Runs for                                                           |
-| ----------------------------- | ------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Find what to run              | Ubuntu  | Compares the changed paths                                                      | Every change                                                       |
-| Lint, formatting & inspection | Ubuntu  | `hecate:lint`, and the inspection and the cleanup of changed C# files           | Every change, but only the lint without C# files                   |
-| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, and the tours of the network and authentication showcases | Code, devenv, and the pages of the showcases, which the tests read |
-| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                        | Code                                                               |
+| Job                           | On      | Does                                                                                          | Runs for                                                                                   |
+| ----------------------------- | ------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Find what to run              | Ubuntu  | Compares the changed paths                                                                    | Every change                                                                               |
+| Lint, formatting & inspection | Ubuntu  | `hecate:lint`, and the inspection and the cleanup of changed C# files                         | Every change, but only the lint without C# files                                           |
+| Build & tests (linux-x64)     | Ubuntu  | Release build, tests, the tours of the network and authentication showcases, and the packages | Code, devenv, the pages of the showcases, which the tests read, and what the packages have |
+| Build & tests (win-x64)       | Windows | The same, and publishes the showcases that open a window                                      | Code                                                                                       |
 
 [`changes.sh`](.github/scripts/changes.sh) says which paths need what. One that it does not list needs both builds, so
 list only what they do not read.
@@ -176,12 +176,22 @@ a window: the checks by eye above are still needed.
 
 ## Releases
 
-A release is a pre-release on GitHub with its changelog, without packages or binaries. Its tag is `vYYYY.M.N`, such as
-`v2027.1.0`: the year, the month, and the number of the release in that month, from 0.
+A release is a pre-release on GitHub with its changelog, and a package of each module on NuGet. Its tag is `vYYYY.M.N`,
+such as `v2027.1.0`: the year, the month, and the number of the release in that month, from 0. The packages have the same
+version with a suffix, such as `2027.1.0-preview`.
 
 The maintainer runs [`release.yml`](.github/workflows/release.yml) by hand. It validates `develop` with CI, writes
 `CHANGELOG.md` from the commits with [git-cliff](https://git-cliff.org), merges into `main`, tags, merges back into
-`develop`, and creates the pre-release.
+`develop`, checks the packages, and creates the pre-release. Its last job publishes the packages, and can run again by
+itself when NuGet fails. A version on NuGet can be hidden, but never replaced or deleted.
+
+The workflow has no key of NuGet. It uses [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing),
+which needs a policy on nuget.org for `release.yml` and the environment `nuget`, and the name of the account in the
+variable `NUGET_USER` of the repository.
+
+[`pack-and-verify.sh`](.github/scripts/pack-and-verify.sh) makes the packages in `artifacts/packages` and installs
+`Hecate.Engine` in a small game, to see that the shaders and the symbols arrive with it. Run it after changing what a
+package has. A new module needs a `Description` in its project.
 
 ## Conventions
 

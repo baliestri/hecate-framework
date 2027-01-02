@@ -7,7 +7,7 @@ Hecate is developed in WSL and runs on Windows x64. It needs:
 - WSL with access to Windows executables, and a graphics card that supports Direct3D 12.
 - The .NET SDK **10.0.405** or a later patch of the same band.
 - [`dxc`](https://github.com/microsoft/DirectXShaderCompiler/releases) in the `PATH`, to compile the shaders of
-  [Graphics](Graphics.md).
+  [Graphics](Graphics.md). The packages have them compiled, so a game that installs them does not need it.
 
 The repository has a [devenv](https://devenv.sh) with the SDK, `dxc`, and
 [tasks](../CONTRIBUTING.md#building-and-testing) for the usual commands, and a `mise.toml` with the SDK.
@@ -26,12 +26,22 @@ What to run before a commit is in [CONTRIBUTING](../CONTRIBUTING.md#before-you-s
 
 ## Referencing the modules
 
-There are no packages to install. A project references the modules it uses, straight from the repository:
+The modules are on [NuGet](https://www.nuget.org/profiles/baliestri), as pre-releases. `Hecate.Engine` brings every module
+that a game needs to draw, and [Roxy DOTS](https://github.com/baliestri/roxy-dots) with its generators:
+
+```bash
+dotnet add package Hecate.Engine --prerelease
+```
+
+[Animation](Animation.md), [Audio](Audio.md), and [Network](Network.md) are installed on their own. Use the same version
+of every `Hecate.*` package: they change together, and the API changes without notice.
+
+A project can also reference the modules straight from the repository, such as from a submodule:
 
 ```xml
 <ItemGroup>
   <ProjectReference Include="path/to/src/Hecate.Engine/Hecate.Engine.csproj" />
-  <PackageReference Include="Roxy.Entities" Version="1.3.0" />
+  <PackageReference Include="Roxy.Entities" Version="1.6.0" />
 </ItemGroup>
 ```
 
@@ -121,7 +131,8 @@ From WSL, publish it for Windows and open the executable:
 dotnet publish -c Release -r win-x64 --self-contained -o publish
 ```
 
-The compiled shaders of [Graphics](Graphics.md) follow the reference and end in `Shaders`, next to the executable.
+The compiled shaders of [Graphics](Graphics.md) follow the package or the reference and end in `Shaders`, next to the
+executable. The symbols of [UI](Screens.md#symbols) end in `Symbols`.
 
 ## Where to go next
 

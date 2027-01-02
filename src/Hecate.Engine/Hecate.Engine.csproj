@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Joins the modules of Hecate to the Roxy ECS: transforms, mesh renderers, cameras, and the extraction of a frame from a World.</Description>
+  </PropertyGroup>
+
   <ItemGroup>
-    <PackageReference Include="Roxy.Entities" />
+    <!-- Its generators and analyzers go to the game that installs the package. -->
+    <PackageReference Include="Roxy.Entities" PrivateAssets="none" />
   </ItemGroup>
 
   <ItemGroup>

@@ -19,6 +19,31 @@
     <PublishDocumentationFiles>false</PublishDocumentationFiles>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- Only the modules are packages. The showcases and the tests are not. -->
+    <IsPackable>false</IsPackable>
+    <IsPackable Condition="$(MSBuildProjectName.StartsWith('Hecate.')) And !$(MSBuildProjectName.EndsWith('.Tests'))">true</IsPackable>
+  </PropertyGroup>
+
+  <!-- The version is the one of the release, which pack-and-verify.sh gives, and each module has its description. -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true'">
+    <Authors>Bruno Sales</Authors>
+    <Copyright>Copyright (c) 2026-2027 Bruno Sales &lt;me@baliestri.dev&gt;</Copyright>
+    <PackageLicenseExpression>Zlib</PackageLicenseExpression>
+    <PackageProjectUrl>https://hecate.baliestri.dev</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageTags>gamedev;game;3d;isometric;sdl3;direct3d12;ecs</PackageTags>
+    <RepositoryUrl>https://github.com/baliestri/hecate-framework</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)PACKAGE.md" Pack="true" PackagePath="README.md" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)LICENSE.md" Pack="true" PackagePath="LICENSE.md" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)docs/brand/icon-128.png" Pack="true" PackagePath="icon.png" Visible="false" />
+  </ItemGroup>
+
   <PropertyGroup Condition="'$(Configuration)'=='Debug'">
     <DebugType>full</DebugType>
   </PropertyGroup>
@@ -27,6 +52,14 @@
     <DebugSymbols>true</DebugSymbols>
     <DebugType>portable</DebugType>
     <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <!-- A module carries its own symbols and the address of its source, so that a game can step into it. -->
+  <PropertyGroup Condition="'$(Configuration)'=='Release' And '$(IsPackable)' == 'true'">
+    <DebugType>embedded</DebugType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <ItemGroup>

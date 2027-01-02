@@ -116,6 +116,9 @@ jobs:
           devenv shell -- dotnet run --project src/prototype/Prototype.Network -c Release --no-build
           devenv shell -- dotnet run --project src/prototype/Prototype.Authentication -c Release --no-build
 
+      - name: Pack the modules and install them in a game
+        run: devenv shell -- ./.github/scripts/pack-and-verify.sh
+
   windows:
     name: Build & tests (win-x64)
     needs: changes

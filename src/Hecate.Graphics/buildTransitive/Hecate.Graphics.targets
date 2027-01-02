@@ -1,0 +1,7 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Copies the compiled shaders of the package next to the program that installs it, directly or through another package. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../Shaders/*.dxil" Link="Shaders/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>

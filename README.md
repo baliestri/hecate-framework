@@ -11,8 +11,8 @@ one does a single job and can be used without the ones above it. Entities, compo
 [Roxy DOTS](https://github.com/baliestri/roxy-dots).
 
 > [!IMPORTANT]
-> Hecate is at an early stage. Its API changes without notice, there are no packages to install, and the client runs
-> only on Windows x64.
+> Hecate is at an early stage. Its API changes without notice, its packages are pre-releases, and the client runs only on
+> Windows x64.
 
 ## What it is today
 
@@ -94,9 +94,16 @@ public readonly partial struct SpinSystem : ISystem {
 
 ## Getting started
 
+The modules are on NuGet, and `Hecate.Engine` brings the ones that a game needs to draw:
+
+```bash
+dotnet add package Hecate.Engine --prerelease
+```
+
 Hecate is developed in WSL and runs on Windows. It needs a graphics card that supports Direct3D 12, the .NET SDK
-10.0.405 or a later patch, and [`dxc`](https://github.com/microsoft/DirectXShaderCompiler/releases) in the `PATH`.
-[devenv](https://devenv.sh) provides the last two.
+10.0.405 or a later patch, and, to build it from source,
+[`dxc`](https://github.com/microsoft/DirectXShaderCompiler/releases) in the `PATH`. [devenv](https://devenv.sh) provides
+the last two.
 
 ```bash
 dotnet build Hecate.slnx

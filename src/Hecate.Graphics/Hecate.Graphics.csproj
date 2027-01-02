@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <Description>Direct3D 12 renderer on SDL GPU for 3D games seen from above, with shadows, point lights, fog, and depth of field. Runs on Windows x64.</Description>
+  </PropertyGroup>
+
+  <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
@@ -102,7 +106,10 @@
     <Shader Include="Overlay.frag" Source="Shaders/Overlay.hlsl" Profile="ps_6_0" Entry="PSMain" />
     <Shader Include="CutOverlay.frag" Source="Shaders/Overlay.hlsl" Profile="ps_6_0" Entry="PSCut" />
     <None Include="@(Shader->'$(ShaderOutput)%(Identity).dxil')" Link="Shaders/%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false"
+          Pack="true" PackagePath="Shaders/" />
+    <!-- A reference to the project copies the shaders by itself. In a package, this file does it. -->
+    <None Update="buildTransitive/Hecate.Graphics.targets" Pack="true" PackagePath="buildTransitive/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Target Name="CompileShaders" BeforeTargets="PrepareForBuild" Inputs="@(ShaderSource)"
