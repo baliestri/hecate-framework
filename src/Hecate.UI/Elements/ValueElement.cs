@@ -10,7 +10,8 @@ internal abstract class ValueElement(
   StepRange range,
   Action? onCommit,
   ValueNavigation navigation,
-  params IEnumerable<Element> parts) : PartsElement(parts) {
+  params IEnumerable<Element> parts
+) : PartsElement(parts) {
   internal override bool IsControl => true;
 
   /// <summary>What happens when the player finishes a change, or null.</summary>

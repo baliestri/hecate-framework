@@ -10,7 +10,8 @@ namespace Hecate.Assets;
 public sealed record ModelData(
   IReadOnlyList<ModelNode> Nodes,
   IReadOnlyList<MeshData> Meshes,
-  IReadOnlyList<AnimationData> Animations) {
+  IReadOnlyList<AnimationData> Animations
+) {
   /// <summary>Images that the meshes use, once for each way of using them.</summary>
   public IReadOnlyList<ModelImage> Images { get; init; } = [];
 }

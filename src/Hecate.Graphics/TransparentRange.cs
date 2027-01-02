@@ -17,4 +17,5 @@ internal readonly record struct TransparentRange(
   ImageId? Image,
   uint First,
   uint Count,
-  bool IsCard = false);
+  bool IsCard = false
+);

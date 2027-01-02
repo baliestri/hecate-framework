@@ -13,4 +13,5 @@ public sealed record FontData(
   ImageData Image,
   float Ascent,
   float LineHeight,
-  IReadOnlyDictionary<int, Glyph> Glyphs);
+  IReadOnlyDictionary<int, Glyph> Glyphs
+);

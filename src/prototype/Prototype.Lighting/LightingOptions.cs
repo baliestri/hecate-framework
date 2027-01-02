@@ -22,7 +22,8 @@ public readonly record struct LightingOptions(
   LightPreset Preset,
   int Turns,
   string? Capture,
-  int CaptureMilliseconds) {
+  int CaptureMilliseconds
+) {
   /// <summary>Point of the ground that the camera starts looking at, as X and Z.</summary>
   public Vector2 Target { get; private init; }
 
