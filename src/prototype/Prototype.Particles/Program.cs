@@ -9,6 +9,7 @@ using Hecate.Graphics;
 using Hecate.Input;
 using Hecate.Platform;
 using Hecate.UI;
+using Prototype.Loading;
 using Prototype.Particles;
 using Atlas = Prototype.Particles.Atlas;
 
@@ -17,16 +18,23 @@ const double WARMUP_SECONDS = 2;
 
 try {
   var options = ParticleOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Particles");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var meshes = Shapes.CreateAll().Select(renderer.AddMesh).ToArray();
-  ImageId? atlas = options.IsPlain ? null : renderer.AddImage(Atlas.Create());
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Particles", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 5, options.Capture is null && options.BenchmarkSeconds is null);
+  var createShapes = loading.Begin(() => Shapes.CreateAll().ToArray());
+  var drawAtlas = loading.Begin(Atlas.Create);
+  var readFonts = loading.Begin(ShowcaseTheme.CreateAtlas);
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
+  var shapes = loading.Wait(createShapes);
+  var meshes = shapes.Select(renderer.AddMesh).ToArray();
+  ImageId? atlas = options.IsPlain ? null : renderer.AddImage(loading.Wait(drawAtlas));
+  loading.Step();
   var frame = new RenderFrame();
   var playground = new Playground(meshes, options);
   var readings = new Readings();
-  var player = ShowcaseActions.CreatePlayer(new InputState());
-  var fonts = ShowcaseTheme.CreateAtlas();
+  var player = ShowcaseActions.CreatePlayer(input);
+  var fonts = loading.Wait(readFonts);
   var canvas = new Canvas(fonts);
   var panel = new PlaygroundPanel(fonts, player, playground, readings, window.GetLabel, options.ShowsPanel);
 
@@ -42,6 +50,12 @@ try {
     renderer.Capture(frame, options.Width, options.Height, path);
     return 0;
   }
+
+  var height = window.PixelSize.Y;
+  loading.Wait(loading.Begin(() => fonts.Update(height, 0)));
+  if (!loading.Finish()) { return 0; }
+
+  renderer.SetOverlayImage(fonts.Image);
 
   Console.WriteLine($"1 to {Playground.Presets.Count}: {string.Join(", ", Playground.Presets).ToLowerInvariant()}. " +
                     "F1: panel. T: stop or start the emitters. L: next light. I: image or colors. Q, E: turn. " +
@@ -105,6 +119,7 @@ try {
     DrawPanel(size);
     time += Stopwatch.GetElapsedTime(before);
     var rendering = GC.GetAllocatedBytesForCurrentThread();
+    loading.Cover(frame, size);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
 
     last = new FrameSample {

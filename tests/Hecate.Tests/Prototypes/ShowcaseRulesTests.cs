@@ -15,9 +15,10 @@ public sealed class ShowcaseRulesTests {
   }
 
   [Fact]
-  public void LeavesTheFontsAlone() {
+  public void LeavesWhatTheShowcasesShareAlone() {
     using var tree = Create();
     tree.Write("src/prototype/Fonts/License.txt", "Free to use.");
+    tree.Write("src/prototype/Loading/LoadingScreen.cs", "return 0;");
     Assert.Empty(ShowcaseRules.Check(tree.Root));
   }
 

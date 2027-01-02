@@ -73,6 +73,20 @@ public sealed unsafe partial class SceneRenderer {
     _used = used;
   }
 
+  /// <summary>Draws only the overlay, over black.</summary>
+  private void RecordOverlay(SDL_GPUCommandBuffer* command, RenderFrame frame, SDL_GPUTexture* target, uint width,
+    uint height) {
+    _device.Statistics = default;
+    _overlay.Upload(command, frame);
+    var color = new SDL_GPUColorTargetInfo {
+      texture = target, clear_color = new SDL_FColor { a = 1 }, load_op = SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR,
+      store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE
+    };
+    SDL3.SDL_EndGPURenderPass(BeginPass(command, &color, null, 1));
+    var final = _pipelines!.GetFinal(false);
+    _overlay.Draw(command, _overlay.HasCuts ? final.CutOverlay : final.Overlay, target, _linear, width, height);
+  }
+
   /// <summary>
   ///   Writes only the depth of the scene, seen through the given matrix. The pipelines are for instances that are
   ///   transparent, of which they leave out a part, for meshes with a mask, and for cards. Without the first one, only what

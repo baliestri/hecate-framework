@@ -8,6 +8,7 @@ using Hecate.Graphics;
 using Hecate.Input;
 using Hecate.Platform;
 using Prototype.Images;
+using Prototype.Loading;
 
 const float STEP_SECONDS = 1 / 60f; // Of a capture.
 const double WARMUP_SECONDS = 2;
@@ -16,13 +17,20 @@ const float FADE_SPEED = 0.6f;
 
 try {
   var options = ImageOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Images");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var images = Pictures.Files.Select(picture =>
-    renderer.AddImage(ImageLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", picture.File)),
-      picture.Filter)).ToArray();
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Images", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 4, options.Capture is null && options.BenchmarkSeconds is null);
+  var readPictures = loading.Begin(() => Pictures.Files.Select(picture => (picture.Filter,
+    Data: ImageLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", picture.File)))).ToArray());
+  var readModel = loading.Begin(() => ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", "Models",
+    Models.FILE)));
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
+  var pictures = loading.Wait(readPictures);
+  var images = pictures.Select(picture => renderer.AddImage(picture.Data, picture.Filter)).ToArray();
+  loading.Step();
   var meshes = SendMeshes();
+  loading.Step();
   var frame = new RenderFrame();
   var sun = options.Sun;
   var (stage, cameras) = Start(options.Preset, options.Opacity);
@@ -42,11 +50,12 @@ try {
     return 0;
   }
 
+  if (!loading.Finish()) { return 0; }
+
   var presets = Enum.GetValues<ImagePreset>();
   Console.WriteLine($"1 to 9, and 0: {string.Join(", ", presets).ToLowerInvariant()}. L: day or night. " +
                     "Left, right, up, down: move the sun. O, P: opacity. Q, E: turn. Wheel: zoom. " +
                     "K: change the camera. Space: stop the time. Escape: close.");
-  var input = new InputState();
   var measurements = new Measurements();
   var isStopped = false;
   if (options.BenchmarkSeconds is not null) { device.SetVerticalSync(false); }
@@ -101,6 +110,7 @@ try {
 
     PrepareFrame(size.X / size.Y);
     var preparation = Stopwatch.GetElapsedTime(before);
+    loading.Cover(frame, size);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
 
     last = new FrameSample {
@@ -110,7 +120,7 @@ try {
   }
 
   IReadOnlyList<MeshId> SendMeshes() {
-    var model = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", "Models", Models.FILE));
+    var model = loading.Wait(readModel);
     using var upload = renderer.BeginUpload(Models.Sort(model), [.. model.Images.Select(renderer.AddImage)]);
     while (upload.Advance()) {
       // They are small enough for the window to wait.

@@ -1,6 +1,7 @@
 // Copyright (c) Bruno Sales <me@baliestri.dev>. Licensed under the zlib/libpng License.
 // See the LICENSE file in the repository root for full license text.
 
+using System.Diagnostics;
 using Hecate.Assets;
 using Hecate.Platform;
 using SDL;
@@ -40,71 +41,40 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     src_alpha_blendfactor = SDL_GPUBlendFactor.SDL_GPU_BLENDFACTOR_ZERO
   };
 
-  private readonly ScenePipelines? _airFocusedScene;
-  private readonly ScenePipelines? _airScene;
+  private readonly ScenePipelines _airFocusedScene;
+  private readonly ScenePipelines _airScene;
 
   private readonly GpuDevice _device;
   private readonly string _directory;
-  private readonly ScenePipelines? _focusedScene;
-  private readonly FinalPipelines? _image;
+  private readonly ScenePipelines _focusedScene;
 
   /// <summary>By whether they have the blur, and then the air. Most games have no liquid, so they are created when needed.</summary>
   private readonly LiquidPipelines?[] _liquids = new LiquidPipelines?[4];
 
-  private readonly ScenePipelines? _scene;
+  private readonly ScenePipelines _scene;
   private readonly FinalPipelines? _window;
+  private FinalPipelines? _image;
 
+  /// <summary>
+  ///   Creates only what ends a frame in the window, which has the overlay. The <see cref="Plan" /> creates the others.
+  /// </summary>
   internal GpuPipelines(GpuDevice device, string directory) {
     _device = device;
     _directory = directory;
-    try {
-      Depth = CreateGeometry("Depth.vert", "VSDepth\0"u8, "Depth.frag", "PSDepth\0"u8, GeometryKind.Depth);
-      _scene = new ScenePipelines(this, false, false);
-      _focusedScene = new ScenePipelines(this, true, false);
-      _airScene = new ScenePipelines(this, false, true);
-      _airFocusedScene = new ScenePipelines(this, true, true);
-      AirGrid = ShaderLoader.LoadCompute(device, Path.Combine(directory, "AirGrid.comp.dxil"), "CSMain\0"u8, 1, 2, 1);
-      PatchedAirGrid = ShaderLoader.LoadCompute(device, Path.Combine(directory, "PatchedAirGrid.comp.dxil"),
-        "CSMain\0"u8, 1, 2, 2);
-      ThinShadow = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinShadow.frag", "PSThinShadow\0"u8,
-        GeometryKind.Depth);
-      ThinOcclusion = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinOcclusion.frag", "PSThinOcclusion\0"u8,
-        GeometryKind.Depth);
-      MaskedShadow = CreateGeometry("Masked.vert", "VSThin\0"u8, "MaskedShadow.frag", "PSThinShadow\0"u8,
-        GeometryKind.Depth, hasImage: true);
-      MaskedOcclusion = CreateGeometry("Masked.vert", "VSThin\0"u8, "MaskedOcclusion.frag", "PSThinOcclusion\0"u8,
-        GeometryKind.Depth, hasImage: true);
-      CardShadow = CreateCard("CardShadow.vert", "VSShadow\0"u8, "CardShadow.frag", "PSShadow\0"u8, CardKind.Depth);
-      CardOcclusion = CreateCard("CardOcclusion.vert", "VSOcclusion\0"u8, "CardOcclusion.frag", "PSOcclusion\0"u8,
-        CardKind.Depth);
-      Occlusion = CreateFullscreen("Occlusion.frag", "PSOcclusion\0"u8, 1, OCCLUSION_FORMAT);
-      OcclusionBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, OCCLUSION_FORMAT);
-      Reduce = CreateFullscreen("Reduce.frag", "PSReduce\0"u8, 2, COLOR_FORMAT, 2);
-      Parts = CreateFullscreen("Reach.frag", "PSReach\0"u8, 1, BLUR_FORMAT);
-      Reach = CreateFullscreen("Spread.frag", "PSSpread\0"u8, 1, BLUR_FORMAT);
-      Disc = CreateFullscreen("Disc.frag", "PSDisc\0"u8, 3, COLOR_FORMAT, 2);
-      Fill = CreateFullscreen("Fill.frag", "PSFill\0"u8, 3, COLOR_FORMAT, 2);
-      Focus = CreateFullscreen("Focus.frag", "PSFocus\0"u8, 4, COLOR_FORMAT);
-      LayeredReduce = CreateFullscreen("LayeredReduce.frag", "PSLayeredReduce\0"u8, 9, COLOR_FORMAT, 2);
-      LayeredParts = CreateFullscreen("LayeredReach.frag", "PSLayeredReach\0"u8, 9, BLUR_FORMAT);
-      LayeredReach = CreateFullscreen("LayeredSpread.frag", "PSLayeredSpread\0"u8, 9, BLUR_FORMAT);
-      LayeredDisc = CreateFullscreen("LayeredDisc.frag", "PSLayeredDisc\0"u8, 9, COLOR_FORMAT, 2);
-      LayeredFill = CreateFullscreen("LayeredFill.frag", "PSLayeredFill\0"u8, 9, COLOR_FORMAT, 2);
-      PolygonDisc = CreateFullscreen("PolygonDisc.frag", "PSDisc\0"u8, 3, COLOR_FORMAT, 2);
-      PolygonFill = CreateFullscreen("PolygonFill.frag", "PSFill\0"u8, 3, COLOR_FORMAT, 2);
-      PolygonLayeredDisc = CreateFullscreen("PolygonLayeredDisc.frag", "PSLayeredDisc\0"u8, 9, COLOR_FORMAT, 2);
-      PolygonLayeredFill = CreateFullscreen("PolygonLayeredFill.frag", "PSLayeredFill\0"u8, 9, COLOR_FORMAT, 2);
-      LayeredFocus = CreateFullscreen("LayeredFocus.frag", "PSLayeredFocus\0"u8, 9, COLOR_FORMAT);
-      Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT);
-      BloomBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, COLOR_FORMAT);
-      _window = new FinalPipelines(this, SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window));
-      _image = new FinalPipelines(this, FrameCapture.FORMAT);
-    }
-    catch {
-      Dispose();
-      throw;
-    }
+    _scene = new ScenePipelines(this, false, false);
+    _focusedScene = new ScenePipelines(this, true, false);
+    _airScene = new ScenePipelines(this, false, true);
+    _airFocusedScene = new ScenePipelines(this, true, true);
+    Plan = new SetupPlan([
+      .. _scene.GetSteps(), .. _focusedScene.GetSteps(), .. _airScene.GetSteps(), .. _airFocusedScene.GetSteps(),
+      .. GetDepthSteps(), .. GetImageSteps(), .. GetFocusSteps(),
+      () => _image = new FinalPipelines(this, FrameCapture.FORMAT)
+    ], () => Stopwatch.GetElapsedTime(0));
+    _window = new FinalPipelines(this, SDL3.SDL_GetGPUSwapchainTextureFormat(device.Handle, device.Window));
   }
+
+  /// <summary>Creates what does not exist yet. Nothing but the overlay of the window can be drawn before its end.</summary>
+  internal SetupPlan Plan { get; }
 
   internal SDL_GPUGraphicsPipeline* Depth { get; private set; }
 
@@ -188,10 +158,10 @@ internal sealed unsafe class GpuPipelines : IDisposable {
 
   public void Dispose() {
     Release(Depth);
-    _scene?.Dispose();
-    _focusedScene?.Dispose();
-    _airScene?.Dispose();
-    _airFocusedScene?.Dispose();
+    _scene.Dispose();
+    _focusedScene.Dispose();
+    _airScene.Dispose();
+    _airFocusedScene.Dispose();
     foreach (var liquids in _liquids) liquids?.Dispose();
 
     Array.Clear(_liquids);
@@ -229,15 +199,67 @@ internal sealed unsafe class GpuPipelines : IDisposable {
     PolygonDisc = PolygonFill = PolygonLayeredDisc = PolygonLayeredFill = null;
   }
 
+  /// <summary>What is only a depth, and what finds the light of the air.</summary>
+  private Action[] GetDepthSteps()
+    => [
+      () => Depth = CreateGeometry("Depth.vert", "VSDepth\0"u8, "Depth.frag", "PSDepth\0"u8, GeometryKind.Depth),
+      () => ThinShadow = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinShadow.frag", "PSThinShadow\0"u8,
+        GeometryKind.Depth),
+      () => ThinOcclusion = CreateGeometry("Thin.vert", "VSThin\0"u8, "ThinOcclusion.frag", "PSThinOcclusion\0"u8,
+        GeometryKind.Depth),
+      () => MaskedShadow = CreateGeometry("Masked.vert", "VSThin\0"u8, "MaskedShadow.frag", "PSThinShadow\0"u8,
+        GeometryKind.Depth, hasImage: true),
+      () => MaskedOcclusion = CreateGeometry("Masked.vert", "VSThin\0"u8, "MaskedOcclusion.frag", "PSThinOcclusion\0"u8,
+        GeometryKind.Depth, hasImage: true),
+      () => CardShadow = CreateCard("CardShadow.vert", "VSShadow\0"u8, "CardShadow.frag", "PSShadow\0"u8,
+        CardKind.Depth),
+      () => CardOcclusion = CreateCard("CardOcclusion.vert", "VSOcclusion\0"u8, "CardOcclusion.frag", "PSOcclusion\0"u8,
+        CardKind.Depth),
+      () => AirGrid = ShaderLoader.LoadCompute(_device, Path.Combine(_directory, "AirGrid.comp.dxil"), "CSMain\0"u8, 1,
+        2, 1),
+      () => PatchedAirGrid = ShaderLoader.LoadCompute(_device, Path.Combine(_directory, "PatchedAirGrid.comp.dxil"),
+        "CSMain\0"u8, 1, 2, 2)
+    ];
+
+  /// <summary>The ambient occlusion and the glow.</summary>
+  private Action[] GetImageSteps()
+    => [
+      () => Occlusion = CreateFullscreen("Occlusion.frag", "PSOcclusion\0"u8, 1, OCCLUSION_FORMAT),
+      () => OcclusionBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, OCCLUSION_FORMAT),
+      () => Bright = CreateFullscreen("Bright.frag", "PSBright\0"u8, 1, COLOR_FORMAT),
+      () => BloomBlur = CreateFullscreen("Blur.frag", "PSBlur\0"u8, 1, COLOR_FORMAT)
+    ];
+
+  /// <summary>The depth of field.</summary>
+  private Action[] GetFocusSteps()
+    => [
+      () => Reduce = CreateFullscreen("Reduce.frag", "PSReduce\0"u8, 2, COLOR_FORMAT, 2),
+      () => Parts = CreateFullscreen("Reach.frag", "PSReach\0"u8, 1, BLUR_FORMAT),
+      () => Reach = CreateFullscreen("Spread.frag", "PSSpread\0"u8, 1, BLUR_FORMAT),
+      () => Disc = CreateFullscreen("Disc.frag", "PSDisc\0"u8, 3, COLOR_FORMAT, 2),
+      () => Fill = CreateFullscreen("Fill.frag", "PSFill\0"u8, 3, COLOR_FORMAT, 2),
+      () => Focus = CreateFullscreen("Focus.frag", "PSFocus\0"u8, 4, COLOR_FORMAT),
+      () => LayeredReduce = CreateFullscreen("LayeredReduce.frag", "PSLayeredReduce\0"u8, 9, COLOR_FORMAT, 2),
+      () => LayeredParts = CreateFullscreen("LayeredReach.frag", "PSLayeredReach\0"u8, 9, BLUR_FORMAT),
+      () => LayeredReach = CreateFullscreen("LayeredSpread.frag", "PSLayeredSpread\0"u8, 9, BLUR_FORMAT),
+      () => LayeredDisc = CreateFullscreen("LayeredDisc.frag", "PSLayeredDisc\0"u8, 9, COLOR_FORMAT, 2),
+      () => LayeredFill = CreateFullscreen("LayeredFill.frag", "PSLayeredFill\0"u8, 9, COLOR_FORMAT, 2),
+      () => PolygonDisc = CreateFullscreen("PolygonDisc.frag", "PSDisc\0"u8, 3, COLOR_FORMAT, 2),
+      () => PolygonFill = CreateFullscreen("PolygonFill.frag", "PSFill\0"u8, 3, COLOR_FORMAT, 2),
+      () => PolygonLayeredDisc = CreateFullscreen("PolygonLayeredDisc.frag", "PSLayeredDisc\0"u8, 9, COLOR_FORMAT, 2),
+      () => PolygonLayeredFill = CreateFullscreen("PolygonLayeredFill.frag", "PSLayeredFill\0"u8, 9, COLOR_FORMAT, 2),
+      () => LayeredFocus = CreateFullscreen("LayeredFocus.frag", "PSLayeredFocus\0"u8, 9, COLOR_FORMAT)
+    ];
+
   /// <summary>Returns what draws the scene of a frame.</summary>
   /// <param name="hasBlur">Whether it also writes how much each pixel is blurred.</param>
   /// <param name="hasAir">Whether it puts the air in front of everything.</param>
   internal ScenePipelines GetScene(bool hasBlur, bool hasAir)
     => (hasBlur, hasAir) switch {
-      (false, false) => _scene!,
-      (true, false) => _focusedScene!,
-      (false, true) => _airScene!,
-      (true, true) => _airFocusedScene!
+      (false, false) => _scene,
+      (true, false) => _focusedScene,
+      (false, true) => _airScene,
+      (true, true) => _airFocusedScene
     };
 
   /// <summary>Returns what draws the liquids of a frame, which the first call creates.</summary>

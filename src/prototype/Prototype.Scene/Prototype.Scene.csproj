@@ -3,6 +3,8 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 
+  <Import Project="../Loading/Loading.props" />
+
   <ItemGroup>
     <PackageReference Include="Roxy.Entities" />
     <None Update="Assets/*.glb" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

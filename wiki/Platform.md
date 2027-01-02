@@ -33,6 +33,23 @@ while (true) {
   by it is always safe.
 - `IsMinimized` tells whether there is something to show. The [renderer](Graphics.md#rendering) already checks it.
 - The window can be resized. The renderer follows its size.
+- With `isHidden`, it only appears with `Show`, when there is already something to see in it.
+
+### Pictures without a graphics card
+
+`ShowPicture` puts pixels in the window before there is a [device](Graphics.md#creating-them-behind-a-loading-screen),
+which takes more than half a second to create:
+
+```csharp
+using var window = new SdlWindow(640, 360, "Game", isHidden: true);
+window.ShowPicture(pixels, 640, 360); // Four bytes for each one: red, green, blue, and one that is ignored.
+window.Show();
+```
+
+- The picture starts at the top left and is not stretched, so make it with the `PixelSize` of the window.
+- Draw it again right after `Show`, and when the size changes.
+- It stays until the first frame of the renderer. From `GpuDeviceSetup.Complete` on, `ShowPicture` throws
+  `InvalidOperationException`.
 
 ## Text input
 

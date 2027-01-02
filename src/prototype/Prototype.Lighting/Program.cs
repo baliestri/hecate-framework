@@ -9,16 +9,22 @@ using Hecate.Graphics;
 using Hecate.Input;
 using Hecate.Platform;
 using Prototype.Lighting;
+using Prototype.Loading;
 
 const float MOVE_SPEED = 10; // Meters per second.
 const double WARMUP_SECONDS = 2;
 
 try {
   var options = LightingOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Lighting");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var meshes = LightingScene.CreateMeshes().Select(renderer.AddMesh).ToArray();
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Lighting", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 2, options.Capture is null && options.BenchmarkSeconds is null);
+  var createShapes = loading.Begin(() => LightingScene.CreateMeshes().ToArray());
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
+  var shapes = loading.Wait(createShapes);
+  var meshes = shapes.Select(renderer.AddMesh).ToArray();
+  loading.Step();
   var scene = new LightingScene(meshes) { LampCount = options.Lamps, Opacity = options.Opacity };
   var frame = new RenderFrame();
   var camera = new OrbitCamera { Target = new Vector3(options.Target.X, 1, options.Target.Y) };
@@ -32,10 +38,11 @@ try {
     return 0;
   }
 
+  if (!loading.Finish()) { return 0; }
+
   Console.WriteLine(
     "1, 2, 3, 4, 5, 6: day, dusk, night, wide, lamps, fade. Arrows: move. Q, E: turn. Wheel: zoom. " +
     "Space: stop the time. Escape: close.");
-  var input = new InputState();
   var preset = options.Preset;
   var isStopped = false;
   var time = 0f;
@@ -88,6 +95,7 @@ try {
 
     var size = window.PixelSize;
     PrepareFrame(preset, size.X / size.Y, time);
+    loading.Cover(frame, size);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
   }
 

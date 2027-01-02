@@ -8,16 +8,23 @@ using Hecate.Engine;
 using Hecate.Graphics;
 using Hecate.Input;
 using Hecate.Platform;
+using Prototype.Loading;
 using Prototype.Scene;
 
 const double WARMUP_SECONDS = 2;
 
 try {
   var options = SceneOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Scene");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Scene", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 0,
+    options is { Capture: null, BenchmarkSeconds: null, Reloads: null });
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
   using var scene = new SceneLoader(renderer, TimeSpan.FromMilliseconds(options.DelayMilliseconds));
+  if (!loading.Finish()) { return 0; }
+
+  // From here on, the scene shows how much of it is loaded by itself.
   renderer.SetOverlayImage(LoadingBar.Image);
   scene.Load(options.Landmark);
   var frame = new RenderFrame();
@@ -42,7 +49,6 @@ try {
 
   Console.WriteLine("Click: paint a block. R: go to the other scene. Q, E: turn. Wheel: zoom. " +
                     "K: change the camera. Escape: close.");
-  var input = new InputState();
   var statistics = new FrameStatistics();
   var reloads = options.Reloads is { } count ? new ReloadStatistics(count) : null;
   if (options.BenchmarkSeconds is not null ||
@@ -92,6 +98,7 @@ try {
 
     if (scene.Progress is { } progress) { LoadingBar.Draw(frame, size, progress); }
 
+    loading.Cover(frame, size);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
 
     if (reloads is not null &&
