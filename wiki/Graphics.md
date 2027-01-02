@@ -46,6 +46,38 @@ Console.WriteLine(File.Exists("triangle.png")); // True
 - `SetVerticalSync(false)` draws as fast as possible, for measurements. VSync is on by default.
 - A debug build of the module turns on the validation of Direct3D 12.
 
+### Creating them behind a loading screen
+
+The constructors return only when everything exists, and the window shows nothing until then. `GpuDevice.Begin` and
+`SceneRenderer.Begin` do the same work while the window goes on:
+
+```csharp
+using var window = new SdlWindow(1280, 720, "Game", isHidden: true);
+using var deviceSetup = GpuDevice.Begin(window); // Works in another thread.
+window.ShowPicture(pixels, width, height);
+window.Show();
+while (!deviceSetup.IsReady) { ShowNextPicture(); }
+
+using var device = deviceSetup.Complete();
+using var setup = SceneRenderer.Begin(device, shaders);
+setup.SetOverlayImage(image);
+do { setup.RenderOverlay(ComposeFrame(setup.Progress)); } while (setup.Advance(TimeSpan.FromMilliseconds(12)));
+
+using var renderer = setup.Complete();
+```
+
+- Before the device, the window shows [pictures](Platform.md#pictures-without-a-graphics-card), which need no graphics
+  card.
+- `Advance` creates parts of the renderer until the time passes, and at least one. A part cannot be divided, so some
+  calls take longer, mainly the first time that a computer runs the program.
+- `RenderOverlay` draws only the overlay, over black. `SceneRenderer` has it too, for what is loaded after the renderer.
+- `Complete` of the device waits if it is not ready, and throws what went wrong. The one of the renderer throws
+  `InvalidOperationException` while there is something left.
+- Disposing of either before `Complete` releases what it created.
+
+[Measured](#how-the-times-were-measured) on an RTX 3060, the device takes 0.6 to 0.75 s, and the renderer 0.4 to 0.5 s,
+or up to 1.9 s the first time, when the driver has not stored its pipelines yet.
+
 ## Meshes
 
 - `AddMesh` sends a mesh to the GPU at once and returns the `MeshId` used in frames. It suits a few meshes at the start

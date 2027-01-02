@@ -20,13 +20,21 @@ public sealed unsafe class SdlWindow : IDisposable {
   private SDL_Window* _handle;
   private bool _hasAudio;
   private bool _hasDevice;
+  private bool _hasPicture;
+  private bool _isClaimed;
   private bool _isDisposed;
   private bool _isInitialized;
 
   /// <summary>Opens a window that the player can resize.</summary>
+  /// <param name="width">Width of the area to draw on.</param>
+  /// <param name="height">Height of the area to draw on.</param>
+  /// <param name="title">Text of its bar.</param>
+  /// <param name="isHidden">
+  ///   Whether it only appears with <see cref="Show" />, when there is already something to see in it.
+  /// </param>
   /// <exception cref="PlatformNotSupportedException">The system is not Windows x64.</exception>
   /// <exception cref="SdlException">SDL could not open the window.</exception>
-  public SdlWindow(int width, int height, string title) {
+  public SdlWindow(int width, int height, string title, bool isHidden = false) {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
     ArgumentException.ThrowIfNullOrWhiteSpace(title);
@@ -43,7 +51,10 @@ public sealed unsafe class SdlWindow : IDisposable {
       if (!SDL3.SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO)) { throw SdlException.FromLastError("SDL_Init"); }
 
       _isInitialized = true;
-      _handle = SDL3.SDL_CreateWindow(title, width, height, SDL_WindowFlags.SDL_WINDOW_RESIZABLE);
+      var flags = SDL_WindowFlags.SDL_WINDOW_RESIZABLE;
+      if (isHidden) { flags |= SDL_WindowFlags.SDL_WINDOW_HIDDEN; }
+
+      _handle = SDL3.SDL_CreateWindow(title, width, height, flags);
       if (_handle is null) { throw SdlException.FromLastError("SDL_CreateWindow"); }
 
       // Everything else works without controllers.
@@ -103,6 +114,46 @@ public sealed unsafe class SdlWindow : IDisposable {
 
     _isDisposed = true;
     Interlocked.Exchange(ref _active, 0);
+  }
+
+  /// <summary>Shows a window that was hidden. Otherwise, nothing happens.</summary>
+  public void Show() {
+    if (!SDL3.SDL_ShowWindow(Handle)) { throw SdlException.FromLastError("SDL_ShowWindow"); }
+  }
+
+  /// <summary>
+  ///   Shows a picture at the top left of the window without a graphics card, such as while its device is created. The
+  ///   picture stays until the first frame of a renderer.
+  /// </summary>
+  /// <param name="pixels">
+  ///   Rows from top to bottom, with the red, the green, the blue, and the alpha of each pixel, which is ignored.
+  /// </param>
+  /// <param name="width">Width of the picture, in pixels.</param>
+  /// <param name="height">Height of the picture, in pixels.</param>
+  /// <exception cref="InvalidOperationException">A GPU device already draws on the window.</exception>
+  public void ShowPicture(ReadOnlySpan<byte> pixels, int width, int height) {
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+    ArgumentOutOfRangeException.ThrowIfNotEqual(pixels.Length, width * height * 4, nameof(pixels));
+    Verify();
+    if (_isClaimed) { throw new InvalidOperationException("A GPU device already draws on the window."); }
+
+    var target = SDL3.SDL_GetWindowSurface(_handle);
+    if (target is null) { throw SdlException.FromLastError("SDL_GetWindowSurface"); }
+
+    _hasPicture = true;
+    fixed (byte* first = pixels) {
+      var source = SDL3.SDL_CreateSurfaceFrom(width, height, SDL_PixelFormat.SDL_PIXELFORMAT_XBGR8888, (nint)first,
+        width * 4);
+      if (source is null) { throw SdlException.FromLastError("SDL_CreateSurfaceFrom"); }
+
+      try {
+        if (!SDL3.SDL_BlitSurface(source, null, target, null)) { throw SdlException.FromLastError("SDL_BlitSurface"); }
+      }
+      finally { SDL3.SDL_DestroySurface(source); }
+    }
+
+    if (!SDL3.SDL_UpdateWindowSurface(_handle)) { throw SdlException.FromLastError("SDL_UpdateWindowSurface"); }
   }
 
   /// <summary>Starts or stops turning key presses into text, which also shows or hides on-screen keyboards.</summary>
@@ -231,8 +282,17 @@ public sealed unsafe class SdlWindow : IDisposable {
     _hasDevice = true;
   }
 
+  /// <summary>Gives the window to its device, after which it takes no more pictures.</summary>
+  internal void Claim() {
+    Verify();
+    // What is on the screen stays there, but SDL does not let both of them have the window.
+    if (_hasPicture) { SDL3.SDL_DestroyWindowSurface(_handle); }
+
+    (_hasPicture, _isClaimed) = (false, true);
+  }
+
   internal void DetachDevice()
-    => _hasDevice = false;
+    => (_hasDevice, _isClaimed) = (false, false);
 
   internal void AttachAudio() {
     Verify();

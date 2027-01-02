@@ -23,14 +23,14 @@ public sealed unsafe partial class GpuDevice : IDisposable {
 
   /// <summary>Creates the device of a window, with VSync on.</summary>
   /// <exception cref="SdlException">The computer has no suitable graphics card.</exception>
-  public GpuDevice(SdlWindow window) {
-    ArgumentNullException.ThrowIfNull(window);
-    _window = window;
-    _window.AttachDevice();
-    try {
-      _handle = SDL3.SDL_CreateGPUDevice(SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_DXIL, DEBUG_MODE, "direct3d12");
-      if (_handle is null) { throw SdlException.FromLastError("SDL_CreateGPUDevice"); }
+  public GpuDevice(SdlWindow window) : this(Attach(window), CreateHandle) { }
 
+  /// <summary>Ends the creation of the device of a window that is already attached.</summary>
+  internal GpuDevice(SdlWindow window, Func<nint> getHandle) {
+    _window = window;
+    try {
+      _handle = (SDL_GPUDevice*)getHandle();
+      _window.Claim();
       if (!SDL3.SDL_ClaimWindowForGPUDevice(_handle, _window.Handle)) {
         throw SdlException.FromLastError("SDL_ClaimWindowForGPUDevice");
       }
@@ -80,6 +80,13 @@ public sealed unsafe partial class GpuDevice : IDisposable {
     _isDisposed = true;
   }
 
+  /// <summary>
+  ///   Starts to create the device of a window in another thread, which takes more than half a second, so that the window
+  ///   can show <see cref="SdlWindow.ShowPicture">pictures</see> in the meantime.
+  /// </summary>
+  public static GpuDeviceSetup Begin(SdlWindow window)
+    => new(Attach(window));
+
   /// <summary>Chooses between waiting for the screen and drawing as fast as possible.</summary>
   public void SetVerticalSync(bool isEnabled) {
     const SDL_GPUSwapchainComposition COMPOSITION = SDL_GPUSwapchainComposition.SDL_GPU_SWAPCHAINCOMPOSITION_SDR;
@@ -89,6 +96,18 @@ public sealed unsafe partial class GpuDevice : IDisposable {
     if (!SDL3.SDL_SetGPUSwapchainParameters(Handle, _window.Handle, COMPOSITION, mode)) {
       throw SdlException.FromLastError("SDL_SetGPUSwapchainParameters");
     }
+  }
+
+  /// <summary>Creates what has nothing to do with the window, in any thread.</summary>
+  internal static nint CreateHandle() {
+    var handle = SDL3.SDL_CreateGPUDevice(SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_DXIL, DEBUG_MODE, "direct3d12");
+    return handle is not null ? (nint)handle : throw SdlException.FromLastError("SDL_CreateGPUDevice");
+  }
+
+  private static SdlWindow Attach(SdlWindow window) {
+    ArgumentNullException.ThrowIfNull(window);
+    window.AttachDevice();
+    return window;
   }
 
   internal void Verify() {

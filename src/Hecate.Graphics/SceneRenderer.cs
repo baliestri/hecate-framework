@@ -46,7 +46,10 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
   /// <param name="device">Device to draw with, which accepts one renderer.</param>
   /// <param name="shaderDirectory">Directory of the compiled shaders.</param>
   /// <exception cref="AssetException">A shader is missing or is not valid.</exception>
-  public SceneRenderer(GpuDevice device, string shaderDirectory) {
+  public SceneRenderer(GpuDevice device, string shaderDirectory) : this(device, shaderDirectory, TimeSpan.MaxValue) { }
+
+  /// <summary>Creates what does not take long, and then the rest until the time passes.</summary>
+  private SceneRenderer(GpuDevice device, string shaderDirectory, TimeSpan time) {
     ArgumentNullException.ThrowIfNull(device);
     ArgumentException.ThrowIfNullOrWhiteSpace(shaderDirectory);
     _device = device;
@@ -76,6 +79,7 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
       _shadow = device.CreateTexture(SHADOW_SIZE, SHADOW_SIZE, GpuPipelines.DEPTH_FORMAT,
         SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET |
         SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_SAMPLER);
+      if (time > TimeSpan.Zero) { Plan.Advance(time); }
     }
     catch {
       Dispose();
@@ -85,6 +89,9 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
 
   /// <summary>What it took to draw the last frame. It does not have the time of the GPU, which SDL does not measure.</summary>
   public RenderStatistics Statistics { get; private set; }
+
+  /// <summary>Creates the rest of the renderer.</summary>
+  internal SetupPlan Plan => _pipelines!.Plan;
 
   /// <inheritdoc />
   public void Dispose() {
@@ -120,6 +127,16 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _device.DetachRenderer();
     _isDisposed = true;
   }
+
+  /// <summary>
+  ///   Starts to create a renderer in parts, for a game that shows something while it loads. Nothing else changes, and the
+  ///   device accepts no other renderer in the meantime.
+  /// </summary>
+  /// <param name="device">Device to draw with, which accepts one renderer.</param>
+  /// <param name="shaderDirectory">Directory of the compiled shaders.</param>
+  /// <exception cref="AssetException">A shader is missing or is not valid.</exception>
+  public static RendererSetup Begin(GpuDevice device, string shaderDirectory)
+    => new(new SceneRenderer(device, shaderDirectory, TimeSpan.Zero));
 
   /// <summary>
   ///   Sends a whole mesh to the GPU at once, where it stays until it is removed or the renderer is disposed.
@@ -255,6 +272,22 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
     _meshes.Verify(frame, _images!);
     _images!.Verify(frame);
     _colorTables!.Verify(frame);
+    return Present(frame, false);
+  }
+
+  /// <summary>
+  ///   Draws and presents only the overlay of a frame, over black, for a screen without a scene, such as the one of a game
+  ///   that loads. Returns false when the window has nothing to show, such as when minimized.
+  /// </summary>
+  public bool RenderOverlay(RenderFrame frame) {
+    ArgumentNullException.ThrowIfNull(frame);
+    _device.Verify();
+    ObjectDisposedException.ThrowIf(_isDisposed, this);
+    return Present(frame, true);
+  }
+
+  /// <summary>Draws and presents a whole frame, or only its overlay, which needs nothing of the <see cref="Plan" />.</summary>
+  private bool Present(RenderFrame frame, bool isOverlay) {
     if (_device.IsMinimized) { return false; }
 
     var command = _device.AcquireCommand();
@@ -265,7 +298,10 @@ public sealed unsafe partial class SceneRenderer : IDisposable {
         throw SdlException.FromLastError("SDL_WaitAndAcquireGPUSwapchainTexture");
       }
 
-      if (texture is not null) { Record(command, frame, texture, width, height, false); }
+      if (texture is not null) {
+        if (isOverlay) { RecordOverlay(command, frame, texture, width, height); }
+        else { Record(command, frame, texture, width, height, false); }
+      }
     }
     catch {
       // SDL forbids cancelling a command that already owns a swapchain texture. The original error matters more.
