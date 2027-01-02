@@ -24,7 +24,8 @@ public readonly record struct OverlayQuad(
   RectangleF Source,
   Vector4 Color,
   RectangleF Clip,
-  Vector4 Radii = default) {
+  Vector4 Radii = default
+) {
   /// <summary>Color and opacity at the end of a gradient, which starts with <see cref="Color" />.</summary>
   public Vector4 EndColor { get; init; } = Color;
 

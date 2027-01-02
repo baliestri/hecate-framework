@@ -18,4 +18,5 @@ public readonly record struct Particle(
   Vector2 Size,
   float Rotation,
   Vector4 Color,
-  float Emission);
+  float Emission
+);

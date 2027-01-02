@@ -21,7 +21,8 @@ public readonly record struct UiQuad(
   Vector4 Color,
   RectangleF Clip,
   Corners Radius,
-  float Thickness = 0) {
+  float Thickness = 0
+) {
   /// <summary>Color and opacity at the end of a gradient, which starts with <see cref="Color" />.</summary>
   public Vector4 EndColor { get; init; } = Color;
 

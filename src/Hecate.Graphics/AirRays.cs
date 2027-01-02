@@ -24,7 +24,8 @@ internal readonly record struct AirRays(
   Vector3 StartUp,
   Vector3 Step,
   Vector3 StepAcross,
-  Vector3 StepUp) {
+  Vector3 StepUp
+) {
   /// <exception cref="ArgumentException">The view cannot be inverted.</exception>
   internal static AirRays Create(in Matrix4x4 view, in Matrix4x4 projection, in AirGrid grid) {
     if (!Matrix4x4.Invert(view, out var toWorld)) {

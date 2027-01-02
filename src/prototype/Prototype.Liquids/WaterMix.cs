@@ -100,5 +100,6 @@ public sealed class WaterMix {
     float Step,
     float Greatest,
     Func<WaterMix, float> Get,
-    Action<WaterMix, float> Set);
+    Action<WaterMix, float> Set
+  );
 }

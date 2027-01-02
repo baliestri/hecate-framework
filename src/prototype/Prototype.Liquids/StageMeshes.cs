@@ -28,4 +28,5 @@ public sealed record StageMeshes(
   MeshId Valley,
   MeshId Slope,
   MeshId Fall,
-  MeshId Pool);
+  MeshId Pool
+);

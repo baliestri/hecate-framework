@@ -20,7 +20,8 @@ internal readonly record struct CardView(
   CardAxes Standing,
   CardAxes Sun,
   Vector3 Ambient,
-  float ShadowOffset) {
+  float ShadowOffset
+) {
   /// <summary>Texels of the shadow map that the filter of the shadows and its rounding reach, and some more.</summary>
   private const float OFFSET_TEXELS = 6;
 

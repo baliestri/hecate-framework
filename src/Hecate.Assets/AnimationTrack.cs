@@ -12,4 +12,5 @@ namespace Hecate.Assets;
 public sealed record AnimationTrack(
   int Node,
   IReadOnlyList<Keyframe<Vector3>> Translations,
-  IReadOnlyList<Keyframe<Quaternion>> Rotations);
+  IReadOnlyList<Keyframe<Quaternion>> Rotations
+);
