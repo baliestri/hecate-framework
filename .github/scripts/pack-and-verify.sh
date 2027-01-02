@@ -8,6 +8,8 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 version="${1:-0.0.0-local}"
+# MSBuild reads the environment as properties, and the release has its tag there, which is not a version of NuGet.
+unset VERSION
 packages="$PWD/artifacts/packages"
 game="$PWD/artifacts/package-game"
 
