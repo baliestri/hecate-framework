@@ -60,28 +60,29 @@ public sealed class AssetFunctionTests : IDisposable {
   /// <summary>Everything runs in this thread, so the memory that it allocates is all of it.</summary>
   [Fact]
   public void APreparedMeshGoesStraightToItsArrays() {
-    _ = Measure(64); // The first time also allocates what stays in the program.
-    var (small, large) = (Measure(1_000), Measure(100_000));
-    Assert.InRange(large - small, -1_024, 1_024);
+    Assert.Equal(Measure(1_000), Measure(100_000));
 
     // What is allocated besides the arrays of the mesh.
     long Measure(int count) {
       var content = new byte[count * (Marshal.SizeOf<MeshVertex>() + sizeof(uint))];
       content.AsSpan().Fill(1);
       var source = new MemoryStream(content); // Has nothing to release.
-      var set = new AssetSet();
-      var mesh = set.AddAsync("mesh", (_, _) =>
+      Asset<(MeshVertex[] Vertices, uint[] Indices)>? mesh = null;
+      var allocated = Garbage.Measure(() =>
       {
-        var (vertices, indices) = (new MeshVertex[count], new uint[count]);
-        source.ReadExactly(MemoryMarshal.AsBytes(vertices.AsSpan()));
-        source.ReadExactly(MemoryMarshal.AsBytes(indices.AsSpan()));
-        return ValueTask.FromResult((Vertices: vertices, Indices: indices));
+        source.Position = 0;
+        var set = new AssetSet();
+        mesh = set.AddAsync("mesh", (_, _) =>
+        {
+          var (vertices, indices) = (new MeshVertex[count], new uint[count]);
+          source.ReadExactly(MemoryMarshal.AsBytes(vertices.AsSpan()));
+          source.ReadExactly(MemoryMarshal.AsBytes(indices.AsSpan()));
+          return ValueTask.FromResult((vertices, indices));
+        });
+        _ = set.LoadAsync(_scheduler, _cancellation.Token);
+        RunAll();
       });
-      var before = GC.GetAllocatedBytesForCurrentThread();
-      var loading = set.LoadAsync(_scheduler, _cancellation.Token);
-      RunAll();
-      var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-      Assert.True(loading.IsCompletedSuccessfully);
+      Assert.NotNull(mesh);
       Assert.NotEqual(Vector3.Zero, mesh.Value.Vertices[^1].Position);
       Assert.Equal(0x01010101u, mesh.Value.Indices[^1]);
       return allocated - content.Length;
