@@ -25,6 +25,11 @@
     <IsPackable Condition="$(MSBuildProjectName.StartsWith('Hecate.')) And !$(MSBuildProjectName.EndsWith('.Tests'))">true</IsPackable>
   </PropertyGroup>
 
+  <!-- A game that uses the modules can be published with Native AOT. This also turns on the analyzers that check it. -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true'">
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
   <!-- The version is the one of the release, which pack-and-verify.sh gives, and each module has its description. -->
   <PropertyGroup Condition="'$(IsPackable)' == 'true'">
     <Authors>Bruno Sales</Authors>
