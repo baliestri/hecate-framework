@@ -60,7 +60,9 @@ internal sealed class TestPlayer {
   }
 
   private static Atlas CreateAtlas() {
-    var atlas = ShowcaseTheme.CreateAtlas();
+    var files = new InterfaceFiles();
+    files.LoadAsync().GetAwaiter().GetResult();
+    var atlas = files.CreateAtlas();
     atlas.Update(HEIGHT, 0);
     return atlas;
   }

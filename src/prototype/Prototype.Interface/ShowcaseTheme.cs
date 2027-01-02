@@ -9,13 +9,13 @@ namespace Prototype.Interface;
 
 /// <summary>Look of the showcase. Every style and every motion is here.</summary>
 public static class ShowcaseTheme {
+  private const string FONT = "Assets/VarelaRound-Regular.ttf";
   private const float HEALTH_SLANT = 0.35f;
   private readonly static Style _cap = new() { Padding = new Padding(8, 3) };
-  private readonly static string _font = Path.Combine(AppContext.BaseDirectory, "Assets", "VarelaRound-Regular.ttf");
-  private readonly static FontFace _body = new(_font, 24);
-  private readonly static FontFace _title = new(_font, 34) { Reach = 6 };
-  private readonly static FontFace _small = new(_font, 20);
-  private readonly static FontFace _hud = new(_font, 22) { Reach = 6 };
+  private readonly static FontFace _body = new(FONT, 24);
+  private readonly static FontFace _title = new(FONT, 34) { Reach = 6 };
+  private readonly static FontFace _small = new(FONT, 20);
+  private readonly static FontFace _hud = new(FONT, 22) { Reach = 6 };
   private readonly static Outline _healthEdge = new(0xDCE3F7, 3);
   private readonly static Shadow _hudShadow = new(0x05070F, 14, new Vector2(0, 6), Opacity: 0.5f);
   private readonly static Shadow _raised = new(0x000000, 26, new Vector2(0, 12), Opacity: 0.55f);
@@ -248,6 +248,13 @@ public static class ShowcaseTheme {
   /// <summary>Content that follows the wheel and the focus.</summary>
   public static Motion Scroll { get; } = Motion.Smooth(0.15f);
 
+  /// <summary>Every font, for the atlas.</summary>
+  public static IReadOnlyList<FontFace> Fonts { get; } = [_body, _title, _small, _hud];
+
+  /// <summary>The pictures and the symbols of the commands, for the atlas.</summary>
+  public static IReadOnlyList<ImageFile> Images { get; } =
+    [.. ShapePictures.All, .. PromptSymbols.Default.Images, .. PromptFrames.Images];
+
   /// <summary>Shows the commands of the player, where each kind of button has its shape.</summary>
   /// <param name="getLabel">Names a key or a button.</param>
   public static InputPrompts CreatePrompts(Func<ButtonBinding, GamepadFamily, string> getLabel)
@@ -262,11 +269,6 @@ public static class ShowcaseTheme {
       },
       Spacing = 6
     };
-
-  /// <summary>Loads the font, in its sizes, the pictures, and the symbols of the commands.</summary>
-  public static Atlas CreateAtlas()
-    => new([_body, _title, _small, _hud],
-      [.. ShapePictures.All, .. PromptSymbols.Default.Images, .. PromptFrames.Images]);
 
   private static ProgressStyle CreateHealth(uint top, uint bottom, Shadow shadow)
     => new() {
