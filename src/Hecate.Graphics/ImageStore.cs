@@ -15,6 +15,7 @@ internal sealed unsafe class ImageStore : IDisposable {
 
   internal ImageStore(GpuDevice device) {
     _device = device;
+    SceneImage.Prepare();
     _white = device.CreateImage(1, 1, [255, 255, 255, 255], FORMAT);
   }
 

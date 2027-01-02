@@ -73,6 +73,29 @@ public sealed class SceneImageTests {
     }
   }
 
+  /// <summary>The tables have what the formula gives, for every color with every alpha.</summary>
+  /// <param name="isMultiplied">Whether the colors are already multiplied by the alpha.</param>
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public void EveryColorIsTheOneOfTheFormula(bool isMultiplied) {
+    byte[] pixels = [
+      .. Enumerable.Range(0, 256 * 256).SelectMany(index
+        => new[] { (byte)index, (byte)(255 - (index & 255)), (byte)(index * 7), (byte)(index >> 8) })
+    ];
+    var encoded = new byte[pixels.Length];
+    SceneImage.Encode(pixels, encoded, isMultiplied);
+    Assert.Equal(pixels.Select((value, index) => index % 4 == 3
+      ? value
+      : Calculate(value, pixels[index | 3], isMultiplied)), encoded);
+  }
+
+  [Fact]
+  public void ConvertingAllocatesNothing() {
+    var (pixels, target) = (new byte[64 * 1024], new byte[64 * 1024]);
+    Assert.Equal(0, Garbage.Measure(() => SceneImage.Encode(pixels, target, true)));
+  }
+
   /// <summary>Both kinds of image are the same for the shaders, so any of them suits a billboard and a mesh.</summary>
   [Fact]
   public void BothKindsOfImageAreTheSame()
@@ -81,6 +104,20 @@ public sealed class SceneImageTests {
 
   private static byte[] Encode(byte red, byte green, byte blue, byte alpha)
     => SceneImage.Encode(new ImageData(1, 1, [red, green, blue, alpha]));
+
+  /// <summary>What the renderer calculated for each pixel before it had tables.</summary>
+  private static byte Calculate(byte value, byte alpha, bool isMultiplied) {
+    if (alpha == 255) { return value; }
+
+    if (value == 0 ||
+        alpha == 0) { return 0; }
+
+    var color = (isMultiplied ? Math.Min((value * 255 + alpha / 2) / alpha, 255) : value) / 255f;
+    var linear = color <= 0.04045f ? color / 12.92f : MathF.Pow((color + 0.055f) / 1.055f, 2.4f);
+    linear = linear * alpha / 255;
+    return (byte)MathF.Round(
+      (linear <= 0.0031308f ? linear * 12.92f : 1.055f * MathF.Pow(linear, 1 / 2.4f) - 0.055f) * 255);
+  }
 
   private static double ToLinear(double value)
     => value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
