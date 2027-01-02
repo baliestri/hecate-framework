@@ -10,21 +10,25 @@ using Hecate.Input;
 using Hecate.Platform;
 using Hecate.UI;
 using Prototype.Interface;
+using Prototype.Loading;
 
 try {
   var options = InterfaceOptions.Parse(args);
   // The files are read while the window and the device are created.
   var files = new InterfaceFiles();
-  var loading = files.LoadAsync();
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Interface");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  loading.GetAwaiter().GetResult();
+  var reading = files.LoadAsync();
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Interface", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 3, options.Capture is null);
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
+  loading.Wait(reading);
   var atlas = files.CreateAtlas();
   var canvas = new Canvas(atlas);
   var frame = new RenderFrame();
-  var player = ShowcaseActions.CreatePlayer(new InputState());
+  var player = ShowcaseActions.CreatePlayer(input);
   var stage = new InterfaceStage(atlas, player, window.GetLabel, options.Page);
+  loading.Step();
 
   if (options.Capture is { } path) {
     for (var step = 0; step < Simulation.FRAMES; step++) {
@@ -36,6 +40,12 @@ try {
     renderer.Capture(frame, options.Width, options.Height, path);
     return 0;
   }
+
+  var height = window.PixelSize.Y;
+  loading.Wait(loading.Begin(() => atlas.Update(height, 0)));
+  if (!loading.Finish()) { return 0; }
+
+  renderer.SetOverlayImage(atlas.Image);
 
   var isEditing = false;
   var previous = Stopwatch.GetTimestamp();
@@ -52,6 +62,7 @@ try {
     // The window only sends typed text while it is asked to.
     if (stage.IsEditing != isEditing) { window.SetTextInput(isEditing = stage.IsEditing); }
 
+    loading.Cover(frame, window.PixelSize);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
   }
 

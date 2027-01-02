@@ -10,6 +10,7 @@ using Hecate.Input;
 using Hecate.Platform;
 using Hecate.UI;
 using Prototype.Liquids;
+using Prototype.Loading;
 
 const double WARMUP_SECONDS = 2;
 const float STEP_SECONDS = 1 / 60f;
@@ -20,18 +21,23 @@ const float LOW_FIELD_OF_VIEW = 0.6f;
 
 try {
   var options = LiquidOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Liquids");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var tank = Shapes.CreateSurface(LiquidStage.TANK_SIDE);
-  var river = RiverShapes.CreateWater();
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Liquids", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 8, options.Capture is null && options.BenchmarkSeconds is null);
+  var createShapes = loading.Begin(() => (Shapes.CreateSurface(LiquidStage.TANK_SIDE), RiverShapes.CreateWater()));
+  var readFont = loading.Begin(ShowcaseFont.Load);
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
+  var (tank, river) = loading.Wait(createShapes);
   var meshes = new StageMeshes(renderer.AddMesh(Shapes.CreateGround()), renderer.AddMesh(Shapes.CreateSurface(1)),
     renderer.AddMesh(Shapes.CreateBox()), renderer.AddMesh(Shapes.CreateSurface(LiquidStage.POND_SIDE)),
     renderer.AddMesh(tank), renderer.AddMesh(tank, renderer.AddImage(Shapes.CreateCrust(), ImageFilter.Nearest)),
     renderer.AddMesh(Shapes.CreateBox(LAMP_EMISSION)), renderer.AddMesh(RiverShapes.CreateGround()),
     renderer.AddMesh(river.Slope), renderer.AddMesh(river.Fall), renderer.AddMesh(river.Pool));
+  loading.Step();
   var images = new StageImages(renderer.AddImage(Shapes.CreateBird(), ImageFilter.Nearest),
     renderer.AddImage(Shapes.CreateReeds(), ImageFilter.Nearest), renderer.AddImage(Shapes.CreatePuff()));
+  loading.Step();
   var presets = Enum.GetValues<LiquidPreset>();
   var looks = Enum.GetValues<LiquidLook>();
   var flow = new RiverFlow(options.Speed, options.Shift);
@@ -44,8 +50,7 @@ try {
   var look = Array.IndexOf(looks, options.Look);
   // Neither a capture nor a measure has the panel.
   var hasPanel = options.Capture is null && options.BenchmarkSeconds is null;
-  var canvas = new Canvas(ShowcaseFont.Load());
-  renderer.SetOverlayImage(canvas.Font.Data.Image);
+  var canvas = new Canvas(loading.Wait(readFont));
   var shown = Array.IndexOf(presets, options.Preset);
   var frame = new RenderFrame { Resolution = SceneResolution.FromScale(options.Resolution) };
   // Both cameras receive the same commands, so going from one to the other keeps the turn and the zoom.
@@ -75,16 +80,19 @@ try {
 
     PrepareFrame(new Vector2(options.Width, options.Height), 0);
     renderer.Prepare(frame, hasLiquids: true);
+    loading.Step();
   }
 
   foreach (var stage in stages) stage.Effects = options.Effects;
 
+  if (!loading.Finish()) { return 0; }
+
+  renderer.SetOverlayImage(canvas.Font.Data.Image);
   Console.WriteLine(
     $"1 to 4: {string.Join(", ", presets).ToLowerInvariant()}. N: day and night. K: change the camera. " +
     "R: calm, windy, or turbulent water. Up, Down: choose a value of the water. Left, Right: change it. " +
     "H: hide the values. L: liquids. F: effects. C: dark corners. O, P: opacity. Q, E: turn. Wheel: zoom. " +
     "G: stop the river, and let it run again. Space: stop the time. Escape: close.");
-  var input = new InputState();
   var statistics = new FrameStatistics();
   var isStopped = false;
   var time = 0d;
@@ -140,6 +148,7 @@ try {
     var size = window.PixelSize;
     var memory = GC.GetAllocatedBytesForCurrentThread();
     PrepareFrame(size, time);
+    loading.Cover(frame, size);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
 
     allocated = GC.GetAllocatedBytesForCurrentThread() - memory;

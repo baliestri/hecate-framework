@@ -1,0 +1,7 @@
+<Project>
+  <!-- The loading screen is not a module, so each showcase compiles its own copy. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" LinkBase="Loading" />
+    <None Include="$(MSBuildThisFileDirectory)loading.png" LinkBase="Assets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

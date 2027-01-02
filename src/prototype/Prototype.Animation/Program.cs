@@ -9,14 +9,19 @@ using Hecate.Graphics;
 using Hecate.Input;
 using Hecate.Platform;
 using Prototype.Animation;
+using Prototype.Loading;
 
 try {
   var options = AnimationOptions.Parse(args);
-  var data = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", "puppet.glb"));
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Animation");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Animation", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 2, options.Capture is null);
+  var readModel = loading.Begin(() => ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, "Assets", "puppet.glb")));
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
+  var data = loading.Wait(readModel);
   var model = new PuppetModel(data, [.. data.Meshes.Select(renderer.AddMesh)]);
+  loading.Step();
   var stage = new PuppetStage(model, options.From ?? options.Clip);
   var frame = new RenderFrame();
   var camera = new OrbitCamera { Target = new Vector3(0, 1.6f, 0) };
@@ -37,10 +42,11 @@ try {
     return 0;
   }
 
+  if (!loading.Finish()) { return 0; }
+
   Console.WriteLine("Blue: with an animator. Red: sampled.");
   Console.WriteLine("1, 2, 3, 4: idle, walk, jump, wave. Space: pause. Period: step. Minus, Equals: speed.");
   Console.WriteLine("Q, E: turn. Wheel: zoom. Escape: close.");
-  var input = new InputState();
   var previous = Stopwatch.GetTimestamp();
   while (true) {
     input.BeginFrame();
@@ -71,6 +77,7 @@ try {
     camera.Update(seconds);
     var size = window.PixelSize;
     PrepareFrame(size.X / size.Y);
+    loading.Cover(frame, size);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
   }
 

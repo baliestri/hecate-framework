@@ -10,6 +10,7 @@ using Hecate.Input;
 using Hecate.Platform;
 using Hecate.UI;
 using Prototype.Effects;
+using Prototype.Loading;
 
 const float MOVE_SPEED = 10; // Meters per second.
 const float AIR_SPEED = 2; // Also meters per second.
@@ -17,14 +18,19 @@ const double WARMUP_SECONDS = 2;
 
 try {
   var options = EffectOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Effects");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var stage = new EffectStage([.. Shapes.CreateAll().Select(renderer.AddMesh)],
-    renderer.AddImage(Pictures.CreateScene()));
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Effects", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 5, options.Capture is null && options.BenchmarkSeconds is null);
+  var createShapes = loading.Begin(() => Shapes.CreateAll().ToArray());
+  var readFont = loading.Begin(ShowcaseFont.Load);
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
+  var shapes = loading.Wait(createShapes);
+  var stage = new EffectStage([.. shapes.Select(renderer.AddMesh)], renderer.AddImage(Pictures.CreateScene()));
+  loading.Step();
   var tables = LoadTables();
-  var canvas = new Canvas(ShowcaseFont.Load());
-  renderer.SetOverlayImage(canvas.Font.Data.Image);
+  loading.Step();
+  var canvas = new Canvas(loading.Wait(readFont));
   var frame = new RenderFrame();
   var shown = options.Preset;
   var resolution = options.Resolution;
@@ -40,6 +46,7 @@ try {
   var table = new TableCycle(tables, options.Table);
 
   if (options.Capture is { } path) {
+    renderer.SetOverlayImage(canvas.Font.Data.Image);
     PrepareFrame(new Vector2(options.Width, options.Height));
     renderer.Capture(frame, options.Width, options.Height, path);
     return 0;
@@ -56,7 +63,10 @@ try {
   PrepareFrame(window.PixelSize);
   mix.FillToPrepare(frame);
   renderer.Prepare(frame);
-  var input = new InputState();
+  loading.Step();
+  if (!loading.Finish()) { return 0; }
+
+  renderer.SetOverlayImage(canvas.Font.Data.Image);
   var statistics = new FrameStatistics();
   var isNewScene = false;
   if (options.BenchmarkSeconds is not null) { device.SetVerticalSync(false); }
@@ -130,6 +140,7 @@ try {
     }
 
     PrepareFrame(window.PixelSize);
+    loading.Cover(frame, window.PixelSize);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
     else if (isNewScene) {
       // What the effects of the scene before needed, which can take a while to be used again.

@@ -3,6 +3,8 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 
+  <Import Project="../Loading/Loading.props" />
+
   <ItemGroup>
     <ProjectReference Include="../../Hecate.Assets/Hecate.Assets.csproj" />
     <ProjectReference Include="../../Hecate.Core/Hecate.Core.csproj" />

@@ -10,21 +10,26 @@ using Hecate.Input;
 using Hecate.Platform;
 using Hecate.UI;
 using Prototype.Input;
+using Prototype.Loading;
 
 try {
   var options = InputOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Input");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var atlas = ShowcaseTheme.CreateAtlas();
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Input", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 3, options.Capture is null);
+  var readFonts = loading.Begin(ShowcaseTheme.CreateAtlas);
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
+  var atlas = loading.Wait(readFonts);
   var canvas = new Canvas(atlas);
   var frame = new RenderFrame();
-  var player = ShowcaseActions.CreatePlayer(new InputState());
+  var player = ShowcaseActions.CreatePlayer(input);
   player.PreferredGamepadFamily = options.Family;
   var file = new BindingsFile(BindingsFile.DefaultPath);
   var stage = new InputStage(atlas, player, window.GetLabel, () => file.Save(player.Bindings), options.Look) {
     IsAnimated = options.Capture is null, GalleryPage = options.Page
   };
+  loading.Step();
 
   if (options.Capture is { } path) {
     const int FRAMES = 30;
@@ -41,6 +46,12 @@ try {
     return 0;
   }
 
+  var height = window.PixelSize.Y;
+  loading.Wait(loading.Begin(() => atlas.Update(height, 0)));
+  if (!loading.Finish()) { return 0; }
+
+  renderer.SetOverlayImage(atlas.Image);
+
   stage.Notify(file.Load(player.Bindings));
   var previous = Stopwatch.GetTimestamp();
   while (true) {
@@ -55,6 +66,7 @@ try {
 
     if (stage.Piece.HasLanded) { window.Rumble(0.4f, 0.2f, 0.12f); }
 
+    loading.Cover(frame, window.PixelSize);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
   }
 

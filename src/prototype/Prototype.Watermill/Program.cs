@@ -6,6 +6,7 @@ using Hecate.Assets;
 using Hecate.Graphics;
 using Hecate.Input;
 using Hecate.Platform;
+using Prototype.Loading;
 using Prototype.Watermill;
 
 // The keys that turn each effect on and off, in this order.
@@ -15,11 +16,19 @@ using Prototype.Watermill;
 ];
 try {
   var options = Options.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Watermill");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Watermill", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 3, options.Capture is null);
+  var readModel = loading.Begin(Stage.LoadModel);
+  var sun = options.SunDirection;
+  var buildCanopy = loading.Begin(() => Canopy.Build(sun));
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
   var rig = new CameraRig(options);
-  var stage = new Stage(renderer, options);
+  var model = loading.Wait(readModel);
+  var canopy = loading.Wait(buildCanopy);
+  var stage = new Stage(renderer, options, model, canopy);
+  loading.Step();
   var frame = new RenderFrame();
   if (options.Capture is { } path) {
     Prepare(options.Width / (float)options.Height, options.Time);
@@ -27,10 +36,11 @@ try {
     return 0;
   }
 
+  if (!loading.Finish()) { return 0; }
+
   Console.WriteLine(
     "Left, Right: move the camera. Wheel: zoom. 1 to 6: occlusion, bloom, fog, air, focus, colors. C: camera. " +
     "T: trees. M: dust. R: water. Escape: close.");
-  var input = new InputState();
   var start = Stopwatch.GetTimestamp();
   var previous = start;
   while (true) {
@@ -58,6 +68,7 @@ try {
       MathF.Min((float)Stopwatch.GetElapsedTime(previous, now).TotalSeconds, 0.1f));
     previous = now;
     Prepare(window.PixelSize.X / window.PixelSize.Y, (float)Stopwatch.GetElapsedTime(start).TotalSeconds);
+    loading.Cover(frame, window.PixelSize);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
   }
 

@@ -10,6 +10,7 @@ using Hecate.Input;
 using Hecate.Platform;
 using Hecate.UI;
 using Prototype.Hd2d;
+using Prototype.Loading;
 
 const float STEP_SECONDS = 1 / 60f; // Of a capture.
 const float LONGEST_SECONDS = 0.1f;
@@ -17,13 +18,19 @@ const double WARMUP_SECONDS = 2; // Of a benchmark.
 
 try {
   var options = VillageOptions.Parse(args);
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - The Lantern Village");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var images = Pictures.Files.Select(file
-      => renderer.AddImage(ImageLoader.Load(Path.Combine(AppContext.BaseDirectory, file)), ImageFilter.Nearest))
-    .ToArray();
-  var data = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, Models.FILE));
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - The Lantern Village", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 7, options.Capture is null && options.BenchmarkSeconds is null);
+  var readPictures = loading.Begin(() => Pictures.Files
+    .Select(file => ImageLoader.Load(Path.Combine(AppContext.BaseDirectory, file))).ToArray());
+  var readModel = loading.Begin(() => ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, Models.FILE)));
+  var readFonts = loading.Begin(ShowcaseTheme.CreateAtlas);
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
+  var pictures = loading.Wait(readPictures);
+  var images = pictures.Select(picture => renderer.AddImage(picture, ImageFilter.Nearest)).ToArray();
+  loading.Step();
+  var data = loading.Wait(readModel);
   using var upload = renderer.BeginUpload(Models.Sort(data), [.. data.Images.Select(renderer.AddImage)]);
   while (upload.Advance()) {
     // They are small enough for the window to wait.
@@ -31,14 +38,15 @@ try {
 
   var stage = new VillageStage(upload.Complete(), Models.GetPanes(data), images,
     new Walker(options.Place, float.DegreesToRadians(options.Facing))) { HasTransparency = options.HasTransparency };
+  loading.Step();
   var camera = new VillageCamera { HasPerspective = options.HasPerspective, Target = stage.Target };
   camera.Turn(options.Turns);
   camera.Zoom(options.Zoom);
   var frame = new RenderFrame();
   var choices = new Choices(options);
   var readings = new Readings();
-  var player = ShowcaseActions.CreatePlayer(new InputState());
-  var fonts = ShowcaseTheme.CreateAtlas();
+  var player = ShowcaseActions.CreatePlayer(input);
+  var fonts = loading.Wait(readFonts);
   var canvas = new Canvas(fonts);
   var panel = new VillagePanel(fonts, player, choices, readings, window.GetLabel,
     options.BenchmarkSeconds is null ? options.Panel : null);
@@ -58,6 +66,13 @@ try {
   frame.Projection = camera.GetProjection(window.PixelSize.X / window.PixelSize.Y);
   stage.FillToPrepare(frame, camera);
   renderer.Prepare(frame);
+  loading.Step();
+  var height = window.PixelSize.Y;
+  loading.Wait(loading.Begin(() => fonts.Update(height, 0)));
+  if (!loading.Finish()) { return 0; }
+
+  renderer.SetOverlayImage(fonts.Image);
+
   var measurements = options.BenchmarkSeconds is null ? null : new Measurements();
   if (measurements is not null) {
     Begin(window.PixelSize);
@@ -110,6 +125,7 @@ try {
 
     PrepareFrame(size);
     var preparation = Stopwatch.GetElapsedTime(now);
+    loading.Cover(frame, size);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
 
     last = new FrameSample {

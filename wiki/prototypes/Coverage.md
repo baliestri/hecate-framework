@@ -3,6 +3,9 @@
 Where to see each capability of the framework in use. Each row is something that a module does, with the showcase that
 has it. The page of a showcase says in which file to look.
 
+The showcases with a window share the screen that they load behind, in `src/prototype/Loading`. It does not appear in a
+capture or in a measurement, and any key skips its end.
+
 A row is added in the same change that makes a showcase use what it describes.
 
 ## Core
@@ -82,19 +85,21 @@ A row is added in the same change that makes a showcase use what it describes.
 
 ## Platform
 
-| Capability                                                                  | Showcase                       |
-| --------------------------------------------------------------------------- | ------------------------------ |
-| [The window](../Platform.md#the-window), its events, and its size in pixels | [Lighting](lighting/Home.md)   |
-| [Text input](../Platform.md#text-input) turned on while a field is edited   | [Interface](interface/Home.md) |
-| [Controllers](../Platform.md#controllers) that connect and disconnect       | [Input](input/Home.md)         |
-| [Labels](../Platform.md#labels) of keys and buttons                         | [Input](input/Home.md)         |
-| [Sound](../Platform.md#sound) sent to the sound card                        | [Audio](audio/Home.md)         |
+| Capability                                                                           | Showcase                       |
+| ------------------------------------------------------------------------------------ | ------------------------------ |
+| [The window](../Platform.md#the-window), its events, and its size in pixels          | [Lighting](lighting/Home.md)   |
+| [Pictures](../Platform.md#pictures-without-a-graphics-card) before there is a device | Every one with a window        |
+| [Text input](../Platform.md#text-input) turned on while a field is edited            | [Interface](interface/Home.md) |
+| [Controllers](../Platform.md#controllers) that connect and disconnect                | [Input](input/Home.md)         |
+| [Labels](../Platform.md#labels) of keys and buttons                                  | [Input](input/Home.md)         |
+| [Sound](../Platform.md#sound) sent to the sound card                                 | [Audio](audio/Home.md)         |
 
 ## Graphics
 
 | Capability                                                                                                  | Showcase                       |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------ |
 | [Device and renderer](../Graphics.md#device-and-renderer), and drawing to the window                        | [Lighting](lighting/Home.md)   |
+| [Creating them](../Graphics.md#creating-them-behind-a-loading-screen) behind a loading screen               | Every one with a window        |
 | [Meshes](../Graphics.md#meshes) and their instances with a tint                                             | [Lighting](lighting/Home.md)   |
 | [Sending meshes in parts](../Graphics.md#sending-in-parts), and removing them                               | [Scene](scene/Home.md)         |
 | Point lights, up to the limit of a [frame](../Graphics.md#frames)                                           | [Lighting](lighting/Home.md)   |

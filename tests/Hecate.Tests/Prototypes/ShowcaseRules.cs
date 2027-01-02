@@ -9,7 +9,9 @@ namespace Hecate.Tests.Prototypes;
 /// <summary>What every showcase in <c>src/prototype</c> must follow, checked from its files.</summary>
 internal static partial class ShowcaseRules {
   private const string PREFIX = "Prototype.";
-  private const string FONTS = "Fonts";
+
+  /// <summary>What the showcases share: their font, and the screen that they load behind.</summary>
+  private readonly static string[] _shared = ["Fonts", "Loading"];
 
   private readonly static string[] _gameTerms =
     ["furniture", "inventory", "room", "social", "mobília", "inventário", "sala"];
@@ -23,7 +25,7 @@ internal static partial class ShowcaseRules {
     foreach (var directory in Directory.GetDirectories(Path.Combine(root, "src", "prototype"))
                .Order(StringComparer.Ordinal)) {
       var name = Path.GetFileName(directory);
-      if (string.Equals(name, FONTS, StringComparison.Ordinal) ||
+      if (_shared.Contains(name, StringComparer.Ordinal) ||
           !HasSource(directory)) { continue; }
 
       if (!name.StartsWith(PREFIX, StringComparison.Ordinal)) {

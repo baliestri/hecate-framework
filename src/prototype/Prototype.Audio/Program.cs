@@ -10,23 +10,29 @@ using Hecate.Input;
 using Hecate.Platform;
 using Hecate.UI;
 using Prototype.Audio;
+using Prototype.Loading;
 
 try {
   var options = AudioOptions.Parse(args);
-  var board = new SoundBoard();
   if (options is { IsRecording: true, Capture: { } file }) {
-    Recording.Save(file, Recording.Play(board));
+    Recording.Save(file, Recording.Play(new SoundBoard()));
     return 0;
   }
 
-  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Audio");
-  using var device = new GpuDevice(window);
-  using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var atlas = ShowcaseTheme.CreateAtlas();
+  using var window = new SdlWindow(options.Width, options.Height, "Hecate - Audio", true);
+  var input = new InputState();
+  var loading = new LoadingScreen(window, input, 4, options.Capture is null);
+  var readSounds = loading.Begin(() => new SoundBoard());
+  var readFonts = loading.Begin(ShowcaseTheme.CreateAtlas);
+  using var device = loading.CreateDevice();
+  using var renderer = loading.CreateRenderer(device);
+  var board = loading.Wait(readSounds);
+  var atlas = loading.Wait(readFonts);
   var canvas = new Canvas(atlas);
   var frame = new RenderFrame();
-  var player = ShowcaseActions.CreatePlayer(new InputState());
+  var player = ShowcaseActions.CreatePlayer(input);
   var stage = new AudioStage(atlas, player, board);
+  loading.Step();
 
   if (options.Capture is { } path) {
     // The second frame has the focus that the first one gave.
@@ -35,6 +41,12 @@ try {
     renderer.Capture(frame, options.Width, options.Height, path);
     return 0;
   }
+
+  var height = window.PixelSize.Y;
+  loading.Wait(loading.Begin(() => atlas.Update(height, 0)));
+  if (!loading.Finish()) { return 0; }
+
+  renderer.SetOverlayImage(atlas.Image);
 
   using var output = new AudioOutput(window, board.Mixer.Read);
   var previous = Stopwatch.GetTimestamp();
@@ -50,6 +62,7 @@ try {
     PrepareFrame(window.PixelSize, seconds);
     if (stage.IsQuitting) { return 0; }
 
+    loading.Cover(frame, window.PixelSize);
     if (!renderer.Render(frame)) { Thread.Sleep(16); }
   }
 

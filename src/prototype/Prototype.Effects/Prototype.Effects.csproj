@@ -3,6 +3,8 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 
+  <Import Project="../Loading/Loading.props" />
+
   <ItemGroup>
     <None Include="../Fonts/VarelaRound-*" LinkBase="Assets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

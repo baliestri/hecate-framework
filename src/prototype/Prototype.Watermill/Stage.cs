@@ -40,8 +40,11 @@ internal sealed class Stage {
   private readonly Water _water;
   private readonly (MeshId Mesh, Matrix4x4 World) _wheel;
 
-  public Stage(SceneRenderer renderer, Options options) {
-    var model = ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, FILE));
+  /// <param name="renderer">Renderer that receives the meshes and the images.</param>
+  /// <param name="options">What to show.</param>
+  /// <param name="model">What <see cref="LoadModel" /> returns.</param>
+  /// <param name="canopy">The leaves over the place, from <see cref="Canopy.Build" />.</param>
+  public Stage(SceneRenderer renderer, Options options, ModelData model, MeshData canopy) {
     var meshes = model.Meshes;
     // The first mesh of each image has its name, so another density can replace it.
     var images = model.Images.Select((image, index) => options.Images is { } directory
@@ -50,7 +53,7 @@ internal sealed class Stage {
         image.Filter)
       : renderer.AddImage(image)).ToArray();
     var ids = meshes.Select(mesh => renderer.AddMesh(mesh, images[mesh.Image.GetValueOrDefault()])).ToArray();
-    _canopy = renderer.AddMesh(Canopy.Build(options.SunDirection), images[Find("Leaves").Image.GetValueOrDefault()]);
+    _canopy = renderer.AddMesh(canopy, images[Find("Leaves").Image.GetValueOrDefault()]);
     _placed = [
       .. model.Nodes.Where(node => node.Mesh is not null && node.Name is not "Wheel").Select((node, index)
         => new Placed(ids[node.Mesh.GetValueOrDefault()], new MeshInstance(node.World, GetTint(node.Name, index))))
@@ -73,6 +76,11 @@ internal sealed class Stage {
 
   /// <summary>Gives the model its colors back. A file has none above 1, so the script writes half of each one.</summary>
   internal static Vector4 Tint { get; } = new(2, 2, 2, 1);
+
+  /// <summary>Loads the model of the place.</summary>
+  /// <exception cref="AssetException">The file is missing or damaged.</exception>
+  public static ModelData LoadModel()
+    => ModelLoader.Load(Path.Combine(AppContext.BaseDirectory, FILE));
 
   public void Fill(RenderFrame frame, Options options, ICamera camera, float time) {
     foreach (var (mesh, instance) in _placed) frame.AddInstance(mesh, instance);

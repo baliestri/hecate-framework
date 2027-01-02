@@ -3,6 +3,13 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 
+  <Import Project="../../src/prototype/Loading/Loading.props" />
+
+  <ItemGroup>
+    <!-- It needs a window. -->
+    <Compile Remove="../../src/prototype/Loading/LoadingScreen.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="xunit.v3.mtp-v2" />
     <Using Include="Xunit" />
