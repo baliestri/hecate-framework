@@ -53,6 +53,31 @@ public sealed class ActionBindingsTests {
     Assert.DoesNotContain("Chat", text, StringComparison.Ordinal);
   }
 
+  /// <summary>The files of the players have this text, so it only changes with the version of the format.</summary>
+  [Fact]
+  public void TheSavedTextKeepsItsFormat() {
+    _bindings.Bind(_wave, Key.G.With(Modifiers.Control), GamepadButton.DpadUp);
+    _bindings.Unbind(_chat, InputDevice.KeyboardAndMouse);
+    Assert.Equal("""
+      {
+        "version": 1,
+        "bindings": {
+          "Room/Chat": {
+            "keyboard": []
+          },
+          "Room/Wave": {
+            "keyboard": [
+              "Control\u002BKey.G"
+            ],
+            "gamepad": [
+              "Gamepad.DpadUp"
+            ]
+          }
+        }
+      }
+      """, _bindings.Save(), ignoreLineEndingDifferences: true);
+  }
+
   [Fact]
   public void LoadingRestoresTheChoicesAndDiscardsOthers() {
     _bindings.Bind(_wave, Key.G.With(Modifiers.Control), PointerButton.Back);

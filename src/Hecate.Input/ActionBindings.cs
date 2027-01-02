@@ -7,12 +7,8 @@ using System.Text.Json.Serialization;
 namespace Hecate.Input;
 
 /// <summary>Bindings of every action of a player, with the changes that the player made.</summary>
-public sealed class ActionBindings {
+public sealed partial class ActionBindings {
   private const int VERSION = 1;
-
-  private readonly static JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) {
-    WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-  };
 
   private readonly Dictionary<AxisAction, AxisBinding[]> _axes = [];
   private readonly Dictionary<ButtonAction, ButtonBinding[]> _buttons = [];
@@ -120,7 +116,7 @@ public sealed class ActionBindings {
           GetChanged(action, InputDevice.Gamepad))))
       .Where(pair => pair.Saved != new SavedAction(null, null)).OrderBy(pair => pair.Name, StringComparer.Ordinal)
       .ToDictionary(pair => pair.Name, SavedAction? (pair) => pair.Saved, StringComparer.Ordinal);
-    return JsonSerializer.Serialize(new SavedBindings(VERSION, changed), _json);
+    return JsonSerializer.Serialize(new SavedBindings(VERSION, changed), SavedContext.Default.SavedBindings);
   }
 
   /// <summary>Replaces every change by the ones of a text from <see cref="Save" />.</summary>
@@ -184,7 +180,8 @@ public sealed class ActionBindings {
   private static IReadOnlyDictionary<string, SavedAction?> Read(string text) {
     ArgumentNullException.ThrowIfNull(text);
     try {
-      return JsonSerializer.Deserialize<SavedBindings>(text, _json) is { Version: VERSION, Bindings: { } bindings }
+      var saved = JsonSerializer.Deserialize(text, SavedContext.Default.SavedBindings);
+      return saved is { Version: VERSION, Bindings: { } bindings }
         ? bindings
         : throw new FormatException($"The bindings are not in version {VERSION} of the format.");
     }
@@ -194,4 +191,10 @@ public sealed class ActionBindings {
   private sealed record SavedBindings(int Version, IReadOnlyDictionary<string, SavedAction?>? Bindings);
 
   private sealed record SavedAction(IReadOnlyList<string?>? Keyboard, IReadOnlyList<string?>? Gamepad);
+
+  /// <summary>Has the code that reads and writes the JSON, made by the compiler because Native AOT cannot make it.</summary>
+  [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, WriteIndented = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+  [JsonSerializable(typeof(SavedBindings))]
+  private sealed partial class SavedContext : JsonSerializerContext;
 }

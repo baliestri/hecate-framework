@@ -202,6 +202,9 @@ package has. A new module needs a `Description` in its project.
   prototype for a module only when it mentions nothing of a game.
 - **NuGet versions are central.** Put them in `Directory.Packages.props`, never on a `PackageReference`, and commit the
   `packages.lock.json` changes that belong to your change.
+- **Modules work with Native AOT.** `IsAotCompatible` turns on its analyzers in all of them, but they do not see inside
+  the packages. After adding or updating one, publish a game that uses it with `PublishAot`. The version of the
+  analyzers is in `Directory.Build.targets`, and it follows the runtime of the SDK in `global.json`.
 - **A showcase shows one capability.** It is one executable in `src/prototype/Prototype.<Feature>` with a page in
   `wiki/prototypes/<feature>`, whose `Modules` table lists exactly the modules that it references. It references no
   other prototype, mentions nothing of a game, and accepts `--capture`. One without a window has a tour instead, which
