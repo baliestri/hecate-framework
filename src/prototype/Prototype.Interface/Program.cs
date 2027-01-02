@@ -13,10 +13,14 @@ using Prototype.Interface;
 
 try {
   var options = InterfaceOptions.Parse(args);
+  // The files are read while the window and the device are created.
+  var files = new InterfaceFiles();
+  var loading = files.LoadAsync();
   using var window = new SdlWindow(options.Width, options.Height, "Hecate - Interface");
   using var device = new GpuDevice(window);
   using var renderer = new SceneRenderer(device, Path.Combine(AppContext.BaseDirectory, "Shaders"));
-  var atlas = ShowcaseTheme.CreateAtlas();
+  loading.GetAwaiter().GetResult();
+  var atlas = files.CreateAtlas();
   var canvas = new Canvas(atlas);
   var frame = new RenderFrame();
   var player = ShowcaseActions.CreatePlayer(new InputState());

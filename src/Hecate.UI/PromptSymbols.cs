@@ -129,5 +129,5 @@ public sealed class PromptSymbols {
     => Load(name) with { IsWhole = true };
 
   private static InputSymbol Load(string name)
-    => new(new ImageFile(Path.Combine("Symbols", $"{name}.png")), true);
+    => new(new ImageFile($"Symbols/{name}.png"), true);
 }

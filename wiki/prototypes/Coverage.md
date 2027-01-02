@@ -139,6 +139,7 @@ A row is added in the same change that makes a showcase use what it describes.
 | Capability                                                                                                   | Showcase                       |
 | ------------------------------------------------------------------------------------------------------------ | ------------------------------ |
 | [Canvas](../UI.md#canvas), [atlas](../UI.md#atlas), and [font](../UI.md#font)                                | [Interface](interface/Home.md) |
+| Fonts and images [from anywhere](../UI.md#fonts-and-images-from-anywhere), read in the background            | [Interface](interface/Home.md) |
 | [Elements](../Screens.md#elements): text, buttons, images, and spacers                                       | [Interface](interface/Home.md) |
 | [Groups](../Screens.md#groups): rows, columns, stacks, grids, scrolling, and lists                           | [Interface](interface/Home.md) |
 | [Bindings](../Screens.md#bindings) to signals, and parts that appear on a condition                          | [Interface](interface/Home.md) |

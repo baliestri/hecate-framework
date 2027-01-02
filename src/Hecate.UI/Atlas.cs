@@ -19,24 +19,35 @@ public sealed class Atlas {
   private const int SIZE = 2048;
   private const int MAXIMUM_SIZE = 4096;
   private readonly FontFace[] _faces;
-
-  private readonly Dictionary<FontFace, Font> _fonts = [];
-  private readonly Dictionary<ImageFile, UiImage[]> _images = [];
   private readonly Dictionary<ImageFile, ImageData[]> _pictures = [];
+  private readonly AtlasSources _sources;
+  private Dictionary<FontFace, Font> _fonts = [];
   private ImageData? _image;
+  private Dictionary<ImageFile, UiImage[]> _images = [];
   private float _wait;
 
   /// <param name="fonts">Every font used. Text without a font uses the first one.</param>
   /// <param name="images">Every image used.</param>
-  /// <exception cref="AssetException">An image cannot be loaded.</exception>
-  public Atlas(IEnumerable<FontFace> fonts, IEnumerable<ImageFile> images) {
+  /// <param name="getFont">
+  ///   Returns the characters of a font for a size of a line, in pixels, which changes with the height of the window.
+  ///   The ones of another size are stretched. Null draws the file at the path of the font, beside the program.
+  /// </param>
+  /// <param name="getImage">Returns the content of an image. Null reads the file at its path, beside the program.</param>
+  /// <remarks>
+  ///   This constructor asks for each image once, and <see cref="Update" /> asks for each font every time that it draws
+  ///   them. Both wait for the answer, so what takes long is loaded before. The atlas keeps what it receives, which must
+  ///   not change, and never releases it.
+  /// </remarks>
+  /// <exception cref="AssetException">An image cannot be loaded, or cannot be used.</exception>
+  public Atlas(IEnumerable<FontFace> fonts, IEnumerable<ImageFile> images,
+    Func<FontFace, float, FontData>? getFont = null, Func<ImageFile, ImageData>? getImage = null) {
     ArgumentNullException.ThrowIfNull(fonts);
     ArgumentNullException.ThrowIfNull(images);
     _faces = [.. fonts.Distinct()];
     if (_faces.Length == 0) { throw new ArgumentException("At least one font is needed.", nameof(fonts)); }
 
-    foreach (var image in images.Distinct())
-      _pictures.Add(image, ImageReducer.Reduce(ImageLoader.Load(GetPath(image.Path))));
+    _sources = new AtlasSources(getFont, getImage);
+    foreach (var image in images.Distinct()) _pictures.Add(image, ImageReducer.Reduce(_sources.GetImage(image)));
   }
 
   /// <summary>Image to give to the renderer each time that <see cref="Update" /> returns true.</summary>
@@ -61,7 +72,8 @@ public sealed class Atlas {
   /// <summary>Follows the height of the window. Returns true when <see cref="Image" /> changed.</summary>
   /// <param name="height">Height of the window, in pixels.</param>
   /// <param name="seconds">Time since the previous call.</param>
-  /// <exception cref="AssetException">A font cannot be loaded, or not everything fits.</exception>
+  /// <remarks>After an exception, what was drawn before is still there, and the next call tries again.</remarks>
+  /// <exception cref="AssetException">A font cannot be loaded or used, or not everything fits.</exception>
   public bool Update(float height, float seconds) {
     var scale = MathF.Max(height / REFERENCE_HEIGHT, MINIMUM_SCALE);
     _wait = scale.Equals(Scale) ? _wait + seconds : 0;
@@ -112,10 +124,9 @@ public sealed class Atlas {
   }
 
   private void Draw() {
-    var fonts = _faces.ToDictionary(face => face, face => FontLoader.Load(GetPath(face.Path), face.Size * Scale));
-    var distances = fonts.Where(font => font.Key.Reach > 0).ToDictionary(font => font.Key,
-      font => new GlyphDistances(font.Value, font.Key.Reach * Scale));
-    var parts = fonts.Select(font => (font.Key.Path, font.Value.Image))
+    var fonts = _faces.Zip(_sources.GetFonts(_faces, Scale)).ToArray();
+    var distances = fonts.Where(font => font.First.Reach > 0).ToDictionary(font => font.First, MeasureDistances);
+    var parts = fonts.Select(font => (font.First.Path, font.Second.Image))
       .Concat(_pictures.SelectMany(picture => picture.Value.Select(image => (picture.Key.Path, Image: image))))
       .Concat(distances.SelectMany(font => font.Value.Images.Select(image => (font.Key.Path, Image: image))))
       .ToArray();
@@ -130,29 +141,38 @@ public sealed class Atlas {
     var pixels = new byte[size * size * 4];
     foreach (var (part, place) in parts.Zip(places)) AtlasPacker.Copy(part.Image, pixels, size, place);
 
-    foreach (var (font, place) in fonts.Zip(places))
-      _fonts[font.Key] = new Font(font.Value, font.Key, place, new Size(size, size));
-
     // The places are in the order of the parts.
-    var next = new Queue<Point>(places.Skip(fonts.Count));
-    foreach (var (file, versions) in _pictures)
-      _images[file] = [.. versions.Select(image => Locate(image, next.Dequeue(), size))];
-
+    var next = new Queue<Point>(places.Skip(fonts.Length));
+    var images = _pictures.ToDictionary(picture => picture.Key,
+      picture => picture.Value.Select(image => Locate(image, next.Dequeue(), size)).ToArray());
+    var drawn = new Dictionary<FontFace, Font>();
     foreach (var ((face, font), place) in fonts.Zip(places)) {
-      if (!distances.TryGetValue(face, out var around)) { continue; }
+      var ratio = GetRatio(face, font);
+      if (!distances.TryGetValue(face, out var around)) {
+        drawn.Add(face, new Font(font, face, ratio, place, new Size(size, size)));
+        continue;
+      }
 
       var found = around.Characters.ToDictionary(character => character, _ => next.Dequeue());
-      _fonts[face] = new Font(font, face, place, new Size(size, size), found, around.Margin, around.Range);
+      drawn.Add(face, new Font(font, face, ratio, place, new Size(size, size), found, around.Margin, around.Range));
     }
 
-    _image = new ImageData(size, size, pixels);
-    DrawnScale = Scale;
+    // Only now, when nothing else can fail, what was drawn before is replaced.
+    (_fonts, _images, _image, DrawnScale) = (drawn, images, new ImageData(size, size, pixels), Scale);
   }
+
+  private GlyphDistances MeasureDistances((FontFace Face, FontData Data) font) {
+    var (reach, ratio) = (font.Face.Reach * Scale, GetRatio(font.Face, font.Data));
+    return reach / ratio < MAXIMUM_SIZE
+      ? new GlyphDistances(font.Data, reach, 1 / ratio)
+      : throw new AssetException($"The reach of the font '{font.Face.Path}' does not fit in {MAXIMUM_SIZE} pixels.");
+  }
+
+  /// <summary>Returns how many pixels of the window there are in one of the image of a font.</summary>
+  private float GetRatio(FontFace face, FontData font)
+    => face.Size * Scale / font.Size;
 
   private static UiImage Locate(ImageData image, Point place, float size)
     => new(new RectangleF(place.X / size, place.Y / size, image.Width / size, image.Height / size),
       new Vector2(image.Width, image.Height));
-
-  private static string GetPath(string path)
-    => Path.Combine(AppContext.BaseDirectory, path);
 }

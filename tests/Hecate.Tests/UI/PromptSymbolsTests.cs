@@ -73,6 +73,12 @@ public sealed class PromptSymbolsTests {
     Assert.DoesNotContain(PromptFrames.Key, shapes.Select(shape => shape.Key));
   }
 
+  /// <summary>A pack that was made on one system is read on another.</summary>
+  [Fact]
+  public void TheSymbolsHaveTheSameNamesOnEverySystem()
+    => Assert.All([.. PromptSymbols.Default.Images, .. PromptFrames.Images],
+      image => Assert.Matches("^Symbols/[A-Za-z]+\\.png$", image.Path));
+
   [Fact]
   public void TheSymbolsOfTheFrameworkAreFilesThatFitInTheAtlas() {
     ImageFile[] images = [.. PromptSymbols.Default.Images, .. PromptFrames.Images];
