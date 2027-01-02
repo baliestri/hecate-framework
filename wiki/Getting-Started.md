@@ -134,6 +134,33 @@ dotnet publish -c Release -r win-x64 --self-contained -o publish
 The compiled shaders of [Graphics](Graphics.md) follow the package or the reference and end in `Shaders`, next to the
 executable. The symbols of [UI](Screens.md#symbols) end in `Symbols`.
 
+### Native AOT
+
+Every module is compatible with [Native AOT](https://learn.microsoft.com/dotnet/core/deploying/native-aot/), which
+compiles the game to machine code: the player does not need .NET, and the files take much less space. Add it to the
+project of the game:
+
+```xml
+<PropertyGroup>
+  <PublishAot>true</PublishAot>
+</PropertyGroup>
+```
+
+The compiler cannot make a Windows program from Linux, so this publish does not work from WSL. Run it on Windows, in
+another copy of the game, with the C++ tools of Visual Studio installed:
+
+```powershell
+dotnet publish -c Release -r win-x64 -o publish
+```
+
+A game that loads models gets warnings about `SharpGLTF.Core`, the library that [Assets](Assets.md) uses to read them.
+Models load the same, and only the message about an invalid one has less detail. If the project has
+`TreatWarningsAsErrors`, they stop the publish, unless it also has this property:
+
+```xml
+<IlcTreatWarningsAsErrors>false</IlcTreatWarningsAsErrors>
+```
+
 ## Where to go next
 
 - [Modules](Modules.md) for how the parts fit together.
