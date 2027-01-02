@@ -3,11 +3,17 @@
 
 namespace Hecate.Assets;
 
-/// <summary>A file that a set still has to load, whatever its type.</summary>
+/// <summary>An asset that a set still has to load, whatever its type.</summary>
 internal interface IPendingAsset {
   string Path { get; }
 
-  void Decode(byte[] content);
+  /// <summary>Prepares the value, and leaves the thread that delivered it.</summary>
+  /// <param name="read">How the set reads a file.</param>
+  /// <param name="cancellation">Cancels the work.</param>
+  Task LoadAsync(Func<string, CancellationToken, ValueTask<byte[]>> read, CancellationToken cancellation);
+
+  /// <summary>Releases the value, if it is ready and belongs to the set.</summary>
+  ValueTask ReleaseAsync();
 
   /// <summary>Makes the value available, or forgets it when the set was not loaded.</summary>
   void Finish(bool isLoaded);

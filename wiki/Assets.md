@@ -62,17 +62,17 @@ Console.WriteLine(font.Value.Glyphs.ContainsKey('ç'));    // True
 
 - **Look at the task, do not wait for it.** In the loop of a game, check `IsCompleted` in each frame, as above. The code
   after an `await` could run in another thread, and the window and the renderer only accept the one that created them.
-- **Progress** counts the files that are ready, from 0 to 1, and never goes back. Every file counts the same, so it does
+- **Progress** counts the assets that are ready, from 0 to 1, and never goes back. Every asset counts the same, so it does
   not tell how much time is left. It reaches 1 only when all of them are ready.
 - **The values** are available when the whole set is loaded. Before that, and after a failure or a cancellation, `Value`
   throws `InvalidOperationException`.
 - **The first failure ends the set.** The task fails with an `AssetException` that has the path. Put what a game can
   live without in another set.
-- **Cancelling** ends the task as cancelled, after the file in progress stops.
+- **Cancelling** ends the task as cancelled, after the asset in progress stops.
 - **Each set loads once.** To load again, create another.
 
 A set has nothing to dispose of. When it ends, it no longer refers to what it loaded, which stays in memory while the
-game keeps the `Asset` that `Add` returned. The meshes of a model are not needed after they are in the
+game keeps the `Asset` that it received. The meshes of a model are not needed after they are in the
 [GPU](Graphics.md#sending-in-parts). What two scenes use can go in a set of its own, which is not loaded again.
 
 ### Files from somewhere else
@@ -84,6 +84,114 @@ var set = new AssetSet(async (path, cancellation) => await http.GetByteArrayAsyn
 ```
 
 It should stop when the token is cancelled. Any error that it throws becomes an `AssetException` with the path.
+
+### Assets that a game loads by itself
+
+`Add` needs the whole content of a file before it decodes it. `AddAsync` receives one function that does everything, from
+the name to the value, so that a game can read its own formats, from its own packs, with its own compression and
+buffers. A set can mix both. This complete `Program.cs` makes a small pack, and loads one asset from it, a file, and an
+asset made in code:
+
+```csharp
+using System;
+using System.Buffers;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using Hecate.Assets;
+
+// A tool of the game does this before. Each asset is compressed on its own, and has its place in an index.
+var stream = new MemoryStream();
+var index = new Dictionary<string, (long Start, int Count)>();
+foreach (var (name, count) in new[] { ("hill", 30_000), ("tower", 300) }) {
+  index[name] = (stream.Length, count);
+  using var compressor = new BrotliStream(stream, CompressionLevel.Fastest, leaveOpen: true);
+  compressor.Write(MemoryMarshal.AsBytes<MeshVertex>(new MeshVertex[count]));
+}
+
+using var cancellation = new CancellationTokenSource();
+var set = new AssetSet();
+var font = set.Add("src/prototype/Fonts/VarelaRound-Regular.ttf",
+  (content, name) => FontLoader.Read(content, name, 22));
+var tower = set.AddAsync("tower", LoadVerticesAsync);
+var noise = set.AddAsync("noise", CreateNoiseAsync, memory => memory.Dispose()); // Of the set, until all is loaded.
+
+var loading = set.LoadAsync(cancellation.Token);
+while (!loading.IsCompleted) { Thread.Sleep(1); } // A game draws a frame here, with set.Progress.
+
+loading.GetAwaiter().GetResult();
+Console.WriteLine(font.Value.Glyphs.ContainsKey('ç')); // True
+Console.WriteLine(tower.Value.Length);                 // 300
+Console.WriteLine(noise.Value.Memory.Length);          // 256
+noise.Value.Dispose(); // Now it belongs to the game.
+
+// Goes from the pack to the final array, without the other assets and without an array for the whole content.
+ValueTask<MeshVertex[]> LoadVerticesAsync(string name, CancellationToken stop) {
+  var (start, count) = index[name];
+  stream.Position = start;
+  using var source = new BrotliStream(stream, CompressionMode.Decompress, leaveOpen: true);
+  var vertices = new MeshVertex[count];
+  source.ReadExactly(MemoryMarshal.AsBytes(vertices.AsSpan()));
+  return ValueTask.FromResult(vertices);
+}
+
+async ValueTask<IMemoryOwner<float>> CreateNoiseAsync(string name, CancellationToken stop) {
+  var memory = MemoryPool<float>.Shared.Rent(256);
+  try {
+    for (var value = 0; value < 256; value++) {
+      if (value % 64 == 0) { await Task.Yield(); } // Lets a frame run, when there is a single thread.
+
+      stop.ThrowIfCancellationRequested();
+      memory.Memory.Span[value] = Random.Shared.NextSingle();
+    }
+
+    return memory;
+  }
+  catch {
+    memory.Dispose(); // The set never knew it.
+    throw;
+  }
+}
+```
+
+#### Who owns a value
+
+The set cannot know whether a value belongs to it, to a cache, or to another set, so it never guesses. Whoever adds the
+asset says it, with a function that releases the value:
+
+| When                                               | Who releases it                                           |
+| -------------------------------------------------- | --------------------------------------------------------- |
+| Before the function returns it                     | The function, when it fails or is cancelled in the middle |
+| After that, when the set has a function to release | The set, once, if it fails or is cancelled                |
+| After that, when it has none                       | Whoever already owned it. The set only forgets it         |
+| After the whole set is loaded                      | The game, even if it never reads the `Value`              |
+
+```csharp
+var mesh = set.AddAsync("tower", pack.LoadMeshAsync);                         // Managed memory: nothing to release.
+var clip = set.AddAsync("clip", OpenClipAsync, clip => clip.Dispose());       // Of the set, until all is loaded.
+var level = set.AddAsync("level", OpenLevelAsync, level => level.DisposeAsync());
+var shared = set.AddAsync("shared", (name, _) => cache.GetAsync(name));       // Of the cache.
+```
+
+- **Releasing** goes from the last value to the first, one at a time, and the task only ends after it. It does not
+  receive the token, because it also happens after a cancellation.
+- **One that fails** does not stop the others, and does not take the place of the error that ended the set. It is in
+  `ReleaseErrors` when the task ends.
+
+#### Where the function runs
+
+- **With several threads**, the function starts outside the thread of the window, and so does what releases a value. What
+  comes after an `await` inside the function runs where that `await` decides.
+- **With a single thread**, everything runs in it. The set lets other work run between two assets, and inside an asset
+  only the function can do it, with `await Task.Yield()`.
+
+#### Content written as it is in memory
+
+Reading straight into a `MeshVertex[]` is fast, but its size and the order of its fields can change between versions of
+Hecate. A format that does this needs a version of its own, and has to refuse or prepare again what another one wrote.
 
 ### With a single thread
 
@@ -214,7 +322,8 @@ ffmpeg -i original.mp3 -vn -ar 48000 -c:a libvorbis -q:a 5 converted.ogg
 ## Errors
 
 Every failure, from a missing file to an unsupported curve, throws `AssetException` with the path in the message and
-the original error inside it.
+the original error inside it. In an [asset that a game loads by itself](#assets-that-a-game-loads-by-itself), the message
+has its name.
 
 ## Models from Blender
 
