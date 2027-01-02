@@ -39,5 +39,5 @@ public static class PromptFrames {
     }, BORDER);
 
   private static ImageFile Load(string name)
-    => new(Path.Combine("Symbols", $"Frame{name}.png"));
+    => new($"Symbols/Frame{name}.png");
 }
